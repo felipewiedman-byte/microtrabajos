@@ -159,11 +159,14 @@ function client() {
 
     // ---------- Estilo "Tienda" por defecto para productos ----------
     const dbh = new (require('node:sqlite').DatabaseSync)(DATA + '/vitrina.db');
-    ok('estilo Tienda: un negocio de productos empieza con layout "market" y uno de servicios con "list"', dbh.prepare("SELECT layout FROM shops WHERE slug='tienda-vacia'").get().layout === 'market' && dbh.prepare("SELECT layout FROM shops WHERE slug='barberia-don-luis'").get().layout === 'list');
+    ok('por defecto todos los negocios (productos, comida y servicios) empiezan en estilo Lista', ['tienda-vacia', 'barberia-don-luis', 'servicios-eva', 'compat-kind'].every((sl) => dbh.prepare('SELECT layout FROM shops WHERE slug=?').get(sl).layout === 'list'));
     const sid = dbh.prepare("SELECT id FROM shops WHERE slug='tienda-vacia'").get().id;
     dbh.prepare("UPDATE shops SET delivery_on=1, delivery_fee_cents=0 WHERE id=?").run(sid);
     dbh.prepare("INSERT INTO products(shop_id,name,description,price_cents,compare_cents,stock,active,featured,sort,created_at) VALUES (?,?,?,?,?,?,1,1,0,?)").run(sid, 'Casco de prueba', 'd', 21000000, 28000000, 2, Date.now());
     dbh.prepare("INSERT INTO products(shop_id,name,description,price_cents,compare_cents,stock,active,featured,sort,created_at) VALUES (?,?,?,?,?,?,1,0,1,?)").run(sid, 'Guantes sin descuento', 'd', 4500000, 0, null, Date.now());
+    r = await d.get('/t/tienda-vacia?p=555');
+    ok('el estilo Lista es el que se ve por defecto (no la Tienda)', r.text.includes('class="list"') && !r.text.includes('mk-img'));
+    dbh.prepare("UPDATE shops SET layout='market' WHERE id=?").run(sid); // el estilo Tienda se elige a propósito
     r = await anon.get('/t/tienda-vacia?p=777');
     ok('estilo Tienda: tarjetas con foto arriba, precio, descuento, "últimas" y envío gratis', r.text.includes('class="list market"') && r.text.includes('mk-img') && r.text.includes('-25%') && r.text.includes('¡Últimas 2!') && r.text.includes('Envío gratis') && r.text.includes('mk-price') && r.text.includes('data-add='), r.status);
     ok('estilo Tienda: un producto sin precio anterior no muestra descuento', (() => { const a = r.text.split('<article ').find((x) => x.includes('data-name="Guantes sin descuento"')) || ''; return a.length > 50 && !a.split('</article>')[0].includes('mk-off'); })());
