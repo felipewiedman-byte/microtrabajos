@@ -228,7 +228,7 @@ r.post('/equipo/:id/borrar', own, (req, res) => {
 // ---------- Referidos: invita y gana meses gratis ----------
 r.get('/referidos', own, (req, res) => {
   const code = Ref.codeOf(req.user.id), st = Ref.stats(req.user.id), url = `${res.locals.baseUrl}/r/${code}`, c = Ref.cfg();
-  L(res, 'referrals', { title: 'Invita y gana', tab: 'referidos', st, url, on: c.on, wa: `https://wa.me/?text=${encodeURIComponent(`Te recomiendo ${res.locals.settings.site_name}: crea tu catálogo con pedidos y agenda por WhatsApp. Con mi enlace tienes ${c.guest} días extra de prueba: ${url}`)}` });
+  L(res, 'referrals', { title: 'Invita y gana', tab: 'referidos', st, url, on: c.on, hold: c.hold, wa: `https://wa.me/?text=${encodeURIComponent(`Te recomiendo ${res.locals.settings.site_name}: crea tu catálogo con pedidos y agenda por WhatsApp. Con mi enlace tienes ${c.guest} días extra de prueba: ${url}`)}` });
 });
 
 // ---------- Reseñas ----------

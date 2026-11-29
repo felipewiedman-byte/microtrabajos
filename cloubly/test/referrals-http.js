@@ -58,10 +58,10 @@ function client(ip) {
     // ---------- Administración ----------
     const adm = client('10.0.0.50'); await adm.post('/ingresar', { email: 'admin@test.co', password: 'admin-pass-123' });
     r = await adm.get('/admin/referidos');
-    ok('admin: página con ajustes, resumen e invitados (incluye al rechazado)', r.status === 200 && r.text.includes('Referidos') && r.text.includes('Falsa Cuenta') && r.text.includes('Rechazado') && r.text.includes('name="ref_cap_months"'), r.status);
-    r = await adm.post('/admin/referidos', { accion: 'save', ref_on: '1', ref_months_per: '2', ref_cap_months: '6', ref_guest_days: '10' });
+    ok('admin: página con ajustes, resumen e invitados (incluye al rechazado)', r.status === 200 && r.text.includes('Referidos') && r.text.includes('Falsa Cuenta') && r.text.includes('Rechazado') && r.text.includes('name="ref_cap_months"') && r.text.includes('name="ref_hold_days"') && r.text.includes('name="ref_daily_max"'), r.status);
+    r = await adm.post('/admin/referidos', { accion: 'save', ref_on: '1', ref_months_per: '2', ref_cap_months: '6', ref_guest_days: '10', ref_hold_days: '5', ref_daily_max: '20' });
     ok('admin: guarda los ajustes', r.status === 302 && db.prepare("SELECT value FROM settings WHERE key='ref_cap_months'").get().value === '6');
-    r = await adm.post('/admin/referidos', { accion: 'save', ref_on: '1', ref_months_per: '0', ref_cap_months: '6', ref_guest_days: '10' });
+    r = await adm.post('/admin/referidos', { accion: 'save', ref_on: '1', ref_months_per: '0', ref_cap_months: '6', ref_guest_days: '10', ref_hold_days: '5', ref_daily_max: '20' });
     ok('admin: valores inválidos se rechazan (400)', r.status === 400);
     const rej = db.prepare("SELECT id FROM referrals WHERE status='rejected'").get();
     await adm.post('/admin/referidos', { accion: 'approve', id: String(rej.id) });
@@ -70,7 +70,7 @@ function client(ip) {
     const ud = db.prepare("SELECT trial_until, created_at FROM users WHERE email='dani@test.co'").get();
     ok('ajuste del admin: ahora los invitados reciben 10 días extra', Math.round((ud.trial_until - ud.created_at) / 86400000) - dC === 10);
     await adm.post('/admin/referidos', { accion: 'save', months_per: '1' }); // sin ref_on: se pausa (y los valores inválidos no cambian nada)
-    await adm.post('/admin/referidos', { accion: 'save', ref_months_per: '1', ref_cap_months: '12', ref_guest_days: '7' });
+    await adm.post('/admin/referidos', { accion: 'save', ref_months_per: '1', ref_cap_months: '12', ref_guest_days: '7', ref_hold_days: '7', ref_daily_max: '10' });
     const e = client('10.0.0.5'); r = await e.get('/r/' + code);
     ok('programa pausado: el enlace no deja cookie ni días extra', !/vt_ref/.test((r.headers.getSetCookie() || []).join(';')) && !(await e.get('/registro')).text.includes('te invitó'));
     ok('un usuario normal no entra al admin de referidos', (await a.get('/admin/referidos')).status !== 200);

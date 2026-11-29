@@ -14,7 +14,8 @@ const A = mkUser('ana@t.co', { plan: 'pro', until: now() + 60 * DAY });
 const code = Ref.codeOf(A);
 ok('código de referido: 7 caracteres sin letras confusas y estable', /^[a-hj-km-np-z2-9]{7}$/.test(code) && Ref.codeOf(A) === code, code);
 ok('el código identifica al invitador', Ref.inviter(code).id === A && !Ref.inviter('inexistente') && !Ref.inviter('') && !Ref.inviter('../etc'));
-ok('configuración por defecto: 1 mes, tope 12, 7 días de prueba', JSON.stringify(Ref.cfg()) === JSON.stringify({ on: true, per: 1, cap: 12, guest: 7 }));
+ok('configuración por defecto: 1 mes, tope 12, 7 días de prueba, 7 de garantía, 10 invitados al día', JSON.stringify(Ref.cfg()) === JSON.stringify({ on: true, per: 1, cap: 12, guest: 7, hold: 7, daily: 10 }));
+setSetting('ref_hold_days', '0'); // las pruebas siguientes revisan el premio inmediato; la garantía se prueba al final
 
 // ---- Registro con el enlace ----
 const B = mkUser('beto@t.co', { trial: now() + 14 * DAY });
@@ -82,4 +83,39 @@ ok('estadísticas: no muestra a los rechazados', !st.rows.some((x) => x.name ===
 const X = mkUser('x@t.co', { plan: 'pro', until: now() + 30 * DAY }), xcode = Ref.codeOf(X), Y = mkUser('y@t.co'); Ref.onSignup(xcode, { id: Y, email: 'y@t.co' }, '10.1.1.1'); run("UPDATE users SET status='blocked' WHERE id=?", X);
 PP.activate(order(Y), 'p11');
 ok('invitador bloqueado: no se premia', U(X).ref_months === 0 && one('SELECT status FROM referrals WHERE referred_id=?', Y).status === 'rejected');
+
+// ---- Garantía: el premio llega días después del pago y el administrador puede anularlo ----
+setSetting('ref_hold_days', '7');
+const G = mkUser('gus@t.co', { plan: 'pro', until: now() + 30 * DAY }), gcode = Ref.codeOf(G);
+const H1 = mkUser('h1@t.co', { trial: now() + 14 * DAY }); Ref.onSignup(gcode, { id: H1, email: 'h1@t.co' }, '11.1.1.1');
+const gu0 = U(G).plan_until; PP.activate(order(H1), 'g1');
+ok('con garantía: al pagar el referido queda "en garantía" y todavía no hay premio', one('SELECT status FROM referrals WHERE referred_id=?', H1).status === 'held' && U(G).plan_until === gu0 && U(G).ref_months === 0);
+ok('la garantía fija la fecha de entrega a 7 días', Math.abs(one('SELECT reward_at FROM referrals WHERE referred_id=?', H1).reward_at - (now() + 7 * DAY)) < 60000);
+ok('antes de vencer no se entrega nada', Ref.releaseDue() === 0 && U(G).ref_months === 0);
+ok('en garantía cuenta como "ya es cliente" en las estadísticas', Ref.stats(G).paid === 1 && Ref.stats(G).earned === 0);
+run('UPDATE referrals SET reward_at=? WHERE referred_id=?', now() - 1000, H1);
+ok('vencida la garantía se entrega el mes', Ref.releaseDue() === 1 && U(G).ref_months === 1 && monthsBetween(gu0, U(G).plan_until) === 1 && one('SELECT status FROM referrals WHERE referred_id=?', H1).status === 'rewarded');
+ok('no se entrega dos veces', Ref.releaseDue() === 0 && U(G).ref_months === 1);
+// anular durante la garantía
+const H2 = mkUser('h2@t.co'); Ref.onSignup(gcode, { id: H2, email: 'h2@t.co' }, '12.1.1.1'); PP.activate(order(H2), 'g2');
+const rid2 = one('SELECT id FROM referrals WHERE referred_id=?', H2).id;
+ok('el admin anula un premio en garantía: nunca se entrega', Ref.revoke(rid2) === true && (run('UPDATE referrals SET reward_at=? WHERE id=?', now() - 1000, rid2), Ref.releaseDue() === 0) && U(G).ref_months === 1 && one('SELECT status FROM referrals WHERE id=?', rid2).status === 'revoked');
+// quitar un premio ya entregado (plan activo)
+const ridG = one('SELECT id FROM referrals WHERE referred_id=?', H1).id, gu1 = U(G).plan_until;
+ok('quitar un premio ya entregado resta el mes del plan y del contador', Ref.revoke(ridG) === true && U(G).ref_months === 0 && monthsBetween(U(G).plan_until, gu1) === 1);
+ok('un premio anulado no se anula dos veces', Ref.revoke(ridG) === false);
+// quitar un premio guardado como crédito
+const K = mkUser('kiko@t.co', { trial: now() + 10 * DAY }), kcode = Ref.codeOf(K), K1 = mkUser('k1@t.co'); Ref.onSignup(kcode, { id: K1, email: 'k1@t.co' }, '13.1.1.1'); PP.activate(order(K1), 'k1');
+run('UPDATE referrals SET reward_at=? WHERE referred_id=?', now() - 1000, K1); Ref.releaseDue();
+ok('premio guardado como crédito', U(K).ref_credit === 1);
+Ref.revoke(one('SELECT id FROM referrals WHERE referred_id=?', K1).id);
+ok('quitar un crédito lo devuelve a cero', U(K).ref_credit === 0 && U(K).ref_months === 0);
+// referidos anulados no aparecen en el panel del invitador
+ok('el panel no muestra anulados', !Ref.stats(G).rows.some((x) => x.name === 'h2'));
+// ---- Límite diario de invitados ----
+setSetting('ref_daily_max', '3');
+const R = mkUser('rafa@t.co'), rcode = Ref.codeOf(R), res = [];
+for (let i = 1; i <= 5; i++) { const x = mkUser(`rr${i}@t.co`); res.push(Ref.onSignup(rcode, { id: x, email: `rr${i}@t.co` }, `20.0.0.${i}`)); }
+ok('límite diario: los 3 primeros reciben días extra y el resto se rechaza', res.join() === '7,7,7,0,0' && one("SELECT COUNT(*) c FROM referrals WHERE referrer_id=? AND reason='demasiados registros en un día'", R).c === 2, res.join());
+setSetting('ref_daily_max', '10');
 console.log(`✔ ${pass} comprobaciones de referidos`);

@@ -212,12 +212,13 @@ r.get('/referidos', (req, res) => V(res, 'referrals', { title: 'Referidos', tab:
 r.post('/referidos', (req, res, next) => {
   try {
     const b = req.body, a = b.accion;
-    if (a === 'approve') { // se aprueba a mano un invitado rechazado (misma red, por ejemplo): vuelve a quedar pendiente de su primer pago
+    if (a === 'revoke') { req.flash('ok', Ref.revoke(U.int(b.id)) ? 'Premio anulado.' : 'No se pudo anular.'); }
+    else if (a === 'approve') { // se aprueba a mano un invitado rechazado (misma red, por ejemplo): vuelve a quedar pendiente de su primer pago
       const row = one("SELECT * FROM referrals WHERE id=? AND status='rejected'", U.int(b.id)); if (row) run("UPDATE referrals SET status='registered', reason='aprobado por el administrador' WHERE id=?", row.id);
       req.flash('ok', 'Invitado aprobado: el invitador ganará su mes cuando pague.');
     } else {
       const n = (k, lo, hi) => { const v = parseInt(b[k], 10); if (!Number.isFinite(v) || v < lo || v > hi) throw U.fail(400, 'Revisa los valores del programa de referidos.'); return v; };
-      setSetting('ref_on', b.ref_on ? '1' : '0'); setSetting('ref_months_per', String(n('ref_months_per', 1, 12))); setSetting('ref_cap_months', String(n('ref_cap_months', 1, 120))); setSetting('ref_guest_days', String(n('ref_guest_days', 0, 60)));
+      setSetting('ref_on', b.ref_on ? '1' : '0'); setSetting('ref_months_per', String(n('ref_months_per', 1, 12))); setSetting('ref_cap_months', String(n('ref_cap_months', 1, 120))); setSetting('ref_guest_days', String(n('ref_guest_days', 0, 60))); setSetting('ref_hold_days', String(n('ref_hold_days', 0, 60))); setSetting('ref_daily_max', String(n('ref_daily_max', 1, 1000)));
       req.flash('ok', 'Programa de referidos guardado.');
     }
     res.redirect('/admin/referidos');

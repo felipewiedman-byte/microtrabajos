@@ -6,14 +6,15 @@ const Plans = require('./plans');
 const mail = require('./mail');
 
 db.exec(`CREATE TABLE IF NOT EXISTS referrals (id INTEGER PRIMARY KEY AUTOINCREMENT, referrer_id INTEGER NOT NULL, referred_id INTEGER NOT NULL UNIQUE,
-  status TEXT NOT NULL DEFAULT 'registered', reason TEXT NOT NULL DEFAULT '', months INTEGER NOT NULL DEFAULT 0, ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, rewarded_at INTEGER)`);
+  status TEXT NOT NULL DEFAULT 'registered', reason TEXT NOT NULL DEFAULT '', months INTEGER NOT NULL DEFAULT 0, ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, rewarded_at INTEGER, reward_at INTEGER)`);
+try { db.exec('ALTER TABLE referrals ADD COLUMN reward_at INTEGER'); } catch { /* ya existe */ }
 db.exec('CREATE INDEX IF NOT EXISTS idx_ref_referrer ON referrals(referrer_id, status)');
 for (const q of ['ALTER TABLE users ADD COLUMN ref_code TEXT', 'ALTER TABLE users ADD COLUMN ref_months INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE users ADD COLUMN ref_credit INTEGER NOT NULL DEFAULT 0', "ALTER TABLE users ADD COLUMN reg_ip TEXT NOT NULL DEFAULT ''"]) { try { db.exec(q); } catch { /* ya existe */ } }
 try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_user_refcode ON users(ref_code) WHERE ref_code IS NOT NULL'); } catch { /* ignorar */ }
 
 // Ajustes (Admin → Referidos). Valores por defecto: activo, 1 mes por invitado, tope 12 meses, +7 días de prueba para el invitado.
 const cfg = () => { const s = settings(), n = (k, d, lo, hi) => { const v = parseInt(s[k], 10); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
-  return { on: s.ref_on !== '0', per: n('ref_months_per', 1, 1, 12), cap: n('ref_cap_months', 12, 1, 120), guest: n('ref_guest_days', 7, 0, 60) }; };
+  return { on: s.ref_on !== '0', per: n('ref_months_per', 1, 1, 12), cap: n('ref_cap_months', 12, 1, 120), guest: n('ref_guest_days', 7, 0, 60), hold: n('ref_hold_days', 7, 0, 60), daily: n('ref_daily_max', 10, 1, 1000) }; };
 
 const SALT = String(process.env.SESSION_SECRET || 'cambiar-este-secreto') + ':vitrina-ref';
 const ipHash = (ip) => crypto.createHmac('sha256', SALT).update(String(ip || '')).digest('hex').slice(0, 24);
@@ -35,8 +36,10 @@ function onSignup(code, newUser, ip) {
   const c = cfg(), inv = inviter(code); if (!inv || inv.id === newUser.id) return 0;
   run('UPDATE users SET reg_ip=? WHERE id=?', ipHash(ip), newUser.id);
   let status = 'registered', reason = '';
+  const today = one("SELECT COUNT(*) c FROM referrals WHERE referrer_id=? AND created_at>? AND status<>'rejected'", inv.id, now() - 86400000).c;
   if (normEmail(inv.email) === normEmail(newUser.email)) { status = 'rejected'; reason = 'mismo correo'; }
   else if (inv.reg_ip && inv.reg_ip === ipHash(ip)) { status = 'rejected'; reason = 'misma red de registro'; }
+  else if (today >= c.daily) { status = 'rejected'; reason = 'demasiados registros en un día'; }
   try { run('INSERT INTO referrals(referrer_id,referred_id,status,reason,ip_hash,created_at) VALUES (?,?,?,?,?,?)', inv.id, newUser.id, status, reason, ipHash(ip), now()); } catch { return 0; }
   return status === 'rejected' ? 0 : c.guest;
 }
@@ -44,7 +47,32 @@ function onSignup(code, newUser, ip) {
 function reward(referredId, orderAmount) {
   const row = one("SELECT * FROM referrals WHERE referred_id=? AND status='registered'", referredId);
   if (!row || !(Number(orderAmount) > 0)) return null;
+  const c = cfg();
+  if (c.hold > 0) { run("UPDATE referrals SET status='held', reward_at=? WHERE id=?", now() + c.hold * 86400000, row.id); return null; } // periodo de garantía: el mes llega después
   return grant(row);
+}
+// Entrega el premio de los referidos cuya garantía ya venció (se llama cada pocos minutos).
+function releaseDue() {
+  let n = 0;
+  for (const row of all("SELECT * FROM referrals WHERE status='held' AND reward_at<=? ORDER BY id LIMIT 100", now())) {
+    const res = tx(() => grant(row)); n++;
+    notifyReward(res, (one('SELECT name FROM users WHERE id=?', row.referred_id) || {}).name || 'Tu invitado');
+  }
+  return n;
+}
+// El administrador anula un premio (p. ej. porque se reembolsó el pago): si estaba en garantía no se entrega; si ya se entregó, se retira.
+function revoke(id) {
+  const row = one('SELECT * FROM referrals WHERE id=?', id); if (!row || ['revoked', 'rejected'].includes(row.status)) return false;
+  if (row.status === 'rewarded' && row.months > 0) {
+    const inv = one('SELECT * FROM users WHERE id=?', row.referrer_id);
+    if (inv) {
+      let rem = row.months; const take = Math.min(inv.ref_credit || 0, rem); rem -= take;
+      let until = inv.plan_until; if (rem > 0 && until && until > now()) until = Math.max(now(), Plans.addMonths(until, -rem));
+      run('UPDATE users SET ref_credit=ref_credit-?, plan_until=?, ref_months=MAX(0, ref_months-?) WHERE id=?', take, until, row.months, inv.id);
+    }
+  }
+  run("UPDATE referrals SET status='revoked', reason='anulado por el administrador', months=0 WHERE id=?", row.id);
+  return true;
 }
 function grant(row) {
   const c = cfg(), inv = one("SELECT * FROM users WHERE id=? AND status='active'", row.referrer_id);
@@ -69,8 +97,9 @@ function applyCredit(userId, planUntil) {
   return Plans.addMonths(planUntil, u.ref_credit);
 }
 function stats(userId) {
-  const c = cfg(), rows = all(`SELECT r.status, r.months, r.created_at, r.rewarded_at, u.name FROM referrals r JOIN users u ON u.id=r.referred_id WHERE r.referrer_id=? AND r.status<>'rejected' ORDER BY r.id DESC LIMIT 100`, userId);
+  const c = cfg(), rows = all(`SELECT r.status, r.months, r.created_at, r.rewarded_at, r.reward_at, u.name FROM referrals r JOIN users u ON u.id=r.referred_id WHERE r.referrer_id=? AND r.status NOT IN ('rejected','revoked') ORDER BY r.id DESC LIMIT 100`, userId);
   const me = one('SELECT ref_months, ref_credit FROM users WHERE id=?', userId) || {};
-  return { rows, registered: rows.length, paid: rows.filter((x) => x.status === 'rewarded').length, earned: me.ref_months || 0, credit: me.ref_credit || 0, cap: c.cap, per: c.per, guest: c.guest, left: Math.max(0, c.cap - (me.ref_months || 0)) };
+  return { rows, registered: rows.length, paid: rows.filter((x) => ['held', 'rewarded'].includes(x.status)).length, earned: me.ref_months || 0, credit: me.ref_credit || 0, cap: c.cap, per: c.per, guest: c.guest, left: Math.max(0, c.cap - (me.ref_months || 0)) };
 }
-module.exports = { cfg, codeOf, inviter, onSignup, reward, grant, notifyReward, applyCredit, stats, ipHash };
+const schedule = () => { releaseDue(); return setInterval(() => { try { releaseDue(); } catch (e) { console.error('[Vitrina] Referidos:', e.message); } }, Number(process.env.REF_MS) || 10 * 60 * 1000).unref(); };
+module.exports = { cfg, codeOf, inviter, onSignup, reward, grant, releaseDue, revoke, schedule, notifyReward, applyCredit, stats, ipHash };
