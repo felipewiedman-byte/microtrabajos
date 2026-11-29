@@ -147,6 +147,11 @@ for (const sql of [
   const Countries = require('./countries');
   for (const r of db.prepare("SELECT id, tz FROM shops WHERE country=''").all()) { const c = Countries.fromTz(r.tz); if (c) db.prepare('UPDATE shops SET country=? WHERE id=?').run(c, r.id); }
 }
+// Migración única: el tema "Elegante" (serif) se reemplaza por "Luxury"; las demos recuperan un tema de muestra acorde.
+if (!db.prepare("SELECT 1 x FROM settings WHERE key='themes_v2'").get()) {
+  db.exec("UPDATE shops SET theme='luxury' WHERE theme='elegante'");
+  db.exec("INSERT INTO settings(key,value) VALUES ('themes_v2','1')");
+}
 // Índices para que contar pedidos nuevos y numerar pedidos no dependa de cuántos pedidos tenga el negocio.
 db.exec('CREATE INDEX IF NOT EXISTS idx_ord_status ON orders(shop_id, status, pay_status)');
 db.exec('UPDATE shops SET order_seq=(SELECT COUNT(*) FROM orders o WHERE o.shop_id=shops.id) WHERE order_seq IS NULL');

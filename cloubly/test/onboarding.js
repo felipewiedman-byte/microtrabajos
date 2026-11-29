@@ -99,9 +99,9 @@ function client() {
     ok('panel: abrir Compartir marca el paso (4 de 5)', r.text.includes('4 de 5') && !r.text.includes('<a class="btn btn-sm " href="/panel/compartir">'), '');
 
     // ---------- Temas y colores ----------
-    ok('demo: las demos usan temas distintos', (await anon.get('/t/demo-barberia')).text.includes('data-theme="oscuro"') && (await anon.get('/t/demo-unas')).text.includes('data-theme="vivo"') && (await anon.get('/t/demo-restaurante')).text.includes('data-theme="elegante"') && (await anon.get('/t/demo-ropa')).text.includes('data-theme="minimal"'));
+    ok('demo: las demos usan temas distintos', (await anon.get('/t/demo-barberia')).text.includes('data-theme="oscuro"') && (await anon.get('/t/demo-unas')).text.includes('data-theme="vivo"') && (await anon.get('/t/demo-restaurante')).text.includes('data-theme="luxury"') && (await anon.get('/t/demo-ropa')).text.includes('data-theme="glass"'));
     r = await a.get('/panel/negocio');
-    ok('panel: el selector de temas y colores aparece', r.text.includes('name="theme"') && r.text.includes('Elegante') && r.text.includes('name="price_color"') && r.text.includes('name="cover_mode"'), '');
+    ok('panel: el selector de temas y colores aparece', r.text.includes('name="theme"') && r.text.includes('Luxury') && r.text.includes('name="price_color"') && r.text.includes('name="cover_mode"'), '');
     const biz = async (extra) => a.post('/panel/negocio', { name: 'Barbería Don Luis', whatsapp: '+57 300 123 4567', country: 'CO', color: '#0f766e', ...extra });
     r = await biz({ theme: 'oscuro' });
     ok('tema: guardar Oscuro (la prueba gratis incluye temas)', r.status === 302, r.status);
@@ -110,10 +110,10 @@ function client() {
     r = await biz({ theme: 'inventado' });
     r = await a.get('/t/barberia-don-luis');
     ok('tema: un tema inválido se ignora y conserva el anterior', r.text.includes('data-theme="oscuro"'));
-    r = await biz({ theme: 'elegante', price_color: '#1d4ed8' });
+    r = await biz({ theme: 'luxury', price_color: '#1d4ed8' });
     r = await a.get('/t/barberia-don-luis');
-    ok('color del precio personalizado llega como --price', r.text.includes('data-theme="elegante"') && r.text.includes('--price:#1d4ed8'), '');
-    r = await biz({ theme: 'elegante', price_color: 'rojo', price_auto: '1' });
+    ok('color del precio personalizado llega como --price', r.text.includes('data-theme="luxury"') && r.text.includes('--price:#1d4ed8'), '');
+    r = await biz({ theme: 'luxury', price_color: 'rojo', price_auto: '1' });
     r = await a.get('/t/barberia-don-luis');
     ok('"usar el color del tema" quita el color propio', !r.text.includes('--price:'), '');
     r = await biz({ theme: 'minimal', cover_mode: 'slim' });

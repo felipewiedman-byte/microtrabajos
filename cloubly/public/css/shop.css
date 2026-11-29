@@ -411,20 +411,9 @@ body.shop[data-theme=minimal] :is(.item,.bh,.sheet,.info,.rv,.chip,.add,.btn,inp
 body.shop[data-theme=minimal] .item:hover{border-color:var(--ink);box-shadow:none}
 body.shop[data-theme=minimal] .item .pr b{border-radius:3px;box-shadow:none}
 body.shop[data-theme=minimal] .bh-logo,body.shop[data-theme=minimal] .nv-brand img,body.shop[data-theme=minimal] .nv-mono{border-radius:6px}
-body.shop[data-theme=minimal] .sec-t{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:var(--ink2)}
 body.shop[data-theme=minimal] .sec-cat small{border-radius:3px;background:transparent;border:1px solid var(--line)}
 body.shop[data-theme=minimal] .hero-box{border-radius:0}
 
-body.shop[data-theme=elegante]{--bg:#faf7f2;--card:#fffdf9;--ink:#2a2118;--ink2:#4a3d2f;--muted:#7a6a58;--line:#e6dccd;--soft:#f1ebe0;--price:#8a5a1f;--sh:none;--sh2:0 10px 28px -16px rgba(60,40,10,.28)}
-body.shop[data-theme=elegante] :is(h1,h2,h3,.nv-name,.sec-t){font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:0}
-body.shop[data-theme=elegante] :is(.item,.bh,.sheet,.info,.rv,.chip,.hero-box){border-radius:3px;box-shadow:none}
-body.shop[data-theme=elegante] :is(.add,.btn,.bh-cta .btn){border-radius:2px;text-transform:uppercase;letter-spacing:.07em;font-size:.76rem}
-body.shop[data-theme=elegante] .item{box-shadow:none;border-color:var(--line)}body.shop[data-theme=elegante] .item:hover{box-shadow:none}
-body.shop[data-theme=elegante] .item:hover{border-color:var(--ink2);box-shadow:none}
-body.shop[data-theme=elegante] .item .pr b{border-radius:2px;box-shadow:none;font-family:Georgia,serif;font-weight:600;letter-spacing:.02em}
-body.shop[data-theme=elegante] .sec-cat{font-size:1.2rem}body.shop[data-theme=elegante] .sec-cat::after{background:var(--line)}
-body.shop[data-theme=elegante] .bh-logo,body.shop[data-theme=elegante] .nv-brand img,body.shop[data-theme=elegante] .nv-mono{border-radius:50%}
-body.shop[data-theme=elegante] .hero-box{border-radius:0}
 
 body.shop[data-theme=oscuro]{color-scheme:dark;--warn:#fbbf24;--ok:#4ade80;--bg:#0b1220;--card:#121a2b;--ink:#f1f5f9;--ink2:#cbd5e1;--muted:#94a3b8;--line:#22304f;--soft:#1a2540;--ok-soft:#12331f;--warn-soft:#3a2f12;--price:#ef4444;--sh:none;--sh2:0 12px 30px -14px rgba(0,0,0,.6)}
 body.shop[data-theme=oscuro] .item{box-shadow:none;border-color:var(--line)}
@@ -451,3 +440,71 @@ body.shop[data-theme=vivo] .sec-cat small{background:var(--brand);color:var(--br
 
 /* Altura de la portada (Mi negocio → Tema y colores) */
 .hero.hero-slim .hero-box{height:clamp(64px,8vw,104px)}
+
+/* ======================= Poppins siempre, menos contorno (todos los temas) =======================
+   La tipografía del catálogo es Poppins en cualquier tema. La separación se hace con sombras suaves y fondos, no con líneas. */
+body.shop,body.shop :is(button,input,select,textarea){font-family:Poppins,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body.shop :is(h1,h2,h3,.nv-name,.bh h1,.item h3){font-family:inherit;letter-spacing:-.01em}
+body.shop .item{border-color:transparent;box-shadow:0 1px 2px rgba(11,18,32,.04),0 12px 30px -16px rgba(11,18,32,.22)}
+body.shop .item:hover{border-color:transparent;box-shadow:0 2px 4px rgba(11,18,32,.05),0 20px 40px -18px rgba(11,18,32,.3)}
+body.shop .item .pr{border-top:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
+body.shop .bh,body.shop .info,body.shop .rv,body.shop .nv{border-color:transparent}
+body.shop .bh{box-shadow:0 1px 2px rgba(11,18,32,.04),0 16px 36px -20px rgba(11,18,32,.25)}
+body.shop .nv{box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent)}
+body.shop .chip{border-color:transparent;background:var(--soft)}
+body.shop .chip.open{background:var(--ok-soft)}body.shop .chip.closed{background:var(--warn-soft)}
+body.shop .add{border-color:transparent;background:var(--brand-soft);color:var(--brand)}
+body.shop .add:hover{background:var(--brand);color:var(--brand-ink)}
+body.shop .btn:not(.btn-p):not(.btn-wa):not(.btn-d):not(.btn-inv){border-color:transparent;background:var(--soft)}
+body.shop :is(input,select,textarea){border-color:transparent;background:var(--soft)}
+body.shop :is(input,select,textarea):focus{background:var(--card);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 35%,transparent);outline:0}
+body.shop .bar{border-bottom-color:transparent}
+body.shop .cats .chip,body.shop .cats .chip.on{background:transparent}
+body.shop .sec-cat::after{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+
+/* ---------- Luxury: negro profundo, detalles dorados ---------- */
+body.shop[data-theme=luxury]{color-scheme:dark;--bg:#0c0c0e;--card:#16161a;--ink:#f4efe6;--ink2:#cfc8ba;--muted:#928c80;--line:rgba(255,255,255,.07);--soft:#1e1e23;--ok:#6ee7a8;--ok-soft:rgba(110,231,168,.12);--warn:#e8c987;--warn-soft:rgba(232,201,135,.12);--price:#d4b06a;--gold:#d4b06a;--sh:0 18px 40px -22px #000;--sh2:0 24px 50px -22px #000}
+body.shop[data-theme=luxury] .nv{background:rgba(12,12,14,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 rgba(212,176,106,.18)}
+body.shop[data-theme=luxury] .item{background:linear-gradient(180deg,#1b1b20,#141418);box-shadow:0 18px 40px -24px #000,inset 0 1px 0 rgba(255,255,255,.04)}
+body.shop[data-theme=luxury] .item:hover{box-shadow:0 24px 50px -22px #000,inset 0 1px 0 rgba(212,176,106,.22)}
+body.shop[data-theme=luxury] .bh{background:linear-gradient(180deg,#1b1b20,#141418);box-shadow:0 24px 50px -26px #000,inset 0 1px 0 rgba(255,255,255,.05)}
+body.shop[data-theme=luxury] .item .pr{border-top-color:rgba(255,255,255,.06)}
+body.shop[data-theme=luxury] .item .pr b{background:linear-gradient(135deg,#e6c98a,#b98d3f);color:#1a1408;box-shadow:0 8px 18px -10px rgba(212,176,106,.7);font-weight:700}
+body.shop[data-theme=luxury] .item.out .pr b{background:#3a3a42;color:#9a968c}
+body.shop[data-theme=luxury] .item .ph img,body.shop[data-theme=luxury] .item .ph .no{box-shadow:0 10px 24px -14px #000;border-radius:14px}
+body.shop[data-theme=luxury] .add{background:rgba(212,176,106,.12);color:var(--gold)}body.shop[data-theme=luxury] .add:hover{background:var(--gold);color:#1a1408}
+body.shop[data-theme=luxury] .add:hover{background:var(--gold);color:#1a1408}
+body.shop[data-theme=luxury] .btn:not(.btn-p):not(.btn-wa):not(.btn-d):not(.btn-inv){background:#202026;color:var(--ink)}
+body.shop[data-theme=luxury] .chip{background:#202026;color:var(--ink2)}body.shop[data-theme=luxury] .cats .chip{background:transparent}
+body.shop[data-theme=luxury] .cats .chip{color:var(--muted)}body.shop[data-theme=luxury] .cats .chip.on{color:var(--gold);border-bottom-color:var(--gold)}
+body.shop[data-theme=luxury] :is(input,select,textarea){background:#202026;color:var(--ink)}
+body.shop[data-theme=luxury] .sec-t{color:var(--gold);font-weight:600;font-size:.95rem;letter-spacing:.14em;text-transform:uppercase}
+body.shop[data-theme=luxury] .sec-cat small{background:rgba(212,176,106,.14);color:var(--gold)}
+body.shop[data-theme=luxury] .sec-cat::after{background:linear-gradient(90deg,rgba(212,176,106,.35),transparent)}
+body.shop[data-theme=luxury] .hero-box{border-radius:0;box-shadow:inset 0 -90px 90px -40px #0c0c0e}
+body.shop[data-theme=luxury] .hero-box::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,12,14,.1),rgba(12,12,14,.55))}
+body.shop[data-theme=luxury] .bh-logo{border-color:#16161a;box-shadow:0 0 0 2px rgba(212,176,106,.55)}
+body.shop[data-theme=luxury] .bh h1{font-weight:600;letter-spacing:.01em}
+body.shop[data-theme=luxury] .sheet{background:#16161a}
+
+/* ---------- Glass: cristal esmerilado sobre un degradado del color de la marca ---------- */
+body.shop[data-theme=glass]{--bg:transparent;--price:#e11d48;--soft:rgba(255,255,255,.55);--line:rgba(255,255,255,.7);
+  background:radial-gradient(900px 520px at 0% -5%,color-mix(in srgb,var(--brand) 38%,#fff),transparent 70%),radial-gradient(760px 480px at 100% 8%,color-mix(in srgb,var(--brand) 22%,#c7d2fe),transparent 70%),radial-gradient(700px 520px at 50% 105%,color-mix(in srgb,var(--brand) 18%,#fbcfe8),transparent 70%),#f1f5f9;background-attachment:fixed}
+body.shop[data-theme=glass] :is(.item,.bh,.info,.rv,.sheet,.nv,.okbox){background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border:1px solid rgba(255,255,255,.75);box-shadow:0 14px 40px -20px rgba(30,41,59,.28),inset 0 1px 0 rgba(255,255,255,.7)}
+body.shop[data-theme=glass] .nv{background:rgba(255,255,255,.55);box-shadow:0 8px 30px -18px rgba(30,41,59,.3)}
+body.shop[data-theme=glass] .bar{background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+body.shop[data-theme=glass] .item:hover{box-shadow:0 22px 50px -22px rgba(30,41,59,.38),inset 0 1px 0 rgba(255,255,255,.8)}
+body.shop[data-theme=glass] :is(.add,.meta .chip,.btn:not(.btn-p):not(.btn-wa):not(.btn-d):not(.btn-inv)){background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.8);color:var(--ink)}
+body.shop[data-theme=glass] .add{color:var(--brand)}body.shop[data-theme=glass] .add:hover{background:var(--brand);color:var(--brand-ink)}
+body.shop[data-theme=glass] .add:hover{background:var(--brand);color:var(--brand-ink)}
+body.shop[data-theme=glass] :is(input,select,textarea){background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.85)}
+body.shop[data-theme=glass] .item .pr{border-top-color:rgba(30,41,59,.07)}
+body.shop[data-theme=glass] .item .pr b{background:linear-gradient(135deg,var(--price),color-mix(in srgb,var(--price) 70%,#7c3aed));box-shadow:0 8px 18px -10px color-mix(in srgb,var(--price) 80%,transparent)}
+body.shop[data-theme=glass] .item .ph img,body.shop[data-theme=glass] .item .ph .no{border-radius:16px;box-shadow:0 8px 20px -12px rgba(30,41,59,.45)}
+body.shop[data-theme=glass] .hero-box{border-radius:0 0 30px 30px}
+body.shop[data-theme=glass] .bh{border-radius:26px}
+body.shop[data-theme=glass] :is(.item,.sheet,.info,.rv){border-radius:22px}
+body.shop[data-theme=glass] .sec-cat small{background:rgba(255,255,255,.7)}
+body.shop[data-theme=glass] .demo-bar{background:rgba(11,18,32,.85)}
+body.shop[data-theme=oscuro] .cats .chip.on{background:transparent;color:var(--ink);border-bottom-color:var(--ink)}
+body.shop[data-theme=oscuro] .cats .chip{color:var(--muted)}

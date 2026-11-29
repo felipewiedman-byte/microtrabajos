@@ -12,8 +12,8 @@ const ICONS = { barberia: ['scissors', 'scissors', 'smile', 'scissors', 'star'],
 const DEMOS = [
   { theme: 'oscuro', sector: 'barberia', name: 'Barbería El Corte', city: 'Bogotá', hook: 'Reserva de turnos con hora', slugs: ['demo-barberia'] },
   { theme: 'vivo', sector: 'unas', name: 'Nails Studio', city: 'Medellín', hook: 'Agenda de citas y diseños', slugs: ['demo-unas'] },
-  { theme: 'elegante', sector: 'restaurante', name: 'Sabor Casero', city: 'Cali', hook: 'Menú y pedidos a WhatsApp', slugs: ['demo-restaurante'] },
-  { theme: 'minimal', sector: 'ropa', name: 'Moda Urbana', city: 'Bogotá', hook: 'Catálogo con tallas y colores', slugs: ['demo-moda', 'demo-ropa'] },
+  { theme: 'luxury', sector: 'restaurante', name: 'Sabor Casero', city: 'Cali', hook: 'Menú y pedidos a WhatsApp', slugs: ['demo-restaurante'] },
+  { theme: 'glass', sector: 'ropa', name: 'Moda Urbana', city: 'Bogotá', hook: 'Catálogo con tallas y colores', slugs: ['demo-moda', 'demo-ropa'] },
 ];
 const ALT = (d) => 'cloubly-demo-' + d.sector; // enlace libre si el de la demo lo ocupa una tienda real
 const isDemo = (x) => !!one('SELECT 1 x FROM shops WHERE slug=? AND is_demo=1', x);
@@ -31,7 +31,7 @@ function ensure() {
   run("UPDATE shops SET is_demo=1 WHERE is_demo=0 AND user_id IN (SELECT id FROM users WHERE role='demo')");
   for (const d of DEMOS) {
     const have = [...d.slugs, ALT(d)].find(isDemo);
-    if (have) { run("UPDATE shops SET theme=? WHERE slug=? AND theme='clasico'", d.theme, have); continue; } // demos adoptadas: solo se les pone el tema de muestra si no tenían otro
+    if (have) { run("UPDATE shops SET theme=? WHERE slug=? AND theme IN ('clasico','minimal')", d.theme, have); continue; } // demos adoptadas: se les pone el tema de muestra mientras tengan el básico
     const free = ['demo-' + d.sector, ALT(d)].find((x) => !one('SELECT 1 x FROM shops WHERE slug=?', x)); if (!free) continue;
     // Cada demo vive en su propio usuario técnico porque shops.user_id es único.
     const uid = DEMOS.indexOf(d) === 0 ? u.id : Number(run("INSERT INTO users(name,email,password_hash,role,plan,created_at) VALUES ('Demo',?,?,'demo','basic',?)", `demo-${d.sector}@cloubly.invalid`, 'x' + crypto.randomBytes(24).toString('hex'), now()).lastInsertRowid);

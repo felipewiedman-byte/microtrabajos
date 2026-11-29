@@ -2,7 +2,7 @@
 const T = require('../lib/themes');
 let pass = 0; const ok = (n, c, x) => { if (!c) { console.error('✗ ' + n, x ?? ''); process.exit(1); } pass++; };
 ok('clásico y minimal son gratis', T.THEMES.clasico.free && T.THEMES.minimal.free);
-ok('elegante, oscuro y vivo requieren el plan', !T.THEMES.elegante.free && !T.THEMES.oscuro.free && !T.THEMES.vivo.free);
+ok('luxury, glass, oscuro y vivo requieren el plan', !T.THEMES.luxury.free && !T.THEMES.glass.free && !T.THEMES.oscuro.free && !T.THEMES.vivo.free);
 ok('sin la función, un tema de pago vuelve a clásico', T.effective({ theme: 'oscuro' }, false) === 'clasico');
 ok('con la función se aplica', T.effective({ theme: 'oscuro' }, true) === 'oscuro');
 ok('un tema gratis se conserva sin la función', T.effective({ theme: 'minimal' }, false) === 'minimal');
