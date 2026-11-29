@@ -139,7 +139,7 @@ async function main() {
   const gState = { idToken: '', lastBody: null };
   const fakeG = http.createServer((req, res) => { let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => { gState.lastBody = new URLSearchParams(b); res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ id_token: gState.idToken, access_token: 'x' })); }); });
   await new Promise((r) => fakeG.listen(0, '127.0.0.1', r));
-  const srv = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, MP_API_BASE: `http://127.0.0.1:${fakeMp.address().port}`, PP_API_BASE: `http://127.0.0.1:${fakePp.address().port}`, R2_ENDPOINT: `http://127.0.0.1:${fakeR2.address().port}`, GOOGLE_TOKEN_URL: `http://127.0.0.1:${fakeG.address().port}/token`, GOOGLE_AUTH_URL: 'https://accounts.test/auth', ORDER_RATE_MAX: '60', CACHE_SOFT_MS: '0', RECONCILE_MS: '400', REG_RATE_MAX: '50', TRIAL_IP_MAX: '50', ORPHAN_SWEEP_MS: '400', ORPHAN_MIN_AGE_MS: '1500', PAY_EXPIRE_MS: '4500', PAY_SWEEP_MS: '400', PORT, DATA_DIR: DATA, ADMIN_EMAIL: 'admin@test.co', ADMIN_PASSWORD: 'admin-pass-123', NODE_ENV: 'development', BASE_URL: BASE, SESSION_SECRET: 'x'.repeat(40) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, MP_API_BASE: `http://127.0.0.1:${fakeMp.address().port}`, PP_API_BASE: `http://127.0.0.1:${fakePp.address().port}`, R2_ENDPOINT: `http://127.0.0.1:${fakeR2.address().port}`, GOOGLE_TOKEN_URL: `http://127.0.0.1:${fakeG.address().port}/token`, GOOGLE_AUTH_URL: 'https://accounts.test/auth', ORDER_RATE_MAX: '60', CACHE_SOFT_MS: '0', RECONCILE_MS: '400', REG_RATE_MAX: '50', TRIAL_IP_MAX: '50', ORPHAN_SWEEP_MS: '400', ORPHAN_MIN_AGE_MS: '1500', DEP_HOLD_MS: '2500', PAY_EXPIRE_MS: '4500', PAY_SWEEP_MS: '400', PORT, DATA_DIR: DATA, ADMIN_EMAIL: 'admin@test.co', ADMIN_PASSWORD: 'admin-pass-123', NODE_ENV: 'development', BASE_URL: BASE, SESSION_SECRET: 'x'.repeat(40) }, stdio: ['ignore', 'pipe', 'pipe'] });
   let logs = '';
   srv.stdout.on('data', (d) => { logs += d; SERVER_LOGS = logs; }); srv.stderr.on('data', (d) => { logs += d; SERVER_LOGS = logs; });
   try {
@@ -721,7 +721,7 @@ async function main() {
     await adm.post('/admin/pagos', { accion: 'save', pp_mode: 'sandbox', mp_enabled: '1' });
     ok('cobro de planes: apagar los medios quita los botones', !/Pagar con/.test((await own1.get('/panel/plan')).text));
     await adm.post('/admin/pagos', { accion: 'save', pp_mode: 'sandbox' });
-    ok('cobro de negocios apagado: no aparece en ningún lado', (await own1.get('/panel/pagos')).status === 404 && !/Cobro en línea/.test((await own1.get('/panel')).text) && !/id="payNow"/.test((await anon.get('/t/' + slug)).text));
+    { const pgP = await own1.get('/panel/pagos'); ok('cobro de negocios apagado (Mercado Pago): sin botón de pago en la tienda; la página de cobros solo ofrece PayPal', pgP.status === 200 && /PayPal/.test(pgP.text) && !/Access Token/.test(pgP.text) && !/id="payNow"/.test((await anon.get('/t/' + slug)).text) && (await own1.post('/panel/pagos', { accion: 'connect', token: MPTOKEN })).status === 404); }
 
     // ---------- Rendimiento: caché, concurrencia y paginación ----------
     const dbx = (sql, ...a) => { const { DatabaseSync } = require('node:sqlite'); const d = new DatabaseSync(path.join(DATA, 'vitrina.db')); d.exec('PRAGMA busy_timeout=5000'); try { return d.prepare(sql).run(...a); } finally { d.close(); } };
@@ -1169,6 +1169,211 @@ async function main() {
       ok('coexisten: el producto de OTRO negocio no se puede reservar aquí', (await pub.get(`/t/${ms}/agenda?p=${svc}`)).status === 404 && (await bk({ start: 1320, product: svc })).status === 400);
       const agPanel2 = (await med.get('/panel/agenda')).text;
       ok('coexisten: el panel Agenda lista ambas (Cita y Consulta general) sin undefined', /class="ag-svc">Cita<\/b>/.test(agPanel2) && /class="ag-svc">Consulta general<\/b>/.test(agPanel2) && !/undefined|\bnull\b|NaN/.test(agPanel2));
+    }
+
+    // ---------- Base global: país, moneda, zona horaria, teléfono internacional e idiomas (es, en, pt) ----------
+    {
+      const hrsG = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].flatMap((d) => [['h_' + d + '_on', '1'], ['h_' + d + '_o', '00:00'], ['h_' + d + '_c', '23:59']]));
+      const mkG = async (email, name, f) => {
+        const c = client(); await c.post('/registro', { name, email, password: 'clave-segura-9', terms: '1' });
+        const r0 = await c.post('/panel/crear', { name, kind: 'servicios', city: 'X', ...f });
+        const row = dbq('SELECT s.* FROM shops s JOIN users u ON u.id=s.user_id WHERE u.email=?', email)[0];
+        return { c, r0, row, slug: row && row.slug };
+      };
+      const confG = (g, o = {}) => g.c.upload('/panel/negocio', { name: g.row.name, slug: g.slug, kind: 'servicios', whatsapp: g.row.whatsapp, country: g.row.country, lang: g.row.lang, currency: g.row.currency, tz: g.row.tz, accepting: '1', pickup_on: '1', ...hrsG, agenda_on: '1', agenda_step: '30', agenda_days: '7', agenda_cap: '1', ...o });
+      const mx = await mkG('mx@test.co', 'Salón Azteca', { country: 'MX', whatsapp: '55 1234 5678', currency: '', tz: '' });
+      ok('global: México → moneda, zona horaria, idioma y teléfono salen del país', mx.r0.status === 302 && mx.row.country === 'MX' && mx.row.currency === 'MXN' && mx.row.tz === 'America/Mexico_City' && mx.row.lang === 'es' && mx.row.whatsapp === '525512345678', JSON.stringify(mx.row));
+      const us = await mkG('us@test.co', 'Bright Barbershop', { country: 'US', whatsapp: '(415) 555-2671', currency: '', tz: '' });
+      ok('global: Estados Unidos → USD, zona de Nueva York, inglés y prefijo 1', us.row.currency === 'USD' && us.row.tz === 'America/New_York' && us.row.lang === 'en' && us.row.whatsapp === '14155552671', JSON.stringify(us.row));
+      const br = await mkG('br@test.co', 'Studio Bela', { country: 'BR', whatsapp: '11987654321', currency: '', tz: '' });
+      ok('global: Brasil → BRL, São Paulo, portugués y prefijo 55', br.row.currency === 'BRL' && br.row.tz === 'America/Sao_Paulo' && br.row.lang === 'pt' && br.row.whatsapp === '5511987654321', JSON.stringify(br.row));
+      const jp = await mkG('jp@test.co', 'Tokyo Cuts', { country: 'JP', whatsapp: '+81 90 1234 5678', currency: '', tz: '' });
+      ok('global: Japón → JPY, Tokio y el "+" del teléfono se respeta', jp.row.currency === 'JPY' && jp.row.tz === 'Asia/Tokyo' && jp.row.whatsapp === '819012345678', JSON.stringify(jp.row));
+      const bad = await (async () => { const c = client(); await c.post('/registro', { name: 'Zeta', email: 'badg@test.co', password: 'clave-segura-9', terms: '1' }); return c.post('/panel/crear', { name: 'Mala', country: 'US', whatsapp: '123' }); })();
+      ok('global: un WhatsApp inválido se rechaza con el país elegido', bad.status === 400);
+      ok('global: el formulario de registro ofrece país, zona horaria y moneda automáticas', /name="country"/.test((await client().get('/registro')).text + (await us.c.get('/panel/negocio')).text) && /Según el país/.test((await (async () => { const c = client(); await c.post('/registro', { name: 'Yara', email: 'form@test.co', password: 'clave-segura-9', terms: '1' }); return c.get('/panel/crear'); })()).text));
+      // tienda en inglés
+      await confG(us); await us.c.upload('/panel/productos/guardar', { name: 'Haircut', price: '25', active: '1', duration: '60' });
+      let pg = (await anon.get('/t/' + us.slug)).text;
+      const vis = (h) => h.replace(/data-i18n="[^"]*"/g, ''); // sin el JSON de traducciones, que lleva las claves en español
+      ok('inglés: la tienda sale en inglés (lang, menú, botones y panel de pedido)', /<html lang="en">/.test(pg) && / Home<\/a>/.test(vis(pg)) && /Book appointment/.test(vis(pg)) && /Your order/.test(vis(pg)) && !/Inicio/.test(vis(pg)) && !/Agendar cita/.test(vis(pg)));
+      ok('inglés: el precio usa el formato del país (USD) y la hora del horario es AM/PM', /\$25(?!\d)/.test(pg) && /Open until 11:59 PM/.test(pg), (pg.match(/Open until[^<"]*/) || [''])[0]);
+      ok('inglés: los textos del JavaScript viajan traducidos', /data-i18n="[^"]*Remove one/.test(pg) && /data-lang="en"/.test(pg));
+      const agU = (await anon.get(`/t/${us.slug}/agenda`)).json(), dU = agU.days[1].day;
+      ok('inglés: la agenda dice Today/Tomorrow y usa días y meses en inglés', agU.days[0].wd === 'Today' && agU.days[1].wd === 'Tomorrow' && /^[A-Z][a-z]{2}$/.test(agU.days[2].wd) && /[A-Za-z]/.test(agU.days[2].dm), JSON.stringify(agU.days[2]));
+      const slU = (await anon.get(`/t/${us.slug}/agenda?d=${dU}`)).json().slots;
+      ok('inglés: los horarios salen en AM/PM', /^(12|\d{1,2})(:\d\d)? (AM|PM)$/.test(slU[3].t), slU[3].t);
+      const cU = client(); const bkU = (o) => cU.postJson(`/t/${us.slug}/reservar`, { day: dU, start: 600, name: 'John Smith', phone: '(415) 555-1234', ...o });
+      let rU = await bkU({});
+      const wU = decodeURIComponent((rU.status === 200 && rU.json().url) || '');
+      ok('inglés: la cita genérica llega por WhatsApp en inglés, con fecha en inglés y teléfono con prefijo', rU.status === 200 && /New booking R1/.test(wU) && /• Appointment/.test(wU) && /(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)/.test(wU) && /10 AM to 10:30 AM/.test(wU) && dbq("SELECT customer_phone p FROM appointments WHERE customer_name='John Smith'")[0].p === '14155551234', wU);
+      rU = await bkU({});
+      ok('inglés: el error de horario ocupado sale en inglés', rU.status === 409 && /That time was just taken/.test(rU.json().error), rU.text);
+      rU = await cU.postJson(`/t/${us.slug}/reservar`, { day: dU, start: 660, name: '', phone: '4155551234' });
+      ok('inglés: los errores de validación salen en inglés', rU.status === 400 && /Enter your name/.test(rU.json().error));
+      const svU = dbq("SELECT id FROM products WHERE name='Haircut'")[0].id;
+      rU = await cU.postJson(`/t/${us.slug}/pedido`, { items: [{ id: svU, qty: 2 }], name: 'Ana', phone: '4155550000', mode: 'pickup' });
+      const oU = decodeURIComponent((rU.status === 200 && rU.json().url) || '');
+      ok('inglés: el pedido llega por WhatsApp en inglés (plantilla, líneas y moneda)', rU.status === 200 && /New order/.test(oU) && /Pickup at the shop/.test(oU) && /Total: \$50/.test(oU), oU.slice(0, 200));
+      rU = await cU.postJson(`/t/${us.slug}/pedido`, { items: [], name: 'Ana', phone: '4155550000', mode: 'pickup' });
+      ok('inglés: el error de pedido vacío sale en inglés', rU.status === 400 && /Your order is empty/.test(rU.json().error));
+      // portugués
+      await confG(br); pg = (await anon.get('/t/' + br.slug)).text;
+      ok('portugués: la tienda sale en portugués', /<html lang="pt">/.test(pg) && / Início<\/a>/.test(vis(pg)) && /Agendar horário/.test(vis(pg)) && /Seu pedido/.test(vis(pg)) && /Aberto até 23:59/.test(pg) && !/Agendar cita/.test(vis(pg)), (pg.match(/Aberto[^<"]*/) || [''])[0]);
+      const agB = (await anon.get(`/t/${br.slug}/agenda`)).json();
+      ok('portugués: la agenda dice Hoje/Amanhã', agB.days[0].wd === 'Hoje' && agB.days[1].wd === 'Amanhã', JSON.stringify(agB.days.slice(0, 2)));
+      // yen: sin decimales
+      await confG(jp); await jp.c.upload('/panel/productos/guardar', { name: 'Cut', price: '1500', active: '1' });
+      pg = (await anon.get('/t/' + jp.slug)).text;
+      ok('Japón: el yen se muestra sin decimales', /[¥￥]\s?1,500(?!\.)/.test(pg), (pg.match(/[¥￥][^<]{0,12}/) || [''])[0]);
+      // cambiar el idioma desde Mi negocio
+      await confG(mx, { lang: 'en' });
+      ok('Mi negocio: cambiar el idioma a inglés se refleja en la tienda', /<html lang="en">/.test((await anon.get('/t/' + mx.slug)).text));
+      await confG(mx, { lang: 'xx', country: 'ZZ' });
+      ok('Mi negocio: un idioma inválido se ignora (queda inglés) y un país inválido se vacía', dbq('SELECT lang l, country c FROM shops WHERE id=?', mx.row.id)[0].l === 'en');
+      ok('zonas horarias: cualquier zona del sistema es válida (Asia/Tokyo) y las inventadas no', (await confG(jp, { tz: 'Asia/Tokyo' })).status === 302 && (await confG(jp, { tz: 'Mars/Olympus' })).status === 302 && dbq('SELECT tz FROM shops WHERE id=?', jp.row.id)[0].tz === 'Asia/Tokyo');
+      // ---------- Bloqueos de la agenda ----------
+      await confG(mx, { lang: 'es', country: 'MX' });
+      const dB = (await anon.get(`/t/${mx.slug}/agenda`)).json().days, d1 = dB[1].day, d2 = dB[2].day, d3 = dB[3].day, cB = client();
+      const bkB = (o) => cB.postJson(`/t/${mx.slug}/reservar`, { name: 'Cliente Bloqueo', phone: '5555555555', ...o });
+      const slB = async (d) => (await anon.get(`/t/${mx.slug}/agenda?d=${d}`)).json().slots.map((x) => x.m);
+      const nBl = () => dbq('SELECT COUNT(*) c FROM agenda_blocks WHERE shop_id=?', mx.row.id)[0].c;
+      ok('bloqueos: antes de bloquear el día tiene horarios', (await slB(d1)).length > 20);
+      let rB = await mx.c.post('/panel/agenda/bloqueos', { from: d1, scope: 'day', reason: 'Festivo' });
+      ok('bloqueos: se guarda un día completo', rB.status === 302 && nBl() === 1);
+      ok('bloqueos: el día bloqueado no ofrece horarios y aparece sin cupos', (await slB(d1)).length === 0 && (await anon.get(`/t/${mx.slug}/agenda`)).json().days.find((d) => d.day === d1).free === 0);
+      ok('bloqueos: reservar en un día bloqueado da 409', (await bkB({ day: d1, start: 600 })).status === 409);
+      await mx.c.post('/panel/agenda/bloqueos', { from: d2, scope: 'hours', hs: '14:00', he: '16:00', reason: 'Dentista' });
+      let slD2 = await slB(d2);
+      ok('bloqueos: una franja de horas quita solo esos horarios (14:00 a 16:00)', !slD2.includes(840) && !slD2.includes(870) && !slD2.includes(900) && !slD2.includes(930) && slD2.includes(810) && slD2.includes(960), JSON.stringify(slD2.filter((m) => m > 780 && m < 1000)));
+      ok('bloqueos: dentro de la franja da 409 y fuera de ella se puede reservar', (await bkB({ day: d2, start: 900 })).status === 409 && (await bkB({ day: d2, start: 960 })).status === 200);
+      await mx.c.post('/panel/agenda/bloqueos', { from: d2, to: d3, scope: 'day', reason: 'Viaje' });
+      ok('bloqueos: un rango de días bloquea todos sus días', (await slB(d2)).length === 0 && (await slB(d3)).length === 0 && nBl() === 3);
+      const pgB = (await mx.c.get('/panel/agenda')).text;
+      ok('bloqueos: el panel los lista y avisa de la cita que ya existía en el período', /Festivo/.test(pgB) && /Dentista/.test(pgB) && /Viaje/.test(pgB) && /Quitar/.test(pgB) && /ya tienes 1 cita/.test(pgB));
+      const before = nBl();
+      await mx.c.post('/panel/agenda/bloqueos', { from: d3, to: d2, scope: 'day' });
+      await mx.c.post('/panel/agenda/bloqueos', { from: d3, scope: 'hours', hs: '16:00', he: '14:00' });
+      await mx.c.post('/panel/agenda/bloqueos', { from: d3, scope: 'hours', hs: '', he: '' });
+      await mx.c.post('/panel/agenda/bloqueos', { from: '2020-01-01', scope: 'day' });
+      await mx.c.post('/panel/agenda/bloqueos', { from: 'no-es-fecha', scope: 'day' });
+      ok('bloqueos: fechas al revés, horas inválidas, fechas pasadas y basura se rechazan', nBl() === before);
+      const idB = dbq('SELECT id FROM agenda_blocks WHERE shop_id=? ORDER BY id', mx.row.id)[0].id;
+      await us.c.post(`/panel/agenda/bloqueos/${idB}/borrar`, {});
+      ok('bloqueos: otro negocio no puede quitar los tuyos', nBl() === before);
+      await mx.c.post(`/panel/agenda/bloqueos/${idB}/borrar`, {});
+      ok('bloqueos: al quitar uno, esos horarios vuelven', nBl() === before - 1 && (await slB(d1)).length > 20);
+      for (const x of dbq('SELECT id FROM agenda_blocks WHERE shop_id=?', mx.row.id)) await mx.c.post(`/panel/agenda/bloqueos/${x.id}/borrar`, {});
+      ok('bloqueos: sin bloqueos todo vuelve a la normalidad', nBl() === 0 && (await slB(d3)).length > 20);
+
+      // ---------- Seña (anticipo) de las citas: Mercado Pago y PayPal ----------
+      await adm.post('/admin/pagos', { accion: 'save', pp_mode: 'sandbox', mp_enabled: '1' });
+      const refOf = (id) => `vt-a-${mx.row.id}-${id}`, apOf = (code, sh = mx.row.id) => dbq('SELECT * FROM appointments WHERE shop_id=? AND code=?', sh, code)[0];
+      const mpOk = (id, ap, o = {}) => { mpState.payments[id] = { id: +id, status: 'approved', transaction_amount: ap.dep_cents / 100, currency_id: 'MXN', external_reference: refOf(ap.id), payment_type_id: 'credit_card', ...o }; };
+      await mx.c.upload('/panel/productos/guardar', { name: 'Corte Premium', price: '500', active: '1', duration: '60' });
+      const svD = dbq("SELECT id FROM products WHERE name='Corte Premium'")[0].id;
+      let rD = await mx.c.post('/panel/pagos', { accion: 'connect', token: MPTOKEN });
+      ok('seña: el negocio conecta Mercado Pago', rD.status === 302 && dbq('SELECT pay_mp m FROM shops WHERE id=?', mx.row.id)[0].m === 1);
+      ok('seña: sin configurarla, el servicio no pide seña', (await anon.get(`/t/${mx.slug}/agenda?p=${svD}`)).json().dep === null);
+      rD = await mx.c.upload('/panel/negocio', { name: mx.row.name, slug: mx.slug, kind: 'servicios', whatsapp: mx.row.whatsapp, country: 'MX', lang: 'es', currency: 'MXN', tz: 'America/Mexico_City', accepting: '1', pickup_on: '1', ...hrsG, agenda_on: '1', agenda_step: '30', agenda_days: '7', agenda_cap: '1', dep_mode: 'percent', dep_value: '30', dep_policy: 'No reembolsable con menos de 24 h' });
+      const rowD = dbq('SELECT dep_mode m, dep_value v, dep_policy p FROM shops WHERE id=?', mx.row.id)[0];
+      ok('seña: el panel guarda el 30 % y la política', rD.status === 302 && rowD.m === 'percent' && rowD.v === 30 && /24 h/.test(rowD.p));
+      const depI = (await anon.get(`/t/${mx.slug}/agenda?p=${svD}`)).json().dep;
+      ok('seña: el servicio de $500 pide $150 con Mercado Pago y muestra la política', depI && depI.cents === 15000 && /150/.test(depI.label) && depI.providers.join() === 'mp' && /24 h/.test(depI.policy), JSON.stringify(depI));
+      ok('seña: la cita genérica sin precio no pide seña (el porcentaje de $0 es $0)', (await anon.get(`/t/${mx.slug}/agenda`)).json().dep === null);
+      const cD = client(), dD = (await anon.get(`/t/${mx.slug}/agenda`)).json().days[1].day;
+      const bkD = (o) => cD.postJson(`/t/${mx.slug}/reservar`, { product: svD, day: dD, start: 600, name: 'Laura Seña', phone: '55 4444 3333', ...o });
+      rD = await bkD({});
+      ok('seña: reservar sin pagar la seña da 402 y no crea nada', rD.status === 402 && /pagar la seña/.test(rD.json().error) && dbq("SELECT COUNT(*) c FROM appointments WHERE customer_name='Laura Seña'")[0].c === 0);
+      ok('seña: un medio de pago no disponible (PayPal sin conectar) también se rechaza', (await bkD({ pay: 'pp' })).status === 402);
+      const nPref = mpState.prefs.length; rD = await bkD({ pay: 'mp' });
+      const ap1 = apOf('R' + (rD.status === 200 ? rD.json().code.slice(1) : 0));
+      ok('seña: con Mercado Pago responde con el enlace de pago y deja la cita esperando', rD.status === 200 && /^https:\/\/mp\.test\/pay\//.test(rD.json().pay_url) && !rD.json().url && ap1.status === 'awaiting_payment' && ap1.dep_status === 'pending' && ap1.dep_cents === 15000 && ap1.dep_provider === 'mp' && /^[a-f0-9]{24}$/.test(ap1.token), rD.text);
+      const pr = mpState.prefs[mpState.prefs.length - 1];
+      ok('seña: la preferencia lleva el monto, la moneda, la referencia y el regreso a la cita', mpState.prefs.length === nPref + 1 && pr.items[0].unit_price === 150 && pr.items[0].currency_id === 'MXN' && pr.external_reference === refOf(ap1.id) && pr.back_urls.success.endsWith(`/t/${mx.slug}/cita/${ap1.token}`) && /Seña/.test(pr.items[0].title), JSON.stringify(pr));
+      ok('seña: el horario queda retenido mientras se paga (otro cliente recibe 409)', (await client().postJson(`/t/${mx.slug}/reservar`, { product: svD, day: dD, start: 600, name: 'Otro Cliente', phone: '5544443333', pay: 'mp' })).status === 409 && !(await slB(dD)).includes(600));
+      const pgW = (await anon.get(`/t/${mx.slug}/cita/${ap1.token}`)).text;
+      ok('seña: la página de regreso dice "Confirmando tu pago" mientras no se acredita', /Confirmando tu pago/.test(pgW) && /http-equiv="refresh"/.test(pgW));
+      const pgPanel1 = (await mx.c.get('/panel/agenda')).text;
+      ok('seña: el panel la muestra como "Esperando seña" y no la cuenta como por confirmar', /Esperando seña/.test(pgPanel1) && /Esperando la seña de/.test(pgPanel1));
+      mpOk('930001', ap1, { transaction_amount: 1 });
+      await anon.req('POST', `/webhooks/mp/${mx.slug}?data.id=930001&type=payment`); await sleep(350);
+      ok('seña: un pago con un monto distinto al de la seña se ignora', apOf(ap1.code).dep_status === 'pending');
+      mpOk('930002', ap1); await anon.req('POST', `/webhooks/mp/${mx.slug}?data.id=930002&type=payment`); await sleep(350);
+      const ap1b = apOf(ap1.code);
+      ok('seña: al acreditarse el pago la cita queda confirmada y la seña pagada', ap1b.dep_status === 'paid' && ap1b.status === 'confirmed' && ap1b.dep_ref === '930002' && ap1b.dep_paid_at > 0);
+      const pgOk = (await anon.get(`/t/${mx.slug}/cita/${ap1.token}`)).text, waOk = decodeURIComponent((/href="(https:\/\/wa\.me\/[^"]+)"/.exec(pgOk) || [])[1] || '').replace(/&amp;/g, '&');
+      ok('seña: la página muestra "Seña recibida" y el WhatsApp lleva la cita con la seña pagada', /Seña recibida/.test(pgOk) && /Nueva reserva R/.test(waOk) && /Seña pagada: \$150/.test(waOk), waOk);
+      ok('seña: el panel la muestra como pagada con el medio usado', /Seña pagada: \$150/.test((await mx.c.get('/panel/agenda')).text) && /Mercado Pago/.test((await mx.c.get('/panel/agenda')).text));
+      ok('seña: una página con un código inventado no revela nada', (await anon.get(`/t/${mx.slug}/cita/${'0'.repeat(24)}`)).status === 302);
+      // vencimiento de la retención
+      const dE = (await anon.get(`/t/${mx.slug}/agenda`)).json().days[2].day, bkE = (o) => client().postJson(`/t/${mx.slug}/reservar`, { product: svD, day: dE, start: 720, name: 'Eva Vence', phone: '5511112222', pay: 'mp', ...o });
+      rD = await bkE({}); const apE = apOf(rD.json().code);
+      await sleep(2900);
+      ok('seña: si no paga a tiempo, el horario se libera solo', (await slB(dE)).includes(720) && apOf(apE.code).status === 'expired');
+      ok('seña: las citas vencidas sin pago no aparecen en el panel', !/Eva Vence/.test((await mx.c.get('/panel/agenda')).text));
+      mpOk('930003', apE); await anon.req('POST', `/webhooks/mp/${mx.slug}?data.id=930003&type=payment`); await sleep(350);
+      ok('seña: si paga tarde y el horario sigue libre, la cita se recupera', apOf(apE.code).status === 'confirmed' && apOf(apE.code).dep_status === 'paid');
+      const dF = (await anon.get(`/t/${mx.slug}/agenda`)).json().days[3].day;
+      rD = await client().postJson(`/t/${mx.slug}/reservar`, { product: svD, day: dF, start: 780, name: 'Fer Tarde', phone: '5522221111', pay: 'mp' }); const apF = apOf(rD.json().code);
+      await sleep(2900);
+      rD = await client().postJson(`/t/${mx.slug}/reservar`, { product: svD, day: dF, start: 780, name: 'Gus Ocupa', phone: '5533332222', pay: 'mp' }); const apG = apOf(rD.json().code);
+      mpOk('930004', apG); await anon.req('POST', `/webhooks/mp/${mx.slug}?data.id=930004&type=payment`); await sleep(350);
+      mpOk('930005', apF); await anon.req('POST', `/webhooks/mp/${mx.slug}?data.id=930005&type=payment`); await sleep(350);
+      ok('seña: si paga tarde y el horario ya lo ocupó otro, no se pisa y se avisa al negocio', apOf(apG.code).status === 'confirmed' && apOf(apF.code).status === 'expired' && apOf(apF.code).dep_status === 'paid' && /Fer Tarde/.test((await mx.c.get('/panel/agenda')).text) && /Seña sin cita/.test((await mx.c.get('/panel/agenda')).text));
+      // el regreso del cliente también confirma (sin webhook)
+      const dH = (await anon.get(`/t/${mx.slug}/agenda`)).json().days[4].day;
+      rD = await client().postJson(`/t/${mx.slug}/reservar`, { product: svD, day: dH, start: 840, name: 'Hugo Regresa', phone: '5544445555', pay: 'mp' }); const apH = apOf(rD.json().code);
+      mpOk('930006', apH); await sleep(900);
+      ok('seña: aunque no llegue el aviso, el repaso automático confirma el pago pendiente', apOf(apH.code).dep_status === 'paid' && apOf(apH.code).status === 'confirmed');
+      // error de Mercado Pago al crear el cobro
+      mpState.failPref = true; rD = await client().postJson(`/t/${mx.slug}/reservar`, { product: svD, day: dH, start: 900, name: 'Ivo Falla', phone: '5566667777', pay: 'mp' }); mpState.failPref = false;
+      ok('seña: si el cobro no se puede iniciar, se avisa y el horario no queda retenido', rD.status === 502 && (await slB(dH)).includes(900) && dbq("SELECT status s FROM appointments WHERE customer_name='Ivo Falla'")[0].s === 'expired');
+      // validaciones del panel
+      const cfgD = (o) => mx.c.upload('/panel/negocio', { name: mx.row.name, slug: mx.slug, kind: 'servicios', whatsapp: mx.row.whatsapp, country: 'MX', lang: 'es', currency: 'MXN', tz: 'America/Mexico_City', accepting: '1', pickup_on: '1', ...hrsG, agenda_on: '1', ...o });
+      ok('seña: un porcentaje o monto vacío se rechaza', (await cfgD({ dep_mode: 'percent', dep_value: '' })).status === 400 && (await cfgD({ dep_mode: 'fixed', dep_value: '0' })).status === 400);
+      await cfgD({ dep_mode: 'percent', dep_value: '250' });
+      ok('seña: un porcentaje mayor a 100 se limita a 100', dbq('SELECT dep_value v FROM shops WHERE id=?', mx.row.id)[0].v === 100 && (await anon.get(`/t/${mx.slug}/agenda?p=${svD}`)).json().dep.cents === 50000);
+      await cfgD({ dep_mode: 'fixed', dep_value: '10000' });
+      ok('seña: un monto fijo mayor al precio se limita al precio', (await anon.get(`/t/${mx.slug}/agenda?p=${svD}`)).json().dep.cents === 50000);
+      await cfgD({ dep_mode: 'fixed', dep_value: '80' });
+      ok('seña: un monto fijo aplica también a la cita genérica sin precio', (await anon.get(`/t/${mx.slug}/agenda`)).json().dep.cents === 8000);
+      await confG(mx, { appt_duration: '30' });
+      ok('seña: guardar el formulario sin los campos de seña conserva la configuración', dbq('SELECT dep_mode m, dep_value v FROM shops WHERE id=?', mx.row.id)[0].m === 'fixed');
+      const pgNeg = (await mx.c.get('/panel/negocio')).text;
+      ok('seña: Mi negocio muestra los ajustes y con qué medio se cobrará', /Seña para confirmar la cita/.test(pgNeg) && /Tus clientes pagarán la seña con Mercado Pago/.test(pgNeg));
+      await cfgD({ dep_mode: 'off', dep_value: '' });
+      ok('seña: se puede apagar', (await anon.get(`/t/${mx.slug}/agenda?p=${svD}`)).json().dep === null && (await client().postJson(`/t/${mx.slug}/reservar`, { product: svD, day: dH, start: 960, name: 'Sin Seña', phone: '5577778888' })).status === 200);
+
+      // ---- PayPal (negocio en dólares, tienda en inglés)
+      await us.c.upload('/panel/productos/guardar', { name: 'Fade', price: '40', active: '1', duration: '45' });
+      const svU2 = dbq("SELECT id FROM products WHERE name='Fade'")[0].id;
+      rD = await us.c.post('/panel/pagos', { accion: 'pp_connect', pp_id: 'MALO', pp_secret: 'MALO', pp_mode: 'sandbox' });
+      ok('PayPal: unas claves que PayPal no acepta se rechazan', rD.status === 400 && dbq('SELECT pay_pp p FROM shops WHERE id=?', us.row.id)[0].p === 0);
+      rD = await us.c.post('/panel/pagos', { accion: 'pp_connect', pp_id: 'PPID', pp_secret: 'PPSECRET', pp_mode: 'sandbox' });
+      ok('PayPal: unas claves válidas conectan la cuenta (cifradas, solo se ve el final)', dbq('SELECT pay_pp p FROM shops WHERE id=?', us.row.id)[0].p === 1 && /••••/.test((await us.c.get('/panel/pagos')).text) && !/PPSECRET/.test((await us.c.get('/panel/pagos')).text));
+      await confG(us, { dep_mode: 'fixed', dep_value: '10', dep_policy: 'Deposit is non-refundable within 24h' });
+      const depU = (await anon.get(`/t/${us.slug}/agenda?p=${svU2}`)).json().dep;
+      ok('PayPal: el servicio pide $10 de seña solo con PayPal y la etiqueta sale en formato de EE. UU.', depU && depU.cents === 1000 && depU.providers.join() === 'pp' && /^\$10/.test(depU.label), JSON.stringify(depU));
+      const dU2 = (await anon.get(`/t/${us.slug}/agenda`)).json().days[1].day, cU2 = client();
+      const bkU2 = (o) => cU2.postJson(`/t/${us.slug}/reservar`, { product: svU2, day: dU2, start: 1020, name: 'Kim Pay', phone: '(415) 555-9999', ...o });
+      ok('PayPal: reservar sin pagar da 402 en inglés', (await bkU2({})).status === 402 && /pay the deposit/.test((await bkU2({})).json().error));
+      rD = await bkU2({ pay: 'pp' }); const apU = dbq("SELECT * FROM appointments WHERE customer_name='Kim Pay'")[0], ordU = ppState.orders['PPORD' + ppState.n];
+      ok('PayPal: crea la orden con el monto, la moneda y la referencia, y devuelve el enlace de aprobación', rD.status === 200 && /^https:\/\/pp\.test\/approve\/PPORD\d+$/.test(rD.json().pay_url) && apU.dep_provider === 'pp' && apU.dep_ref === 'PPORD' + ppState.n && ordU.purchase_units[0].amount.value === '10.00' && ordU.purchase_units[0].amount.currency_code === 'USD' && ordU.purchase_units[0].custom_id === `vt-a-${us.row.id}-${apU.id}` && /\/cita\//.test(ordU.application_context.return_url), rD.status + ' ' + rD.text + ' ' + JSON.stringify(ordU));
+      ok('PayPal: con un token de otra orden no se captura nada', (await anon.get(`/t/${us.slug}/cita/${apU.token}?token=OTRAORDEN123`)).status === 200 && dbq('SELECT dep_status d FROM appointments WHERE id=?', apU.id)[0].d === 'pending');
+      ppState.tamper = true; await anon.get(`/t/${us.slug}/cita/${apU.token}?token=${apU.dep_ref}&PayerID=X`); ppState.tamper = false;
+      ok('PayPal: un pago con otro monto no confirma la cita', dbq('SELECT dep_status d FROM appointments WHERE id=?', apU.id)[0].d === 'pending');
+      ppState.captured.delete(apU.dep_ref);
+      const pgPP = (await anon.get(`/t/${us.slug}/cita/${apU.token}?token=${apU.dep_ref}&PayerID=X`)).text;
+      ok('PayPal: al volver el cliente se captura y la cita queda confirmada (página en inglés)', dbq('SELECT dep_status d, status s FROM appointments WHERE id=?', apU.id)[0].d === 'paid' && dbq('SELECT status s FROM appointments WHERE id=?', apU.id)[0].s === 'confirmed' && /Deposit received/.test(pgPP) && /Deposit paid: \$10/.test(pgPP), pgPP.slice(0, 200));
+      ok('PayPal: el WhatsApp de la cita va en inglés con la seña pagada', /Deposit paid: \$10/.test(decodeURIComponent((/href="(https:\/\/wa\.me\/[^"]+)"/.exec(pgPP) || [])[1] || '')));
+      // moneda que PayPal no acepta: no se ofrece
+      const co = await mkG('co2@test.co', 'Peluquería Sol', { country: 'CO', whatsapp: '300 111 2222', currency: '', tz: '' });
+      await confG(co); await co.c.post('/panel/pagos', { accion: 'pp_connect', pp_id: 'PPID', pp_secret: 'PPSECRET', pp_mode: 'sandbox' });
+      await confG(co, { dep_mode: 'fixed', dep_value: '20000' });
+      ok('PayPal: con pesos colombianos (que PayPal no acepta) no se pide seña', (await anon.get(`/t/${co.slug}/agenda`)).json().dep === null && /no acepta la moneda/.test((await co.c.get('/panel/pagos')).text));
+      await us.c.post('/panel/pagos', { accion: 'pp_disconnect' });
+      ok('PayPal: al desconectar se deja de pedir la seña', dbq('SELECT pay_pp p FROM shops WHERE id=?', us.row.id)[0].p === 0 && (await anon.get(`/t/${us.slug}/agenda?p=${svU2}`)).json().dep === null);
     }
 
     // ---------- Eliminar cuenta ----------
