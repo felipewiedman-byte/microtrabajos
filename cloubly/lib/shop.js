@@ -24,7 +24,7 @@ const tzGroups = () => {
 const KINDS = { productos: 'Productos', comida: 'Comida y bebidas', servicios: 'Servicios' };
 const DAYS = [['mon', 'Lunes'], ['tue', 'Martes'], ['wed', 'Miércoles'], ['thu', 'Jueves'], ['fri', 'Viernes'], ['sat', 'Sábado'], ['sun', 'Domingo']];
 const STATUS = { new: ['Nuevo', 'warn'], confirmed: ['Confirmado', 'info'], preparing: ['Preparando', 'info'], ready: ['Enviado', 'accent'], done: ['Entregado', 'ok'], cancelled: ['Cancelado', ''] };
-const RESERVED = new Set(['admin', 'panel', 'api', 'static', 'media', 'ingresar', 'registro', 'salir', 'recuperar', 'restablecer', 'planes', 't', 'www', 'app', 'ayuda', 'terminos', 'privacidad']);
+const RESERVED = new Set(['admin', 'panel', 'api', 'static', 'media', 'ingresar', 'registro', 'salir', 'recuperar', 'restablecer', 'planes', 'demo', 't', 'www', 'app', 'ayuda', 'terminos', 'privacidad']);
 
 // ---------- Planes ----------
 const planName = (key) => key === 'free' ? 'Sin plan' : (Plans.get(key) || {}).name || key;

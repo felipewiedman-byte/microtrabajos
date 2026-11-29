@@ -3,7 +3,7 @@ const { db, one, all, run, now } = require('./db');
 const B = require('./blocks');
 
 db.exec('CREATE TABLE IF NOT EXISTS pages (slug TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT \'\', descr TEXT NOT NULL DEFAULT \'\', blocks TEXT NOT NULL DEFAULT \'[]\', published INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)');
-const RESERVED = new Set(['admin', 'panel', 'api', 'static', 'media', 'm', 't', 'p', 'ingresar', 'registro', 'salir', 'recuperar', 'restablecer', 'planes', 'webhooks', 'robots.txt', 'sitemap.xml', 'favicon.ico']);
+const RESERVED = new Set(['admin', 'panel', 'api', 'static', 'media', 'm', 't', 'p', 'ingresar', 'registro', 'salir', 'recuperar', 'restablecer', 'planes', 'demo', 'webhooks', 'robots.txt', 'sitemap.xml', 'favicon.ico']);
 for (const slug of Object.keys(B.DEFAULT_PAGES)) {
   if (!one('SELECT 1 x FROM pages WHERE slug=?', slug)) { const d = B.DEFAULT_PAGES[slug](); run('INSERT INTO pages(slug,title,descr,blocks,updated_at) VALUES (?,?,?,?,?)', slug, d.title, d.descr, JSON.stringify(d.blocks), now()); }
 }
@@ -35,6 +35,20 @@ if (!one("SELECT 1 x FROM settings WHERE key='home_v4'")) {
     }
   }
   run("INSERT INTO settings(key,value) VALUES ('home_v4','1')");
+}
+// Migración única: agrega la sección "Pruébalo ahora" (enlace a las tiendas de demostración) a la página de inicio ya existente, antes de las preguntas frecuentes.
+if (!one("SELECT 1 x FROM settings WHERE key='home_v5'")) {
+  const row = one("SELECT blocks FROM pages WHERE slug='home'");
+  if (row) {
+    let bl = []; try { bl = JSON.parse(row.blocks); } catch { bl = []; }
+    if (Array.isArray(bl) && !bl.some((b) => b && b.anchor === 'demo')) {
+      const add = B.DEFAULT_PAGES.home().blocks.filter((b) => b.anchor === 'demo');
+      const at = bl.findIndex((b) => b && (b.type === 'faq' || b.type === 'cta'));
+      bl.splice(at < 0 ? bl.length : at, 0, ...add);
+      run("UPDATE pages SET blocks=? WHERE slug='home'", JSON.stringify(bl));
+    }
+  }
+  run("INSERT INTO settings(key,value) VALUES ('home_v5','1')");
 }
 function parse(row) { if (!row) return null; let blocks = []; try { blocks = JSON.parse(row.blocks); } catch { /* vacío */ } return { ...row, blocks: Array.isArray(blocks) ? blocks : [] }; }
 const get = (slug) => parse(one('SELECT * FROM pages WHERE slug=?', slug));

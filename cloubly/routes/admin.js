@@ -28,7 +28,7 @@ const V = (res, view, data = {}) => res.render('admin/' + view, { layout: 'admin
 r.get('/', (req, res) => {
   const c = (sql, ...p) => one(sql, ...p).c;
   const st = {
-    users: c("SELECT COUNT(*) c FROM users WHERE role='owner'"), shops: c('SELECT COUNT(*) c FROM shops'),
+    users: c("SELECT COUNT(*) c FROM users WHERE role='owner'"), shops: c('SELECT COUNT(*) c FROM shops WHERE is_demo=0'),
     paid: c("SELECT COUNT(*) c FROM users WHERE plan<>'free' AND (plan_until IS NULL OR plan_until>?)", now()),
     orders7: c('SELECT COUNT(*) c FROM orders WHERE created_at>?', now() - 7 * 86400000), orders: c('SELECT COUNT(*) c FROM orders'), products: c('SELECT COUNT(*) c FROM products'),
     new7: c("SELECT COUNT(*) c FROM users WHERE role='owner' AND created_at>?", now() - 7 * 86400000),

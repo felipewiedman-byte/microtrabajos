@@ -63,7 +63,7 @@ r.get('/sitemap.xml', (req, res) => {
     ...['terminos', 'privacidad'].filter((s) => pages.some((p) => p.slug === s)).map((s) => ({ loc: '/' + s, lastmod: pageAt(s), pri: '0.2', freq: 'yearly' })),
     ...all(`SELECT s.slug, s.name, s.logo, s.cover, s.seo_image, s.created_at, u.plan, u.plan_until, u.trial_until, u.role AS owner_role,
       (SELECT MAX(created_at) FROM products p WHERE p.shop_id=s.id AND p.active=1) last_p
-      FROM shops s JOIN users u ON u.id=s.user_id WHERE s.status='active' AND u.status='active' ORDER BY s.id DESC LIMIT 45000`)
+      FROM shops s JOIN users u ON u.id=s.user_id WHERE s.status='active' AND u.status='active' AND s.is_demo=0 ORDER BY s.id DESC LIMIT 45000`)
       .filter((s) => S.planOf(O.ownerOf(s)) !== 'free')
       .map((s) => ({ loc: '/t/' + s.slug, lastmod: Math.max(s.created_at, s.last_p || 0), pri: '0.7', freq: 'daily', img: s.seo_image || s.cover || s.logo, title: s.name })),
   ];
@@ -74,6 +74,8 @@ r.get('/sitemap.xml', (req, res) => {
 // ---------- Cuentas ----------
 const login = (req, userId) => new Promise((ok, no) => req.session.regenerate((e) => { if (e) return no(e); req.session.userId = userId; ok(); }));
 
+r.get('/demo', (req, res) => res.render('demo', { title: 'Pruébalo ahora · ' + res.locals.settings.site_name, desc: 'Mira cómo se ve y cómo funciona un catálogo con agenda de citas. Sin registrarte.', demos: Demo.list() }));
+r.get('/demo/:sector', (req, res, next) => { const d = Demo.list().find((x) => x.sector === req.params.sector); d ? res.redirect('/t/' + d.slug) : next(); });
 r.get('/registro', (req, res) => req.user ? res.redirect('/panel') : res.render('auth/register', { title: 'Crear cuenta', form: {} }));
 r.post('/registro', async (req, res, next) => {
   try {
@@ -213,7 +215,7 @@ r.get('/t/:slug', (req, res, next) => {
   res.render('shop', {
     lang, t, I: I18n, loc: S.shopLocale(shop), TX: (k, v) => Texts.get(k, v, lang),
     title: focus ? `${focus.name} · ${shop.name}` : (shop.seo_title || shop.name), desc: focus ? `${S.money(focus.price_cents, shop.currency)} — ${focus.description || shop.name}`.slice(0, 200) : shopDesc,
-    keywords: shop.seo_keywords, jsonld,
+    keywords: shop.seo_keywords, jsonld, noindex: !!shop.is_demo,
     og: { url: focus ? `${url}?p=${focus.id}` : url, image: img ? `${base}/m/${img}` : '', type: focus ? 'product' : 'website' },
     shop, cats, prods, rv, reviews, agendaOn: !!shop.agenda_on, zones: Opt.zones(shop.zones), payOn: O.payOn(shop), methods: S.payMethods(shop), state: S.openState(shop), hours: S.parseHours(shop.hours), brand: !S.can({ plan: shop.plan, plan_until: shop.plan_until, role: shop.owner_role }, 'nobrand'), layout: 'shop', focusId: focus ? focus.id : 0,
   }, (err, html) => { if (err) return next(err); PC.send(req, res, PC.set(key, html, shop.id)); });
@@ -264,6 +266,7 @@ r.post('/t/:slug/reservar', async (req, res, next) => {
   try {
     const shop = loadShop(req.params.slug);
     if (!shop) return res.status(404).json({ error: 'Catálogo no disponible.' });
+    if (shop.is_demo) throw U.fail(403, I18n.tr(shop.lang)('Esto es una demostración: aquí tu cliente enviaría el pedido o la reserva a tu WhatsApp. Crea tu catálogo gratis para recibirlos de verdad.'));
     if (!shop.whatsapp) throw U.fail(400, I18n.tr(shop.lang)('Este negocio aún no configuró su WhatsApp.'));
     if (!limiter.take(`res:${shop.id}:${ip(req)}`, Number(process.env.ORDER_RATE_MAX) || 12, 3600000)) throw U.fail(429, I18n.tr(shop.lang)('Hiciste muchas reservas seguidas. Intenta más tarde.'));
     const a = A.book(shop, req.body || {}), when = `${A.fmtDay(a.day, shop.lang)}, ${A.label(a.start_min, shop.lang)}`;
@@ -345,6 +348,7 @@ r.get('/t/:slug/feed.csv', (req, res) => {
 });
 
 const O = require('../lib/orders');
+const Demo = require('../lib/demo');
 const { ownerOf, quote } = O;
 
 r.post('/t/:slug/cupon', (req, res, next) => {
@@ -361,6 +365,7 @@ r.post('/t/:slug/pedido', (req, res, next) => {
   try {
     const shop = loadShop(req.params.slug);
     if (!shop) return res.status(404).json({ error: 'Catálogo no disponible.' });
+    if (shop.is_demo) throw U.fail(403, I18n.tr(shop.lang)('Esto es una demostración: aquí tu cliente enviaría el pedido o la reserva a tu WhatsApp. Crea tu catálogo gratis para recibirlos de verdad.'));
     if (!shop.accepting) throw U.fail(400, I18n.tr(shop.lang)('Este negocio no está recibiendo pedidos por ahora.'));
     if (!limiter.take(`ord:${shop.id}:${ip(req)}`, Number(process.env.ORDER_RATE_MAX) || 12, 3600000)) throw U.fail(429, I18n.tr(shop.lang)('Hiciste muchos pedidos seguidos. Intenta más tarde.'));
     const channel = req.body.channel === 'messenger' && shop.messenger ? 'messenger' : 'whatsapp';
@@ -381,6 +386,7 @@ r.post('/t/:slug/pagar', async (req, res, next) => {
   try {
     shop = loadShop(req.params.slug);
     if (!shop) return res.status(404).json({ error: 'Catálogo no disponible.' });
+    if (shop.is_demo) throw U.fail(403, I18n.tr(shop.lang)('Esto es una demostración: aquí tu cliente enviaría el pedido o la reserva a tu WhatsApp. Crea tu catálogo gratis para recibirlos de verdad.'));
     if (!shop.accepting) throw U.fail(400, I18n.tr(shop.lang)('Este negocio no está recibiendo pedidos por ahora.'));
     if (!O.payOn(shop)) throw U.fail(400, I18n.tr(shop.lang)('Este negocio no tiene el pago en línea activo.'));
     if (!limiter.take(`pay:${shop.id}:${ip(req)}`, Number(process.env.ORDER_RATE_MAX) || 12, 3600000)) throw U.fail(429, I18n.tr(shop.lang)('Hiciste muchos intentos seguidos. Intenta más tarde.'));

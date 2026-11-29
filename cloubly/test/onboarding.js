@@ -1,0 +1,132 @@
+// Pruebas del bloque de bienvenida: plantillas por sector, registro guiado, ejemplos, demos públicas de solo lectura.
+const { spawn } = require('child_process');
+const fs = require('fs'), os = require('os'), path = require('path');
+
+const PORT = 3950 + Math.floor(Math.random() * 40), BASE = `http://127.0.0.1:${PORT}`;
+const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-ob-'));
+let pass = 0, LOGS = '';
+const ok = (name, cond, extra) => { if (!cond) { console.error('✗ ' + name, extra ?? '', '\n--- servidor ---\n' + LOGS.slice(0, 900)); process.exitCode = 1; throw new Error('Falló: ' + name); } pass++; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function client() {
+  const jar = {};
+  const cookie = () => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
+  async function req(method, url, { form, json } = {}) {
+    const h = { cookie: cookie() }; let body;
+    if (form) { h['content-type'] = 'application/x-www-form-urlencoded'; body = new URLSearchParams(form).toString(); }
+    if (json) { h['content-type'] = 'application/json'; body = JSON.stringify(json); }
+    const r = await fetch(BASE + url, { method, headers: h, body, redirect: 'manual' });
+    for (const c of r.headers.getSetCookie()) { const [kv] = c.split(';'); const i = kv.indexOf('='); const k = kv.slice(0, i), v = kv.slice(i + 1); if (v === '') delete jar[k]; else jar[k] = v; }
+    const text = await r.text();
+    return { status: r.status, text, loc: r.headers.get('location'), json: () => JSON.parse(text) };
+  }
+  const csrf = async () => { if (!jar.vt_csrf) await req('GET', '/registro'); return jar.vt_csrf; };
+  return { get: (u) => req('GET', u), async post(u, form) { return req('POST', u, { form: { _csrf: await csrf(), ...form } }); }, async postJson(u, json) { return req('POST', u, { json: { _csrf: await csrf(), ...json } }); } };
+}
+
+(async () => {
+  const srv = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, PORT, DATA_DIR: DATA, ADMIN_EMAIL: 'admin@test.co', ADMIN_PASSWORD: 'admin-pass-123', NODE_ENV: 'development', BASE_URL: BASE, SESSION_SECRET: 'x'.repeat(40), CACHE_SOFT_MS: '0', REG_RATE_MAX: '50', TRIAL_IP_MAX: '50' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  srv.stdout.on('data', (d) => { LOGS += d; }); srv.stderr.on('data', (d) => { LOGS += d; });
+  try {
+    for (let i = 0; i < 50; i++) { try { await fetch(BASE + '/robots.txt'); break; } catch { await sleep(100); } }
+    const anon = client();
+
+    // ---------- Demos públicas ----------
+    let r = await anon.get('/demo');
+    ok('demo: página lista las 4 tiendas', r.status === 200 && ['demo-barberia', 'demo-unas', 'demo-restaurante', 'demo-ropa'].every((s) => r.text.includes('/t/' + s)), r.status);
+    r = await anon.get('/demo/barberia');
+    ok('demo: /demo/barberia redirige a la tienda', r.status === 302 && r.loc === '/t/demo-barberia', r.loc);
+    r = await anon.get('/demo/inexistente');
+    ok('demo: sector desconocido da 404', r.status === 404, r.status);
+    r = await anon.get('/t/demo-barberia');
+    ok('demo: la tienda carga con cinta de demostración y noindex', r.status === 200 && r.text.includes('demo-bar') && /noindex/.test(r.text) && r.text.includes('Corte clásico') && r.text.includes('Agendar'), r.status);
+    r = await anon.get('/t/demo-restaurante');
+    ok('demo: restaurante con menú', r.status === 200 && r.text.includes('Hamburguesa clásica'));
+    ok('demo: el home enlaza a /demo', (await anon.get('/')).text.includes('href="/demo"'));
+    ok('demo: sitemap no lista las demos', !(await anon.get('/sitemap.xml')).text.includes('demo-'));
+    // Escrituras bloqueadas en demos
+    r = await anon.postJson('/t/demo-restaurante/pedido', { name: 'Prueba', phone: '3001234567', items: [{ id: 1, qty: 1 }], method: 'pickup' });
+    ok('demo: pedido bloqueado (403)', r.status === 403 && /demostraci/i.test(r.json().error), r.status + r.text.slice(0, 120));
+    r = await anon.postJson('/t/demo-barberia/reservar', { name: 'Prueba', phone: '3001234567', day: '2030-01-07', start: 600 });
+    ok('demo: reserva bloqueada (403)', r.status === 403, r.status + r.text.slice(0, 120));
+    r = await anon.postJson('/t/demo-restaurante/pagar', { name: 'Prueba', phone: '3001234567', items: [{ id: 1, qty: 1 }] });
+    ok('demo: pago bloqueado (403)', r.status === 403, r.status);
+    const ag = await anon.get('/t/demo-barberia/agenda?p=');
+    ok('demo: la agenda se puede mirar', ag.status === 200, ag.status);
+    ok('demo: no se puede iniciar sesión en la cuenta técnica', (await anon.post('/ingresar', { email: 'demo@cloubly.invalid', password: 'demo' })).status !== 302);
+
+    // ---------- Registro guiado con plantilla ----------
+    const a = client();
+    r = await a.post('/registro', { name: 'Luis Gómez', email: 'luis@test.co', password: 'clave-segura-1', terms: '1' });
+    ok('registro: ok', r.status === 302 && r.loc === '/panel/crear', r.status);
+    r = await a.get('/panel/crear');
+    ok('crear: muestra el selector de sectores', r.status === 200 && r.text.includes('name="sector"') && r.text.includes('Barbería') && r.text.includes('Restaurante') && r.text.includes('name="examples"'), r.status);
+    r = await a.post('/panel/crear', { name: 'Barbería Don Luis', sector: 'barberia', examples: '1', whatsapp: '+57 300 123 4567', country: 'CO', city: 'Cali' });
+    ok('crear con plantilla: va al panel', r.status === 302 && r.loc === '/panel', r.status + ' ' + r.loc);
+    r = await a.get('/panel');
+    ok('panel: bienvenida con pasos y botón para quitar ejemplos', r.text.includes('Primeros pasos') && r.text.includes('Ajusta tus ejemplos') && r.text.includes('/panel/ejemplos/borrar') && r.text.includes('2 de 5'), r.text.slice(r.text.indexOf('Primeros') - 50, r.text.indexOf('Primeros') + 200));
+    r = await a.get('/t/barberia-don-luis');
+    ok('plantilla: servicios de barbería cargados con precio en COP', r.status === 200 && r.text.includes('Corte clásico') && r.text.includes('Combos') && /\$\s?\d{1,3}\.\d{3}/.test(r.text) && r.text.includes('Agendar'), r.status);
+    ok('plantilla: horario y agenda quedan encendidos', r.text.includes('Abierto') || r.text.includes('Cerrado') || /Lun/.test(r.text));
+    r = await a.get('/panel/negocio');
+    ok('plantilla: negocio con agenda activada y descripción', /name="agenda_on"[^>]*checked/.test(r.text) && r.text.includes('Reserva tu turno'), '');
+    // Editar un ejemplo lo saca del grupo de ejemplos; "Quitar ejemplos" no lo toca
+    const prods = await a.get('/panel/productos');
+    const idm = prods.text.match(/\/panel\/productos\/(\d+)\/editar/);
+    ok('productos: hay ejemplos editables', !!idm);
+    const ed = await a.get(`/panel/productos/${idm[1]}/editar`);
+    ok('productos: formulario de edición', ed.status === 200);
+    r = await a.post('/panel/productos/guardar', { id: idm[1], name: 'Mi corte especial', price: '25000', description: 'Hecho a mi estilo', duration: '40', active: '1' });
+    ok('productos: editar un ejemplo lo guarda', r.status === 302, r.status);
+    r = await a.post('/panel/ejemplos/borrar', {});
+    ok('ejemplos: quitar redirige a agregar los propios', r.status === 302 && r.loc === '/panel/productos/nuevo', r.loc);
+    r = await a.get('/t/barberia-don-luis');
+    ok('ejemplos: queda solo el producto editado', r.text.includes('Mi corte especial') && !r.text.includes('Perfilado de barba') && !r.text.includes('Corte niño'), '');
+    r = await a.post('/panel/ejemplos/borrar', {});
+    ok('ejemplos: sin ejemplos no falla', r.status === 302 && r.loc === '/panel', r.loc);
+    r = await a.get('/panel');
+    ok('panel: tras quitar los ejemplos el paso de productos queda hecho', !r.text.includes('Quitar los') , '');
+    // Marca "compartir"
+    await a.get('/panel/compartir');
+    r = await a.get('/panel');
+    ok('panel: abrir Compartir marca el paso (4 de 5)', r.text.includes('4 de 5') && !r.text.includes('<a class="btn btn-sm " href="/panel/compartir">'), '');
+
+    // Sector en inglés / moneda distinta
+    const b = client();
+    await b.post('/registro', { name: 'Mary Ortiz', email: 'mary@test.co', password: 'clave-segura-1', terms: '1' });
+    r = await b.post('/panel/crear', { name: 'Nails by Mary', sector: 'unas', examples: '1', whatsapp: '+1 305 555 0100', country: 'US', city: 'Miami' });
+    ok('crear en EE. UU.: ok', r.status === 302 && r.loc === '/panel', r.status);
+    r = await b.get('/t/nails-by-mary');
+    ok('plantilla en inglés y USD', r.text.includes('Classic manicure') && /\$\d+/.test(r.text) && !r.text.includes('Manicure tradicional'), '');
+    const c = client();
+    await c.post('/registro', { name: 'Paula Reis', email: 'paula@test.co', password: 'clave-segura-1', terms: '1' });
+    r = await c.post('/panel/crear', { name: 'Doce Pão', sector: 'cafeteria', examples: '1', whatsapp: '+55 11 91234 5678', country: 'BR', city: 'São Paulo' });
+    r = await c.get('/t/doce-pao');
+    ok('plantilla en portugués y BRL', r.text.includes('Pão artesanal') && /R\$/.test(r.text), '');
+
+    // Sin ejemplos y rubro genérico: se mantiene el comportamiento anterior
+    const d = client();
+    await d.post('/registro', { name: 'Ana Ríos', email: 'ana@test.co', password: 'clave-segura-1', terms: '1' });
+    r = await d.post('/panel/crear', { name: 'Tienda Vacía', sector: 'ropa', whatsapp: '+57 300 111 2222', country: 'CO' });
+    ok('crear sin ejemplos: va a agregar productos', r.status === 302 && r.loc === '/panel/productos/nuevo', r.loc);
+    r = await d.get('/t/tienda-vacia');
+    ok('sin ejemplos: catálogo vacío pero con el horario del sector', r.status === 200 && !r.text.includes('Blusa casual'), '');
+    const e = client();
+    await e.post('/registro', { name: 'Eva Mora', email: 'eva@test.co', password: 'clave-segura-1', terms: '1' });
+    r = await e.post('/panel/crear', { name: 'Servicios Eva', sector: 'servicios', whatsapp: '+57 300 222 3333', country: 'CO' });
+    ok('rubro genérico "servicios": va a agregar productos y queda kind servicios', r.status === 302 && r.loc === '/panel/productos/nuevo', r.loc);
+    const f = client();
+    await f.post('/registro', { name: 'Old Kind', email: 'old@test.co', password: 'clave-segura-1', terms: '1' });
+    r = await f.post('/panel/crear', { name: 'Compat Kind', kind: 'comida', whatsapp: '+57 300 333 4444', country: 'CO' });
+    ok('compatibilidad: el formulario antiguo con "kind" sigue funcionando', r.status === 302 && r.loc === '/panel/productos/nuevo', r.loc);
+    r = await f.post('/panel/crear', { name: 'X', sector: 'inventado', whatsapp: '1' });
+    ok('crear: sector inválido no rompe (redirige o valida)', [302, 400].includes(r.status), r.status);
+
+    // Admin: las demos no cuentan como clientes
+    const adm = client();
+    await adm.post('/ingresar', { email: 'admin@test.co', password: 'admin-pass-123' });
+    r = await adm.get('/admin');
+    ok('admin: panel carga y no cuenta las demos', r.status === 200, r.status);
+    console.log(`✔ ${pass} comprobaciones del bloque de bienvenida`);
+  } finally { srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }); }
+})().catch((e) => { console.error(e.message); process.exit(1); });

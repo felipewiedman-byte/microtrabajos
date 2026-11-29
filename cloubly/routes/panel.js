@@ -10,6 +10,7 @@ const secrets = require('../lib/secrets');
 const mp = require('../lib/mp');
 const storage = require('../lib/storage');
 const trial = require('../lib/trial');
+const Tpl = require('../lib/templates');
 const Plans = require('../lib/plans');
 const platpay = require('../lib/platpay');
 const Opt = require('../lib/options');
@@ -21,22 +22,26 @@ r.use((req, res, next) => { if (req.method === 'POST' && req.shop) res.on('finis
 const L = (res, view, data = {}) => res.render('panel/' + view, { layout: 'panel', noindex: true, ...data });
 
 // ---------- Crear el negocio ----------
-r.get('/crear', U.requireAuth, (req, res) => req.shop ? res.redirect('/panel') : res.render('panel/create', { title: 'Crea tu catálogo', form: { country: Countries.guess(req), currency: '', tz: '', kind: 'productos' }, noindex: true }));
+r.get('/crear', U.requireAuth, (req, res) => req.shop ? res.redirect('/panel') : res.render('panel/create', { title: 'Crea tu catálogo', form: { country: Countries.guess(req), currency: '', tz: '', sector: Tpl.has(String(req.query.sector)) ? req.query.sector : '' }, noindex: true }));
 r.post('/crear', U.requireAuth, (req, res, next) => {
   try {
     if (req.shop) return res.redirect('/panel');
     const b = req.body, co = Countries.get(b.country) || Countries.get(Countries.fromTz(b.tz)), cur = S.CURRENCIES[b.currency] ? b.currency : (co ? co.currency : 'COP');
-    const f = { name: U.clean(b.name, 60), kind: S.KINDS[b.kind] ? b.kind : 'productos', whatsapp: U.intlPhone(b.whatsapp, co && co.dial), city: U.clean(b.city, 60), country: co ? co.code : '', lang: co ? co.lang : 'es', currency: cur, tz: S.validTz(b.tz) ? b.tz : (co ? co.tz[0] : 'America/Bogota') };
+    const sector = Tpl.has(b.sector) ? b.sector : '', kindIn = S.KINDS[b.sector] ? b.sector : b.kind;
+    const f = { name: U.clean(b.name, 60), sector: b.sector || '', examples: b.examples === '1' ? '1' : '0', kind: sector ? Tpl.T[sector].kind : S.KINDS[kindIn] ? kindIn : 'productos', whatsapp: U.intlPhone(b.whatsapp, co && co.dial), city: U.clean(b.city, 60), country: co ? co.code : '', lang: co ? co.lang : 'es', currency: cur, tz: S.validTz(b.tz) ? b.tz : (co ? co.tz[0] : 'America/Bogota') };
     const bad = (error) => res.status(400).render('panel/create', { title: 'Crea tu catálogo', form: f, error, noindex: true });
     if (f.name.length < 2) return bad('Escribe el nombre de tu negocio.');
     if (!f.whatsapp) return bad('Escribe tu número de WhatsApp (con el código del país si no es el de tu país).');
     const slug = S.uniqueSlug(f.name);
     // Una prueba gratis por número de WhatsApp: evita crear cuentas nuevas para repetirla.
     const repeated = trial.used('wa', f.whatsapp) && !!req.user.trial_until;
-    run('INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)', req.user.id, slug, f.name, f.kind, f.whatsapp, f.city, f.currency, f.tz, f.country, f.lang, now());
+    const ins = run('INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)', req.user.id, slug, f.name, f.kind, f.whatsapp, f.city, f.currency, f.tz, f.country, f.lang, now());
+    const withExamples = sector && f.examples === '1';
+    if (withExamples) Tpl.apply(Number(ins.lastInsertRowid), sector, { lang: f.lang, currency: f.currency });
+    else if (sector) run('UPDATE shops SET kind=?, hours=?, color=?, agenda_on=?, agenda_step=? WHERE id=?', f.kind, JSON.stringify(Tpl.T[sector].hours), Tpl.T[sector].color, Tpl.T[sector].agenda ? 1 : 0, Tpl.T[sector].step, Number(ins.lastInsertRowid));
     if (repeated) run('UPDATE users SET trial_until=NULL WHERE id=?', req.user.id); else if (req.user.trial_until) trial.mark('wa', f.whatsapp);
-    req.flash(repeated ? 'error' : 'ok', repeated ? 'Esta prueba gratis ya se usó con ese número de WhatsApp. Elige un plan para activar tu catálogo.' : '¡Listo! Tu catálogo ya existe. Agrega tus primeros productos.');
-    res.redirect('/panel/productos/nuevo');
+    req.flash(repeated ? 'error' : 'ok', repeated ? 'Esta prueba gratis ya se usó con ese número de WhatsApp. Elige un plan para activar tu catálogo.' : withExamples ? '¡Listo! Tu negocio ya está armado con ejemplos. Cámbiales el nombre y el precio, y compártelo.' : '¡Listo! Tu catálogo ya existe. Agrega tus primeros productos.');
+    res.redirect(withExamples ? '/panel' : '/panel/productos/nuevo');
   } catch (e) { next(e); }
 });
 
@@ -56,11 +61,26 @@ r.get('/', own, (req, res) => {
     ordersMonth: one("SELECT COUNT(*) c FROM orders WHERE shop_id=? AND created_at>=? AND status<>'cancelled'", id, startMonth.getTime()).c,
     salesMonth: one("SELECT COALESCE(SUM(total_cents),0) s FROM orders WHERE shop_id=? AND created_at>=? AND status='done'", id, startMonth.getTime()).s,
     products: one('SELECT COUNT(*) c FROM products WHERE shop_id=?', id).c,
+    samples: Tpl.samples(id),
   };
+  // Asistente de bienvenida: cada paso se marca solo cuando el negocio lo hace.
+  const svcs = req.shop.kind === 'servicios' || req.shop.agenda_on;
+  const steps = [
+    { done: st.samples === 0 && st.products >= 1, key: 'items' },
+    { done: !!(req.shop.logo || req.shop.cover), key: 'brand' },
+    { done: Object.keys(S.parseHours(req.shop.hours)).length > 0 && !!(req.shop.address || req.shop.city), key: 'hours' },
+    { done: !!req.shop.shared_at, key: 'share' },
+  ];
+  if (svcs) steps.splice(3, 0, { done: !!req.shop.agenda_on, key: 'agenda' });
   const top = res.locals.can('stats') ? all(`SELECT json_extract(j.value,'$.name') name, SUM(json_extract(j.value,'$.qty')) qty
     FROM orders o, json_each(o.items) j WHERE o.shop_id=? AND o.created_at>=? AND o.status<>'cancelled' GROUP BY name ORDER BY qty DESC LIMIT 5`, id, now() - 30 * 86400000) : [];
   const recent = all('SELECT * FROM orders WHERE shop_id=? ORDER BY id DESC LIMIT 5', id);
-  L(res, 'index', { title: 'Resumen', st, days, top, recent, tab: 'resumen' });
+  L(res, 'index', { title: 'Resumen', st, days, top, recent, steps, tab: 'resumen' });
+});
+
+// Borra solo los ejemplos de la plantilla (los productos que el negocio creó o ya editó quedan intactos).
+r.post('/ejemplos/borrar', own, (req, res, next) => {
+  try { const n = Tpl.clearSamples(req.shop.id); req.flash('ok', n ? 'Listo, quitamos los ejemplos. Ahora agrega los tuyos.' : 'No había ejemplos para quitar.'); res.redirect(n ? '/panel/productos/nuevo' : '/panel'); } catch (e) { next(e); }
 });
 
 // ---------- Pedidos ----------
@@ -245,7 +265,7 @@ r.post('/productos/guardar', own, imgUp, U.csrfMultipart, async (req, res, next)
     }
     U.dropTemp(req);
     const images = JSON.stringify(gal);
-    if (old) run('UPDATE products SET name=?, description=?, price_cents=?, compare_cents=?, stock=?, category_id=?, active=?, featured=?, image=?, options=?, images=?, duration=? WHERE id=?', f.name, f.description, f.price_cents, f.compare_cents, f.stock, f.category_id, f.active, f.featured, image, f.options, images, f.duration, old.id);
+    if (old) run('UPDATE products SET name=?, description=?, price_cents=?, compare_cents=?, stock=?, category_id=?, active=?, featured=?, image=?, options=?, images=?, duration=?, sample=0 WHERE id=?', f.name, f.description, f.price_cents, f.compare_cents, f.stock, f.category_id, f.active, f.featured, image, f.options, images, f.duration, old.id);
     else run('INSERT INTO products(shop_id,category_id,name,description,price_cents,compare_cents,image,stock,active,featured,options,images,duration,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', req.shop.id, f.category_id, f.name, f.description, f.price_cents, f.compare_cents, image, f.stock, f.active, f.featured, f.options, images, f.duration, now());
     req.flash('ok', old ? 'Cambios guardados.' : 'Agregado a tu catálogo.');
     res.redirect(!old && req.body.another ? '/panel/productos/nuevo' : '/panel/productos');
@@ -402,7 +422,7 @@ r.post('/negocio', own, U.uploadProduct.fields([{ name: 'logo', maxCount: 1 }, {
 });
 
 // ---------- Compartir ----------
-r.get('/compartir', own, (req, res) => L(res, 'share', { title: 'Compartir', url: `${res.locals.baseUrl}/t/${req.shop.slug}`, prods: all('SELECT id, name, description, price_cents, image FROM products WHERE shop_id=? AND active=1 ORDER BY featured DESC, sort, id LIMIT 200', req.shop.id), tab: 'compartir' }));
+r.get('/compartir', own, (req, res) => { if (!req.shop.shared_at) run('UPDATE shops SET shared_at=? WHERE id=?', now(), req.shop.id); L(res, 'share', { title: 'Compartir', url: `${res.locals.baseUrl}/t/${req.shop.slug}`, prods: all('SELECT id, name, description, price_cents, image FROM products WHERE shop_id=? AND active=1 ORDER BY featured DESC, sort, id LIMIT 200', req.shop.id), tab: 'compartir' }); });
 
 // ---------- Clientes (Pro) ----------
 function customers(shopId) {

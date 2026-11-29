@@ -4,7 +4,11 @@
   <% if (error) { %><div class="flash error"><%= error %></div><% } %>
   <form method="post" action="/panel/crear"><input type="hidden" name="_csrf" value="<%= csrf %>">
     <div class="field"><label for="n">Nombre del negocio</label><input id="n" name="name" value="<%= form.name || '' %>" required maxlength="60" placeholder="Ej.: Panadería La Espiga"></div>
-    <div class="field"><label for="k">¿Qué vendes?</label><select id="k" name="kind"><% Object.entries(S.KINDS).forEach(([k, v]) => { %><option value="<%= k %>" <%= form.kind === k ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+    <fieldset class="field sec-pick"><legend>¿Qué tipo de negocio tienes?</legend>
+      <div class="sp-grid"><% Tpl.list('es').forEach((t) => { %><label class="sp"><input type="radio" name="sector" value="<%= t.id %>" <%= form.sector === t.id ? 'checked' : '' %> required><span><i aria-hidden="true"><%= t.emoji %></i><b><%= t.name %></b><small><%= t.agenda ? 'Con agenda de citas' : S.KINDS[t.kind] %></small></span></label><% }) %>
+        <% [['productos', '📦', 'Otro: productos'], ['comida', '🍔', 'Otro: comida'], ['servicios', '🗓️', 'Otro: servicios']].forEach((o) => { %><label class="sp"><input type="radio" name="sector" value="<%= o[0] %>" <%= form.sector === o[0] ? 'checked' : '' %>><span><i aria-hidden="true"><%= o[1] %></i><b><%= o[2] %></b><small>Empiezo desde cero</small></span></label><% }) %></div>
+      <label class="chk mt"><input type="checkbox" name="examples" value="1" <%= form.examples === '0' ? '' : 'checked' %>> Cargar servicios o productos de ejemplo (los editas o borras cuando quieras)</label>
+    </fieldset>
     <%- include('../partials/geo', { part: 'country', g: { country: form.country || '', auto: true } }) %>
     <div class="field"><label for="w">Tu WhatsApp (para recibir pedidos)</label><input id="w" name="whatsapp" value="<%= form.whatsapp || '' %>" required inputmode="tel" placeholder="+57 300 123 4567" maxlength="24"><div class="hint">Con o sin el código del país; lo ajustamos según el país que elijas.</div></div>
     <div class="field"><label for="c">Ciudad <span class="muted">(opcional)</span></label><input id="c" name="city" value="<%= form.city || '' %>" maxlength="60"></div>
