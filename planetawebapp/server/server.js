@@ -867,7 +867,8 @@ async function api(req, res, url) {
     return send(res, 200, { id: Number(r.lastInsertRowid) })
   }
   if (p === '/api/pay' && method === 'POST') {
-    need(); const b = await readBody(req), st = S(), item = b.item === 'radio' ? 'radio' : b.item === 'biz' ? 'biz' : b.item === 'evento' ? 'evento' : null, provider = String(b.provider || '')
+    need(); if (limited('payc:' + me.id, 20, 3600e3)) return send(res, 429, { error: 'Demasiados intentos de pago seguidos. Espera un rato y vuelve a intentarlo.' })
+    const b = await readBody(req), st = S(), item = b.item === 'radio' ? 'radio' : b.item === 'biz' ? 'biz' : b.item === 'evento' ? 'evento' : null, provider = String(b.provider || '')
     if (!item) return send(res, 400, { error: 'Servicio no válido.' })
     if (!PAY.available().includes(provider)) return send(res, 400, { error: 'Ese medio de pago no está activo.' })
     let title, target
@@ -879,10 +880,12 @@ async function api(req, res, url) {
     const ref = 'PL' + Date.now().toString(36) + crypto.randomBytes(5).toString('hex')
     const origin = (req.headers['x-forwarded-proto'] || 'http') + '://' + (req.headers['x-forwarded-host'] || req.headers.host)
     const out = await PAY.create({ provider, ref, title, amount, currency, usd, back: origin + '/pago?ref=' + ref })
+    if (!out || !out.url) return send(res, 502, { error: 'El medio de pago no devolvió el enlace. Intenta con otro medio de pago.' })
     db.prepare('INSERT INTO payments (ref, user_id, item, target_id, provider, amount, currency, ext_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(ref, me.id, item, target, provider, provider === 'paypal' ? usd : amount, currency, out.extId || null, now())
     return send(res, 200, { url: out.url })
   }
   if (p === '/api/pay/verify' && method === 'GET') {
+    if (limited('payv:' + ipOf(req), 40, 60e3)) return send(res, 429, { error: 'Demasiadas consultas seguidas. Espera un momento.' })
     const pay = db.prepare('SELECT * FROM payments WHERE ref = ?').get(clean(url.searchParams.get('ref'), 40)); if (!pay) return send(res, 404, { error: 'No encontramos ese pago.' })
     if (pay.status !== 'paid') { try { if (await PAY.check(pay)) applyPayment(pay) } catch (e) { console.error('verificar pago', e.message) } }
     const now2 = db.prepare('SELECT status, item FROM payments WHERE id = ?').get(pay.id)
@@ -1737,20 +1740,32 @@ setInterval(() => backupAll().catch(() => {}), 6 * 3600e3).unref()
 
 // ---------- activar lo pagado (una sola vez por pago) ----------
 function applyPayment(pay) {
+  // todo o nada: si algo falla al activar, el pago NO queda marcado como pagado y se reintenta en la próxima revisión
+  db.exec('BEGIN IMMEDIATE')
+  try {
   const ok = db.prepare("UPDATE payments SET status = 'paid', paid_at = ? WHERE id = ? AND status != 'paid'").run(now(), pay.id).changes
-  if (!ok) return
+  if (!ok) { db.exec('ROLLBACK'); return }
   const st = S(), month = (+(pay.item === 'radio' ? st.planRadio : pay.item === 'evento' ? st.planEvento : st.planBiz)?.days || 30) * 864e5
   if (pay.item === 'radio') { const st = db.prepare('SELECT paid_until FROM stations WHERE id = ?').get(pay.target_id); if (st) db.prepare('UPDATE stations SET paid_until = ? WHERE id = ?').run(Math.max(now(), st.paid_until || 0) + month, pay.target_id); stCache = null; broadcast({ type: 'stations' }) }
   else if (pay.item === 'evento') { const x = db.prepare('SELECT promo_until FROM posts WHERE id = ?').get(pay.target_id); if (x) { const hasta = Math.max(now(), x.promo_until || 0) + month; db.prepare('UPDATE posts SET promo_until = ?, expires_at = CASE WHEN expires_at IS NULL THEN NULL ELSE MAX(expires_at, ?) END WHERE id = ?').run(hasta, hasta, pay.target_id) } }
   else { const u = db.prepare('SELECT featured_until, biz_until FROM users WHERE id = ?').get(pay.target_id); if (u) { db.prepare('UPDATE users SET featured_until = ?, biz_until = ?, biz_flag = 0 WHERE id = ?').run(Math.max(now(), u.featured_until || 0) + month, Math.min(BIZ_FOREVER, Math.max(now(), u.biz_until || 0) + month), pay.target_id); placesCache.clear(); bizListCache = null } broadcast({ type: 'post' }) }
+  db.exec('COMMIT')
+  } catch (e) { try { db.exec('ROLLBACK') } catch { /* nada */ } console.error('Pago aprobado pero NO se pudo activar (se reintenta):', pay.ref, e.message); return }
   console.log('Pago aprobado:', pay.ref, pay.item, pay.amount, pay.currency, pay.provider)
+  try { notify(pay.user_id, 'bizexp', null, pay.item === 'evento' ? pay.target_id : null, pay.item === 'radio' ? 'Pago aprobado. Tu emisora ya está activa.' : pay.item === 'evento' ? 'Pago aprobado. Tu evento ya está promocionado.' : 'Pago aprobado. Tu negocio ya está destacado.') } catch { /* el aviso es un extra */ }
 }
-// por si alguien paga y no vuelve a la web: revisar los pendientes de los últimos 2 días
-setInterval(async () => {
-  for (const pay of db.prepare("SELECT * FROM payments WHERE status = 'pending' AND created_at > ? ORDER BY id DESC LIMIT 50").all(now() - 2 * 864e5)) {
-    try { if (await PAY.check(pay)) applyPayment(pay) } catch {}
-  }
-}, 10 * 60e3).unref()
+// por si alguien paga y no vuelve a la web: cada 2 min se revisan los pagos recientes (últimas 3 h) y, rotando, todos los pendientes de los últimos 7 días
+// (los pagos en efectivo tardan días; y si hay muchos cobros abandonados, un pago real nunca queda sin revisar)
+let payCursor = 0
+async function checkPending() {
+  const t = now(), seen = new Set(), list = []
+  const recent = db.prepare("SELECT * FROM payments WHERE status = 'pending' AND created_at > ? ORDER BY id DESC LIMIT 60").all(t - 3 * 3600e3)
+  const rot = db.prepare("SELECT * FROM payments WHERE status = 'pending' AND created_at > ? AND id > ? ORDER BY id LIMIT 40").all(t - 7 * 864e5, payCursor)
+  payCursor = rot.length ? rot[rot.length - 1].id : 0
+  for (const pay of [...recent, ...rot]) if (!seen.has(pay.id)) { seen.add(pay.id); list.push(pay) }
+  for (const pay of list) { try { if (await PAY.check(pay)) applyPayment(pay) } catch (e) { console.error('revisar pago pendiente', pay.ref, e.message) } }
+}
+setInterval(() => { checkPending().catch(e => console.error('revisar pagos pendientes:', e.message)) }, 2 * 60e3).unref()
 
 // ---------- paseos: helpers ----------
 let walksCache = null
