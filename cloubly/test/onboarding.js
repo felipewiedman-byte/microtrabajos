@@ -48,7 +48,8 @@ function client() {
     ok('demo: el precio sale en recuadro (clase pr) y la categoría con su contador', r.text.includes('sec-cat') && r.text.includes('class="pr"'));
     r = await anon.get('/t/demo-restaurante');
     ok('demo: restaurante con menú', r.status === 200 && r.text.includes('Hamburguesa clásica'));
-    ok('demo: el home enlaza a /demo', (await anon.get('/')).text.includes('href="/demo"'));
+    const hm = (await anon.get('/')).text;
+    ok('demo: el home enlaza a /demo con el botón de color propio', hm.includes('href="/demo"') && hm.includes('btn-demo') && !hm.includes('href="#demo"'));
     ok('demo: sitemap no lista las demos', !(await anon.get('/sitemap.xml')).text.includes('demo-'));
     // Escrituras bloqueadas en demos
     r = await anon.postJson('/t/demo-restaurante/pedido', { name: 'Prueba', phone: '3001234567', items: [{ id: 1, qty: 1 }], method: 'pickup' });

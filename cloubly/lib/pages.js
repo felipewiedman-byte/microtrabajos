@@ -50,6 +50,19 @@ if (!one("SELECT 1 x FROM settings WHERE key='home_v5'")) {
   }
   run("INSERT INTO settings(key,value) VALUES ('home_v5','1')");
 }
+// Migración única: los botones del inicio que apuntaban a "#demo" (ancla que no existía) pasan a abrir la página /demo, con el estilo propio del botón de pruebas.
+if (!one("SELECT 1 x FROM settings WHERE key='home_v6'")) {
+  const row = one("SELECT blocks FROM pages WHERE slug='home'");
+  if (row) {
+    let bl = []; try { bl = JSON.parse(row.blocks); } catch { bl = []; }
+    let ch = false;
+    if (Array.isArray(bl)) for (const b of bl) if (b && typeof b.buttons === 'string' && /\|\s*#demo\s*(\||$)/m.test(b.buttons)) {
+      b.buttons = b.buttons.split('\n').map((l) => { const c = l.split('|').map((x) => x.trim()); return c[1] === '#demo' ? `${c[0]} | /demo | demo` : l; }).join('\n'); ch = true;
+    }
+    if (ch) run("UPDATE pages SET blocks=? WHERE slug='home'", JSON.stringify(bl));
+  }
+  run("INSERT INTO settings(key,value) VALUES ('home_v6','1')");
+}
 function parse(row) { if (!row) return null; let blocks = []; try { blocks = JSON.parse(row.blocks); } catch { /* vacío */ } return { ...row, blocks: Array.isArray(blocks) ? blocks : [] }; }
 const get = (slug) => parse(one('SELECT * FROM pages WHERE slug=?', slug));
 const list = () => all('SELECT slug, title, published, updated_at FROM pages ORDER BY slug=\'home\' DESC, slug');

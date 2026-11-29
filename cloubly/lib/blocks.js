@@ -3,7 +3,7 @@ const { settings } = require('./db');
 const Plans = require('./plans');
 
 const BG = [['white', 'Blanco'], ['gray', 'Gris claro'], ['mint', 'Verde menta'], ['dark', 'Oscuro'], ['brand', 'Color de marca']];
-const BTN_HINT = 'Uno por línea: Texto | enlace | estilo (primary, secondary, inverse o dark). Ej.: Crear mi catálogo | /registro | primary';
+const BTN_HINT = 'Uno por línea: Texto | enlace | estilo (primary, secondary, inverse, dark o demo). Ej.: Crear mi catálogo | /registro | primary';
 const ICONS = 'chat, box, percent, clock, chart, users, card, qr, instagram, messenger, globe, store, share, zap, shield, star, smile, tag, truck, image, link, phone, lock';
 const VISUALS = [['', 'Ninguna'], ['panel-compartir', 'Captura: compartir'], ['panel-pedidos', 'Captura: pedidos'], ['panel-resumen', 'Captura: resumen'], ['shop-desktop', 'Captura: catálogo (escritorio)'], ['phones', 'Dos celulares con el catálogo'], ['agenda', 'Dos celulares: reservar cita y agenda'], ['resenas', 'Dos celulares: calificar y opiniones'], ['seguimiento', 'Dos celulares: seguimiento del pedido y aviso por WhatsApp'], ['upload', 'Mi propia imagen']];
 
@@ -29,7 +29,7 @@ const TYPES = {
 const home = () => [
   { type: 'hero', pill: 'Nuevo · Tu catálogo en Facebook e Instagram Shops', title: 'Tu catálogo profesional, ', hl: 'en un solo link',
     lead: 'Crea tu tienda en minutos, compártela en WhatsApp, Instagram y Facebook, y recibe cada pedido ordenado: productos, total y dirección de entrega.',
-    buttons: 'Crear mi catálogo | /registro | primary\nProbar una demo | /demo | secondary', checks: 'Sin comisión por ventas\nPrueba gratis de {dias} días, sin tarjeta\nListo en 5 minutos', showPrice: '1', visual: 'app' },
+    buttons: 'Crear mi catálogo | /registro | primary\nProbar una demo | /demo | demo', checks: 'Sin comisión por ventas\nPrueba gratis de {dias} días, sin tarjeta\nListo en 5 minutos', showPrice: '1', visual: 'app' },
   { type: 'strip', label: 'Vende donde ya están tus clientes', items: 'chat | WhatsApp\ninstagram | Instagram\nglobe | Facebook\nmessenger | Messenger\nqr | Código QR', bg: 'white' },
   { type: 'steps', anchor: 'como', kicker: 'Cómo funciona', title: 'De cero a vender, en tres pasos', sub: 'Sin conocimientos técnicos, desde tu celular.', bg: 'dark',
     items: 'Arma tu catálogo | Sube fotos y precios, define tu horario y escribe cómo recibes los pagos. Tu marca, tus colores.\nComparte tu link | En WhatsApp, Instagram, Facebook o con un código QR en tu local. Se ve bien en cualquier red.\nRecibe pedidos ordenados | Tu cliente elige y el pedido te llega por WhatsApp o Messenger, con total y dirección. Tú confirmas.' },
@@ -46,7 +46,7 @@ const home = () => [
     bullets: 'Recibido, confirmado, en preparación, enviado y entregado\nFecha y hora de cada paso, y se actualiza sola\nEl enlace llega en el mensaje de WhatsApp del pedido\nNúmero de guía con botón para rastrear en la transportadora', buttons: 'Empezar gratis | /registro | primary', visual: 'seguimiento', side: 'left', bg: 'mint' },
   { type: 'split', anchor: 'resenas', kicker: 'Reseñas verificadas', title: 'Opiniones reales que venden por ti', text: 'Cuando entregas un pedido, tu cliente recibe un enlace para calificarte. Solo opinan quienes te compraron de verdad.',
     bullets: 'Estrellas y comentarios visibles en tu catálogo\nNadie puede inventar reseñas: cada enlace es único por pedido\nGoogle muestra tus estrellas en los resultados\nTú decides qué opiniones mostrar', buttons: 'Empezar gratis | /registro | primary', visual: 'resenas', side: 'left', bg: 'mint' },
-  { type: 'cta', anchor: 'demo', title: 'Pruébalo ahora, sin registrarte', sub: 'Abre una barbería, un restaurante o una tienda de ropa de ejemplo y míralos como los vería tu cliente.', buttons: 'Ver las demos | /demo | inverse\nCrear mi catálogo | /registro | secondary', bg: 'brand' },
+  { type: 'cta', anchor: 'demo', title: 'Pruébalo ahora, sin registrarte', sub: 'Abre una barbería, un restaurante o una tienda de ropa de ejemplo y míralos como los vería tu cliente.', buttons: 'Ver las demos | /demo | demo\nCrear mi catálogo | /registro | inverse', bg: 'brand' },
   { type: 'faq', kicker: 'Preguntas', title: 'Preguntas frecuentes', bg: 'white',
     items: '¿Mis clientes necesitan crear una cuenta? | No. Abren tu link, eligen y envían el pedido.\n¿Cómo me pagan mis clientes? | Como ya lo haces: transferencia, Nequi, efectivo o contra entrega. Tú escribes cómo cobras y el cliente elige su forma de pago al pedir. El dinero va directo a ti; nosotros no lo manejamos.\n¿Cobran comisión por mis ventas? | No. Solo pagas el plan mensual.\n¿Sirve para servicios (peluquería, taller, clases)? | Sí. Puedes listar servicios con su precio y recibir las solicitudes por WhatsApp.\n¿Funciona en mi país? | Sí. Eliges tu moneda y tu zona horaria, y el WhatsApp con el código de tu país.\n¿Mis datos y los de mis clientes están seguros? | Las contraseñas se guardan cifradas, los datos de cada pedido solo los ve el negocio al que se le hizo, y puedes eliminar tu cuenta y todos tus datos cuando quieras.' },
   { type: 'cta', title: 'Pon tu negocio a la vista hoy', sub: 'Crea tu catálogo en minutos y compártelo en tu próximo estado de WhatsApp.', buttons: 'Crear mi catálogo | /registro | inverse', bg: 'dark' },
@@ -61,7 +61,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const lines = (s) => String(s || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 const cols = (line, n) => { const p = String(line).split('|').map((x) => x.trim()); const head = p.slice(0, n - 1); head.push(p.slice(n - 1).join(' | ')); while (head.length < n) head.push(''); return head; };
 const safeUrl = (u) => { u = String(u || '').trim(); return /^(\/(?!\/)|#|https:\/\/|http:\/\/|mailto:|tel:)/i.test(u) ? u : '#'; };
-const BTN = { primary: 'btn btn-p btn-lg', secondary: 'btn btn-lg', inverse: 'btn btn-inv btn-lg', dark: 'btn btn-d btn-lg' };
+const BTN = { primary: 'btn btn-p btn-lg', secondary: 'btn btn-lg', inverse: 'btn btn-inv btn-lg', dark: 'btn btn-d btn-lg', demo: 'btn btn-demo btn-lg' };
 const buttons = (s) => lines(s).map((l) => { const [text, url, style] = cols(l, 3); return { text, url: safeUrl(url), cls: BTN[style] || BTN.primary }; }).filter((b) => b.text);
 function tokens() {
   const st = settings(), paid = Plans.list().filter((p) => p.active && p.price > 0), trial = Plans.get('trial');

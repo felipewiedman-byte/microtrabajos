@@ -492,3 +492,8 @@ body[data-tab=agenda]{--pi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .onb .nm b{white-space:normal;overflow:visible;text-overflow:clip}
 .sp i,.demo-card i{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--brand-soft);color:var(--brand);margin-bottom:4px}
 .sp i svg,.demo-card i svg{display:block}
+
+/* Botón de pruebas ("Probar una demo"): color propio para distinguirlo de los botones de registro */
+.btn-demo{background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border-color:transparent;box-shadow:0 8px 20px -10px rgba(234,88,12,.7)}
+.btn-demo::before{content:"";width:0;height:0;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent currentColor;margin-right:2px}
+.btn-demo:hover{filter:brightness(1.06);transform:translateY(-1px)}
