@@ -21,7 +21,11 @@ function client() {
     return { status: r.status, text, loc: r.headers.get('location'), json: () => JSON.parse(text) };
   }
   const csrf = async () => { if (!jar.vt_csrf) await req('GET', '/registro'); return jar.vt_csrf; };
-  return { get: (u) => req('GET', u), async post(u, form) { return req('POST', u, { form: { _csrf: await csrf(), ...form } }); }, async postJson(u, json) { return req('POST', u, { json: { _csrf: await csrf(), ...json } }); } };
+  async function multipart(url, fields) { // igual que el navegador: multipart/form-data con todos los campos
+    const fd = new FormData(); fd.append('_csrf', await csrf()); for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+    const r = await fetch(BASE + url, { method: 'POST', headers: { cookie: cookie() }, body: fd, redirect: 'manual' }); const text = await r.text(); return { status: r.status, text, loc: r.headers.get('location') };
+  }
+  return { multipart, get: (u) => req('GET', u), async post(u, form) { return req('POST', u, { form: { _csrf: await csrf(), ...form } }); }, async postJson(u, json) { return req('POST', u, { json: { _csrf: await csrf(), ...json } }); } };
 }
 
 (async () => {
@@ -167,6 +171,7 @@ function client() {
     const pid1 = dbh.prepare("SELECT id FROM products WHERE shop_id=? AND name='Casco de prueba'").get(sid).id, pid2 = dbh.prepare("SELECT id FROM products WHERE shop_id=? AND name='Guantes sin descuento'").get(sid).id;
     const ordIns = dbh.prepare("INSERT INTO orders(shop_id,code,customer_name,items,subtotal_cents,total_cents,status,created_at) VALUES (?,?,?,?,?,?,?,?)");
     ordIns.run(sid, 'V1', 'c', JSON.stringify([{ id: pid1, qty: 4 }]), 1, 1, 'done', Date.now()); ordIns.run(sid, 'V2', 'c', JSON.stringify([{ id: pid1, qty: 3 }, { id: pid2, qty: 2 }]), 1, 1, 'new', Date.now()); ordIns.run(sid, 'V3', 'c', JSON.stringify([{ id: pid1, qty: 50 }]), 1, 1, 'cancelled', Date.now());
+    await d.post('/panel/negocio', { name: 'Tienda Vacía', whatsapp: '+57 300 111 2222', country: 'CO', color: '#0f766e', layout: 'market', delivery_on: '1', pickup_on: '1', accepting: '1' }); // guardar en el panel renueva la caché de la tienda (los pedidos de la prueba entraron directo a la base)
     r = await anon.get('/t/tienda-vacia?p=777');
     ok('estilo Tienda: "N vendidos" real (7, sin contar cancelados) y solo si son 5 o más', r.text.includes('<b>7</b> vendidos') && !/<b>2<\/b> vendidos/.test(r.text), (r.text.match(/<b>\d+<\/b> vendidos/g) || []).join());
     ok('estilo Tienda: foto con carrito redondo, franja de precio con descuento, "Quedan N" y envío gratis', r.text.includes('class="list market"') && r.text.includes('mk-img') && r.text.includes('mk-disc">-25%') && r.text.includes('Quedan 2') && r.text.includes('Envío gratis') && r.text.includes('mk-band') && r.text.includes('mk-ctl') && r.text.includes('data-add='), r.status);
@@ -177,6 +182,16 @@ function client() {
     ok('panel: se puede cambiar a Cuadrícula y a Lista', r.status === 302 && dbh.prepare('SELECT layout FROM shops WHERE id=?').get(sid).layout === 'grid');
     r = await d.post('/panel/negocio', { name: 'Tienda Vacía', whatsapp: '+57 300 111 2222', country: 'CO', color: '#0f766e', layout: 'market' });
     ok('panel: se puede volver a Tienda', dbh.prepare('SELECT layout FROM shops WHERE id=?').get(sid).layout === 'market' && (await d.get('/panel/negocio')).text.includes('name="layout" value="market" checked'));
+    // ---------- Mi negocio como lo envía el navegador (multipart) con un formulario muy grande ----------
+    const base0 = { name: 'Tienda Vacía', whatsapp: '+57 300 111 2222', country: 'CO', color: '#0f766e', layout: 'market' };
+    const big = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => ['campo_extra_' + i, 'x']));
+    r = await d.multipart('/panel/negocio', { ...base0, ...big(95) });
+    ok('Mi negocio (multipart) con ~100 campos se guarda: el límite ya no es 60', r.status === 302 && r.loc === '/panel/negocio' && dbh.prepare('SELECT layout FROM shops WHERE id=?').get(sid).layout === 'market', r.status + ' ' + r.text.slice(0, 100));
+    r = await d.multipart('/panel/negocio', { ...base0, ...big(500) });
+    ok('un formulario absurdo (500 campos) se rechaza con un mensaje claro, sin caer', r.status === 400 && r.text.includes('demasiado grande'), r.status + ' ' + r.text.slice(0, 100));
+    r = await d.multipart('/panel/negocio', { ...base0, theme: 'minimal', cover_mode: 'slim', price_auto: '1', cust_cutoff: '12', agenda_on: '1', ...Object.fromEntries(['mon','tue','wed','thu','fri','sat','sun'].flatMap((x) => [['h_' + x + '_on', '1'], ['h_' + x + '_o', '08:00'], ['h_' + x + '_c', '18:00']])), remove_logo: '1', remove_cover: '1', remove_seo_image: '1', delivery_on: '1', pickup_on: '1', accepting: '1' });
+    ok('Mi negocio con los 7 días, tema, agenda, domicilio y todas las casillas marcadas se guarda', r.status === 302, r.status + ' ' + r.text.slice(0, 100));
+
     // ---------- Etiquetas automáticas: Nuevo (5 más recientes), Destacado y Dcto ----------
     const sidE = dbh.prepare("SELECT id FROM shops WHERE slug='servicios-eva'").get().id;
     const pIns = dbh.prepare('INSERT INTO products(shop_id,name,description,price_cents,compare_cents,active,featured,sort,created_at) VALUES (?,?,?,?,?,1,?,0,?)');

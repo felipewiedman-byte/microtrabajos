@@ -1,6 +1,6 @@
 // Agenda de citas para negocios de servicios: horarios disponibles según el horario del negocio, la duración
 // de cada servicio y cuántas citas atiende a la vez. Todo en la hora local del negocio (fecha 'AAAA-MM-DD' + minutos).
-const { db, one, all, run, now, tx } = require('./db');
+const { db, one, all, run, now, tx, tryExec } = require('./db');
 const S = require('./shop');
 const U = require('./util');
 const Countries = require('./countries');
@@ -9,7 +9,7 @@ const I = require('./i18n');
 db.exec(`CREATE TABLE IF NOT EXISTS appointments (id INTEGER PRIMARY KEY AUTOINCREMENT, shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
   product_id INTEGER, service TEXT NOT NULL, price_cents INTEGER NOT NULL DEFAULT 0, day TEXT NOT NULL, start_min INTEGER NOT NULL, end_min INTEGER NOT NULL,
   customer_name TEXT NOT NULL, customer_phone TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', code TEXT NOT NULL, created_at INTEGER NOT NULL)`);
-db.exec('CREATE INDEX IF NOT EXISTS idx_appt_day ON appointments(shop_id, day, status)');
+tryExec('CREATE INDEX IF NOT EXISTS idx_appt_day ON appointments(shop_id, day, status)');
 // Seña (anticipo): monto, estado (none, pending, paid, failed, refunded), medio (mp, pp), referencia del pago, vencimiento de la retención y un código para volver a la cita.
 for (const q of ["ALTER TABLE appointments ADD COLUMN dep_cents INTEGER NOT NULL DEFAULT 0", "ALTER TABLE appointments ADD COLUMN dep_status TEXT NOT NULL DEFAULT 'none'", "ALTER TABLE appointments ADD COLUMN dep_provider TEXT NOT NULL DEFAULT ''",
   "ALTER TABLE appointments ADD COLUMN dep_ref TEXT NOT NULL DEFAULT ''", 'ALTER TABLE appointments ADD COLUMN dep_expires INTEGER', 'ALTER TABLE appointments ADD COLUMN dep_paid_at INTEGER', "ALTER TABLE appointments ADD COLUMN token TEXT NOT NULL DEFAULT ''",
@@ -18,13 +18,17 @@ for (const q of ["ALTER TABLE appointments ADD COLUMN dep_cents INTEGER NOT NULL
 // Profesionales (equipo): cada uno con su horario y los servicios que hace. staff_services vacío = hace todos los servicios.
 db.exec(`CREATE TABLE IF NOT EXISTS staff (id INTEGER PRIMARY KEY AUTOINCREMENT, shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE, name TEXT NOT NULL,
   hours TEXT NOT NULL DEFAULT '{}', active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`);
-db.exec('CREATE INDEX IF NOT EXISTS idx_staff_shop ON staff(shop_id, active, sort)');
+tryExec('CREATE INDEX IF NOT EXISTS idx_staff_shop ON staff(shop_id, active, sort)');
 db.exec('CREATE TABLE IF NOT EXISTS staff_services (staff_id INTEGER NOT NULL REFERENCES staff(id) ON DELETE CASCADE, product_id INTEGER NOT NULL, PRIMARY KEY (staff_id, product_id))');
 for (const q of ['ALTER TABLE appointments ADD COLUMN staff_id INTEGER', "ALTER TABLE appointments ADD COLUMN staff_name TEXT NOT NULL DEFAULT ''"]) { try { db.exec(q); } catch { /* la columna ya existe */ } }
+// Índices parciales para las tareas periódicas (seña pendiente, seña por vencer y recordatorios): miran solo las filas que importan.
+tryExec("CREATE INDEX IF NOT EXISTS idx_appt_deppend ON appointments(created_at) WHERE dep_status='pending'");
+tryExec("CREATE INDEX IF NOT EXISTS idx_appt_await ON appointments(dep_expires) WHERE status='awaiting_payment'");
+tryExec("CREATE INDEX IF NOT EXISTS idx_appt_remind ON appointments(day) WHERE remind_sent IS NULL AND customer_email<>''");
 // Bloqueos: días completos (start_min NULL) o franjas de horas dentro de un rango de días (vacaciones, festivos, un día cerrado...).
 db.exec(`CREATE TABLE IF NOT EXISTS agenda_blocks (id INTEGER PRIMARY KEY AUTOINCREMENT, shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
   day_from TEXT NOT NULL, day_to TEXT NOT NULL, start_min INTEGER, end_min INTEGER, reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)`);
-db.exec('CREATE INDEX IF NOT EXISTS idx_blk_shop ON agenda_blocks(shop_id, day_to)');
+tryExec('CREATE INDEX IF NOT EXISTS idx_blk_shop ON agenda_blocks(shop_id, day_to)');
 try { db.exec('ALTER TABLE agenda_blocks ADD COLUMN staff_id INTEGER'); } catch { /* ya existe */ } // NULL = todo el negocio; con valor = solo ese profesional
 
 const KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -36,7 +40,7 @@ const label = (m, lang) => I.fmtTime(hhmm(m), lang);
 
 // Fecha y minuto actuales en la zona horaria del negocio.
 function localNow(shop) {
-  let p; try { p = new Intl.DateTimeFormat('en-CA', { timeZone: shop.tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()); } catch { p = null; }
+  const f = require('./tzfmt').get(shop.tz, false); let p; try { p = f ? f.formatToParts(new Date()) : null; } catch { p = null; }
   const g = (t) => p.find((x) => x.type === t).value;
   return p ? { day: `${g('year')}-${g('month')}-${g('day')}`, mins: parseInt(g('hour'), 10) * 60 + parseInt(g('minute'), 10) } : { day: new Date().toISOString().slice(0, 10), mins: 0 };
 }

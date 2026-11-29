@@ -140,34 +140,43 @@ app.use('/admin', require('./routes/admin'));
 
 app.use((req, res) => res.status(404).render('error', { title: Texts.get('err404_title'), message: Texts.get('err404_msg') }));
 app.use((err, req, res, next) => {
-  if (err.name === 'MulterError') { err.status = 400; err.expose = true; err.message = err.code === 'LIMIT_FILE_SIZE' ? 'La imagen es demasiado pesada (máximo 2 MB).' : 'No se pudo subir el archivo.'; }
+  if (err.name === 'MulterError') {
+    err.status = 400; err.expose = true;
+    console.error(`[Vitrina] Subida rechazada (${err.code}) en ${req.method} ${req.path}`); // queda en el registro: así un límite superado se ve al instante
+    err.message = err.code === 'LIMIT_FILE_SIZE' ? 'La imagen es demasiado pesada (máximo 2 MB).' : err.code === 'LIMIT_FIELD_COUNT' || err.code === 'LIMIT_FIELD_VALUE' ? 'El formulario es demasiado grande. Recarga la página e inténtalo de nuevo.' : 'No se pudo subir el archivo.';
+  }
   if (!err.expose) console.error(err);
   if (req.is && req.is('json')) return res.status(err.status || 500).json({ error: err.expose ? err.message : Texts.get('err500_msg') });
   res.status(err.status || 500).render('error', { title: Texts.get('err500_title'), message: err.expose ? err.message : Texts.get('err500_msg') });
 });
 
 // ---------- Administrador inicial ----------
-if (!one("SELECT 1 x FROM users WHERE role='admin'")) {
+try { if (!one("SELECT 1 x FROM users WHERE role='admin'")) {
   const email = String(process.env.ADMIN_EMAIL || '').toLowerCase().trim(), pass = process.env.ADMIN_PASSWORD || '';
   if (email && pass.length >= 8) {
     run("INSERT INTO users(name,email,password_hash,role,created_at) VALUES ('Administrador',?,?, 'admin',?)", email, bcrypt.hashSync(pass, 11), now());
     console.log(`[Vitrina] Administrador creado: ${email}`);
   } else console.warn('[Vitrina] Sin administrador: defina ADMIN_EMAIL y ADMIN_PASSWORD (mín. 8 caracteres) en .env y reinicie.');
-}
-setInterval(() => run('DELETE FROM sessions WHERE expires < ?', now()), 60 * 60 * 1000).unref();
-require('./lib/backup').schedule();
-require('./lib/storage').schedule();
-require('./lib/reconcile').schedule();
+} } catch (e) { console.error('[Vitrina] Administrador inicial (arranque):', e.message); }
+setInterval(() => { try { run('DELETE FROM sessions WHERE expires < ?', now()); } catch (e) { console.error('[Vitrina] Limpieza de sesiones:', e.message); } }, 60 * 60 * 1000).unref();
+try { require('./lib/backup').schedule(); } catch (e) { console.error('[Vitrina] backup (arranque):', e.message); }
+try { require('./lib/storage').schedule(); } catch (e) { console.error('[Vitrina] storage (arranque):', e.message); }
+try { require('./lib/reconcile').schedule(); } catch (e) { console.error('[Vitrina] reconcile (arranque):', e.message); }
 try { require('./lib/appt').schedule(); } catch (e) { console.error('[Vitrina] Recordatorios (arranque):', e.message); }
 try { require('./lib/referrals').schedule(); } catch (e) { console.error('[Vitrina] Referidos (arranque):', e.message); }
 try { require('./lib/demo').ensure(); } catch (e) { console.error('[Vitrina] Demos (arranque):', e.message); } // una falla aquí no debe tumbar el sitio
-if (process.env.DEMOS !== 'off') require('./lib/demo').paint().catch((e) => console.error('[Vitrina] Imágenes de las demos:', e.message));
-require('./lib/notices').schedule();
-require('./lib/trial');
+if (process.env.DEMOS !== 'off') { try { require('./lib/demo').paint().catch((e) => console.error('[Vitrina] Imágenes de las demos:', e.message)); } catch (e) { console.error('[Vitrina] Imágenes de las demos:', e.message); } }
+try { require('./lib/notices').schedule(); } catch (e) { console.error('[Vitrina] notices (arranque):', e.message); }
+try { require('./lib/trial'); } catch (e) { console.error('[Vitrina] trial (arranque):', e.message); }
 setInterval(() => { try { require('./lib/orders').expirePending(); } catch (e) { console.error(e); } }, Number(process.env.PAY_SWEEP_MS) || 10 * 60 * 1000).unref();
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3006;
-  app.listen(port, process.env.HOST || undefined, () => console.log(`[Vitrina] Escuchando en el puerto ${port} (${PROD ? 'producción' : 'desarrollo'})`));
+  const server = app.listen(port, process.env.HOST || undefined, () => {
+    console.log(`[Vitrina] Escuchando en el puerto ${port} (${PROD ? 'producción' : 'desarrollo'})`);
+    // Solo una vez arrancado: un error de arranque debe seguir terminando el proceso (así se ve en pm2); después, un error inesperado no tumba el sitio.
+    const guard = require('./lib/guard'); guard.install(); guard.shutdown(server, () => require('./lib/db').db.close());
+  });
+  server.on('error', (e) => { console.error(`[Vitrina] No se pudo escuchar en el puerto ${port}: ${e.message}`); process.exit(1); });
 }
 module.exports = app;

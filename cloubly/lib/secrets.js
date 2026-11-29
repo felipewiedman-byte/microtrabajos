@@ -8,12 +8,15 @@ function enc(text) {
   const data = Buffer.concat([c.update(String(text), 'utf8'), c.final()]);
   return [iv, c.getAuthTag(), data].map((b) => b.toString('base64')).join('.');
 }
+// Si un secreto guardado (clave de pago, contraseña de correo) no se puede descifrar, casi siempre es porque cambió SESSION_SECRET: se avisa en el registro (máx. 1 vez cada 10 min) en vez de fallar en silencio.
+let lastWarn = 0;
+function warnOnce() { if (Date.now() - lastWarn > 600000) { lastWarn = Date.now(); console.error('[Vitrina] No se pudo descifrar un secreto guardado (claves de pago o de correo). ¿Cambió SESSION_SECRET? Hay que volver a guardarlas.'); } }
 function dec(payload) {
   try {
     const [iv, tag, data] = payload.split('.').map((x) => Buffer.from(x, 'base64'));
     const d = crypto.createDecipheriv('aes-256-gcm', KEY, iv); d.setAuthTag(tag);
     return Buffer.concat([d.update(data), d.final()]).toString('utf8');
-  } catch { return ''; }
+  } catch { warnOnce(); return ''; }
 }
 const get = (shopId, k) => { const r = one('SELECT v FROM shop_secrets WHERE shop_id=? AND k=?', shopId, k); return r ? dec(r.v) : ''; };
 function set(shopId, k, v) {

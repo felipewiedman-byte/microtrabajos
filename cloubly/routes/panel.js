@@ -20,7 +20,7 @@ const Opt = require('../lib/options');
 const r = express.Router();
 const own = U.requireOwner;
 // Cualquier cambio del negocio invalida su catálogo en caché.
-r.use((req, res, next) => { if (req.method === 'POST' && req.shop) res.on('finish', () => require('../lib/pagecache').bust(req.shop.id)); next(); });
+r.use((req, res, next) => { if (req.method === 'POST' && req.shop) res.on('finish', () => { require('../lib/pagecache').bust(req.shop.id); require('../lib/ttlcache').bustPrefix(`ag:${req.shop.id}:`); }); next(); });
 const L = (res, view, data = {}) => res.render('panel/' + view, { layout: 'panel', noindex: true, ...data });
 
 // ---------- Crear el negocio ----------
@@ -426,7 +426,7 @@ r.get('/negocio', own, (req, res) => {
   const svc = Number((one('SELECT COUNT(*) n FROM products WHERE shop_id=? AND active=1 AND duration>0', req.shop.id) || {}).n) || 0;
   L(res, 'business', { title: 'Mi negocio', hours: S.parseHours(req.shop.hours), tab: 'negocio', svc, depProviders: require('../lib/deposits').providers({ ...req.shop, plan: req.user.plan, plan_until: req.user.plan_until, trial_until: req.user.trial_until, owner_role: req.user.role }) });
 });
-r.post('/negocio', own, U.uploadProduct.fields([{ name: 'logo', maxCount: 1 }, { name: 'cover', maxCount: 1 }, { name: 'seo_image', maxCount: 1 }]), U.csrfMultipart, async (req, res, next) => {
+r.post('/negocio', own, U.uploadBiz.fields([{ name: 'logo', maxCount: 1 }, { name: 'cover', maxCount: 1 }, { name: 'seo_image', maxCount: 1 }]), U.csrfMultipart, async (req, res, next) => {
   try {
     const b = req.body, s = req.shop;
     const co = Countries.get(b.country) || Countries.get(s.country), name = U.clean(b.name, 60), wa = U.intlPhone(b.whatsapp, co && co.dial);

@@ -1,21 +1,24 @@
 // Referidos: cada cuenta tiene un enlace. Quien se registra con él recibe días extra de prueba; quien lo invitó gana meses gratis
 // cuando el invitado PAGA su primer plan (no al registrarse: así no se abusa con cuentas falsas).
 const crypto = require('crypto');
-const { db, one, all, run, tx, now, settings } = require('./db');
+const { db, one, all, run, tx, now, settings, tryExec } = require('./db');
 const Plans = require('./plans');
 const mail = require('./mail');
 
 db.exec(`CREATE TABLE IF NOT EXISTS ref_invites (id INTEGER PRIMARY KEY AUTOINCREMENT, referrer_id INTEGER NOT NULL, referred_id INTEGER NOT NULL UNIQUE,
   status TEXT NOT NULL DEFAULT 'registered', reason TEXT NOT NULL DEFAULT '', months INTEGER NOT NULL DEFAULT 0, ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, rewarded_at INTEGER, reward_at INTEGER)`);
 try { db.exec('ALTER TABLE ref_invites ADD COLUMN reward_at INTEGER'); } catch { /* ya existe */ }
-db.exec('CREATE INDEX IF NOT EXISTS idx_refinv_referrer ON ref_invites(referrer_id, status)');
+tryExec('CREATE INDEX IF NOT EXISTS idx_refinv_referrer ON ref_invites(referrer_id, status)');
+tryExec("CREATE INDEX IF NOT EXISTS idx_refinv_held ON ref_invites(reward_at) WHERE status='held'");
 for (const q of ['ALTER TABLE users ADD COLUMN rf_code TEXT', 'ALTER TABLE users ADD COLUMN rf_months INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE users ADD COLUMN rf_credit INTEGER NOT NULL DEFAULT 0', "ALTER TABLE users ADD COLUMN rf_ip TEXT NOT NULL DEFAULT ''"]) { try { db.exec(q); } catch { /* ya existe */ } }
-try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_user_rfcode ON users(rf_code) WHERE rf_code IS NOT NULL'); } catch { /* ignorar */ }
+tryExec('CREATE UNIQUE INDEX IF NOT EXISTS idx_user_rfcode ON users(rf_code) WHERE rf_code IS NOT NULL');
 // Migración única: los códigos que ya se habían generado en la versión anterior (columna ref_code) se conservan para que los enlaces compartidos sigan funcionando.
+try {
 if (!db.prepare("SELECT 1 x FROM settings WHERE key='rf_cols_v1'").get()) {
   try { db.exec("UPDATE users SET rf_code=ref_code WHERE rf_code IS NULL AND ref_code GLOB '[a-hj-km-np-z2-9][a-hj-km-np-z2-9][a-hj-km-np-z2-9][a-hj-km-np-z2-9][a-hj-km-np-z2-9][a-hj-km-np-z2-9][a-hj-km-np-z2-9]'"); } catch { /* la columna antigua no existe */ }
   db.exec("INSERT INTO settings(key,value) VALUES ('rf_cols_v1','1')");
 }
+} catch (e) { console.error('[Vitrina] Migración rf_cols_v1 falló (el sitio sigue funcionando):', e.message); }
 
 // Ajustes (Admin → Referidos). Valores por defecto: activo, 1 mes por invitado, tope 12 meses, +7 días de prueba para el invitado.
 const cfg = () => { const s = settings(), n = (k, d, lo, hi) => { const v = parseInt(s[k], 10); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
@@ -59,7 +62,7 @@ function reward(referredId, orderAmount) {
 // Entrega el premio de los referidos cuya garantía ya venció (se llama cada pocos minutos).
 function releaseDue() {
   let n = 0;
-  for (const row of all("SELECT * FROM ref_invites WHERE status='held' AND reward_at<=? ORDER BY id LIMIT 100", now())) {
+  for (const row of all("SELECT * FROM ref_invites WHERE status='held' AND reward_at<=? ORDER BY reward_at LIMIT 100", now())) {
     const res = tx(() => grant(row)); n++;
     notifyReward(res, (one('SELECT name FROM users WHERE id=?', row.referred_id) || {}).name || 'Tu invitado');
   }

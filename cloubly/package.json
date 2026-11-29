@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node test/e2e.js && node test/onboarding.js && node test/demo-adopt.js && node test/themes.js && node test/layout.js && node test/referrals.js && node test/referrals-http.js && node test/tz.js && node test/staff.js && node test/team.js && node test/appt.js"
+    "test": "node test/e2e.js && node test/onboarding.js && node test/demo-adopt.js && node test/themes.js && node test/guard.js && node test/boot.js && node test/cache.js && node test/layout.js && node test/referrals.js && node test/referrals-http.js && node test/tz.js && node test/staff.js && node test/team.js && node test/appt.js"
   },
   "engines": {
     "node": ">=22.13"

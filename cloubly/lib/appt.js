@@ -5,10 +5,12 @@ const I = require('./i18n');
 const S = require('./shop');
 const mail = require('./mail');
 const U = require('./util');
+const TC = require('./ttlcache');
 
 // ---- Fechas: hora local del negocio -> instante UTC ----
 function offsetMs(tz, utc) { // diferencia (ms) entre la hora local de la zona y UTC en ese instante
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(utc));
+  const f = require('./tzfmt').get(tz, true); if (!f) throw new Error('zona horaria inválida');
+  const p = f.formatToParts(new Date(utc));
   const g = (t) => parseInt(p.find((x) => x.type === t).value, 10);
   return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second')) - utc;
 }
@@ -59,6 +61,7 @@ function cancelByCustomer(shop, a) {
   const t = I.tr(shop.lang), g = canManage(shop, a);
   if (!g.ok) throw U.fail(409, g.why === 'late' ? t('Ya no se puede cancelar en línea. Escríbele al negocio.') : t('Esta cita ya no se puede cancelar.'));
   run("UPDATE appointments SET status='cancelled', cancelled_by='customer' WHERE id=? AND status IN ('pending','confirmed')", a.id);
+  TC.bustPrefix(`ag:${shop.id}:`);
   notifyOwner(shop, a, 'cancel').catch(() => {});
 }
 function reschedule(shop, a, day, m) {
@@ -77,6 +80,7 @@ function reschedule(shop, a, day, m) {
     run('UPDATE appointments SET day=?, start_min=?, end_min=?, status=?, remind_sent=NULL, confirm_sent=NULL, rescheduled_at=? WHERE id=?', day, m, m + dur, st, now(), a.id);
     return one('SELECT * FROM appointments WHERE id=?', a.id);
   });
+  TC.bustPrefix(`ag:${shop.id}:`);
   notifyOwner(shop, out, 'resched', a).catch(() => {});
   return out;
 }

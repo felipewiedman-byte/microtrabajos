@@ -204,12 +204,15 @@ const countVisit = (shopId, req) => {
 const soldCache = new Map();
 function soldMap(shopId) {
   const ttl = process.env.SOLD_CACHE_MS !== undefined ? Number(process.env.SOLD_CACHE_MS) : 600000, c = soldCache.get(shopId); if (c && c.t > Date.now() - ttl) return c.m;
-  const m = {}; try { for (const r of all("SELECT json_extract(j.value,'$.id') pid, SUM(json_extract(j.value,'$.qty')) q FROM orders o, json_each(o.items) j WHERE o.shop_id=? AND o.status<>'cancelled' GROUP BY pid", shopId)) if (r.pid) m[r.pid] = r.q; } catch { /* sin datos */ }
+  const m = {}; try { for (const r of all("SELECT json_extract(j.value,'$.id') pid, SUM(json_extract(j.value,'$.qty')) q FROM orders o, json_each(o.items) j WHERE o.shop_id=? AND o.status<>'cancelled' GROUP BY pid", shopId)) if (r.pid) m[r.pid] = r.q; } catch (e) { console.error('[Vitrina] Ventas por producto:', e.message); }
   soldCache.set(shopId, { t: Date.now(), m }); if (soldCache.size > 500) soldCache.delete(soldCache.keys().next().value); return m;
 }
 r.get('/t/:slug', (req, res, next) => {
-  const pidQ = parseInt(req.query.p, 10) || 0, key = `shop:${String(req.params.slug).toLowerCase()}:${pidQ}`;
-  const hit = PC.get(key);
+  const sl = String(req.params.slug).toLowerCase(), baseHit = PC.get(`shop:${sl}:0`);
+  let pidQ = parseInt(req.query.p, 10) || 0;
+  // Solo se guarda una página por producto que EXISTA: un ?p= inventado se sirve como la página base. Así nadie puede llenar la caché ni obligar a dibujar la página una y otra vez.
+  if (pidQ && baseHit && baseHit.ids && !baseHit.ids.has(pidQ)) pidQ = 0;
+  const key = `shop:${sl}:${pidQ}`, hit = pidQ ? PC.get(key) : baseHit;
   if (hit) { countVisit(hit.shop, req); return PC.send(req, res, hit); }
   const shop = loadShop(req.params.slug);
   if (!shop) return unavailable(res);
@@ -218,7 +221,7 @@ r.get('/t/:slug', (req, res, next) => {
   const newest = new Set(raw.slice().sort((a, b) => b.id - a.id).slice(0, 5).map((p) => p.id));
   const prods = raw.map((p) => ({ ...p, opts: Opt.parse(p.options), gal: Opt.gallery(p), tag: newest.has(p.id) ? 'new' : p.featured ? 'featured' : p.compare_cents > p.price_cents ? 'disc' : '' }));
   countVisit(shop.id, req);
-  const focus = pidQ && prods.find((p) => p.id === pidQ);
+  const focus = pidQ && prods.find((p) => p.id === pidQ), cacheKey = focus ? key : `shop:${sl}:0`; // sin producto válido, la página es la base
   const url = `${res.locals.baseUrl}/t/${shop.slug}`;
   const base = res.locals.baseUrl, abs = (n) => n ? `${base}/m/${n}` : undefined;
   // Imagen al compartir: la del producto enlazado; si no, la que eligió el negocio para redes; si no, portada o logo.
@@ -243,7 +246,7 @@ r.get('/t/:slug', (req, res, next) => {
     keywords: shop.seo_keywords, jsonld, noindex: !!shop.is_demo,
     og: { url: focus ? `${url}?p=${focus.id}` : url, image: img ? `${base}/m/${img}` : '', type: focus ? 'product' : 'website' },
     sold: shop.layout === 'market' ? soldMap(shop.id) : {}, shop, cats, prods, rv, reviews, agendaOn: !!shop.agenda_on, zones: Opt.zones(shop.zones), payOn: O.payOn(shop), methods: S.payMethods(shop), state: S.openState(shop), hours: S.parseHours(shop.hours), brand: !S.can({ plan: shop.plan, plan_until: shop.plan_until, role: shop.owner_role }, 'nobrand'), layout: 'shop', focusId: focus ? focus.id : 0,
-  }, (err, html) => { if (err) return next(err); PC.send(req, res, PC.set(key, html, shop.id)); });
+  }, (err, html) => { if (err) return next(err); PC.send(req, res, PC.set(cacheKey, html, shop.id, { ids: new Set(prods.map((p) => p.id)) })); });
 });
 
 // ---------- Seguimiento del pedido (enlace firmado; no se indexa) ----------
@@ -286,9 +289,14 @@ r.get('/t/:slug/agenda', (req, res) => {
   const ex = /^[a-f0-9]{24}$/.test(String(req.query.ex || '')) ? one('SELECT id, staff_id FROM appointments WHERE shop_id=? AND token=?', shop.id, req.query.ex) : null; // al cambiar una cita, su propio horario cuenta como libre
   const team = A.staffFor(shop, p.id), want = ex && ex.staff_id ? ex.staff_id : (/^\d+$/.test(String(req.query.staff || '')) ? parseInt(req.query.staff, 10) : 0); // al cambiar una cita se conserva su profesional
   const staff = team.length === 1 ? team[0].id : (team.some((x) => x.id === want) ? want : 0), opt = { team, staff };
-  if (A.isDay(req.query.d)) return res.json({ slots: A.slots(shop, p.dur, req.query.d, ex ? ex.id : 0, opt) });
-  const need = D.required(shop, p.price_cents);
-  res.json({ days: A.days(shop, p.dur, ex ? ex.id : 0, opt), team: team.length > 1 && !ex ? team.map((x) => ({ id: x.id, name: x.name })) : [], dep: need.cents > 0 ? { cents: need.cents, label: S.money(need.cents, shop.currency, S.shopLocale(shop)), providers: need.providers, policy: shop.dep_policy || '' } : null });
+  // Respuesta repetida por muchos visitantes: se calcula una vez cada 4 s por servicio, profesional y día (no se cachea al cambiar una cita: ahí el horario propio cuenta como libre).
+  const ck = ex ? '' : `ag:${shop.id}:${p.id || 0}:${staff}:${A.isDay(req.query.d) ? req.query.d : ''}:${shop.lang}`;
+  if (ck) { const c = TC.get(ck); if (c) return res.json(c); }
+  let out;
+  if (A.isDay(req.query.d)) out = { slots: A.slots(shop, p.dur, req.query.d, ex ? ex.id : 0, opt) };
+  else { const need = D.required(shop, p.price_cents); out = { days: A.days(shop, p.dur, ex ? ex.id : 0, opt), team: team.length > 1 && !ex ? team.map((x) => ({ id: x.id, name: x.name })) : [], dep: need.cents > 0 ? { cents: need.cents, label: S.money(need.cents, shop.currency, S.shopLocale(shop)), providers: need.providers, policy: shop.dep_policy || '' } : null }; }
+  if (ck) TC.set(ck, out, 4000);
+  res.json(out);
 });
 r.post('/t/:slug/reservar', async (req, res, next) => {
   try {
@@ -298,6 +306,7 @@ r.post('/t/:slug/reservar', async (req, res, next) => {
     if (!shop.whatsapp) throw U.fail(400, I18n.tr(shop.lang)('Este negocio aún no configuró su WhatsApp.'));
     if (!limiter.take(`res:${shop.id}:${ip(req)}`, Number(process.env.ORDER_RATE_MAX) || 12, 3600000)) throw U.fail(429, I18n.tr(shop.lang)('Hiciste muchas reservas seguidas. Intenta más tarde.'));
     const a = A.book(shop, req.body || {}), when = `${A.fmtDay(a.day, shop.lang)}, ${A.label(a.start_min, shop.lang)}`;
+    TC.bustPrefix(`ag:${shop.id}:`);
     if (a.dep_cents > 0) { // con seña: se envía al cliente a pagar; la cita se confirma cuando el pago se acredita
       let url;
       try { url = await D.start(shop, a, a.dep_provider, res.locals.baseUrl); }
@@ -306,6 +315,7 @@ r.post('/t/:slug/reservar', async (req, res, next) => {
     }
     const text = A.text(shop, a);
     setImmediate(() => { try { require('../lib/push').notify(shop.id, { title: `Nueva reserva ${a.code} · ${A.label(a.start_min)}`, body: `${a.customer_name} · ${a.service} · ${A.fmtDay(a.day)}`, url: '/panel/agenda', tag: 'reserva-' + a.id }); } catch { /* sin avisos */ } });
+    TC.bustPrefix(`ag:${shop.id}:`); // el horario recién tomado deja de ofrecerse al instante
     Appt.toCustomer(shop, a, 'received').catch(() => {});
     res.json({ ok: true, code: a.code, when, url: S.waLink(shop.whatsapp, text), manage: `/t/${shop.slug}/cita/${a.token}` });
   } catch (e) { next(e); }
@@ -407,6 +417,7 @@ const Demo = require('../lib/demo');
 const Themes = require('../lib/themes');
 const Appt = require('../lib/appt');
 const Ref = require('../lib/referrals');
+const TC = require('../lib/ttlcache');
 const { ownerOf, quote } = O;
 
 r.post('/t/:slug/cupon', (req, res, next) => {

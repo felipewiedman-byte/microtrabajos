@@ -8,6 +8,7 @@ for (const slug of Object.keys(B.DEFAULT_PAGES)) {
   if (!one('SELECT 1 x FROM pages WHERE slug=?', slug)) { const d = B.DEFAULT_PAGES[slug](); run('INSERT INTO pages(slug,title,descr,blocks,updated_at) VALUES (?,?,?,?,?)', slug, d.title, d.descr, JSON.stringify(d.blocks), now()); }
 }
 // Migración única: agrega las secciones de Agenda y Reseñas a la página de inicio ya existente (antes de las preguntas frecuentes).
+try {
 if (!one("SELECT 1 x FROM settings WHERE key='home_v3'")) {
   const row = one("SELECT blocks FROM pages WHERE slug='home'");
   if (row) {
@@ -21,7 +22,9 @@ if (!one("SELECT 1 x FROM settings WHERE key='home_v3'")) {
   }
   run("INSERT INTO settings(key,value) VALUES ('home_v3','1')");
 }
+} catch (e) { console.error('[Vitrina] Migración home_v3 falló (el sitio sigue funcionando):', e.message); }
 // Migración única: agrega la sección de Seguimiento de pedidos (justo antes de Agenda, o antes de las preguntas frecuentes).
+try {
 if (!one("SELECT 1 x FROM settings WHERE key='home_v4'")) {
   const row = one("SELECT blocks FROM pages WHERE slug='home'");
   if (row) {
@@ -36,7 +39,9 @@ if (!one("SELECT 1 x FROM settings WHERE key='home_v4'")) {
   }
   run("INSERT INTO settings(key,value) VALUES ('home_v4','1')");
 }
+} catch (e) { console.error('[Vitrina] Migración home_v4 falló (el sitio sigue funcionando):', e.message); }
 // Migración única: agrega la sección "Pruébalo ahora" (enlace a las tiendas de demostración) a la página de inicio ya existente, antes de las preguntas frecuentes.
+try {
 if (!one("SELECT 1 x FROM settings WHERE key='home_v5'")) {
   const row = one("SELECT blocks FROM pages WHERE slug='home'");
   if (row) {
@@ -50,7 +55,9 @@ if (!one("SELECT 1 x FROM settings WHERE key='home_v5'")) {
   }
   run("INSERT INTO settings(key,value) VALUES ('home_v5','1')");
 }
+} catch (e) { console.error('[Vitrina] Migración home_v5 falló (el sitio sigue funcionando):', e.message); }
 // Migración única: los botones del inicio que apuntaban a "#demo" (ancla que no existía) pasan a abrir la página /demo, con el estilo propio del botón de pruebas.
+try {
 if (!one("SELECT 1 x FROM settings WHERE key='home_v6'")) {
   const row = one("SELECT blocks FROM pages WHERE slug='home'");
   if (row) {
@@ -63,6 +70,7 @@ if (!one("SELECT 1 x FROM settings WHERE key='home_v6'")) {
   }
   run("INSERT INTO settings(key,value) VALUES ('home_v6','1')");
 }
+} catch (e) { console.error('[Vitrina] Migración home_v6 falló (el sitio sigue funcionando):', e.message); }
 function parse(row) { if (!row) return null; let blocks = []; try { blocks = JSON.parse(row.blocks); } catch { /* vacío */ } return { ...row, blocks: Array.isArray(blocks) ? blocks : [] }; }
 const get = (slug) => parse(one('SELECT * FROM pages WHERE slug=?', slug));
 const list = () => all('SELECT slug, title, published, updated_at FROM pages ORDER BY slug=\'home\' DESC, slug');

@@ -30,12 +30,15 @@ if (!one('SELECT 1 x FROM plans')) {
 }
 
 // Migración: el plan Pro existente recibe "Dominio propio" una sola vez.
+try {
 if (!one("SELECT 1 x FROM settings WHERE key='plan_domain_v1'")) {
   const pro = one("SELECT features FROM plans WHERE key='pro'");
   if (pro) { let ft = {}; try { ft = JSON.parse(pro.features); } catch { /* vacío */ } if (!('domain' in ft)) { ft.domain = 1; run("UPDATE plans SET features=? WHERE key='pro'", JSON.stringify(ft)); } }
   run("INSERT INTO settings(key,value) VALUES ('plan_domain_v1','1')");
 }
+} catch (e) { console.error('[Vitrina] Migración plan_domain_v1 falló (el sitio sigue funcionando):', e.message); }
 // Migración: la prueba gratis y el plan Pro existentes reciben "Temas" una sola vez (el Básico no; el administrador lo cambia en Admin → Planes).
+try {
 if (!one("SELECT 1 x FROM settings WHERE key='plan_themes_v1'")) {
   for (const key of ['trial', 'pro']) {
     const r = one('SELECT features FROM plans WHERE key=?', key);
@@ -43,7 +46,9 @@ if (!one("SELECT 1 x FROM settings WHERE key='plan_themes_v1'")) {
   }
   run("INSERT INTO settings(key,value) VALUES ('plan_themes_v1','1')");
 }
+} catch (e) { console.error('[Vitrina] Migración plan_themes_v1 falló (el sitio sigue funcionando):', e.message); }
 // Migración: la prueba gratis y el plan Pro existentes reciben "Equipo" una sola vez.
+try {
 if (!one("SELECT 1 x FROM settings WHERE key='plan_staff_v1'")) {
   for (const key of ['trial', 'pro']) {
     const r = one('SELECT features FROM plans WHERE key=?', key);
@@ -51,6 +56,7 @@ if (!one("SELECT 1 x FROM settings WHERE key='plan_staff_v1'")) {
   }
   run("INSERT INTO settings(key,value) VALUES ('plan_staff_v1','1')");
 }
+} catch (e) { console.error('[Vitrina] Migración plan_staff_v1 falló (el sitio sigue funcionando):', e.message); }
 let cache = null;
 function plans() {
   if (cache) return cache;

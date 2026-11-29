@@ -20,6 +20,7 @@ const isDemo = (x) => !!one('SELECT 1 x FROM shops WHERE slug=? AND is_demo=1', 
 const slugOf = (d) => [...d.slugs, ALT(d)].find(isDemo) || d.slugs[0];
 
 function ensure() {
+  memo = null;
   if (process.env.DEMOS === 'off') return; // las pruebas automáticas de las demás funciones arrancan sin demos
   let u = one("SELECT id FROM users WHERE email='demo@cloubly.invalid'");
   if (!u) {
@@ -60,5 +61,7 @@ async function paint() {
     if (changed) require('./pagecache').bust(sh.id);
   }
 }
-const list = () => DEMOS.map((d) => ({ ...d, slug: slugOf(d), name: (one('SELECT name FROM shops WHERE slug=?', slugOf(d)) || d).name, label: Tpl.L(Tpl.T[d.sector].name, 'es'), agenda: !!Tpl.T[d.sector].agenda, icon: Tpl.ICON[d.sector] }));
+let memo = null; // /demo la pide en cada visita: se recuerda 5 minutos (ensure() la borra)
+const list = () => { if (memo && memo.t > Date.now() - 300000) return memo.v; const v = listNow(); memo = { t: Date.now(), v }; return v; };
+const listNow = () => DEMOS.map((d) => ({ ...d, slug: slugOf(d), name: (one('SELECT name FROM shops WHERE slug=?', slugOf(d)) || d).name, label: Tpl.L(Tpl.T[d.sector].name, 'es'), agenda: !!Tpl.T[d.sector].agenda, icon: Tpl.ICON[d.sector] }));
 module.exports = { ensure, paint, list, DEMOS, slugOf };
