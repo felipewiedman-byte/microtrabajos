@@ -45,4 +45,14 @@ function icon(name, size = 20, cls = '') {
   const body = ICONS[name] || '';
   return `<svg class="i ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
-module.exports = { icon, ICONS };
+// Versión "por referencia": el dibujo se define una sola vez en un sprite al final de la página y cada uso es solo un <use>.
+// En una tienda con muchos productos evita repetir los mismos trazos en cada tarjeta (HTML y DOM más pequeños).
+function ref(name, size = 20, cls = '') {
+  if (!ICONS[name]) return '';
+  return `<svg class="i ${cls}" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ic-${name}"/></svg>`;
+}
+function sprite(names) {
+  const list = [...names].filter((n) => ICONS[n]);
+  return list.length ? `<svg hidden width="0" height="0" aria-hidden="true" focusable="false">${list.map((n) => `<symbol id="ic-${n}" viewBox="0 0 24 24">${ICONS[n]}</symbol>`).join('')}</svg>` : '';
+}
+module.exports = { icon, ICONS, ref, sprite };

@@ -1,4 +1,5 @@
 <%- include('partials/head') %>
+<% const _ic = new Set(); const icon = (n, sz, c) => { _ic.add(n); return iconRef(n, sz, c); }; %>
 <% const zero = S.ZERO.has(shop.currency) ? 1 : 0; const dayNames = S.DAYS; const todayKey = null; const jsI18n = Object.fromEntries(I.JS_KEYS.map((k) => [k, t(k)])); %>
 <div id="shop" data-slug="<%= shop.slug %>" data-tx="<%= JSON.stringify({ done_title: TX('shop_done_title'), done_msg: TX('shop_done_msg'), open_wa: TX('shop_open_wa') }) %>" data-cur="<%= shop.currency %>" data-locale="<%= loc %>" data-lang="<%= lang %>" data-i18n="<%= JSON.stringify(jsI18n) %>" data-zero="<%= zero %>" data-name="<%= shop.name %>"
   data-wa="<%= shop.whatsapp ? 1 : 0 %>" data-ms="<%= shop.messenger ? 1 : 0 %>" data-pickup="<%= shop.pickup_on ? 1 : 0 %>" data-delivery="<%= shop.delivery_on ? 1 : 0 %>"
@@ -187,4 +188,5 @@
 </div>
 <div class="zoom" id="zoom"><button type="button" class="zx" id="zoomX" aria-label="<%= t('Cerrar') %>">×</button><button type="button" class="zn zp" id="zoomP" aria-label="<%= t('Anterior') %>">‹</button><img alt=""><button type="button" class="zn zf" id="zoomN" aria-label="<%= t('Siguiente') %>">›</button><span class="zc" id="zoomC"></span></div>
 </div>
+<%- iconSprite(_ic) %>
 <%- include('partials/foot') %>

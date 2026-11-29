@@ -24,6 +24,7 @@ for (const q of ['ALTER TABLE appointments ADD COLUMN staff_id INTEGER', "ALTER 
 // Índices parciales para las tareas periódicas (seña pendiente, seña por vencer y recordatorios): miran solo las filas que importan.
 tryExec("CREATE INDEX IF NOT EXISTS idx_appt_deppend ON appointments(created_at) WHERE dep_status='pending'");
 tryExec("CREATE INDEX IF NOT EXISTS idx_appt_await ON appointments(dep_expires) WHERE status='awaiting_payment'");
+tryExec('CREATE UNIQUE INDEX IF NOT EXISTS idx_appt_code ON appointments(shop_id, code)'); // si ya hubiera códigos repetidos antiguos, no se crea y el sistema sigue funcionando
 tryExec("CREATE INDEX IF NOT EXISTS idx_appt_remind ON appointments(day) WHERE remind_sent IS NULL AND customer_email<>''");
 // Bloqueos: días completos (start_min NULL) o franjas de horas dentro de un rango de días (vacaciones, festivos, un día cerrado...).
 db.exec(`CREATE TABLE IF NOT EXISTS agenda_blocks (id INTEGER PRIMARY KEY AUTOINCREMENT, shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
@@ -166,7 +167,8 @@ function book(shop, b) {
       st = (only ? f.find((x) => x.id === only) : f.sort((a, c) => P.load(a.id) - P.load(c.id))[0]) || null;
       if (!st) throw U.fail(409, t('Ese horario se acaba de ocupar. Elige otro, por favor.'));
     }
-    const n = one('SELECT COUNT(*) c FROM appointments WHERE shop_id=?', shop.id).c + 1, dep = need.cents > 0;
+    // Número de reserva: el mayor usado + 1 (con COUNT se repetía si se borraba alguna cita)
+    const last = one("SELECT COALESCE(MAX(CAST(SUBSTR(code, 2) AS INTEGER)), 0) m, COUNT(*) c FROM appointments WHERE shop_id=?", shop.id), n = Math.max(last.m, last.c) + 1, dep = need.cents > 0;
     const a = { code: 'R' + n, service: p.name, price_cents: p.price_cents, day, start_min: m, end_min: m + p.dur, customer_name: name, customer_phone: phone, note, dep_cents: dep ? need.cents : 0, dep_provider: dep ? pay : '', dep_status: dep ? 'pending' : 'none', staff_id: st ? st.id : null, staff_name: st ? st.name : '', token: require('crypto').randomBytes(12).toString('hex'), customer_email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : '' };
     a.id = Number(run('INSERT INTO appointments(shop_id,product_id,service,price_cents,day,start_min,end_min,customer_name,customer_phone,note,code,created_at,status,dep_cents,dep_status,dep_provider,dep_expires,token,customer_email,staff_id,staff_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
       shop.id, p.id, a.service, a.price_cents, day, m, a.end_min, name, phone, note, a.code, now(), dep ? 'awaiting_payment' : 'pending', a.dep_cents, a.dep_status, a.dep_provider, dep ? D.hold() : null, a.token, a.customer_email, a.staff_id, a.staff_name).lastInsertRowid);

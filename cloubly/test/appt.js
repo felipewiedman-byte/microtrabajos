@@ -162,6 +162,15 @@ const bogota = (ms) => { const d = new Date(ms - 5 * 3600000); return { day: d.t
     r = await anon.postJson(t3 + '/cancelar', {});
     ok('límite desactivado: cancelar en línea da 409', r.status === 409);
     ok('seguridad: sin datos de la cita en otra tienda', (await anon.get('/t/otra-tienda/cita/' + tok + '/calendario.ics')).status === 404);
+    { // código de reserva único aunque se borre una cita (antes: COUNT+1 repetía números)
+      const d2 = new DatabaseSync(DATA + '/vitrina.db'); const sid = d2.prepare("SELECT shop_id s FROM appointments LIMIT 1").get().s;
+      d2.prepare("DELETE FROM appointments WHERE id=(SELECT MIN(id) FROM appointments WHERE shop_id=?)").run(sid);
+      r = await book(client(), s0[12].m, { name: 'Cuarto Uno', email: '' });
+      const rows = d2.prepare('SELECT code FROM appointments WHERE shop_id=?').all(sid).map((x) => x.code);
+      ok('código de reserva: no se repite tras borrar una cita', r.status === 200 && new Set(rows).size === rows.length, rows.join(','));
+      ok('código de reserva: índice único en la base', !!d2.prepare("SELECT 1 x FROM sqlite_master WHERE name='idx_appt_code'").get());
+      d2.close();
+    }
     console.log(`✔ ${pass} comprobaciones del Bloque 2 (calendario, cambiar, cancelar, recordatorios)`);
   } finally { srv.kill(); fakeSmtp.close(); fs.rmSync(DATA, { recursive: true, force: true }); }
 })().catch((e) => { console.error(e.message); process.exit(1); });
