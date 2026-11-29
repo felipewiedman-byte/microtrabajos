@@ -154,6 +154,7 @@
   <div id="bkStep2" hidden><div class="bksum" id="bkSum"></div>
     <div class="field"><label for="bkName"><%= t('Tu nombre') %></label><input id="bkName" maxlength="60" autocomplete="name"></div>
     <div class="field"><label for="bkPhone"><%= t('Tu WhatsApp') %></label><input id="bkPhone" type="tel" maxlength="20" autocomplete="tel" placeholder="<%= t('Para confirmarte la cita') %>"></div>
+    <div class="field"><label for="bkEmail"><%= t('Tu correo') %> <span class="muted"><%= t('(opcional)') %></span></label><input id="bkEmail" type="email" maxlength="120" autocomplete="email" placeholder="<%= t('Para recordarte tu cita') %>"></div>
     <div class="field"><label for="bkNote"><%= t('Nota') %> <span class="muted"><%= t('(opcional)') %></span></label><input id="bkNote" maxlength="300"></div>
     <div class="bk-dep" id="bkDep" hidden><div class="bk-dep-h"><b><%= t('Seña para reservar') %></b><span id="bkDepAmt"></span></div><p class="small" id="bkDepPolicy" hidden></p></div>
     <div class="err" id="bkErr" hidden></div>

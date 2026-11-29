@@ -143,7 +143,7 @@ r.get('/agenda', own, (req, res) => {
   const rows = past ? all("SELECT * FROM appointments WHERE shop_id=? AND day<? AND (status<>'expired' OR dep_status='paid') ORDER BY day DESC, start_min DESC LIMIT 100", req.shop.id, t.day)
     : all("SELECT * FROM appointments WHERE shop_id=? AND day>=? AND (status<>'expired' OR dep_status='paid') ORDER BY day, start_min LIMIT 300", req.shop.id, t.day);
   const blocks = all('SELECT * FROM agenda_blocks WHERE shop_id=? AND day_to>=? ORDER BY day_from, start_min LIMIT 100', req.shop.id, t.day);
-  L(res, 'agenda', { title: 'Agenda', tab: 'agenda', rows, past, A, blocks, today: t.day, tomorrow: A.addDays(t.day, 1) });
+  L(res, 'agenda', { title: 'Agenda', tab: 'agenda', rows, past, A, blocks, today: t.day, tomorrow: A.addDays(t.day, 1), mailOn: require('../lib/mail').configured() });
 });
 // Bloqueos de la agenda: un día, un rango de días (vacaciones) o unas horas. Las citas que ya existan no se cancelan solas.
 r.post('/agenda/bloqueos', own, (req, res, next) => {
@@ -173,10 +173,19 @@ r.post('/agenda/bloqueos/:id/borrar', own, (req, res) => {
   res.redirect('/panel/agenda');
 });
 r.post('/agenda/:id', own, (req, res) => {
-  const to = req.body.estado;
-  if (['confirmed', 'done', 'cancelled', 'pending'].includes(to)) run('UPDATE appointments SET status=? WHERE id=? AND shop_id=?', to, U.int(req.params.id), req.shop.id);
+  const to = req.body.estado, id = U.int(req.params.id), prev = one('SELECT status FROM appointments WHERE id=? AND shop_id=?', id, req.shop.id);
+  if (prev && ['confirmed', 'done', 'cancelled', 'pending'].includes(to)) {
+    run("UPDATE appointments SET status=?, cancelled_by=CASE WHEN ?='cancelled' THEN 'owner' ELSE '' END WHERE id=? AND shop_id=?", to, to, id, req.shop.id);
+    // Al confirmar, el cliente que dejó su correo recibe la confirmación (una sola vez por horario).
+    if (to === 'confirmed' && prev.status !== 'confirmed') {
+      const a = one('SELECT * FROM appointments WHERE id=?', id);
+      if (a && a.customer_email && !a.confirm_sent) { run('UPDATE appointments SET confirm_sent=? WHERE id=?', now(), id); require('../lib/appt').toCustomer(req.shop, a, 'confirmed').catch(() => {}); }
+    }
+  }
   res.redirect(U.safeNext(req.body.back || '/panel/agenda'));
 });
+// Marca que ya le recordaste la cita al cliente (se usa al tocar "Recordar por WhatsApp").
+r.post('/agenda/:id/recordado', own, (req, res) => { run('UPDATE appointments SET remind_sent=? WHERE id=? AND shop_id=? AND remind_sent IS NULL', now(), U.int(req.params.id), req.shop.id); res.json({ ok: true }); });
 
 // ---------- Reseñas ----------
 r.get('/resenas', own, (req, res) => {
@@ -410,6 +419,7 @@ r.post('/negocio', own, U.uploadProduct.fields([{ name: 'logo', maxCount: 1 }, {
     }
     const apptDur = b.appt_duration === undefined ? (s.appt_duration || 30) : ([15, 20, 30, 45, 60, 90, 120].includes(U.int(b.appt_duration)) ? U.int(b.appt_duration) : 30); // si el formulario no lo envía, se conserva
     run('UPDATE shops SET appt_duration=? WHERE id=?', apptDur, s.id);
+    if (b.cust_cutoff !== undefined) run('UPDATE shops SET cust_cutoff=? WHERE id=?', [-1, 2, 4, 12, 24, 48].includes(U.int(b.cust_cutoff, 12)) ? U.int(b.cust_cutoff, 12) : 12, s.id);
     run('UPDATE shops SET agenda_on=?, agenda_step=?, agenda_days=?, agenda_cap=? WHERE id=?', b.agenda_on ? 1 : 0,[15, 20, 30, 45, 60].includes(U.int(b.agenda_step)) ? U.int(b.agenda_step) : 30, [7, 14, 30, 60].includes(U.int(b.agenda_days)) ? U.int(b.agenda_days) : 14, Math.max(1, Math.min(20, U.int(b.agenda_cap, 1))), s.id);
     // Tema y colores: los temas con candado y el color del precio requieren la función "themes" del plan; sin ella se conserva lo que había.
     const canT = res.locals.can('themes');

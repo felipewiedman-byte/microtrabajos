@@ -128,3 +128,43 @@ module.exports = {
     'tx:order_msg': '🛒 *Novo pedido {codigo}*\n\n{items}\n\n{descuento_linea}\n{envio_linea}\n*Total: {total}*\n{pagado}\n\n👤 {cliente}\n{pago_linea}\n📍 {tipo}\n{nota_linea}',
   },
 };
+
+// Bloque 2: página de la cita (calendario, cambiar y cancelar), correos y recordatorios.
+Object.assign(module.exports.en, {
+  'Cita cancelada': 'Appointment cancelled', 'Tu cita {c} fue cancelada y el horario quedó libre.': 'Your appointment {c} was cancelled and the time slot is free again.',
+  'Cita realizada': 'Appointment completed', 'Gracias por tu visita a {n}.': 'Thank you for visiting {n}.',
+  '¡Cita confirmada!': 'Appointment confirmed!', '¡Reserva recibida!': 'Booking received!', 'Reserva {c} en {n}: {w}': 'Booking {c} at {n}: {w}.',
+  'Envíala por WhatsApp para que el negocio la confirme.': 'Send it on WhatsApp so the business can confirm it.',
+  'Servicio': 'Service', 'Cuándo': 'When', 'Dónde': 'Where', 'Apple / Outlook': 'Apple / Outlook', 'Cancelar cita': 'Cancel appointment',
+  'Puedes cambiarla o cancelarla hasta {h} horas antes.': 'You can change or cancel it up to {h} hours before.',
+  'Faltan menos de {h} horas: para cambiarla o cancelarla escríbele al negocio.': 'Less than {h} hours left: message the business to change or cancel it.',
+  'Para cambiar o cancelar tu cita, escríbele al negocio por WhatsApp.': 'To change or cancel your appointment, message the business on WhatsApp.',
+  '¿Cancelar tu cita?': 'Cancel your appointment?', 'Confirmar nuevo horario': 'Confirm new time',
+  'Ya no se puede cancelar en línea. Escríbele al negocio.': 'It can no longer be cancelled online. Message the business.', 'Esta cita ya no se puede cancelar.': 'This appointment can no longer be cancelled.',
+  'Ya no se puede cambiar en línea. Escríbele al negocio.': 'It can no longer be changed online. Message the business.', 'Esta cita ya no se puede cambiar.': 'This appointment can no longer be changed.',
+  'Reserva {c}': 'Booking {c}', 'Tu cita en {n}': 'Your appointment at {n}', 'Hiciste muchos intentos seguidos. Intenta más tarde.': 'Too many attempts in a row. Try again later.',
+  'Recibimos tu reserva en {n}': 'We received your booking at {n}', 'Reserva recibida': 'Booking received', 'Hola {x}, recibimos tu reserva {c}.': 'Hi {x}, we received your booking {c}.',
+  'El negocio la confirmará pronto por WhatsApp.': 'The business will confirm it soon on WhatsApp.', 'Tu cita en {n} está confirmada': 'Your appointment at {n} is confirmed',
+  'Hola {x}, tu cita {c} quedó confirmada.': 'Hi {x}, your appointment {c} is confirmed.', 'Recordatorio: tu cita en {n} es pronto': 'Reminder: your appointment at {n} is coming up',
+  'Te esperamos': 'We look forward to seeing you', 'Hola {x}, te recordamos tu cita {c}.': 'Hi {x}, a reminder of your appointment {c}.', 'Dónde: {p}': 'Where: {p}',
+  'Ver, cambiar o cancelar mi cita': 'View, change or cancel my appointment', 'Tu correo': 'Your email', 'Para recordarte tu cita': 'To remind you of your appointment',
+});
+Object.assign(module.exports.pt, {
+  'Cita cancelada': 'Agendamento cancelado', 'Tu cita {c} fue cancelada y el horario quedó libre.': 'Seu agendamento {c} foi cancelado e o horário ficou livre.',
+  'Cita realizada': 'Agendamento realizado', 'Gracias por tu visita a {n}.': 'Obrigado pela sua visita a {n}.',
+  '¡Cita confirmada!': 'Agendamento confirmado!', '¡Reserva recibida!': 'Reserva recebida!', 'Reserva {c} en {n}: {w}': 'Reserva {c} em {n}: {w}.',
+  'Envíala por WhatsApp para que el negocio la confirme.': 'Envie pelo WhatsApp para o negócio confirmar.',
+  'Servicio': 'Serviço', 'Cuándo': 'Quando', 'Dónde': 'Onde', 'Apple / Outlook': 'Apple / Outlook', 'Cancelar cita': 'Cancelar agendamento',
+  'Puedes cambiarla o cancelarla hasta {h} horas antes.': 'Você pode alterar ou cancelar até {h} horas antes.',
+  'Faltan menos de {h} horas: para cambiarla o cancelarla escríbele al negocio.': 'Faltam menos de {h} horas: fale com o negócio para alterar ou cancelar.',
+  'Para cambiar o cancelar tu cita, escríbele al negocio por WhatsApp.': 'Para alterar ou cancelar seu agendamento, fale com o negócio pelo WhatsApp.',
+  '¿Cancelar tu cita?': 'Cancelar seu agendamento?', 'Confirmar nuevo horario': 'Confirmar novo horário',
+  'Ya no se puede cancelar en línea. Escríbele al negocio.': 'Não é mais possível cancelar online. Fale com o negócio.', 'Esta cita ya no se puede cancelar.': 'Este agendamento não pode mais ser cancelado.',
+  'Ya no se puede cambiar en línea. Escríbele al negocio.': 'Não é mais possível alterar online. Fale com o negócio.', 'Esta cita ya no se puede cambiar.': 'Este agendamento não pode mais ser alterado.',
+  'Reserva {c}': 'Reserva {c}', 'Tu cita en {n}': 'Seu agendamento em {n}', 'Hiciste muchos intentos seguidos. Intenta más tarde.': 'Muitas tentativas seguidas. Tente mais tarde.',
+  'Recibimos tu reserva en {n}': 'Recebemos sua reserva em {n}', 'Reserva recibida': 'Reserva recebida', 'Hola {x}, recibimos tu reserva {c}.': 'Olá {x}, recebemos sua reserva {c}.',
+  'El negocio la confirmará pronto por WhatsApp.': 'O negócio vai confirmar em breve pelo WhatsApp.', 'Tu cita en {n} está confirmada': 'Seu agendamento em {n} está confirmado',
+  'Hola {x}, tu cita {c} quedó confirmada.': 'Olá {x}, seu agendamento {c} foi confirmado.', 'Recordatorio: tu cita en {n} es pronto': 'Lembrete: seu agendamento em {n} é em breve',
+  'Te esperamos': 'Esperamos você', 'Hola {x}, te recordamos tu cita {c}.': 'Olá {x}, lembrando do seu agendamento {c}.', 'Dónde: {p}': 'Onde: {p}',
+  'Ver, cambiar o cancelar mi cita': 'Ver, alterar ou cancelar meu agendamento', 'Tu correo': 'Seu e-mail', 'Para recordarte tu cita': 'Para lembrar você do agendamento',
+});

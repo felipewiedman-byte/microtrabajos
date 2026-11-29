@@ -513,3 +513,6 @@ body[data-tab=agenda]{--pi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .th>b{font-size:.9rem}.th>small{font-size:.74rem;color:var(--muted);line-height:1.35}
 .th:has(input:checked){border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
 .th-lock{opacity:.7}.th-lock .th-p::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(0,0,0,.04) 8px 16px)}
+
+/* Recordatorios de citas */
+.rmd{margin-bottom:14px}.rmd .btn-wa.done{background:var(--soft);color:var(--muted);border-color:transparent}

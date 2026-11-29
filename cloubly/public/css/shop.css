@@ -508,3 +508,9 @@ body.shop[data-theme=glass] .sec-cat small{background:rgba(255,255,255,.7)}
 body.shop[data-theme=glass] .demo-bar{background:rgba(11,18,32,.85)}
 body.shop[data-theme=oscuro] .cats .chip.on{background:transparent;color:var(--ink);border-bottom-color:var(--ink)}
 body.shop[data-theme=oscuro] .cats .chip{color:var(--muted)}
+
+/* Página de la cita: datos, calendario, cambiar o cancelar */
+.cm{text-align:left}.cm-d{display:grid;gap:10px;margin:0 0 14px;padding:14px;border-radius:14px;background:var(--soft)}.cm-d div{display:flex;justify-content:space-between;gap:14px}.cm-d dt{color:var(--muted);font-size:.82rem}.cm-d dd{margin:0;font-weight:600;text-align:right;font-size:.9rem}
+.cm-cal,.cm-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.cm-cal .btn,.cm-act .btn{font-size:.85rem;padding:10px 8px}
+@media (max-width:380px){.cm-cal,.cm-act{grid-template-columns:1fr}}
+#cmPanel .err{margin-top:10px}#cmPanel .bkdays{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}

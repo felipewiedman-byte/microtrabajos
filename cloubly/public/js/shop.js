@@ -348,18 +348,18 @@
       showBk();
     };
     $('bkBack').onclick = () => step(false);
-    try { const n = localStorage.getItem('vt_name'), ph = localStorage.getItem('vt_phone'); if (n) $('bkName').value = n; if (ph) $('bkPhone').value = ph; } catch { /* sin almacenamiento */ }
+    try { const n = localStorage.getItem('vt_name'), ph = localStorage.getItem('vt_phone'), em = localStorage.getItem('vt_email'); if (n) $('bkName').value = n; if (ph) $('bkPhone').value = ph; if (em) $('bkEmail').value = em; } catch { /* sin almacenamiento */ }
     async function submitBk(provider, btn) {
       const err = $('bkErr'); btn = btn || $('bkSend'); err.hidden = true; btn.disabled = true;
       try {
-        const r = await fetch(`/t/${D.slug}/reservar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: cur.id, day: pick.day, start: pick.start, name: $('bkName').value.trim(), phone: $('bkPhone').value.trim(), note: $('bkNote').value.trim(), pay: provider || undefined }) });
+        const r = await fetch(`/t/${D.slug}/reservar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: cur.id, day: pick.day, start: pick.start, name: $('bkName').value.trim(), phone: $('bkPhone').value.trim(), email: $('bkEmail').value.trim(), note: $('bkNote').value.trim(), pay: provider || undefined }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { err.textContent = j.error || T('No se pudo reservar.'); err.hidden = false; if (r.status === 409) { step(false); openBk(cur.id); } return; }
-        try { localStorage.setItem('vt_name', $('bkName').value.trim()); localStorage.setItem('vt_phone', $('bkPhone').value.trim()); } catch { /* ignorar */ }
+        try { localStorage.setItem('vt_name', $('bkName').value.trim()); localStorage.setItem('vt_phone', $('bkPhone').value.trim()); localStorage.setItem('vt_email', $('bkEmail').value.trim()); } catch { /* ignorar */ }
         track('Schedule', 'generate_lead', cur.price);
         if (j.pay_url) { window.location.href = j.pay_url; return; } // con seña: se va a pagar y la cita se confirma al acreditarse
         $('bkSum').textContent = T('¡Listo! Reserva {c} · {w}. Envíala por WhatsApp para confirmarla.', { c: j.code, w: j.when }).replace('m.. ', 'm. ');
-        window.location.href = j.url;
+        window.location.href = j.manage || j.url; // la página de la cita: calendario, cambiar o cancelar y botón de WhatsApp
       } catch { err.textContent = T('Sin conexión. Intenta de nuevo.'); err.hidden = false; } finally { btn.disabled = false; }
     }
     $('bkSend').onclick = () => submitBk();

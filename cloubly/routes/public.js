@@ -262,9 +262,10 @@ r.get('/t/:slug/agenda', (req, res) => {
   const p = A.resolve(shop, req.query.p); // p ausente o vacío → "Cita" genérica del negocio; p que no resuelve → 404
   if (!p) return res.status(404).json({ error: 'Servicio no disponible.' });
   res.set('Cache-Control', 'no-store');
-  if (A.isDay(req.query.d)) return res.json({ slots: A.slots(shop, p.dur, req.query.d) });
+  const ex = /^[a-f0-9]{24}$/.test(String(req.query.ex || '')) ? one('SELECT id FROM appointments WHERE shop_id=? AND token=?', shop.id, req.query.ex) : null; // al cambiar una cita, su propio horario cuenta como libre
+  if (A.isDay(req.query.d)) return res.json({ slots: A.slots(shop, p.dur, req.query.d, ex ? ex.id : 0) });
   const need = D.required(shop, p.price_cents);
-  res.json({ days: A.days(shop, p.dur), dep: need.cents > 0 ? { cents: need.cents, label: S.money(need.cents, shop.currency, S.shopLocale(shop)), providers: need.providers, policy: shop.dep_policy || '' } : null });
+  res.json({ days: A.days(shop, p.dur, ex ? ex.id : 0), dep: need.cents > 0 ? { cents: need.cents, label: S.money(need.cents, shop.currency, S.shopLocale(shop)), providers: need.providers, policy: shop.dep_policy || '' } : null });
 });
 r.post('/t/:slug/reservar', async (req, res, next) => {
   try {
@@ -282,7 +283,8 @@ r.post('/t/:slug/reservar', async (req, res, next) => {
     }
     const text = A.text(shop, a);
     setImmediate(() => { try { require('../lib/push').notify(shop.id, { title: `Nueva reserva ${a.code} · ${A.label(a.start_min)}`, body: `${a.customer_name} · ${a.service} · ${A.fmtDay(a.day)}`, url: '/panel/agenda', tag: 'reserva-' + a.id }); } catch { /* sin avisos */ } });
-    res.json({ ok: true, code: a.code, when, url: S.waLink(shop.whatsapp, text) });
+    Appt.toCustomer(shop, a, 'received').catch(() => {});
+    res.json({ ok: true, code: a.code, when, url: S.waLink(shop.whatsapp, text), manage: `/t/${shop.slug}/cita/${a.token}` });
   } catch (e) { next(e); }
 });
 // Regreso del pago de la seña: se verifica el cobro (PayPal se captura aquí; Mercado Pago se consulta) y se muestra el estado de la cita.
@@ -301,7 +303,33 @@ r.get('/t/:slug/cita/:tok', async (req, res, next) => {
       } catch (e) { console.error('[Vitrina] Verificación de seña:', e.message); }
     }
     const lang = I18n.norm(shop.lang), t = I18n.tr(lang);
-    res.render('cita', { layout: 'shop', noindex: true, title: `${t('Tu cita')} · ${shop.name}`, shop, a, lang, t, loc: S.shopLocale(shop), I: I18n, TX: (k, v) => Texts.get(k, v, lang), money: (c) => S.money(c, shop.currency, S.shopLocale(shop)), when: `${A.fmtDay(a.day, lang)}, ${A.label(a.start_min, lang)}`, wa: shop.whatsapp ? S.waLink(shop.whatsapp, A.text(shop, a)) : '', brand: false });
+    res.render('cita', { layout: 'shop', noindex: true, title: `${t('Tu cita')} · ${shop.name}`, shop, a, lang, t, loc: S.shopLocale(shop), I: I18n, TX: (k, v) => Texts.get(k, v, lang), money: (c) => S.money(c, shop.currency, S.shopLocale(shop)), when: `${A.fmtDay(a.day, lang)}, ${A.label(a.start_min, lang)}`, wa: shop.whatsapp ? S.waLink(shop.whatsapp, A.text(shop, a)) : '', brand: false, base: res.locals.baseUrl, manage: Appt.canManage(shop, a), cutoff: shop.cust_cutoff, ics: `/t/${shop.slug}/cita/${a.token}/calendario.ics`, gcal: Appt.googleUrl(shop, a, res.locals.baseUrl), addr: [shop.address, shop.city].filter(Boolean).join(', ') });
+  } catch (e) { next(e); }
+});
+
+function citaOf(req, res) { // cita del cliente por su enlace único (o null)
+  const shop = loadShop(req.params.slug);
+  if (!shop || shop.is_demo) return {};
+  const a = /^[a-f0-9]{24}$/.test(req.params.tok) ? one('SELECT * FROM appointments WHERE shop_id=? AND token=?', shop.id, req.params.tok) : null;
+  return { shop, a };
+}
+r.get('/t/:slug/cita/:tok/calendario.ics', (req, res) => {
+  const { shop, a } = citaOf(req, res);
+  if (!a || a.status === 'awaiting_payment' || a.status === 'expired') return res.status(404).send('No encontrado');
+  res.set({ 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `attachment; filename="cita-${a.code}.ics"`, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }).send(Appt.ics(shop, a, res.locals.baseUrl));
+});
+r.post('/t/:slug/cita/:tok/cancelar', (req, res, next) => {
+  try {
+    const { shop, a } = citaOf(req, res); if (!a) return res.status(404).json({ error: 'Cita no encontrada.' });
+    if (!limiter.take(`cc:${ip(req)}`, 20, 600000)) throw U.fail(429, I18n.tr(shop.lang)('Hiciste muchos intentos seguidos. Intenta más tarde.'));
+    Appt.cancelByCustomer(shop, a); res.json({ ok: true });
+  } catch (e) { next(e); }
+});
+r.post('/t/:slug/cita/:tok/cambiar', (req, res, next) => {
+  try {
+    const { shop, a } = citaOf(req, res); if (!a) return res.status(404).json({ error: 'Cita no encontrada.' });
+    if (!limiter.take(`cc:${ip(req)}`, 20, 600000)) throw U.fail(429, I18n.tr(shop.lang)('Hiciste muchos intentos seguidos. Intenta más tarde.'));
+    const n = Appt.reschedule(shop, a, String(req.body.day || ''), req.body.start); res.json({ ok: true, when: Appt.whenOf(shop, n) });
   } catch (e) { next(e); }
 });
 
@@ -354,6 +382,7 @@ r.get('/t/:slug/feed.csv', (req, res) => {
 const O = require('../lib/orders');
 const Demo = require('../lib/demo');
 const Themes = require('../lib/themes');
+const Appt = require('../lib/appt');
 const { ownerOf, quote } = O;
 
 r.post('/t/:slug/cupon', (req, res, next) => {

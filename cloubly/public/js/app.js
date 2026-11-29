@@ -106,6 +106,12 @@
       setTimeout(() => { c.innerHTML = old; }, 1600);
     }
     if (e.target.closest('[data-print]')) window.print();
+    // Agenda: al tocar "Recordar por WhatsApp" se marca la cita como recordada (el enlace de WhatsApp se abre normal).
+    const rm = e.target.closest('[data-remind]');
+    if (rm && !rm.classList.contains('done')) {
+      fetch(`/panel/agenda/${rm.dataset.remind}/recordado`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: '_csrf=' + encodeURIComponent(document.body.dataset.csrf || ''), keepalive: true }).catch(() => {});
+      rm.classList.add('done'); rm.querySelector('.rm-t').textContent = 'Recordado';
+    }
     // Confirmación en botones
     const b = e.target.closest('button[data-confirm]');
     if (b && !window.confirm(b.dataset.confirm)) e.preventDefault();

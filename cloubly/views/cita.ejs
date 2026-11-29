@@ -1,9 +1,22 @@
 <%- include('partials/head') %>
-<% const st = a.dep_status, paid = st === 'paid', late = paid && a.status === 'expired', waiting = st === 'pending' && a.status === 'awaiting_payment'; %>
-<div id="thanks" class="sh-wrap" style="max-width:520px;padding-top:48px;padding-bottom:48px">
+<% const st = a.dep_status, paid = st === 'paid', late = paid && a.status === 'expired', waiting = st === 'pending' && a.status === 'awaiting_payment';
+   const plain = st === 'none', open = ['pending', 'confirmed'].includes(a.status), showManage = !waiting && !late && (plain || paid) ;
+   const jsT = Object.fromEntries(['Cargando…', 'No quedan horarios este día. Prueba otro.', 'No hay días disponibles por ahora.', '¿Cancelar tu cita?', 'No pudimos cargar los horarios. Intenta de nuevo.', 'Sin conexión. Intenta de nuevo.', 'Confirmar nuevo horario'].map((k) => [k, t(k)])); %>
+<div id="thanks" class="sh-wrap" style="max-width:520px;padding-top:48px;padding-bottom:48px" data-slug="<%= shop.slug %>" data-tok="<%= a.token %>" data-pid="<%= a.product_id || '' %>" data-t="<%= JSON.stringify(jsT) %>">
   <% if (waiting) { %><meta http-equiv="refresh" content="6"><% } %>
   <div class="card" style="text-align:center">
-    <% if (paid && !late) { %>
+    <% if (plain && !waiting) { %>
+      <% if (a.status === 'cancelled') { %>
+        <h1 style="font-size:1.5rem"><%= t('Cita cancelada') %></h1><p class="mt"><%= t('Tu cita {c} fue cancelada y el horario quedó libre.', { c: a.code }) %></p>
+      <% } else if (a.status === 'done') { %>
+        <h1 style="font-size:1.5rem"><%= t('Cita realizada') %></h1><p class="mt"><%= t('Gracias por tu visita a {n}.', { n: shop.name }) %></p>
+      <% } else { %>
+        <div class="tick" style="width:68px;height:68px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;margin:0 auto 16px"><%- icon('check', 34) %></div>
+        <h1 style="font-size:1.6rem"><%= a.status === 'confirmed' ? t('¡Cita confirmada!') : t('¡Reserva recibida!') %></h1>
+        <p class="mt"><%= t('Reserva {c} en {n}: {w}', { c: a.code, n: shop.name, w: when }) %></p>
+        <% if (a.status === 'pending' && wa) { %><p class="small muted mt"><%= t('Envíala por WhatsApp para que el negocio la confirme.') %></p><a class="btn btn-wa btn-block btn-lg mt" href="<%= wa %>" target="_blank" rel="noopener"><%- icon('chat', 20) %> <%= t('Enviar mi cita por WhatsApp') %></a><% } %>
+      <% } %>
+    <% } else if (paid && !late) { %>
       <div class="tick" style="width:68px;height:68px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;margin:0 auto 16px"><%- icon('check', 34) %></div>
       <h1 style="font-size:1.6rem"><%= t('¡Seña recibida!') %></h1>
       <p class="mt"><%= t('Tu cita {c} en {n} quedó confirmada para {w}.', { c: a.code, n: shop.name, w: when }) %></p>
@@ -20,7 +33,19 @@
       <h1 style="font-size:1.5rem"><%= t('El pago no se completó') %></h1>
       <p class="mt"><%= t('Tu horario fue liberado. Puedes intentarlo de nuevo desde la tienda.') %></p>
     <% } %>
+    <% if (showManage && open) { %>
+    <div class="cm mt">
+      <dl class="cm-d"><div><dt><%= t('Servicio') %></dt><dd><%= a.service %></dd></div><div><dt><%= t('Cuándo') %></dt><dd><%= when %></dd></div><% if (addr) { %><div><dt><%= t('Dónde') %></dt><dd><%= addr %></dd></div><% } %></dl>
+      <div class="cm-cal"><a class="btn" href="<%= gcal %>" target="_blank" rel="noopener"><%- icon('calendar', 16) %> Google Calendar</a><a class="btn" href="<%= ics %>" download><%- icon('download', 16) %> <%= t('Apple / Outlook') %></a></div>
+      <% if (manage.ok) { %>
+        <div class="cm-act"><button type="button" class="btn" id="cmChange"><%= t('Cambiar día u hora') %></button><button type="button" class="btn btn-danger" id="cmCancel"><%= t('Cancelar cita') %></button></div>
+        <div id="cmPanel" hidden><p class="lbl mt"><%= t('Elige el día') %></p><div class="bkdays" id="cmDays"></div><p class="lbl mt"><%= t('Elige la hora') %></p><div class="bkslots" id="cmSlots"></div><div class="err" id="cmErr" hidden></div><button type="button" class="btn btn-p btn-block mt" id="cmSave" hidden></button></div>
+        <% if (cutoff > 0) { %><p class="small muted mt"><%= t('Puedes cambiarla o cancelarla hasta {h} horas antes.', { h: cutoff }) %></p><% } %>
+      <% } else { %><p class="small muted mt"><%= manage.why === 'late' ? t('Faltan menos de {h} horas: para cambiarla o cancelarla escríbele al negocio.', { h: cutoff }) : t('Para cambiar o cancelar tu cita, escríbele al negocio por WhatsApp.') %></p><% if (wa) { %><a class="btn btn-wa btn-block mt" href="<%= wa %>" target="_blank" rel="noopener"><%- icon('chat', 18) %> <%= t('Escribir por WhatsApp') %></a><% } %><% } %>
+    </div>
+    <% } %>
     <a class="btn btn-block mt" href="/t/<%= shop.slug %>"><%= t('Volver a la tienda') %></a>
   </div>
 </div>
+<% if (showManage && open && manage.ok) { %><script src="/static/js/cita.js?v=<%= assetV %>" defer></script><% } %>
 <%- include('partials/foot') %>
