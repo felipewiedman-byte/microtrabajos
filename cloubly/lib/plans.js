@@ -15,16 +15,17 @@ const FEATURES = {
   payments: 'Cobro en línea con Mercado Pago',
   nobrand: 'Sin sello de la plataforma',
   domain: 'Dominio propio (www.tunegocio.com)',
-  themes: 'Temas y colores del catálogo (Elegante, Oscuro, Vivo, color del precio)',
+  themes: 'Temas y colores del catálogo (Luxury, Glass, Oscuro, Vivo, color del precio)',
+  staff: 'Equipo: profesionales con agenda propia',
 };
 const KEYS = ['trial', 'basic', 'pro'];
 
 if (!one('SELECT 1 x FROM plans')) {
   const st = settings();
-  const f = (o) => JSON.stringify({ coupons: 1, stats: 1, clients: 1, payments: 1, nobrand: 1, themes: 1, ...o });
+  const f = (o) => JSON.stringify({ coupons: 1, stats: 1, clients: 1, payments: 1, nobrand: 1, themes: 1, staff: 1, ...o });
   const ins = (r) => run('INSERT INTO plans(key,name,price,descr,product_limit,quota_mb,days,features,extra,cta,hot,sort) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', ...r);
   ins(['trial', 'Prueba gratis', 0, 'La experiencia completa, sin tarjeta.', parseInt(st.limit_trial, 10) || 10, parseFloat(st.quota_trial_mb) || 20, parseInt(st.trial_days, 10) || 14, f({}), '', 'Empezar la prueba', 0, 1]);
-  ins(['basic', 'Básico', parseFloat(st.price_basic) || 4, 'Para negocios que venden cada semana.', parseInt(st.limit_basic, 10) || 200, parseFloat(st.quota_basic_mb) || 300, 0, f({ stats: 0, clients: 0, themes: 0 }), '', 'Elegir Básico', 1, 2]);
+  ins(['basic', 'Básico', parseFloat(st.price_basic) || 4, 'Para negocios que venden cada semana.', parseInt(st.limit_basic, 10) || 200, parseFloat(st.quota_basic_mb) || 300, 0, f({ stats: 0, clients: 0, themes: 0, staff: 0 }), '', 'Elegir Básico', 1, 2]);
   ins(['pro', 'Pro', parseFloat(st.price_pro) || 8, 'Para negocios que quieren crecer con datos.', parseInt(st.limit_pro, 10) || 1000, parseFloat(st.quota_pro_mb) || 1500, 0, f({}), 'Prioridad en soporte', 'Elegir Pro', 0, 3]);
 }
 
@@ -41,6 +42,14 @@ if (!one("SELECT 1 x FROM settings WHERE key='plan_themes_v1'")) {
     if (r) { let ft = {}; try { ft = JSON.parse(r.features); } catch { /* vacío */ } if (!('themes' in ft)) { ft.themes = 1; run('UPDATE plans SET features=? WHERE key=?', JSON.stringify(ft), key); } }
   }
   run("INSERT INTO settings(key,value) VALUES ('plan_themes_v1','1')");
+}
+// Migración: la prueba gratis y el plan Pro existentes reciben "Equipo" una sola vez.
+if (!one("SELECT 1 x FROM settings WHERE key='plan_staff_v1'")) {
+  for (const key of ['trial', 'pro']) {
+    const r = one('SELECT features FROM plans WHERE key=?', key);
+    if (r) { let ft = {}; try { ft = JSON.parse(r.features); } catch { /* vacío */ } if (!('staff' in ft)) { ft.staff = 1; run('UPDATE plans SET features=? WHERE key=?', JSON.stringify(ft), key); } }
+  }
+  run("INSERT INTO settings(key,value) VALUES ('plan_staff_v1','1')");
 }
 let cache = null;
 function plans() {

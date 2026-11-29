@@ -150,7 +150,7 @@
   <p class="bk-sub"><%- t('Elige el día y la hora que más te sirva. <b>{name}</b> te confirma por WhatsApp.', { name: shop.name.replace(/&/g, '&amp;').replace(/</g, '&lt;') }) %></p>
   <ol class="bk-steps" aria-hidden="true"><li class="s1"><b>1</b> <%= t('Día y hora') %></li><li class="s2"><b>2</b> <%= t('Tus datos') %></li></ol>
   <div id="bkPick" hidden></div>
-  <div id="bkStep1"><p class="lbl"><%= t('Elige el día') %></p><div class="bkdays" id="bkDays"></div><p class="lbl mt"><%= t('Elige la hora') %></p><div class="bkslots" id="bkSlots"><p class="small muted"><%= t('Primero elige un día.') %></p></div></div>
+  <div id="bkStep1"><div id="bkStaffWrap" hidden><p class="lbl"><%= t('Con quién') %></p><div class="bkslots" id="bkStaff"></div></div><p class="lbl mt"><%= t('Elige el día') %></p><div class="bkdays" id="bkDays"></div><p class="lbl mt"><%= t('Elige la hora') %></p><div class="bkslots" id="bkSlots"><p class="small muted"><%= t('Primero elige un día.') %></p></div></div>
   <div id="bkStep2" hidden><div class="bksum" id="bkSum"></div>
     <div class="field"><label for="bkName"><%= t('Tu nombre') %></label><input id="bkName" maxlength="60" autocomplete="name"></div>
     <div class="field"><label for="bkPhone"><%= t('Tu WhatsApp') %></label><input id="bkPhone" type="tel" maxlength="20" autocomplete="tel" placeholder="<%= t('Para confirmarte la cita') %>"></div>

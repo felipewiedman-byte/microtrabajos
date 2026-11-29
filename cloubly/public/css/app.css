@@ -516,3 +516,9 @@ body[data-tab=agenda]{--pi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 
 /* Recordatorios de citas */
 .rmd{margin-bottom:14px}.rmd .btn-wa.done{background:var(--soft);color:var(--muted);border-color:transparent}
+
+/* Equipo */
+.team-row{display:flex;align-items:center;gap:14px;margin-bottom:10px}.team-row .nm{flex:1;min-width:0}.team-row .nm .small{display:block}
+.chk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px 14px}
+.ag-prof{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;color:var(--muted);font-weight:600}
+.pro-tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}.pro-tabs a{white-space:nowrap}

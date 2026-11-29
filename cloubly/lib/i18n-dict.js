@@ -168,3 +168,7 @@ Object.assign(module.exports.pt, {
   'Te esperamos': 'Esperamos você', 'Hola {x}, te recordamos tu cita {c}.': 'Olá {x}, lembrando do seu agendamento {c}.', 'Dónde: {p}': 'Onde: {p}',
   'Ver, cambiar o cancelar mi cita': 'Ver, alterar ou cancelar meu agendamento', 'Tu correo': 'Seu e-mail', 'Para recordarte tu cita': 'Para lembrar você do agendamento',
 });
+
+// Bloque 3: equipo de profesionales.
+Object.assign(module.exports.en, { 'Con {p}': 'With {p}', 'Ese profesional no está disponible para este servicio.': 'That professional is not available for this service.', 'Con quién': 'With whom', 'Cualquiera': 'Anyone', 'Profesional': 'Professional' });
+Object.assign(module.exports.pt, { 'Con {p}': 'Com {p}', 'Ese profesional no está disponible para este servicio.': 'Esse profissional não está disponível para este serviço.', 'Con quién': 'Com quem', 'Cualquiera': 'Qualquer um', 'Profesional': 'Profissional' });

@@ -181,6 +181,7 @@ function loadShop(slug) {
   // Tema y color del precio que realmente se aplican (las demos pueden usar todos los temas).
   const canT = !!shop.is_demo || S.can(O.ownerOf(shop), 'themes');
   shop.theme_eff = Themes.effective(shop, canT); shop.price_eff = Themes.priceColor(shop, canT);
+  shop.staff_ok = !!shop.is_demo || S.can(O.ownerOf(shop), 'staff'); // equipo de profesionales con agenda propia
   return shop;
 }
 const unavailable = (res) => res.status(404).render('error', { title: 'Catálogo no disponible', message: 'Este catálogo no existe o está pausado.' });
@@ -262,10 +263,12 @@ r.get('/t/:slug/agenda', (req, res) => {
   const p = A.resolve(shop, req.query.p); // p ausente o vacío → "Cita" genérica del negocio; p que no resuelve → 404
   if (!p) return res.status(404).json({ error: 'Servicio no disponible.' });
   res.set('Cache-Control', 'no-store');
-  const ex = /^[a-f0-9]{24}$/.test(String(req.query.ex || '')) ? one('SELECT id FROM appointments WHERE shop_id=? AND token=?', shop.id, req.query.ex) : null; // al cambiar una cita, su propio horario cuenta como libre
-  if (A.isDay(req.query.d)) return res.json({ slots: A.slots(shop, p.dur, req.query.d, ex ? ex.id : 0) });
+  const ex = /^[a-f0-9]{24}$/.test(String(req.query.ex || '')) ? one('SELECT id, staff_id FROM appointments WHERE shop_id=? AND token=?', shop.id, req.query.ex) : null; // al cambiar una cita, su propio horario cuenta como libre
+  const team = A.staffFor(shop, p.id), want = ex && ex.staff_id ? ex.staff_id : (/^\d+$/.test(String(req.query.staff || '')) ? parseInt(req.query.staff, 10) : 0); // al cambiar una cita se conserva su profesional
+  const staff = team.length === 1 ? team[0].id : (team.some((x) => x.id === want) ? want : 0), opt = { team, staff };
+  if (A.isDay(req.query.d)) return res.json({ slots: A.slots(shop, p.dur, req.query.d, ex ? ex.id : 0, opt) });
   const need = D.required(shop, p.price_cents);
-  res.json({ days: A.days(shop, p.dur, ex ? ex.id : 0), dep: need.cents > 0 ? { cents: need.cents, label: S.money(need.cents, shop.currency, S.shopLocale(shop)), providers: need.providers, policy: shop.dep_policy || '' } : null });
+  res.json({ days: A.days(shop, p.dur, ex ? ex.id : 0, opt), team: team.length > 1 && !ex ? team.map((x) => ({ id: x.id, name: x.name })) : [], dep: need.cents > 0 ? { cents: need.cents, label: S.money(need.cents, shop.currency, S.shopLocale(shop)), providers: need.providers, policy: shop.dep_policy || '' } : null });
 });
 r.post('/t/:slug/reservar', async (req, res, next) => {
   try {

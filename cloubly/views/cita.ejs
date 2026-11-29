@@ -35,7 +35,7 @@
     <% } %>
     <% if (showManage && open) { %>
     <div class="cm mt">
-      <dl class="cm-d"><div><dt><%= t('Servicio') %></dt><dd><%= a.service %></dd></div><div><dt><%= t('Cuándo') %></dt><dd><%= when %></dd></div><% if (addr) { %><div><dt><%= t('Dónde') %></dt><dd><%= addr %></dd></div><% } %></dl>
+      <dl class="cm-d"><div><dt><%= t('Servicio') %></dt><dd><%= a.service %></dd></div><div><dt><%= t('Cuándo') %></dt><dd><%= when %></dd></div><% if (a.staff_name) { %><div><dt><%= t('Profesional') %></dt><dd><%= a.staff_name %></dd></div><% } %><% if (addr) { %><div><dt><%= t('Dónde') %></dt><dd><%= addr %></dd></div><% } %></dl>
       <div class="cm-cal"><a class="btn" href="<%= gcal %>" target="_blank" rel="noopener"><%- icon('calendar', 16) %> Google Calendar</a><a class="btn" href="<%= ics %>" download><%- icon('download', 16) %> <%= t('Apple / Outlook') %></a></div>
       <% if (manage.ok) { %>
         <div class="cm-act"><button type="button" class="btn" id="cmChange"><%= t('Cambiar día u hora') %></button><button type="button" class="btn btn-danger" id="cmCancel"><%= t('Cancelar cita') %></button></div>

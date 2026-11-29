@@ -142,14 +142,15 @@ r.get('/agenda', own, (req, res) => {
   const A = require('../lib/agenda'), t = A.localNow(req.shop), past = req.query.ver === 'pasadas';
   const rows = past ? all("SELECT * FROM appointments WHERE shop_id=? AND day<? AND (status<>'expired' OR dep_status='paid') ORDER BY day DESC, start_min DESC LIMIT 100", req.shop.id, t.day)
     : all("SELECT * FROM appointments WHERE shop_id=? AND day>=? AND (status<>'expired' OR dep_status='paid') ORDER BY day, start_min LIMIT 300", req.shop.id, t.day);
-  const blocks = all('SELECT * FROM agenda_blocks WHERE shop_id=? AND day_to>=? ORDER BY day_from, start_min LIMIT 100', req.shop.id, t.day);
-  L(res, 'agenda', { title: 'Agenda', tab: 'agenda', rows, past, A, blocks, today: t.day, tomorrow: A.addDays(t.day, 1), mailOn: require('../lib/mail').configured() });
+  const blocks = all('SELECT b.*, (SELECT name FROM staff WHERE id=b.staff_id) staff_name FROM agenda_blocks b WHERE b.shop_id=? AND b.day_to>=? ORDER BY b.day_from, b.start_min LIMIT 100', req.shop.id, t.day);
+  const team = res.locals.can('staff') ? all('SELECT id, name FROM staff WHERE shop_id=? AND active=1 ORDER BY sort, id', req.shop.id) : [], pro = team.find((x) => x.id === U.int(req.query.pro));
+  L(res, 'agenda', { title: 'Agenda', tab: 'agenda', team, pro: pro ? pro.id : 0, rows: pro ? rows.filter((a) => a.staff_id === pro.id) : rows, past, A, blocks, today: t.day, tomorrow: A.addDays(t.day, 1), mailOn: require('../lib/mail').configured() });
 });
 // Bloqueos de la agenda: un día, un rango de días (vacaciones) o unas horas. Las citas que ya existan no se cancelan solas.
 r.post('/agenda/bloqueos', own, (req, res, next) => {
   try {
     const A = require('../lib/agenda'), b = req.body, t = A.localNow(req.shop), day = (v) => (A.isDay(v) && !Number.isNaN(Date.parse(v + 'T12:00:00Z')) ? String(v) : '');
-    const from = day(b.from), to = day(b.to) || from, hours = b.scope === 'hours';
+    const from = day(b.from), to = day(b.to) || from, hours = b.scope === 'hours', sid = one('SELECT id FROM staff WHERE id=? AND shop_id=?', U.int(b.staff), req.shop.id);
     if (!from) throw U.fail(400, 'Elige la fecha del bloqueo.');
     if (to < from) throw U.fail(400, 'La fecha final no puede ser anterior a la inicial.');
     if (to < t.day) throw U.fail(400, 'Ese bloqueo ya pasó.');
@@ -161,7 +162,7 @@ r.post('/agenda/bloqueos', own, (req, res, next) => {
       if (!(sm >= 0 && em <= 1440 && sm < em)) throw U.fail(400, 'La hora de fin debe ser posterior a la de inicio.');
     }
     const reason = U.clean(b.reason, 80);
-    run('INSERT INTO agenda_blocks(shop_id,day_from,day_to,start_min,end_min,reason,created_at) VALUES (?,?,?,?,?,?,?)', req.shop.id, from, to, sm, em, reason, now());
+    run('INSERT INTO agenda_blocks(shop_id,day_from,day_to,start_min,end_min,reason,created_at,staff_id) VALUES (?,?,?,?,?,?,?,?)', req.shop.id, from, to, sm, em, reason, now(), sid ? sid.id : null);
     const clash = one("SELECT COUNT(*) n FROM appointments WHERE shop_id=? AND day>=? AND day<=? AND status NOT IN ('cancelled','expired')" + (hours ? ' AND start_min<? AND end_min>?' : ''), ...[req.shop.id, from, to, ...(hours ? [em, sm] : [])]).n;
     req.flash(clash ? 'error' : 'ok', clash ? `Bloqueo guardado. Ojo: ya tienes ${clash} cita${clash === 1 ? '' : 's'} en ese período; no se cancelan solas, revísalas en la lista.` : 'Bloqueo guardado: tus clientes ya no verán esos horarios.');
     res.redirect('/panel/agenda');
@@ -186,6 +187,42 @@ r.post('/agenda/:id', own, (req, res) => {
 });
 // Marca que ya le recordaste la cita al cliente (se usa al tocar "Recordar por WhatsApp").
 r.post('/agenda/:id/recordado', own, (req, res) => { run('UPDATE appointments SET remind_sent=? WHERE id=? AND shop_id=? AND remind_sent IS NULL', now(), U.int(req.params.id), req.shop.id); res.json({ ok: true }); });
+
+// ---------- Equipo: profesionales con agenda propia ----------
+r.get('/equipo', own, (req, res) => {
+  const rows = all('SELECT * FROM staff WHERE shop_id=? ORDER BY sort, id', req.shop.id);
+  const svc = all('SELECT id, name, duration FROM products WHERE shop_id=? AND active=1 AND duration>0 ORDER BY sort, id', req.shop.id);
+  const links = Object.fromEntries(rows.map((x) => [x.id, all('SELECT product_id FROM staff_services WHERE staff_id=?', x.id).map((l) => l.product_id)]));
+  const ed = U.int(req.query.e) ? rows.find((x) => x.id === U.int(req.query.e)) : null;
+  const hours = S.parseHours(ed ? ed.hours : '{}'), shopHours = S.parseHours(req.shop.hours);
+  L(res, 'team', { title: 'Equipo', tab: 'equipo', rows, svc, links, ed, hours, shopHours, canStaff: res.locals.can('staff'), counts: Object.fromEntries(all("SELECT staff_id, COUNT(*) c FROM appointments WHERE shop_id=? AND staff_id IS NOT NULL AND day>=? AND status IN ('pending','confirmed') GROUP BY staff_id", req.shop.id, require('../lib/agenda').localNow(req.shop).day).map((x) => [x.staff_id, x.c])) });
+});
+r.post('/equipo/guardar', own, (req, res, next) => {
+  try {
+    if (!res.locals.can('staff')) throw U.fail(403, 'El equipo está disponible en el plan Pro.');
+    const b = req.body, id = U.int(b.id, 0), name = U.clean(b.name, 40), s = req.shop;
+    if (name.length < 2) throw U.fail(400, 'Escribe el nombre del profesional.');
+    const old = id ? one('SELECT * FROM staff WHERE id=? AND shop_id=?', id, s.id) : null;
+    if (id && !old) throw U.fail(404, 'No encontrado.');
+    if (!old && one('SELECT COUNT(*) c FROM staff WHERE shop_id=?', s.id).c >= 30) throw U.fail(400, 'Llegaste al máximo de 30 profesionales.');
+    const hours = b.custom_hours === '1' ? S.hoursFromForm(b) : '{}', active = b.active ? 1 : 0;
+    const sid = old ? old.id : Number(run('INSERT INTO staff(shop_id,name,hours,active,sort,created_at) VALUES (?,?,?,?,?,?)', s.id, name, hours, active, one('SELECT COALESCE(MAX(sort),0)+1 n FROM staff WHERE shop_id=?', s.id).n, now()).lastInsertRowid);
+    if (old) run('UPDATE staff SET name=?, hours=?, active=? WHERE id=?', name, hours, active, sid);
+    // Servicios que hace (solo productos de este negocio con duración); ninguno marcado = hace todos.
+    run('DELETE FROM staff_services WHERE staff_id=?', sid);
+    const want = [].concat(b.services || []).map((v) => U.int(v, 0)).filter(Boolean);
+    for (const p of all(`SELECT id FROM products WHERE shop_id=? AND duration>0 AND id IN (${want.map(() => '?').join(',') || '0'})`, s.id, ...want)) run('INSERT OR IGNORE INTO staff_services(staff_id,product_id) VALUES (?,?)', sid, p.id);
+    if (old) run('UPDATE appointments SET staff_name=? WHERE staff_id=? AND shop_id=?', name, sid, s.id);
+    req.flash('ok', old ? 'Profesional actualizado.' : 'Profesional agregado. Ya aparece en tu agenda pública.');
+    res.redirect('/panel/equipo');
+  } catch (e) { next(e); }
+});
+r.post('/equipo/:id/borrar', own, (req, res) => {
+  const id = U.int(req.params.id);
+  // Las citas ya hechas conservan el nombre; las futuras quedan sin profesional asignado.
+  if (one('SELECT 1 x FROM staff WHERE id=? AND shop_id=?', id, req.shop.id)) { run('UPDATE appointments SET staff_id=NULL WHERE staff_id=? AND shop_id=?', id, req.shop.id); run('DELETE FROM agenda_blocks WHERE staff_id=? AND shop_id=?', id, req.shop.id); run('DELETE FROM staff WHERE id=? AND shop_id=?', id, req.shop.id); req.flash('ok', 'Profesional eliminado.'); }
+  res.redirect('/panel/equipo');
+});
 
 // ---------- Reseñas ----------
 r.get('/resenas', own, (req, res) => {

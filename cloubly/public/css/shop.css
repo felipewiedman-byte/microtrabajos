@@ -514,3 +514,4 @@ body.shop[data-theme=oscuro] .cats .chip{color:var(--muted)}
 .cm-cal,.cm-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.cm-cal .btn,.cm-act .btn{font-size:.85rem;padding:10px 8px}
 @media (max-width:380px){.cm-cal,.cm-act{grid-template-columns:1fr}}
 #cmPanel .err{margin-top:10px}#cmPanel .bkdays{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.bkslots .chip.on{background:var(--brand);color:var(--brand-ink)}

@@ -30,7 +30,7 @@ function fold(line) { // RFC 5545: líneas de hasta 75 octetos, continuación co
 }
 function details(shop, a, base) {
   const t = I.tr(shop.lang);
-  return { title: `${a.service} · ${shop.name}`, where: [shop.address, shop.city].filter(Boolean).join(', '), desc: [t('Reserva {c}', { c: a.code }), a.price_cents > 0 ? S.money(a.price_cents, shop.currency, S.shopLocale(shop)) : '', `${base}/t/${shop.slug}/cita/${a.token}`].filter(Boolean).join('\n') };
+  return { title: `${a.service} · ${shop.name}`, where: [shop.address, shop.city].filter(Boolean).join(', '), desc: [t('Reserva {c}', { c: a.code }), a.staff_name ? t('Con {p}', { p: a.staff_name }) : '', a.price_cents > 0 ? S.money(a.price_cents, shop.currency, S.shopLocale(shop)) : '', `${base}/t/${shop.slug}/cita/${a.token}`].filter(Boolean).join('\n') };
 }
 function ics(shop, a, base) {
   const d = details(shop, a, base), t = I.tr(shop.lang), host = (base || '').replace(/^https?:\/\//, '') || 'cloubly';
@@ -65,11 +65,15 @@ function reschedule(shop, a, day, m) {
   const t = I.tr(shop.lang), g = canManage(shop, a);
   if (!g.ok) throw U.fail(409, g.why === 'late' ? t('Ya no se puede cambiar en línea. Escríbele al negocio.') : t('Esta cita ya no se puede cambiar.'));
   m = parseInt(m, 10); if (!A.isDay(day) || !(m >= 0)) throw U.fail(400, t('Elige el día y la hora.'));
-  const dur = a.end_min - a.start_min;
+  const dur = a.end_min - a.start_min, team = A.staffFor(shop, a.product_id), keep = a.staff_id && team.some((x) => x.id === a.staff_id) ? a.staff_id : (team.length === 1 ? team[0].id : 0);
   const out = tx(() => {
-    if (!A.slots(shop, dur, day, a.id).some((x) => x.m === m)) throw U.fail(409, t('Ese horario se acaba de ocupar. Elige otro, por favor.'));
+    if (!A.slots(shop, dur, day, a.id, { team, staff: keep }).some((x) => x.m === m)) throw U.fail(409, t('Ese horario se acaba de ocupar. Elige otro, por favor.'));
     // Si ya había pagado la seña sigue confirmada; si no, el negocio debe volver a confirmar el nuevo horario.
     const st = a.dep_status === 'paid' ? 'confirmed' : 'pending';
+    if (team.length && !keep) { // cita sin profesional (anterior al equipo): se le asigna uno libre
+      const P = A.prepTeam(shop, dur, day, a.id, team), f = P.free(m).list.sort((x, y) => P.load(x.id) - P.load(y.id))[0];
+      if (f) run('UPDATE appointments SET staff_id=?, staff_name=? WHERE id=?', f.id, f.name, a.id);
+    }
     run('UPDATE appointments SET day=?, start_min=?, end_min=?, status=?, remind_sent=NULL, confirm_sent=NULL, rescheduled_at=? WHERE id=?', day, m, m + dur, st, now(), a.id);
     return one('SELECT * FROM appointments WHERE id=?', a.id);
   });
@@ -83,7 +87,7 @@ const manageUrl = (shop, a) => `${baseUrl()}/t/${shop.slug}/cita/${a.token}`;
 const whenOf = (shop, a) => `${A.fmtDay(a.day, shop.lang)}, ${A.label(a.start_min, shop.lang)}`;
 async function toCustomer(shop, a, kind) {
   if (!a.customer_email || !mail.configured() || shop.is_demo) return false;
-  const t = I.tr(shop.lang), w = whenOf(shop, a), place = [shop.address, shop.city].filter(Boolean).join(', ');
+  const t = I.tr(shop.lang), w = whenOf(shop, a) + (a.staff_name ? ' · ' + t('Con {p}', { p: a.staff_name }) : ''), place = [shop.address, shop.city].filter(Boolean).join(', ');
   const T = {
     received: [t('Recibimos tu reserva en {n}', { n: shop.name }), t('Reserva recibida'), [t('Hola {x}, recibimos tu reserva {c}.', { x: a.customer_name.split(' ')[0], c: a.code }), `${a.service} · ${w}`, t('El negocio la confirmará pronto por WhatsApp.')]],
     confirmed: [t('Tu cita en {n} está confirmada', { n: shop.name }), t('¡Cita confirmada!'), [t('Hola {x}, tu cita {c} quedó confirmada.', { x: a.customer_name.split(' ')[0], c: a.code }), `${a.service} · ${w}`]],

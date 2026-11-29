@@ -300,7 +300,8 @@
   // ---------- Reservar una cita (servicios con duración) ----------
   const bk = $('bkSheet');
   if (bk) {
-    let cur = null, pick = null;
+    let cur = null, pick = null, staff = '', team = []; // staff: id del profesional elegido ('' = cualquiera)
+    const q = (extra) => `/t/${D.slug}/agenda?${cur.id ? 'p=' + cur.id + '&' : ''}${staff ? 'staff=' + staff + '&' : ''}${extra || ''}`;
     const showBk = () => { bk.classList.add('show'); ov.classList.add('show'); document.body.style.overflow = 'hidden'; };
     const hideBk = () => { bk.classList.remove('show'); if (!sheet.classList.contains('show') && !shareSheet.classList.contains('show')) { ov.classList.remove('show'); document.body.style.overflow = ''; } };
     $('closeBk').onclick = hideBk; ov.addEventListener('click', hideBk);
@@ -309,9 +310,9 @@
       $('bkDays').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn));
       const box = $('bkSlots'); box.textContent = ''; box.append(el('p', 'small muted', T('Cargando…')));
       try {
-        const j = await (await fetch(`/t/${D.slug}/agenda?${cur.id ? 'p=' + cur.id + '&' : ''}d=${day}`, { cache: 'no-store' })).json(); box.textContent = '';
+        const j = await (await fetch(q(`d=${day}`), { cache: 'no-store' })).json(); box.textContent = '';
         if (!j.slots || !j.slots.length) { box.append(el('p', 'small muted', T('No quedan horarios este día. Prueba otro.'))); return; }
-        j.slots.forEach((s) => { const b = el('button', 'chip', s.t); b.type = 'button'; b.onclick = () => { pick = { day, start: s.m, t: s.t, dl: btn.dataset.full }; $('bkSum').textContent = `${cur.name} · ${pick.dl}, ${pick.t}`; $('bkErr').hidden = true; renderDep(); step(true); }; box.append(b); });
+        j.slots.forEach((s) => { const b = el('button', 'chip', s.t); b.type = 'button'; b.onclick = () => { pick = { day, start: s.m, t: s.t, dl: btn.dataset.full }; $('bkSum').textContent = `${cur.name} · ${pick.dl}, ${pick.t}${staff ? ' · ' + (team.find((x) => String(x.id) === staff) || {}).name : ''}`; $('bkErr').hidden = true; renderDep(); step(true); }; box.append(b); });
       } catch { box.textContent = ''; box.append(el('p', 'small muted', T('No pudimos cargar los horarios. Intenta de nuevo.'))); }
     }
     let dep = null; // seña que pide el negocio para este servicio (monto, medios de pago y política)
@@ -322,18 +323,25 @@
       box.hidden = false; send.hidden = true; pay.hidden = false;
       dep.providers.forEach((p) => { const b = el('button', 'btn btn-p btn-block btn-lg', T('Pagar seña con {p}', { p: p === 'mp' ? 'Mercado Pago' : 'PayPal' })); b.type = 'button'; b.onclick = () => submitBk(p, b); pay.append(b); });
     }
-    async function openBk(id) {
-      dep = null; cur = id ? products[id] : { id: null, name: T('Cita'), price: 0 }; pick = null; $('bkT').textContent = id ? T('Reservar · {s}', { s: cur.name }) : T('Agendar cita'); step(false); // sin id: "Cita" genérica del negocio
+    function renderStaff() { // "Con quién": solo si hay 2 o más profesionales que hagan este servicio
+      const wrap = $('bkStaffWrap'), box = $('bkStaff'); box.textContent = ''; wrap.hidden = team.length < 2; if (team.length < 2) return;
+      [{ id: '', name: T('Cualquiera') }, ...team].forEach((x) => { const b = el('button', 'chip' + (String(x.id) === staff ? ' on' : ''), x.name); b.type = 'button'; b.onclick = () => { staff = String(x.id); renderStaff(); loadDays(); }; box.append(b); });
+    }
+    async function loadDays() {
       const days = $('bkDays'); days.textContent = ''; $('bkSlots').textContent = '';
-      showBk();
       try {
-        const j = await (await fetch(`/t/${D.slug}/agenda${id ? '?p=' + id : ''}`, { cache: 'no-store' })).json();
-        dep = j.dep || null;
+        const j = await (await fetch(q(), { cache: 'no-store' })).json();
+        dep = j.dep || null; if (!team.length) { team = j.team || []; renderStaff(); }
         if (!j.days || !j.days.length) { days.append(el('p', 'small muted', T('No hay días disponibles por ahora.'))); return; }
         let first = null;
         j.days.forEach((d) => { const b = el('button', 'bkday'); b.type = 'button'; b.dataset.full = `${d.wd} ${d.dm}`; b.disabled = !d.free; b.append(el('small', '', d.wd), el('b', '', d.dm)); b.onclick = () => loadSlots(d.day, b); days.append(b); if (!first && d.free) first = [d.day, b]; });
         if (first) loadSlots(first[0], first[1]); else $('bkSlots').append(el('p', 'small muted', T('No quedan horarios en los próximos días.')));
       } catch { days.append(el('p', 'small muted', 'No pudimos cargar la agenda.')); }
+    }
+    async function openBk(id) {
+      dep = null; staff = ''; team = []; $('bkStaffWrap').hidden = true; cur = id ? products[id] : { id: null, name: T('Cita'), price: 0 }; pick = null; $('bkT').textContent = id ? T('Reservar · {s}', { s: cur.name }) : T('Agendar cita'); step(false); // sin id: "Cita" genérica del negocio
+      showBk();
+      await loadDays();
     }
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-book]'); if (b) openBk(b.dataset.book); });
     // Chip "Agendar cita" de la cabecera: un servicio reservable abre directo; varios, selector dentro del mismo panel.
@@ -352,7 +360,7 @@
     async function submitBk(provider, btn) {
       const err = $('bkErr'); btn = btn || $('bkSend'); err.hidden = true; btn.disabled = true;
       try {
-        const r = await fetch(`/t/${D.slug}/reservar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: cur.id, day: pick.day, start: pick.start, name: $('bkName').value.trim(), phone: $('bkPhone').value.trim(), email: $('bkEmail').value.trim(), note: $('bkNote').value.trim(), pay: provider || undefined }) });
+        const r = await fetch(`/t/${D.slug}/reservar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: cur.id, day: pick.day, start: pick.start, name: $('bkName').value.trim(), phone: $('bkPhone').value.trim(), email: $('bkEmail').value.trim(), note: $('bkNote').value.trim(), staff: staff || undefined, pay: provider || undefined }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { err.textContent = j.error || T('No se pudo reservar.'); err.hidden = false; if (r.status === 409) { step(false); openBk(cur.id); } return; }
         try { localStorage.setItem('vt_name', $('bkName').value.trim()); localStorage.setItem('vt_phone', $('bkPhone').value.trim()); localStorage.setItem('vt_email', $('bkEmail').value.trim()); } catch { /* ignorar */ }
