@@ -154,6 +154,11 @@ if (!db.prepare("SELECT 1 x FROM settings WHERE key='themes_v2'").get()) {
   db.exec("UPDATE shops SET theme='luxury' WHERE theme='elegante'");
   db.exec("INSERT INTO settings(key,value) VALUES ('themes_v2','1')");
 }
+// Migración única: los negocios de productos pasan al estilo "Tienda" (fotos grandes, precio y descuento); siguen pudiendo volver a Lista o Cuadrícula.
+if (!db.prepare("SELECT 1 x FROM settings WHERE key='layout_market_v1'").get()) {
+  db.exec("UPDATE shops SET layout='market' WHERE layout='list' AND kind='productos'");
+  db.exec("INSERT INTO settings(key,value) VALUES ('layout_market_v1','1')");
+}
 // Índices para que contar pedidos nuevos y numerar pedidos no dependa de cuántos pedidos tenga el negocio.
 db.exec('CREATE INDEX IF NOT EXISTS idx_ord_status ON orders(shop_id, status, pay_status)');
 db.exec('UPDATE shops SET order_seq=(SELECT COUNT(*) FROM orders o WHERE o.shop_id=shops.id) WHERE order_seq IS NULL');

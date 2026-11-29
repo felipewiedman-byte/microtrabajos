@@ -157,6 +157,23 @@ function client() {
     r = await f.post('/panel/crear', { name: 'X', sector: 'inventado', whatsapp: '1' });
     ok('crear: sector inválido no rompe (redirige o valida)', [302, 400].includes(r.status), r.status);
 
+    // ---------- Estilo "Tienda" por defecto para productos ----------
+    const dbh = new (require('node:sqlite').DatabaseSync)(DATA + '/vitrina.db');
+    ok('estilo Tienda: un negocio de productos empieza con layout "market" y uno de servicios con "list"', dbh.prepare("SELECT layout FROM shops WHERE slug='tienda-vacia'").get().layout === 'market' && dbh.prepare("SELECT layout FROM shops WHERE slug='barberia-don-luis'").get().layout === 'list');
+    const sid = dbh.prepare("SELECT id FROM shops WHERE slug='tienda-vacia'").get().id;
+    dbh.prepare("UPDATE shops SET delivery_on=1, delivery_fee_cents=0 WHERE id=?").run(sid);
+    dbh.prepare("INSERT INTO products(shop_id,name,description,price_cents,compare_cents,stock,active,featured,sort,created_at) VALUES (?,?,?,?,?,?,1,1,0,?)").run(sid, 'Casco de prueba', 'd', 21000000, 28000000, 2, Date.now());
+    dbh.prepare("INSERT INTO products(shop_id,name,description,price_cents,compare_cents,stock,active,featured,sort,created_at) VALUES (?,?,?,?,?,?,1,0,1,?)").run(sid, 'Guantes sin descuento', 'd', 4500000, 0, null, Date.now());
+    r = await anon.get('/t/tienda-vacia?p=777');
+    ok('estilo Tienda: tarjetas con foto arriba, precio, descuento, "últimas" y envío gratis', r.text.includes('class="list market"') && r.text.includes('mk-img') && r.text.includes('-25%') && r.text.includes('¡Últimas 2!') && r.text.includes('Envío gratis') && r.text.includes('mk-price') && r.text.includes('data-add='), r.status);
+    ok('estilo Tienda: un producto sin precio anterior no muestra descuento', (() => { const a = r.text.split('<article ').find((x) => x.includes('data-name="Guantes sin descuento"')) || ''; return a.length > 50 && !a.split('</article>')[0].includes('mk-off'); })());
+    r = await d.post('/panel/negocio', { name: 'Tienda Vacía', whatsapp: '+57 300 111 2222', country: 'CO', color: '#0f766e', layout: 'grid' });
+    ok('panel: se puede cambiar a Cuadrícula y a Lista', r.status === 302 && dbh.prepare('SELECT layout FROM shops WHERE id=?').get(sid).layout === 'grid');
+    r = await d.post('/panel/negocio', { name: 'Tienda Vacía', whatsapp: '+57 300 111 2222', country: 'CO', color: '#0f766e', layout: 'market' });
+    ok('panel: se puede volver a Tienda', dbh.prepare('SELECT layout FROM shops WHERE id=?').get(sid).layout === 'market' && (await d.get('/panel/negocio')).text.includes('name="layout" value="market" checked'));
+    // Migración única: los negocios de productos que seguían en "list" pasan a "market"
+    dbh.close();
+
     // Admin: las demos no cuentan como clientes
     const adm = client();
     await adm.post('/ingresar', { email: 'admin@test.co', password: 'admin-pass-123' });

@@ -38,6 +38,7 @@ r.post('/crear', U.requireAuth, (req, res, next) => {
     // Una prueba gratis por número de WhatsApp: evita crear cuentas nuevas para repetirla.
     const repeated = trial.used('wa', f.whatsapp) && !!req.user.trial_until;
     const ins = run('INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)', req.user.id, slug, f.name, f.kind, f.whatsapp, f.city, f.currency, f.tz, f.country, f.lang, now());
+    if (f.kind === 'productos') run("UPDATE shops SET layout='market' WHERE id=?", Number(ins.lastInsertRowid)); // los negocios de productos empiezan con el estilo de tienda en línea
     const withExamples = sector && f.examples === '1';
     if (withExamples) Tpl.apply(Number(ins.lastInsertRowid), sector, { lang: f.lang, currency: f.currency });
     else if (sector) run('UPDATE shops SET kind=?, hours=?, color=?, agenda_on=?, agenda_step=? WHERE id=?', f.kind, JSON.stringify(Tpl.T[sector].hours), Tpl.T[sector].color, Tpl.T[sector].agenda ? 1 : 0, Tpl.T[sector].step, Number(ins.lastInsertRowid));
@@ -471,7 +472,7 @@ r.post('/negocio', own, U.uploadProduct.fields([{ name: 'logo', maxCount: 1 }, {
     const priceC = b.price_auto ? '' : (canT && Themes.HEX.test(b.price_color || '') ? b.price_color.toLowerCase() : s.price_color);
     const coverMode = Themes.COVER[b.cover_mode] ? b.cover_mode : s.cover_mode;
     run('UPDATE shops SET theme=?, price_color=?, cover_mode=? WHERE id=?', theme, b.price_color === undefined && !b.price_auto ? s.price_color : priceC, coverMode, s.id);
-    run('UPDATE shops SET zones=?, layout=?, fb_pixel=?, ga_id=?, domain=? WHERE id=?', Opt.formatZones(Opt.zones(String(b.zones || '').slice(0, 3000))), b.layout === 'grid' ? 'grid' : 'list', pixel, ga, domain, s.id);
+    run('UPDATE shops SET zones=?, layout=?, fb_pixel=?, ga_id=?, domain=? WHERE id=?', Opt.formatZones(Opt.zones(String(b.zones || '').slice(0, 3000))), ['grid', 'market'].includes(b.layout) ? b.layout : 'list', pixel, ga, domain, s.id);
     run(`UPDATE shops SET name=?, slug=?, tagline=?, description=?, kind=?, whatsapp=?, messenger=?, instagram=?, address=?, city=?, currency=?, tz=?, country=?, lang=?, color=?, logo=?, cover=?, hours=?,
       pickup_on=?, delivery_on=?, delivery_fee_cents=?, min_order_cents=?, payment_info=?, accepting=? WHERE id=?`,
     name, slug, U.clean(b.tagline, 100), U.clean(b.description, 600), S.KINDS[b.kind] ? b.kind : s.kind, wa, U.handle(b.messenger), U.handle(b.instagram), U.clean(b.address, 150), U.clean(b.city, 60),

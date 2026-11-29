@@ -66,9 +66,10 @@
   <p class="small muted">Opcional: si ofreces varios servicios, en <b>Productos → Editar</b> pon la <b>duración</b> de cada uno para que tus clientes elijan.</p>
 </div>
 <div class="card"><h3>Estilo del catálogo</h3>
-  <div class="seg2">
+  <div class="seg2 seg3">
     <label><input type="radio" name="layout" value="list" <%= shop.layout !== 'grid' ? 'checked' : '' %>><span class="lay lay-list"><i></i><i></i><i></i></span><b>Lista</b><small>Foto pequeña al lado. Ideal para comida y menús.</small></label>
     <label><input type="radio" name="layout" value="grid" <%= shop.layout === 'grid' ? 'checked' : '' %>><span class="lay lay-grid"><i></i><i></i><i></i><i></i></span><b>Cuadrícula</b><small>Fotos grandes. Ideal para ropa, accesorios y tiendas.</small></label>
+    <label><input type="radio" name="layout" value="market" <%= shop.layout === 'market' ? 'checked' : '' %>><span class="lay lay-market"><i></i><i></i><i></i><i></i></span><b>Tienda</b><small>Fotos grandes con precio, descuento y botón. El estilo de las tiendas en línea; ideal para productos.</small></label>
   </div>
 </div>
 <div class="card" id="tema"><h3>Tema y colores</h3>

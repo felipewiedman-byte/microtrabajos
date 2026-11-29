@@ -172,3 +172,6 @@ Object.assign(module.exports.pt, {
 // Bloque 3: equipo de profesionales.
 Object.assign(module.exports.en, { 'Con {p}': 'With {p}', 'Ese profesional no está disponible para este servicio.': 'That professional is not available for this service.', 'Con quién': 'With whom', 'Cualquiera': 'Anyone', 'Profesional': 'Professional' });
 Object.assign(module.exports.pt, { 'Con {p}': 'Com {p}', 'Ese profesional no está disponible para este servicio.': 'Esse profissional não está disponível para este serviço.', 'Con quién': 'Com quem', 'Cualquiera': 'Qualquer um', 'Profesional': 'Profissional' });
+
+Object.assign(module.exports.en, { 'Envío gratis': 'Free shipping' });
+Object.assign(module.exports.pt, { 'Envío gratis': 'Frete grátis' });
