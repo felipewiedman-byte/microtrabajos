@@ -426,7 +426,7 @@ body.shop[data-theme=elegante] .sec-cat{font-size:1.2rem}body.shop[data-theme=el
 body.shop[data-theme=elegante] .bh-logo,body.shop[data-theme=elegante] .nv-brand img,body.shop[data-theme=elegante] .nv-mono{border-radius:50%}
 body.shop[data-theme=elegante] .hero-box{border-radius:0}
 
-body.shop[data-theme=oscuro]{color-scheme:dark;--bg:#0b1220;--card:#121a2b;--ink:#f1f5f9;--ink2:#cbd5e1;--muted:#94a3b8;--line:#22304f;--soft:#1a2540;--ok-soft:#12331f;--warn-soft:#3a2f12;--price:#ef4444;--sh:none;--sh2:0 12px 30px -14px rgba(0,0,0,.6)}
+body.shop[data-theme=oscuro]{color-scheme:dark;--warn:#fbbf24;--ok:#4ade80;--bg:#0b1220;--card:#121a2b;--ink:#f1f5f9;--ink2:#cbd5e1;--muted:#94a3b8;--line:#22304f;--soft:#1a2540;--ok-soft:#12331f;--warn-soft:#3a2f12;--price:#ef4444;--sh:none;--sh2:0 12px 30px -14px rgba(0,0,0,.6)}
 body.shop[data-theme=oscuro] .item{box-shadow:none;border-color:var(--line)}
 body.shop[data-theme=oscuro] .item:hover{border-color:color-mix(in srgb,var(--brand) 60%,#fff);box-shadow:none}
 body.shop[data-theme=oscuro] .item .ph img,body.shop[data-theme=oscuro] .item .ph .no{box-shadow:0 0 0 1px rgba(255,255,255,.06)}

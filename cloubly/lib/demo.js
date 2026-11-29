@@ -47,12 +47,17 @@ async function paint() {
   const { all } = require('./db');
   for (const d of DEMOS) {
     const sh = one('SELECT id, color, logo, cover FROM shops WHERE slug=?', slugOf(d)); if (!sh) continue;
-    const ic = ICONS[d.sector] || [], main = Tpl.ICON[d.sector];
-    if (!sh.logo) run('UPDATE shops SET logo=? WHERE id=?', await Art.logo(sh.color, main), sh.id);
-    if (!sh.cover) run('UPDATE shops SET cover=? WHERE id=?', await Art.cover(sh.color, main), sh.id);
-    const ps = all('SELECT id FROM products WHERE shop_id=? AND image IS NULL ORDER BY sort, id', sh.id);
-    for (let i = 0; i < ps.length; i++) run('UPDATE products SET image=? WHERE id=?', await Art.product(sh.color, ic[i] || main, i % 4), ps[i].id);
-    if (ps.length || !sh.logo || !sh.cover) require('./pagecache').bust(sh.id);
+    const ic = ICONS[d.sector] || [], main = Tpl.ICON[d.sector]; let changed = false;
+    // Se dibuja lo que falta o lo que apunta a un archivo que ya no existe (demos de versiones anteriores con imágenes perdidas).
+    if (!Art.exists(sh.logo)) { run('UPDATE shops SET logo=? WHERE id=?', await Art.logo(sh.color, main), sh.id); changed = true; }
+    if (!Art.exists(sh.cover)) { run('UPDATE shops SET cover=? WHERE id=?', await Art.cover(sh.color, main), sh.id); changed = true; }
+    const ps = all('SELECT id, image, images FROM products WHERE shop_id=? ORDER BY sort, id', sh.id);
+    for (let i = 0; i < ps.length; i++) {
+      if (Art.exists(ps[i].image)) continue;
+      // La galería también puede apuntar a archivos perdidos: se vacía para no mostrar imágenes rotas.
+      run("UPDATE products SET image=?, images='[]' WHERE id=?", await Art.product(sh.color, ic[i] || main, i % 4), ps[i].id); changed = true;
+    }
+    if (changed) require('./pagecache').bust(sh.id);
   }
 }
 const list = () => DEMOS.map((d) => ({ ...d, slug: slugOf(d), name: (one('SELECT name FROM shops WHERE slug=?', slugOf(d)) || d).name, label: Tpl.L(Tpl.T[d.sector].name, 'es'), agenda: !!Tpl.T[d.sector].agenda, icon: Tpl.ICON[d.sector] }));

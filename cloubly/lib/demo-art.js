@@ -42,4 +42,5 @@ async function logo(color, icon) {
   if (!sharp) return null;
   return save(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><rect width="256" height="256" fill="${hsl(color, 0, null, .32)}"/>${glyph(icon, 130, 63, 63, '#fff', 1.7)}</svg>`, 256, 256);
 }
-module.exports = { product, cover, logo, available: () => !!sharp };
+const exists = (name) => !!name && fs.existsSync(path.join(UP, name));
+module.exports = { exists, product, cover, logo, available: () => !!sharp };

@@ -16,4 +16,16 @@ ok('si un dueño real ocupa el enlace de una demo, no se marca y la demo se crea
 const l = Demo.list();
 ok('lista las 4 con el enlace adoptado', l.length === 4 && l.find((x) => x.sector === 'restaurante').slug === 'cloubly-demo-restaurante' && l.find((x) => x.sector === 'barberia').slug === 'demo-barberia' && l.find((x) => x.sector === 'ropa').slug === 'demo-moda' && l.find((x) => x.sector === 'ropa').name === 'Moda Real', JSON.stringify(l.map((x) => x.slug)));
 ok('es idempotente: 2 llamadas no duplican', one("SELECT COUNT(*) c FROM shops WHERE slug IN ('demo-unas')").c === 1);
-console.log(`✔ ${pass} comprobaciones de adopción de demos`);
+(async () => {
+  // Demos anteriores con imágenes perdidas: se redibujan; las que sí existen no se tocan.
+  const a = one("SELECT id FROM shops WHERE slug='demo-barberia'").id;
+  run("UPDATE shops SET logo='perdido-logo.webp', cover='perdida-portada.webp' WHERE id=?", a);
+  run("INSERT INTO products(shop_id,name,price_cents,image,images,created_at) VALUES (?,?,?,?,?,?)", a, 'Corte con foto perdida', 1000, 'perdida.webp', '["otra-perdida.webp"]', now());
+  await Demo.paint();
+  const Art = require('../lib/demo-art');
+  const sh = one('SELECT logo, cover FROM shops WHERE id=?', a), pr = one("SELECT image, images FROM products WHERE name='Corte con foto perdida'");
+  ok('paint: logo, portada y foto perdidos se redibujan en archivos que existen', Art.exists(sh.logo) && Art.exists(sh.cover) && Art.exists(pr.image) && pr.images === '[]', JSON.stringify({ sh, pr }));
+  const keep = sh.logo; await Demo.paint();
+  ok('paint: lo que ya existe no se vuelve a dibujar', one('SELECT logo FROM shops WHERE id=?', a).logo === keep);
+  console.log(`✔ ${pass} comprobaciones de adopción de demos`);
+})();

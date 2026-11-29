@@ -62,7 +62,7 @@ const lines = (s) => String(s || '').split(/\r?\n/).map((l) => l.trim()).filter(
 const cols = (line, n) => { const p = String(line).split('|').map((x) => x.trim()); const head = p.slice(0, n - 1); head.push(p.slice(n - 1).join(' | ')); while (head.length < n) head.push(''); return head; };
 const safeUrl = (u) => { u = String(u || '').trim(); return /^(\/(?!\/)|#|https:\/\/|http:\/\/|mailto:|tel:)/i.test(u) ? u : '#'; };
 const BTN = { primary: 'btn btn-p btn-lg', secondary: 'btn btn-lg', inverse: 'btn btn-inv btn-lg', dark: 'btn btn-d btn-lg', demo: 'btn btn-demo btn-lg' };
-const buttons = (s) => lines(s).map((l) => { const [text, url, style] = cols(l, 3); return { text, url: safeUrl(url), cls: BTN[style] || BTN.primary }; }).filter((b) => b.text);
+const buttons = (s) => lines(s).map((l) => { const [text, url, style] = cols(l, 3); const u = safeUrl(url); return { text, url: u, cls: BTN[style] || BTN.primary, blank: style === 'demo' && /^\/demo/.test(u) }; }).filter((b) => b.text);
 function tokens() {
   const st = settings(), paid = Plans.list().filter((p) => p.active && p.price > 0), trial = Plans.get('trial');
   const min = paid.length ? Math.min(...paid.map((p) => p.price)) : 0;

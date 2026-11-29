@@ -3,7 +3,7 @@
     <% if (b.pill) { %><span class="lp-pill"><span class="dot"></span> <%= BL.tok(b.pill) %></span><% } %>
     <h1><%= BL.tok(b.title) %><% if (b.hl) { %><span class="lp-hl"><%= BL.tok(b.hl) %></span><% } %></h1>
     <% if (b.lead) { %><p class="lp-lead"><%= BL.tok(b.lead) %></p><% } %>
-    <% const bt = BL.buttons(b.buttons); if (bt.length) { %><div class="row"><% bt.forEach((x) => { %><a class="<%= x.cls %>" href="<%= x.url %>"><%= BL.tok(x.text) %></a><% }) %></div><% } %>
+    <% const bt = BL.buttons(b.buttons); if (bt.length) { %><div class="row"><% bt.forEach((x) => { %><a class="<%= x.cls %>" href="<%= x.url %>"<%- x.blank ? ' target="_blank" rel="noopener"' : '' %>><%= BL.tok(x.text) %></a><% }) %></div><% } %>
     <% if (b.showPrice && Number(ctx.desde) > 0) { %><p class="lp-price">Planes desde <b>$<%= ctx.desde %> <%= ctx.moneda %> al mes</b> · <a href="#precios">Ver precios</a></p><% } %>
     <% const ck = BL.lines(b.checks); if (ck.length) { %><ul class="lp-checks"><% ck.forEach((c) => { %><li><%- icon('check', 16) %> <%= BL.tok(c) %></li><% }) %></ul><% } %>
   </div>
