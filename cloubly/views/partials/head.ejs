@@ -59,6 +59,7 @@
     <a href="/panel/productos" class="<%= tab === 'productos' ? 'on' : '' %>"><%- icon('box', 18) %> <%= shop && shop.kind === 'servicios' ? 'Servicios' : 'Productos' %></a>
     <a href="/panel/cupones" class="<%= tab === 'cupones' ? 'on' : '' %>"><%- icon('percent', 18) %> Cupones</a>
     <a href="/panel/clientes" class="<%= tab === 'clientes' ? 'on' : '' %>"><%- icon('users', 18) %> Clientes</a>
+    <a href="/panel/referidos" class="<%= tab === 'referidos' ? 'on' : '' %>"><%- icon('gift', 18) %> Invita y gana</a>
     <a href="/panel/resenas" class="<%= tab === 'resenas' ? 'on' : '' %>"><%- icon('star', 18) %> Reseñas</a>
     <a href="/panel/compartir" class="<%= tab === 'compartir' ? 'on' : '' %>"><%- icon('share', 18) %> Compartir</a>
     <hr>
@@ -67,7 +68,7 @@
     <a href="/panel/plan" class="<%= tab === 'plan' ? 'on' : '' %>"><%- icon('card', 18) %> Mi plan</a>
     <a href="/panel/cuenta" class="<%= tab === 'cuenta' ? 'on' : '' %>"><%- icon('user', 18) %> Cuenta</a>
   <% } else { %>
-    <% const grp = { paginas: 'sitio', textos: 'sitio', marca: 'sitio', seo: 'sitio', planes: 'planes', pagos: 'planes' }[tab] || tab; %>
+    <% const grp = { paginas: 'sitio', textos: 'sitio', marca: 'sitio', seo: 'sitio', planes: 'planes', pagos: 'planes', referidos: 'planes' }[tab] || tab; %>
     <a href="/admin" class="<%= grp === 'resumen' ? 'on' : '' %>"><%- icon('chart', 18) %> Tablero</a>
     <a href="/admin/paginas" class="<%= grp === 'sitio' ? 'on' : '' %>"><%- icon('image', 18) %> Sitio web</a>
     <a href="/admin/planes" class="<%= grp === 'planes' ? 'on' : '' %>"><%- icon('card', 18) %> Planes y cobros</a>
@@ -80,7 +81,7 @@
   <%# Celular: barra de pestañas fija abajo, como una app. "Más" abre el menú completo. %>
   <% const T = layout === 'panel'
     ? [['/panel', 'home', 'Inicio', tab === 'resumen'], ['/panel/pedidos', 'receipt', 'Pedidos', tab === 'pedidos'], ['/panel/productos', 'box', shop && shop.kind === 'servicios' ? 'Servicios' : 'Productos', tab === 'productos'], ['/panel/compartir', 'share', 'Compartir', tab === 'compartir']]
-    : [['/admin', 'chart', 'Tablero', tab === 'resumen'], ['/admin/paginas', 'image', 'Sitio', ['paginas', 'textos', 'marca', 'seo'].includes(tab)], ['/admin/planes', 'card', 'Planes', ['planes', 'pagos'].includes(tab)], ['/admin/usuarios', 'users', 'Negocios', tab === 'usuarios']]; %>
+    : [['/admin', 'chart', 'Tablero', tab === 'resumen'], ['/admin/paginas', 'image', 'Sitio', ['paginas', 'textos', 'marca', 'seo'].includes(tab)], ['/admin/planes', 'card', 'Planes', ['planes', 'pagos', 'referidos'].includes(tab)], ['/admin/usuarios', 'users', 'Negocios', tab === 'usuarios']]; %>
   <nav class="tabbar" aria-label="Menú principal">
     <% T.forEach((t) => { %><a href="<%= t[0] %>" class="<%= t[3] ? 'on' : '' %>"><%- icon(t[1], 21) %><span><%= t[2] %></span><% if (t[0] === '/panel/pedidos') { const nn = typeof newOrders !== 'undefined' ? newOrders : 0; %><em <%= nn ? '' : 'hidden' %>><%= nn >= 99 ? '99+' : nn %></em><% } %></a><% }) %>
     <button type="button" id="moreBtn" class="<%= T.some((t) => t[3]) ? '' : 'on' %>" aria-expanded="false" aria-controls="sideMenu"><%- icon('menu', 21) %><span>Más</span></button>

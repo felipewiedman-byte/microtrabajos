@@ -1,0 +1,25 @@
+<%- include('../partials/head') %>
+<div class="page-h"><div><h1>Invita y gana</h1><p class="small muted">Un mes gratis por cada negocio que contrate con tu enlace</p></div></div>
+<% if (!on) { %><div class="flash error">El programa de referidos está pausado por ahora.</div><% } %>
+<div class="card ref-hero">
+  <h3 style="margin:0 0 6px">Tu enlace</h3>
+  <p class="small muted mb">Quien se registre con él recibe <b><%= st.guest %> días extra de prueba</b>. Tú ganas <b><%= st.per %> <%= st.per === 1 ? 'mes' : 'meses' %> gratis</b> cuando contrate su primer plan.</p>
+  <div class="linkbox"><code><%= url.replace(/^https?:\/\//, '') %></code><button class="btn btn-p btn-sm" type="button" data-copy="<%= url %>"><%- icon('copy', 15) %> Copiar</button></div>
+  <a class="btn btn-wa btn-block mt" target="_blank" rel="noopener" href="<%= wa %>"><%- icon('chat', 18) %> Enviar por WhatsApp</a>
+</div>
+<div class="stats s3 mt">
+  <div class="stat"><small>Invitados</small><b><%= st.registered %></b></div>
+  <div class="stat"><small>Ya son clientes</small><b><%= st.paid %></b></div>
+  <div class="stat"><small>Meses ganados</small><b><%= st.earned %> <span class="small muted">/ <%= st.cap %></span></b></div>
+</div>
+<% if (st.credit > 0) { %><div class="flash ok mt">Tienes <b><%= st.credit %> <%= st.credit === 1 ? 'mes' : 'meses' %> gratis guardados</b>: se suman solos cuando contrates tu plan.</div><% } %>
+<% if (st.left <= 0) { %><p class="small muted mt">Llegaste al tope de <%= st.cap %> meses gratis por referidos. ¡Gracias por recomendarnos!</p><% } %>
+<div class="card mt"><h3>Tus invitados</h3>
+  <% if (!st.rows.length) { %><p class="small muted">Aún no se ha registrado nadie con tu enlace. Compártelo en tu estado de WhatsApp o con otros dueños de negocios.</p>
+  <% } else { st.rows.forEach((x) => { %><div class="prow"><div class="nm"><b><%= x.name.split(' ')[0] %></b><span class="small muted"><%= ago(x.created_at) %></span></div><span class="badge <%= x.status === 'rewarded' ? 'ok' : '' %>"><%= x.status === 'rewarded' ? (x.months ? '+' + x.months + (x.months === 1 ? ' mes' : ' meses') : 'Contrató') : 'Probando' %></span></div><% }) %><% } %>
+</div>
+<div class="card mt"><h3>Cómo funciona</h3>
+  <ol class="small ref-steps"><li>Compartes tu enlace.</li><li>El negocio se registra y prueba con <%= st.guest %> días extra.</li><li>Cuando paga su primer plan, ganas <%= st.per %> <%= st.per === 1 ? 'mes' : 'meses' %> gratis (hasta <%= st.cap %> en total).</li></ol>
+  <p class="small muted">Si tienes un plan activo, el mes se suma a tu plan; si estás en prueba, se guarda y se aplica cuando contrates. No aplica a cuentas propias ni repetidas.</p>
+</div>
+<%- include('../partials/foot') %>

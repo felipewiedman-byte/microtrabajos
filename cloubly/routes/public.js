@@ -76,7 +76,12 @@ const login = (req, userId) => new Promise((ok, no) => req.session.regenerate((e
 
 r.get('/demo', (req, res) => res.render('demo', { title: 'Pruébalo ahora · ' + res.locals.settings.site_name, desc: 'Mira cómo se ve y cómo funciona un catálogo con agenda de citas. Sin registrarte.', demos: Demo.list() }));
 r.get('/demo/:sector', (req, res, next) => { const d = Demo.list().find((x) => x.sector === req.params.sector); d ? res.redirect('/t/' + d.slug) : next(); });
-r.get('/registro', (req, res) => req.user ? res.redirect('/panel') : res.render('auth/register', { title: 'Crear cuenta', form: {} }));
+const refCookie = (req) => { const m = /(?:^|;\s*)vt_ref=([a-z0-9]{6,10})/.exec(req.headers.cookie || ''); return m ? m[1] : ''; };
+r.get('/r/:code', (req, res) => { // enlace de referido: se recuerda 30 días y se envía al registro
+  if (Ref.inviter(req.params.code)) res.cookie('vt_ref', req.params.code, { maxAge: 30 * 86400000, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
+  res.redirect('/registro');
+});
+r.get('/registro', (req, res) => req.user ? res.redirect('/panel') : res.render('auth/register', { title: 'Crear cuenta', form: {}, refBy: (Ref.inviter(refCookie(req)) || {}).name || '', refDays: Ref.cfg().guest }));
 r.post('/registro', async (req, res, next) => {
   try {
     if (settings().signups_open !== '1') return res.render('auth/register', { title: 'Crear cuenta', form: {}, error: 'Por ahora no estamos aceptando cuentas nuevas.' });
@@ -92,7 +97,10 @@ r.post('/registro', async (req, res, next) => {
     const eligible = !trial.used('email', f.email) && limiter.take('trial:' + ip(req), Number(process.env.TRIAL_IP_MAX) || 3, 24 * 3600000);
     const trialDays = eligible ? (() => { const tp = Plans.get('trial'); return tp && tp.active ? tp.days : 0; })() : 0;
     if (trialDays > 0) trial.mark('email', f.email);
+    const refCode = refCookie(req);
     const id = run("INSERT INTO users(name,email,password_hash,trial_until,created_at) VALUES (?,?,?,?,?)", f.name, f.email, await bcrypt.hash(pass, 11), trialDays > 0 ? now() + trialDays * 86400000 : null, now()).lastInsertRowid;
+    run('UPDATE users SET reg_ip=? WHERE id=?', Ref.ipHash(ip(req)), Number(id)); // huella de la red de registro (para detectar invitaciones entre cuentas de una misma persona)
+    if (refCode) { const days = Ref.onSignup(refCode, { id: Number(id), email: f.email }, ip(req)); if (days > 0 && trialDays > 0) run('UPDATE users SET trial_until=trial_until+? WHERE id=?', days * 86400000, Number(id)); res.clearCookie('vt_ref'); }
     await login(req, Number(id));
     res.redirect('/panel/crear');
   } catch (e) { next(e); }
@@ -139,6 +147,9 @@ r.get('/auth/google/callback', async (req, res, next) => {
       if (trialDays > 0) trial.mark('email', g.email);
       const pass = await bcrypt.hash(require('crypto').randomBytes(24).toString('hex'), 11); // contraseña aleatoria: puede crear una propia con "Recuperar contraseña"
       const id = Number(run('INSERT INTO users(name,email,password_hash,google_sub,trial_until,created_at) VALUES (?,?,?,?,?,?)', U.clean(g.name, 60) || 'Usuario', g.email, pass, g.sub, trialDays > 0 ? now() + trialDays * 86400000 : null, now()).lastInsertRowid);
+      run('UPDATE users SET reg_ip=? WHERE id=?', Ref.ipHash(ip(req)), id);
+      const gref = refCookie(req);
+      if (gref) { const days = Ref.onSignup(gref, { id, email: g.email }, ip(req)); if (days > 0 && trialDays > 0) run('UPDATE users SET trial_until=trial_until+? WHERE id=?', days * 86400000, id); res.clearCookie('vt_ref'); }
       u = one('SELECT * FROM users WHERE id=?', id);
     }
     await login(req, u.id);
@@ -386,6 +397,7 @@ const O = require('../lib/orders');
 const Demo = require('../lib/demo');
 const Themes = require('../lib/themes');
 const Appt = require('../lib/appt');
+const Ref = require('../lib/referrals');
 const { ownerOf, quote } = O;
 
 r.post('/t/:slug/cupon', (req, res, next) => {

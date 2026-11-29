@@ -8,6 +8,7 @@ const Pages = require('../lib/pages');
 const B = require('../lib/blocks');
 const secrets = require('../lib/secrets');
 const platpay = require('../lib/platpay');
+const Ref = require('../lib/referrals');
 const Texts = require('../lib/texts');
 const bcrypt = require('bcryptjs');
 const fs = require('fs');
@@ -205,6 +206,23 @@ r.post('/textos', (req, res, next) => {
 });
 
 // ---------- Planes ----------
+// Referidos: ajustes del programa y lista de invitados (con los rechazados para revisarlos).
+r.get('/referidos', (req, res) => V(res, 'referrals', { title: 'Referidos', tab: 'referidos', c: Ref.cfg(), rows: all(`SELECT r.*, a.name inv, a.email inv_email, b.name guest, b.email guest_email FROM referrals r JOIN users a ON a.id=r.referrer_id JOIN users b ON b.id=r.referred_id ORDER BY r.id DESC LIMIT 200`),
+  tot: one("SELECT COUNT(*) n, COALESCE(SUM(status='rewarded'),0) pagados, COALESCE(SUM(months),0) meses FROM referrals") }));
+r.post('/referidos', (req, res, next) => {
+  try {
+    const b = req.body, a = b.accion;
+    if (a === 'approve') { // se aprueba a mano un invitado rechazado (misma red, por ejemplo): vuelve a quedar pendiente de su primer pago
+      const row = one("SELECT * FROM referrals WHERE id=? AND status='rejected'", U.int(b.id)); if (row) run("UPDATE referrals SET status='registered', reason='aprobado por el administrador' WHERE id=?", row.id);
+      req.flash('ok', 'Invitado aprobado: el invitador ganará su mes cuando pague.');
+    } else {
+      const n = (k, lo, hi) => { const v = parseInt(b[k], 10); if (!Number.isFinite(v) || v < lo || v > hi) throw U.fail(400, 'Revisa los valores del programa de referidos.'); return v; };
+      setSetting('ref_on', b.ref_on ? '1' : '0'); setSetting('ref_months_per', String(n('ref_months_per', 1, 12))); setSetting('ref_cap_months', String(n('ref_cap_months', 1, 120))); setSetting('ref_guest_days', String(n('ref_guest_days', 0, 60)));
+      req.flash('ok', 'Programa de referidos guardado.');
+    }
+    res.redirect('/admin/referidos');
+  } catch (e) { next(e); }
+});
 r.get('/planes', (req, res) => V(res, 'plans', { title: 'Planes', tab: 'planes' }));
 r.post('/planes', (req, res, next) => {
   try {

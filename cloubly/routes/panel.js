@@ -12,6 +12,7 @@ const storage = require('../lib/storage');
 const trial = require('../lib/trial');
 const Tpl = require('../lib/templates');
 const Themes = require('../lib/themes');
+const Ref = require('../lib/referrals');
 const Plans = require('../lib/plans');
 const platpay = require('../lib/platpay');
 const Opt = require('../lib/options');
@@ -222,6 +223,12 @@ r.post('/equipo/:id/borrar', own, (req, res) => {
   // Las citas ya hechas conservan el nombre; las futuras quedan sin profesional asignado.
   if (one('SELECT 1 x FROM staff WHERE id=? AND shop_id=?', id, req.shop.id)) { run('UPDATE appointments SET staff_id=NULL WHERE staff_id=? AND shop_id=?', id, req.shop.id); run('DELETE FROM agenda_blocks WHERE staff_id=? AND shop_id=?', id, req.shop.id); run('DELETE FROM staff WHERE id=? AND shop_id=?', id, req.shop.id); req.flash('ok', 'Profesional eliminado.'); }
   res.redirect('/panel/equipo');
+});
+
+// ---------- Referidos: invita y gana meses gratis ----------
+r.get('/referidos', own, (req, res) => {
+  const code = Ref.codeOf(req.user.id), st = Ref.stats(req.user.id), url = `${res.locals.baseUrl}/r/${code}`, c = Ref.cfg();
+  L(res, 'referrals', { title: 'Invita y gana', tab: 'referidos', st, url, on: c.on, wa: `https://wa.me/?text=${encodeURIComponent(`Te recomiendo ${res.locals.settings.site_name}: crea tu catálogo con pedidos y agenda por WhatsApp. Con mi enlace tienes ${c.guest} días extra de prueba: ${url}`)}` });
 });
 
 // ---------- Reseñas ----------

@@ -61,11 +61,13 @@ function activate(orderId, providerRef) {
     run("UPDATE plan_orders SET status='paid', provider_ref=?, paid_at=? WHERE id=?", String(providerRef || ''), now(), o.id);
     const u = one('SELECT * FROM users WHERE id=?', o.user_id);
     const start = u.plan === o.plan && u.plan_until && u.plan_until > now() ? u.plan_until : now();
-    run('UPDATE users SET plan=?, plan_until=? WHERE id=?', o.plan, Plans.addMonths(start, o.months), u.id);
-    return { o, u };
+    const Ref = require('./referrals');
+    run('UPDATE users SET plan=?, plan_until=? WHERE id=?', o.plan, Ref.applyCredit(u.id, Plans.addMonths(start, o.months)), u.id); // incluye los meses gratis ganados por referidos
+    return { o, u, ref: Ref.reward(u.id, o.amount) }; // primer pago real del invitado: su invitador gana meses
   });
   if (done) {
     require('./pagecache').bustAll();
+    require('./referrals').notifyReward(done.ref, done.u.name);
     const plan = Plans.get(done.o.plan);
     const v = { plan: plan ? plan.name : done.o.plan, meses: `${done.o.months} ${done.o.months === 1 ? 'mes' : 'meses'}`, monto: `${done.o.amount} ${done.o.currency}` };
     mail.send({ to: done.u.email, subject: Texts.get('receipt_mail_subject', v), title: Texts.get('receipt_mail_title', v), lines: Texts.lines('receipt_mail_lines', v) }).catch(() => {});

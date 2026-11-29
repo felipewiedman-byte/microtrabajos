@@ -1,0 +1,85 @@
+// Referidos: premio al invitador cuando el invitado paga, tope, créditos para quien está en prueba, y reglas contra el abuso.
+const fs = require('fs'), os = require('os'), path = require('path');
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-rf-')); process.env.MAIL_QUIET = '1';
+const { run, one, now, setSetting } = require('../lib/db');
+const Ref = require('../lib/referrals'), PP = require('../lib/platpay'), Plans = require('../lib/plans');
+let pass = 0; const ok = (n, c, x) => { if (!c) { console.error('✗ ' + n, x ?? ''); process.exit(1); } pass++; };
+const mkUser = (email, o = {}) => Number(run("INSERT INTO users(name,email,password_hash,plan,plan_until,trial_until,created_at) VALUES (?,?,'x',?,?,?,?)", o.name || email.split('@')[0], email, o.plan || 'free', o.until || null, o.trial || null, now()).lastInsertRowid);
+const order = (uid, amount = 8, plan = 'pro', months = 1) => Number(run("INSERT INTO plan_orders(user_id,plan,months,amount,currency,provider,ref,status,created_at) VALUES (?,?,?,?,'USD','mp',?,'pending',?)", uid, plan, months, amount, 'r' + Math.random(), now()).lastInsertRowid);
+const U = (id) => one('SELECT * FROM users WHERE id=?', id), DAY = 86400000;
+const monthsBetween = (a, b) => Math.round((b - a) / (30 * DAY));
+
+// ---- Códigos ----
+const A = mkUser('ana@t.co', { plan: 'pro', until: now() + 60 * DAY });
+const code = Ref.codeOf(A);
+ok('código de referido: 7 caracteres sin letras confusas y estable', /^[a-hj-km-np-z2-9]{7}$/.test(code) && Ref.codeOf(A) === code, code);
+ok('el código identifica al invitador', Ref.inviter(code).id === A && !Ref.inviter('inexistente') && !Ref.inviter('') && !Ref.inviter('../etc'));
+ok('configuración por defecto: 1 mes, tope 12, 7 días de prueba', JSON.stringify(Ref.cfg()) === JSON.stringify({ on: true, per: 1, cap: 12, guest: 7 }));
+
+// ---- Registro con el enlace ----
+const B = mkUser('beto@t.co', { trial: now() + 14 * DAY });
+ok('registro con enlace: días extra y referido pendiente', Ref.onSignup(code, { id: B, email: 'beto@t.co' }, '1.1.1.1') === 7 && one('SELECT status FROM referrals WHERE referred_id=?', B).status === 'registered');
+ok('no se puede registrar dos veces al mismo invitado', Ref.onSignup(code, { id: B, email: 'beto@t.co' }, '1.1.1.1') === 0 && one('SELECT COUNT(*) c FROM referrals WHERE referred_id=?', B).c === 1);
+const self = mkUser('ana+otra@t.co');
+ok('autoinvitación (mismo correo normalizado): rechazada y sin días extra', Ref.onSignup(code, { id: self, email: 'ana+otra@t.co' }, '2.2.2.2') === 0 && one('SELECT status, reason FROM referrals WHERE referred_id=?', self).status === 'rejected');
+ok('invitarse a sí mismo por id no hace nada', Ref.onSignup(code, { id: A, email: 'ana@t.co' }, '3.3.3.3') === 0);
+ok('programa pausado: el código ya no sirve', (() => { setSetting('ref_on', '0'); const r = Ref.inviter(code); setSetting('ref_on', '1'); return r === null; })());
+
+// ---- Premio: el invitado paga su primer plan ----
+const planUntil0 = U(A).plan_until;
+const o1 = order(B);
+ok('el invitado paga: el pago se activa', PP.activate(o1, 'pay1') === true);
+const a1 = U(A);
+ok('el invitador con plan activo gana 1 mes sumado a su plan', monthsBetween(planUntil0, a1.plan_until) === 1 && a1.ref_months === 1 && a1.ref_credit === 0, JSON.stringify(a1));
+ok('el referido queda como premiado', one('SELECT status, months FROM referrals WHERE referred_id=?', B).status === 'rewarded' && one('SELECT months FROM referrals WHERE referred_id=?', B).months === 1);
+PP.activate(order(B), 'pay2');
+ok('un segundo pago del mismo invitado NO premia otra vez', U(A).ref_months === 1 && monthsBetween(planUntil0, U(A).plan_until) === 1);
+ok('activar dos veces el mismo pedido no duplica', PP.activate(o1, 'pay1') === false);
+// pago de monto 0 no premia
+const C = mkUser('carla@t.co', { trial: now() + 14 * DAY }); Ref.onSignup(code, { id: C, email: 'carla@t.co' }, '4.4.4.4');
+PP.activate(order(C, 0), 'gratis');
+ok('un pedido de monto 0 no premia', one('SELECT status FROM referrals WHERE referred_id=?', C).status === 'registered' && U(A).ref_months === 1);
+PP.activate(order(C), 'pay3');
+ok('el siguiente pago real sí premia', one('SELECT status FROM referrals WHERE referred_id=?', C).status === 'rewarded' && U(A).ref_months === 2);
+
+// ---- Invitador en prueba: crédito guardado ----
+const T = mkUser('tito@t.co', { trial: now() + 10 * DAY }), tcode = Ref.codeOf(T);
+const D = mkUser('dora@t.co', { trial: now() + 14 * DAY }); Ref.onSignup(tcode, { id: D, email: 'dora@t.co' }, '5.5.5.5');
+PP.activate(order(D), 'pay4');
+ok('invitador en prueba: el mes se guarda como crédito (no toca su plan)', U(T).ref_credit === 1 && U(T).ref_months === 1 && U(T).plan === 'free' && !U(T).plan_until, JSON.stringify(U(T)));
+const t0 = now(); PP.activate(order(T, 8, 'basic', 1), 'pay5');
+const tu = U(T);
+ok('al contratar su plan se le suma el mes guardado (1 comprado + 1 gratis)', tu.ref_credit === 0 && monthsBetween(t0, tu.plan_until) === 2 && tu.plan === 'basic', monthsBetween(t0, tu.plan_until));
+
+// ---- Tope ----
+const CAP = mkUser('cap@t.co', { plan: 'pro', until: now() + 30 * DAY }), ccode = Ref.codeOf(CAP);
+run('UPDATE users SET ref_months=11 WHERE id=?', CAP);
+const E1 = mkUser('e1@t.co'), E2 = mkUser('e2@t.co'); Ref.onSignup(ccode, { id: E1, email: 'e1@t.co' }, '6.6.6.6'); Ref.onSignup(ccode, { id: E2, email: 'e2@t.co' }, '7.7.7.7');
+const u0 = U(CAP).plan_until; PP.activate(order(E1), 'p6');
+ok('con 11 de 12 meses: el siguiente mes se otorga y llega al tope', U(CAP).ref_months === 12 && monthsBetween(u0, U(CAP).plan_until) === 1);
+const u1 = U(CAP).plan_until; PP.activate(order(E2), 'p7');
+ok('en el tope: no se otorgan más meses y el referido queda registrado como "tope alcanzado"', U(CAP).ref_months === 12 && U(CAP).plan_until === u1 && one('SELECT months, reason FROM referrals WHERE referred_id=?', E2).reason === 'tope alcanzado');
+setSetting('ref_months_per', '3'); run('UPDATE users SET ref_months=10 WHERE id=?', CAP);
+const E3 = mkUser('e3@t.co'); Ref.onSignup(ccode, { id: E3, email: 'e3@t.co' }, '8.8.8.8'); PP.activate(order(E3), 'p8');
+ok('premio parcial: con 3 por invitado y 10/12 solo se dan 2', U(CAP).ref_months === 12 && one('SELECT months, reason FROM referrals WHERE referred_id=?', E3).months === 2);
+setSetting('ref_months_per', '1');
+
+// ---- Misma red ----
+const N = mkUser('nora@t.co'), ncode = Ref.codeOf(N); run('UPDATE users SET reg_ip=? WHERE id=?', Ref.ipHash('9.9.9.9'), N);
+const M = mkUser('mario@t.co');
+ok('misma red de registro: rechazado, sin días extra', Ref.onSignup(ncode, { id: M, email: 'mario@t.co' }, '9.9.9.9') === 0 && one('SELECT reason FROM referrals WHERE referred_id=?', M).reason === 'misma red de registro');
+PP.activate(order(M), 'p9');
+ok('un referido rechazado no premia aunque pague', U(N).ref_months === 0 && U(N).ref_credit === 0);
+// aprobación manual: vuelve a "registered" y al pagar premia
+run("UPDATE referrals SET status='registered', reason='aprobado por el administrador' WHERE referred_id=?", M);
+const M2 = M; PP.activate(order(M2), 'p10');
+ok('aprobado a mano, el siguiente pago premia', U(N).ref_months === 1);
+// ---- Estadísticas del panel ----
+const st = Ref.stats(A);
+ok('estadísticas: invitados, clientes, meses y tope', st.registered === 2 && st.paid === 2 && st.earned === 2 && st.cap === 12 && st.left === 10, JSON.stringify({ r: st.registered, p: st.paid, e: st.earned, l: st.left }));
+ok('estadísticas: no muestra a los rechazados', !st.rows.some((x) => x.name === 'ana+otra'));
+// invitador desactivado: no premia
+const X = mkUser('x@t.co', { plan: 'pro', until: now() + 30 * DAY }), xcode = Ref.codeOf(X), Y = mkUser('y@t.co'); Ref.onSignup(xcode, { id: Y, email: 'y@t.co' }, '10.1.1.1'); run("UPDATE users SET status='blocked' WHERE id=?", X);
+PP.activate(order(Y), 'p11');
+ok('invitador bloqueado: no se premia', U(X).ref_months === 0 && one('SELECT status FROM referrals WHERE referred_id=?', Y).status === 'rejected');
+console.log(`✔ ${pass} comprobaciones de referidos`);
