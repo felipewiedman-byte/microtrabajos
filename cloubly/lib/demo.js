@@ -8,13 +8,16 @@ const Art = require('./demo-art');
 // Icono de cada ejemplo (mismo orden que los de la plantilla) para su ilustración.
 const ICONS = { barberia: ['scissors', 'scissors', 'smile', 'scissors', 'star'], unas: ['hand', 'brush', 'sparkles', 'leaf', 'brush'], restaurante: ['utensils', 'utensils', 'utensils', 'wheat', 'coffee', 'cake'], ropa: ['shirt', 'shirt', 'shirt', 'shirt', 'tag'] };
 
+// "slugs": enlaces que ya pueden existir de demos anteriores; si alguno existe se adopta (no se crea otro) y se marca de solo lectura.
 const DEMOS = [
-  { sector: 'barberia', name: 'Barbería El Corte', city: 'Bogotá', hook: 'Reserva de turnos con hora' },
-  { sector: 'unas', name: 'Nails Studio', city: 'Medellín', hook: 'Agenda de citas y diseños' },
-  { sector: 'restaurante', name: 'Sabor Casero', city: 'Cali', hook: 'Menú y pedidos a WhatsApp' },
-  { sector: 'ropa', name: 'Moda Urbana', city: 'Bogotá', hook: 'Catálogo con tallas y colores' },
+  { sector: 'barberia', name: 'Barbería El Corte', city: 'Bogotá', hook: 'Reserva de turnos con hora', slugs: ['demo-barberia'] },
+  { sector: 'unas', name: 'Nails Studio', city: 'Medellín', hook: 'Agenda de citas y diseños', slugs: ['demo-unas'] },
+  { sector: 'restaurante', name: 'Sabor Casero', city: 'Cali', hook: 'Menú y pedidos a WhatsApp', slugs: ['demo-restaurante'] },
+  { sector: 'ropa', name: 'Moda Urbana', city: 'Bogotá', hook: 'Catálogo con tallas y colores', slugs: ['demo-moda', 'demo-ropa'] },
 ];
-const slugOf = (d) => 'demo-' + d.sector;
+const ALT = (d) => 'cloubly-demo-' + d.sector; // enlace libre si el de la demo lo ocupa una tienda real
+const isDemo = (x) => !!one('SELECT 1 x FROM shops WHERE slug=? AND is_demo=1', x);
+const slugOf = (d) => [...d.slugs, ALT(d)].find(isDemo) || d.slugs[0];
 
 function ensure() {
   if (process.env.DEMOS === 'off') return; // las pruebas automáticas de las demás funciones arrancan sin demos
@@ -24,11 +27,14 @@ function ensure() {
     const r = run("INSERT INTO users(name,email,password_hash,role,plan,created_at) VALUES ('Demo','demo@cloubly.invalid',?,'demo','basic',?)", 'x' + crypto.randomBytes(24).toString('hex'), now());
     u = { id: Number(r.lastInsertRowid) };
   }
+  // Demos de versiones anteriores (cuentas técnicas con rol 'demo'): quedan de solo lectura, con la cinta y sin recibir pedidos ni reservas.
+  run("UPDATE shops SET is_demo=1 WHERE is_demo=0 AND user_id IN (SELECT id FROM users WHERE role='demo')");
   for (const d of DEMOS) {
-    if (one('SELECT 1 x FROM shops WHERE slug=?', slugOf(d))) continue;
+    if ([...d.slugs, ALT(d)].some(isDemo)) continue;
+    const free = ['demo-' + d.sector, ALT(d)].find((x) => !one('SELECT 1 x FROM shops WHERE slug=?', x)); if (!free) continue;
     // Cada demo vive en su propio usuario técnico porque shops.user_id es único.
     const uid = DEMOS.indexOf(d) === 0 ? u.id : Number(run("INSERT INTO users(name,email,password_hash,role,plan,created_at) VALUES ('Demo',?,?,'demo','basic',?)", `demo-${d.sector}@cloubly.invalid`, 'x' + crypto.randomBytes(24).toString('hex'), now()).lastInsertRowid);
-    const r = run("INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,is_demo,created_at) VALUES (?,?,?,?,?,?,'COP','America/Bogota','CO','es',1,?)", uid, slugOf(d), d.name, Tpl.T[d.sector].kind, '573000000000', d.city, now());
+    const r = run("INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,is_demo,created_at) VALUES (?,?,?,?,?,?,'COP','America/Bogota','CO','es',1,?)", uid, free, d.name, Tpl.T[d.sector].kind, '573000000000', d.city, now());
     Tpl.apply(Number(r.lastInsertRowid), d.sector, { lang: 'es', currency: 'COP' });
     run('UPDATE products SET sample=0 WHERE shop_id=?', Number(r.lastInsertRowid)); // en la demo no son "ejemplos" a borrar
   }
@@ -47,5 +53,5 @@ async function paint() {
     if (ps.length || !sh.logo || !sh.cover) require('./pagecache').bust(sh.id);
   }
 }
-const list = () => DEMOS.map((d) => ({ ...d, slug: slugOf(d), label: Tpl.L(Tpl.T[d.sector].name, 'es'), agenda: !!Tpl.T[d.sector].agenda, icon: Tpl.ICON[d.sector] }));
+const list = () => DEMOS.map((d) => ({ ...d, slug: slugOf(d), name: (one('SELECT name FROM shops WHERE slug=?', slugOf(d)) || d).name, label: Tpl.L(Tpl.T[d.sector].name, 'es'), agenda: !!Tpl.T[d.sector].agenda, icon: Tpl.ICON[d.sector] }));
 module.exports = { ensure, paint, list, DEMOS, slugOf };

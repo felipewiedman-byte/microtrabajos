@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node test/e2e.js && node test/onboarding.js"
+    "test": "node test/e2e.js && node test/onboarding.js && node test/demo-adopt.js"
   },
   "engines": {
     "node": ">=22.13"
