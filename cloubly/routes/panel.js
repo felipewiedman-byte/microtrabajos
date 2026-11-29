@@ -11,6 +11,7 @@ const mp = require('../lib/mp');
 const storage = require('../lib/storage');
 const trial = require('../lib/trial');
 const Tpl = require('../lib/templates');
+const Themes = require('../lib/themes');
 const Plans = require('../lib/plans');
 const platpay = require('../lib/platpay');
 const Opt = require('../lib/options');
@@ -410,6 +411,12 @@ r.post('/negocio', own, U.uploadProduct.fields([{ name: 'logo', maxCount: 1 }, {
     const apptDur = b.appt_duration === undefined ? (s.appt_duration || 30) : ([15, 20, 30, 45, 60, 90, 120].includes(U.int(b.appt_duration)) ? U.int(b.appt_duration) : 30); // si el formulario no lo envía, se conserva
     run('UPDATE shops SET appt_duration=? WHERE id=?', apptDur, s.id);
     run('UPDATE shops SET agenda_on=?, agenda_step=?, agenda_days=?, agenda_cap=? WHERE id=?', b.agenda_on ? 1 : 0,[15, 20, 30, 45, 60].includes(U.int(b.agenda_step)) ? U.int(b.agenda_step) : 30, [7, 14, 30, 60].includes(U.int(b.agenda_days)) ? U.int(b.agenda_days) : 14, Math.max(1, Math.min(20, U.int(b.agenda_cap, 1))), s.id);
+    // Tema y colores: los temas con candado y el color del precio requieren la función "themes" del plan; sin ella se conserva lo que había.
+    const canT = res.locals.can('themes');
+    const theme = b.theme !== undefined && Themes.has(b.theme) && (Themes.THEMES[b.theme].free || canT) ? b.theme : s.theme;
+    const priceC = b.price_auto ? '' : (canT && Themes.HEX.test(b.price_color || '') ? b.price_color.toLowerCase() : s.price_color);
+    const coverMode = Themes.COVER[b.cover_mode] ? b.cover_mode : s.cover_mode;
+    run('UPDATE shops SET theme=?, price_color=?, cover_mode=? WHERE id=?', theme, b.price_color === undefined && !b.price_auto ? s.price_color : priceC, coverMode, s.id);
     run('UPDATE shops SET zones=?, layout=?, fb_pixel=?, ga_id=?, domain=? WHERE id=?', Opt.formatZones(Opt.zones(String(b.zones || '').slice(0, 3000))), b.layout === 'grid' ? 'grid' : 'list', pixel, ga, domain, s.id);
     run(`UPDATE shops SET name=?, slug=?, tagline=?, description=?, kind=?, whatsapp=?, messenger=?, instagram=?, address=?, city=?, currency=?, tz=?, country=?, lang=?, color=?, logo=?, cover=?, hours=?,
       pickup_on=?, delivery_on=?, delivery_fee_cents=?, min_order_cents=?, payment_info=?, accepting=? WHERE id=?`,

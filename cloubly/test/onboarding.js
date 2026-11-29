@@ -98,6 +98,34 @@ function client() {
     r = await a.get('/panel');
     ok('panel: abrir Compartir marca el paso (4 de 5)', r.text.includes('4 de 5') && !r.text.includes('<a class="btn btn-sm " href="/panel/compartir">'), '');
 
+    // ---------- Temas y colores ----------
+    ok('demo: las demos usan temas distintos', (await anon.get('/t/demo-barberia')).text.includes('data-theme="oscuro"') && (await anon.get('/t/demo-unas')).text.includes('data-theme="vivo"') && (await anon.get('/t/demo-restaurante')).text.includes('data-theme="elegante"') && (await anon.get('/t/demo-ropa')).text.includes('data-theme="minimal"'));
+    r = await a.get('/panel/negocio');
+    ok('panel: el selector de temas y colores aparece', r.text.includes('name="theme"') && r.text.includes('Elegante') && r.text.includes('name="price_color"') && r.text.includes('name="cover_mode"'), '');
+    const biz = async (extra) => a.post('/panel/negocio', { name: 'Barbería Don Luis', whatsapp: '+57 300 123 4567', country: 'CO', color: '#0f766e', ...extra });
+    r = await biz({ theme: 'oscuro' });
+    ok('tema: guardar Oscuro (la prueba gratis incluye temas)', r.status === 302, r.status);
+    r = await a.get('/t/barberia-don-luis');
+    ok('tema: la tienda aplica data-theme="oscuro"', r.text.includes('data-theme="oscuro"'), '');
+    r = await biz({ theme: 'inventado' });
+    r = await a.get('/t/barberia-don-luis');
+    ok('tema: un tema inválido se ignora y conserva el anterior', r.text.includes('data-theme="oscuro"'));
+    r = await biz({ theme: 'elegante', price_color: '#1d4ed8' });
+    r = await a.get('/t/barberia-don-luis');
+    ok('color del precio personalizado llega como --price', r.text.includes('data-theme="elegante"') && r.text.includes('--price:#1d4ed8'), '');
+    r = await biz({ theme: 'elegante', price_color: 'rojo', price_auto: '1' });
+    r = await a.get('/t/barberia-don-luis');
+    ok('"usar el color del tema" quita el color propio', !r.text.includes('--price:'), '');
+    r = await biz({ theme: 'minimal', cover_mode: 'slim' });
+    r = await a.get('/t/barberia-don-luis');
+    ok('tema Minimal gratis y portada baja guardada', r.text.includes('data-theme="minimal"') && /name="cover_mode" value="slim" checked/.test((await a.get('/panel/negocio')).text), '');
+    r = await biz({ cover_mode: 'none' });
+    r = await a.get('/t/barberia-don-luis');
+    ok('sin portada: se guarda y se muestra la franja de color', r.text.includes('hero-none') && /name="cover_mode" value="none" checked/.test((await a.get('/panel/negocio')).text), '');
+    r = await a.post('/panel/negocio', { name: 'Barbería Don Luis', whatsapp: '+57 300 123 4567', country: 'CO', color: '#0f766e' });
+    r = await a.get('/t/barberia-don-luis');
+    ok('un formulario sin campos de tema conserva el tema, el color y la portada', r.text.includes('data-theme="minimal"') && r.text.includes('hero-none'), '');
+
     // Sector en inglés / moneda distinta
     const b = client();
     await b.post('/registro', { name: 'Mary Ortiz', email: 'mary@test.co', password: 'clave-segura-1', terms: '1' });

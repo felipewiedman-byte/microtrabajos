@@ -177,7 +177,11 @@ r.post('/restablecer/:token', async (req, res, next) => {
 // ---------- Catálogo público ----------
 function loadShop(slug) {
   const shop = one("SELECT s.*, u.plan, u.plan_until, u.trial_until, u.role AS owner_role FROM shops s JOIN users u ON u.id=s.user_id WHERE s.slug=? AND s.status='active' AND u.status='active'", String(slug).toLowerCase());
-  return shop && S.planOf(O.ownerOf(shop)) !== 'free' ? shop : null; // sin plan ni prueba vigente: catálogo en pausa
+  if (!shop || S.planOf(O.ownerOf(shop)) === 'free') return null; // sin plan ni prueba vigente: catálogo en pausa
+  // Tema y color del precio que realmente se aplican (las demos pueden usar todos los temas).
+  const canT = !!shop.is_demo || S.can(O.ownerOf(shop), 'themes');
+  shop.theme_eff = Themes.effective(shop, canT); shop.price_eff = Themes.priceColor(shop, canT);
+  return shop;
 }
 const unavailable = (res) => res.status(404).render('error', { title: 'Catálogo no disponible', message: 'Este catálogo no existe o está pausado.' });
 
@@ -349,6 +353,7 @@ r.get('/t/:slug/feed.csv', (req, res) => {
 
 const O = require('../lib/orders');
 const Demo = require('../lib/demo');
+const Themes = require('../lib/themes');
 const { ownerOf, quote } = O;
 
 r.post('/t/:slug/cupon', (req, res, next) => {

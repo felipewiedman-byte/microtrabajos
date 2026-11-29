@@ -19,7 +19,7 @@
   <% if (prods.length) { %><div class="search nv-search"><%- icon('search', 18) %><input type="search" id="q" placeholder="<%= TX('shop_search') %>" aria-label="<%= t('Buscar') %>" autocomplete="off"></div><% } %>
 </div></nav>
 
-<% if (shop.cover) { %><section class="hero"><div class="hero-box"><img src="/m/<%= shop.cover %>" alt="<%= shop.name %>" fetchpriority="high" decoding="async"></div></section><% } else { %><section class="hero hero-none" aria-hidden="true"><div class="hero-box"></div></section><% } %>
+<% if (shop.cover && shop.cover_mode !== 'none') { %><section class="hero<%= shop.cover_mode === 'slim' ? ' hero-slim' : '' %>"><div class="hero-box"><img src="/m/<%= shop.cover %>" alt="<%= shop.name %>" fetchpriority="high" decoding="async"></div></section><% } else { %><section class="hero hero-none" aria-hidden="true"><div class="hero-box"></div></section><% } %>
 
 <div class="sh-wrap">
   <header class="bh">

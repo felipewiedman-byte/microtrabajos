@@ -139,6 +139,8 @@ for (const sql of [
   "ALTER TABLE shops ADD COLUMN dep_mode TEXT NOT NULL DEFAULT 'off'", 'ALTER TABLE shops ADD COLUMN dep_value INTEGER NOT NULL DEFAULT 0', "ALTER TABLE shops ADD COLUMN dep_policy TEXT NOT NULL DEFAULT ''", 'ALTER TABLE shops ADD COLUMN pay_pp INTEGER NOT NULL DEFAULT 0',
   // Plantillas por sector (ejemplos marcados para poder borrarlos), tiendas de demostración y paso "compartir" de la bienvenida.
   'ALTER TABLE products ADD COLUMN sample INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE shops ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE shops ADD COLUMN shared_at INTEGER',
+  // Temas visuales del catálogo: tema, color del precio y altura de la portada.
+  "ALTER TABLE shops ADD COLUMN theme TEXT NOT NULL DEFAULT 'clasico'", "ALTER TABLE shops ADD COLUMN price_color TEXT NOT NULL DEFAULT ''", "ALTER TABLE shops ADD COLUMN cover_mode TEXT NOT NULL DEFAULT 'normal'",
 ]) { try { db.exec(sql); } catch { /* la columna ya existe */ } }
 // Migración única: a los negocios que ya existían se les asigna el país según su zona horaria (para el prefijo del teléfono y el formato).
 {
