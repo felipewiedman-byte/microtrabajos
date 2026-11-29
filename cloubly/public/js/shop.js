@@ -381,7 +381,7 @@
   const zmove = (d) => { if (zl.length > 1) { zi = (zi + d + zl.length) % zl.length; zshow(); } };
   root.addEventListener('click', (e) => {
     const z = e.target.closest('[data-zoom]'); if (!z) return;
-    const p = products[z.dataset.zoom]; zl = p.gal || [z.getAttribute('src').replace('/m/', '')]; zi = 0; zshow(); zoom.classList.add('show');
+    const p = products[z.dataset.zoom]; zl = p.gal || [z.getAttribute('src').replace('/m/', '').split('?')[0]]; zi = 0; zshow(); zoom.classList.add('show');
   });
   $('zoomP').onclick = (e) => { e.stopPropagation(); zmove(-1); }; $('zoomN').onclick = (e) => { e.stopPropagation(); zmove(1); };
   zimg.onclick = (e) => { e.stopPropagation(); zmove(1); };

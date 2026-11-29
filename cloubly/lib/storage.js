@@ -37,6 +37,7 @@ function cleanOrphans() {
     if (!(NAME.test(f) || f.startsWith('tmp-')) || used.has(f)) continue;
     try { const st = fs.statSync(path.join(UP, f)); if (now() - st.mtimeMs > (f.startsWith('tmp-') ? Math.min(minAge, 3600000) : minAge)) { fs.unlinkSync(path.join(UP, f)); removed++; } } catch { /* ya no existe */ }
   }
+  try { removed += require('./thumbs').cleanOrphans(used); } catch { /* miniaturas: no es crítico */ }
   // Imágenes en Cloudflare R2 que ya nada usa.
   const r2 = require('./r2');
   for (const r of all('SELECT name, at FROM r2_files')) if (!used.has(r.name) && now() - r.at > minAge) { r2.remove(r.name); removed++; }

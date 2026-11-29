@@ -207,9 +207,16 @@ async function main() {
     ok('catálogo: agotado marcado', /Agotado/.test(cat));
     ok('catálogo: precio anterior tachado', /<s>/.test(cat));
     ok('catálogo: OG image del producto', true);
-    const imgUrl = /src="(\/m\/[a-f0-9]{28}\.webp)"/.exec(cat)[1];
-    const im = await anon.get(imgUrl);
-    ok('imagen se sirve con caché', im.status === 200 && /immutable/.test(im.headers.get('cache-control')));
+    const imgUrl = /src="(\/m\/[a-f0-9]{28}\.webp)(?:\?w=\d+)?"/.exec(cat)[1];
+    const byt = async (u) => { const r = await fetch(BASE + u); return { r, n: Buffer.from(await r.arrayBuffer()).length }; };
+    const im = (await byt(imgUrl)), full = im.n;
+    ok('imagen se sirve con caché', im.r.status === 200 && /immutable/.test(im.r.headers.get('cache-control')));
+    const th = await byt(imgUrl + '?w=240');
+    ok('miniatura ?w=240: webp, con caché larga', th.r.status === 200 && /image\/webp/.test(th.r.headers.get('content-type')) && /immutable/.test(th.r.headers.get('cache-control')));
+    ok('miniatura pesa menos que la original (o igual si ya era pequeña)', th.n <= full, [th.n, full]);
+    const bad = await byt(imgUrl + '?w=999');
+    ok('ancho inventado: se sirve la original (no se crean archivos)', bad.r.status === 200 && bad.n === full);
+    ok('la tienda pide miniaturas con srcset', /srcset="\/m\/[a-f0-9]{28}\.webp\?w=240 240w/.test(cat) || !/mk-img|class="ph"/.test(cat));
     ok('media: nombre inválido 404', (await anon.get('/m/../../etc/passwd')).status === 404 && (await anon.get('/m/abc.png')).status === 404);
     const prodIds = [...cat.matchAll(/data-id="(\d+)" data-name="([^"]+)"/g)].reduce((a, m) => (a[m[2]] = +m[1], a), {});
     ok('ids de productos', prodIds['Croissant'] && prodIds['Pan integral'] && prodIds['Torta']);
@@ -883,7 +890,7 @@ async function main() {
     ok('R2: la clave secreta no se muestra en la página', !ajR2.includes('r2-secret-de-prueba') && /\(guardada\)/.test(ajR2));
     const localBefore = fs.readdirSync(path.join(DATA, 'uploads')).filter((f) => /^[a-f0-9]{28}\.(webp|png|jpg)$/.test(f)).length;
     r = await nv.upload('/panel/productos/guardar', { name: 'Foto en la nube', price: '1000', active: '1' }, { field: 'image', data: PNG, type: 'image/png', name: 'n.png' });
-    const cloudImg = /src="\/m\/([a-f0-9]{28}\.webp)" alt="Foto en la nube"/.exec((await anon.get('/t/' + slug)).text);
+    const cloudImg = /src="\/m\/([a-f0-9]{28}\.webp)\?w=\d+"[^>]*alt="Foto en la nube"/.exec((await anon.get('/t/' + slug)).text);
     ok('R2: una foto nueva queda en Cloudflare y no en el disco del servidor', r.status === 302 && cloudImg && R2.objects.has(cloudImg[1]) && !fs.existsSync(path.join(DATA, 'uploads', cloudImg[1])));
     const imgRes = await anon.get('/m/' + cloudImg[1]);
     ok('R2: la foto se sigue viendo en el mismo enlace /m/… (bucket privado)', imgRes.status === 200 && /image\/webp/.test(imgRes.headers.get('content-type')));

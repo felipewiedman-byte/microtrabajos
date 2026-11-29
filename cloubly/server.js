@@ -74,8 +74,16 @@ app.use((req, res, next) => {
 app.get('/m/:name', (req, res) => {
   const name = path.basename(req.params.name);
   if (!/^[a-f0-9]{28}\.(jpg|png|webp|ico)$/.test(name)) return res.sendStatus(404);
-  res.set('Cache-Control', 'public, max-age=2592000, immutable');
-  res.sendFile(path.join(DATA_DIR, 'uploads', name), async (e) => {
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  const w = require('./lib/thumbs').width(req.query.w);
+  if (w && !name.endsWith('.ico')) {
+    return require('./lib/thumbs').make(name, w).then((f) => {
+      if (f) return res.type('image/webp').sendFile(f, (e) => { if (e && !res.headersSent) res.sendStatus(404); });
+      return sendOriginal();
+    }).catch(() => sendOriginal());
+  }
+  return sendOriginal();
+  function sendOriginal() { res.sendFile(path.join(DATA_DIR, 'uploads', name), async (e) => {
     if (!e || res.headersSent) return;
     // No está en el servidor: se trae de Cloudflare R2 (bucket privado).
     try {
@@ -83,7 +91,7 @@ app.get('/m/:name', (req, res) => {
       if (!r) return res.sendStatus(404);
       res.type(r.type || path.extname(name)).send(r.body);
     } catch { if (!res.headersSent) res.sendStatus(502); }
-  });
+  }); }
 });
 // App instalable: manifiesto, íconos y service worker (el service worker debe servirse desde la raíz).
 app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').set('Cache-Control', 'public, max-age=3600').send(JSON.stringify(require('./lib/pwa').manifest())));

@@ -69,7 +69,7 @@ async function keepImage(f, max = 1000) {
   if (sharp) {
     await acquire();
     try {
-      await sharp(f.path, { limitInputPixels: 50e6 }).rotate().resize(max, max, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toFile(path.join(UP, base + '.webp'));
+      await sharp(f.path, { limitInputPixels: 50e6 }).rotate().resize(max, max, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 76, effort: 4 }).toFile(path.join(UP, base + '.webp'));
       fs.unlink(f.path, () => {});
       await require('./r2').offload(base + '.webp'); // si Cloudflare R2 está activo, la imagen se guarda allá
       return base + '.webp';
@@ -104,7 +104,7 @@ async function keepFavicon(f) {
   try { await sharp(f.path).resize(128, 128, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toFile(path.join(UP, base + '.png')); fs.unlink(f.path, () => {}); return base + '.png'; }
   catch { fs.unlink(f.path, () => {}); return null; }
 }
-const dropImage = (name) => { if (name && /^[a-f0-9]{28}\.(jpg|png|webp|ico)$/.test(name)) { fs.unlink(path.join(UP, name), () => {}); require('./r2').remove(name); } };
+const dropImage = (name) => { if (name && /^[a-f0-9]{28}\.(jpg|png|webp|ico)$/.test(name)) { fs.unlink(path.join(UP, name), () => {}); require('./r2').remove(name); require('./thumbs').drop(name); } };
 // Limpia archivos temporales de peticiones fallidas.
 const dropTemp = (req) => { const f = Array.isArray(req.files) ? req.files : Object.values(req.files || {}).flat(); for (const x of f) fs.unlink(x.path, () => {}); };
 
