@@ -139,7 +139,7 @@ async function main() {
   const gState = { idToken: '', lastBody: null };
   const fakeG = http.createServer((req, res) => { let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => { gState.lastBody = new URLSearchParams(b); res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ id_token: gState.idToken, access_token: 'x' })); }); });
   await new Promise((r) => fakeG.listen(0, '127.0.0.1', r));
-  const srv = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, MP_API_BASE: `http://127.0.0.1:${fakeMp.address().port}`, PP_API_BASE: `http://127.0.0.1:${fakePp.address().port}`, R2_ENDPOINT: `http://127.0.0.1:${fakeR2.address().port}`, GOOGLE_TOKEN_URL: `http://127.0.0.1:${fakeG.address().port}/token`, GOOGLE_AUTH_URL: 'https://accounts.test/auth', ORDER_RATE_MAX: '60', CACHE_SOFT_MS: '0', RECONCILE_MS: '400', REG_RATE_MAX: '50', TRIAL_IP_MAX: '50', ORPHAN_SWEEP_MS: '400', ORPHAN_MIN_AGE_MS: '1500', PAY_EXPIRE_MS: '4500', PAY_SWEEP_MS: '400', PORT, DEMO_SEED: '0', DATA_DIR: DATA, ADMIN_EMAIL: 'admin@test.co', ADMIN_PASSWORD: 'admin-pass-123', NODE_ENV: 'development', BASE_URL: BASE, SESSION_SECRET: 'x'.repeat(40) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, MP_API_BASE: `http://127.0.0.1:${fakeMp.address().port}`, PP_API_BASE: `http://127.0.0.1:${fakePp.address().port}`, R2_ENDPOINT: `http://127.0.0.1:${fakeR2.address().port}`, GOOGLE_TOKEN_URL: `http://127.0.0.1:${fakeG.address().port}/token`, GOOGLE_AUTH_URL: 'https://accounts.test/auth', ORDER_RATE_MAX: '60', CACHE_SOFT_MS: '0', RECONCILE_MS: '400', REG_RATE_MAX: '50', TRIAL_IP_MAX: '50', ORPHAN_SWEEP_MS: '400', ORPHAN_MIN_AGE_MS: '1500', PAY_EXPIRE_MS: '4500', PAY_SWEEP_MS: '400', PORT, DATA_DIR: DATA, ADMIN_EMAIL: 'admin@test.co', ADMIN_PASSWORD: 'admin-pass-123', NODE_ENV: 'development', BASE_URL: BASE, SESSION_SECRET: 'x'.repeat(40) }, stdio: ['ignore', 'pipe', 'pipe'] });
   let logs = '';
   srv.stdout.on('data', (d) => { logs += d; SERVER_LOGS = logs; }); srv.stderr.on('data', (d) => { logs += d; SERVER_LOGS = logs; });
   try {
@@ -604,7 +604,7 @@ async function main() {
     r = await adm.post('/admin/paginas', { title: 'Nosotros', slug: 'Nosotros!' });
     ok('páginas: crear una página nueva', r.status === 302 && r.loc === '/admin/paginas/nosotros' && /Escribe aquí el contenido/.test((await anon.get('/p/nosotros')).text));
     ok('páginas: no deja crear direcciones reservadas ni repetidas', (await adm.post('/admin/paginas', { title: 'x', slug: 'admin' })).status === 400 && (await adm.post('/admin/paginas', { title: 'x', slug: 'nosotros' })).status === 400);
-    ok('páginas: el editor del inicio lista sus 13 secciones (incluidas Ejemplos, Seguimiento, Agenda y Reseñas)', (await adm.get('/admin/paginas/home')).text.split('<details class="card"').length - 1 === 13);
+    ok('páginas: el editor del inicio lista sus 12 secciones (incluidas Seguimiento, Agenda y Reseñas)', (await adm.get('/admin/paginas/home')).text.split('<details class="card"').length - 1 === 12);
     await editPage('nosotros', { b0_title: 'Quiénes somos', b0_body: 'Somos **{sitio}**.\n\n## Misión\nAyudar.\n\n- uno\n- dos' });
     let np = (await anon.get('/p/nosotros')).text;
     ok('páginas: texto con formato y variables', /Quiénes somos/.test(np) && /<b>MiMarca<\/b>/.test(np) && /<h2>Misión<\/h2>/.test(np) && /<li>uno<\/li>/.test(np));
@@ -696,25 +696,6 @@ async function main() {
     await own1.post('/panel/plan/pagar', { plan: 'pro', months: '1', provider: 'mp' });
     const pref3 = mpState.prefs[mpState.prefs.length - 1], uR = untilOf().plan_until; mpPay('910005', { external_reference: pref3.external_reference, transaction_amount: 8 }); await sleep(1500);
     ok('conciliación: el plan se activa solo, sin webhook ni regreso del cliente (Mercado Pago)', untilOf().plan_until === addMonths(uR, 1));
-    // ---------- Referidos ----------
-    const refCode = dbq("SELECT ref_code c FROM users WHERE email='ana@test.co'")[0].c;
-    ok('referidos: cada negocio tiene su código y la página para invitar abre', /^[a-z0-9]{7}$/.test(refCode) && (await own1.get('/panel/invitar')).text.includes('/r/' + refCode));
-    const inv = client();
-    r = await inv.get('/r/' + refCode);
-    ok('referidos: el enlace guarda la invitación y lleva al registro', r.status === 302 && /\/registro/.test(r.loc) && !!inv.jar.vt_ref);
-    ok('referidos: un código falso no rompe ni guarda nada', (await client().get('/r/zzzzzzz')).status === 302);
-    r = await inv.post('/registro', { name: 'Invitado Uno', email: 'invitado1@test.co', password: 'clave-segura-1', terms: '1' });
-    const rf = dbq("SELECT r.* FROM referrals r JOIN users u ON u.id=r.referred_id WHERE u.email='invitado1@test.co'")[0];
-    ok('referidos: al registrarse queda enlazado al invitador, sin premio todavía', !!rf && !rf.rewarded_at && dbq("SELECT id FROM users WHERE ref_code=?", refCode)[0].id === rf.referrer_id);
-    await inv.post('/panel/crear', { name: 'Tienda Invitada', kind: 'productos', whatsapp: '573001112233', currency: 'COP', tz: 'America/Bogota' });
-    const refBefore = untilOf().plan_until;
-    await inv.post('/panel/plan/pagar', { plan: 'basic', months: '1', provider: 'mp' });
-    const prefR = mpState.prefs[mpState.prefs.length - 1];
-    mpPay('910020', { external_reference: prefR.external_reference, transaction_amount: prefR.items[0].unit_price }); await inv.get('/panel/plan/gracias?payment_id=910020');
-    const rf2 = dbq("SELECT * FROM referrals WHERE id=?", rf.id)[0]; 
-    ok('referidos: con el primer pago real, el invitador gana un mes', !!rf2.rewarded_at && rf2.months === 1 && untilOf().plan_until === addMonths(refBefore, 1), JSON.stringify(rf2));
-    await inv.get('/panel/plan/gracias?payment_id=910020');
-    ok('referidos: repetir la confirmación no entrega el premio dos veces', untilOf().plan_until === addMonths(refBefore, 1));
     const u2 = untilOf();
     r = await own1.post('/panel/plan/pagar', { plan: 'pro', months: '1', provider: 'paypal' });
     const ppOrd = ppState.orders['PPORD1'];
@@ -1135,35 +1116,6 @@ async function main() {
     r = await ana.post('/panel/cuenta/eliminar', { password: 'clave-nueva-777' });
     ok('cuenta eliminada', r.status === 302 && (await anon.get('/t/' + slug)).status === 404);
     ok('imágenes eliminadas del disco', fs.readdirSync(path.join(DATA, 'uploads')).length === 0);
-
-    // ---------- Catálogos de demostración ----------
-    require('child_process').execFileSync(process.execPath, ['-e', "require('./lib/demo').seed()"], { cwd: path.join(__dirname, '..'), env: { ...process.env, DATA_DIR: DATA, DEMO_SEED: '0' }, stdio: 'ignore' });
-    const dsel = (sql, ...a) => { const { DatabaseSync } = require('node:sqlite'); const d = new DatabaseSync(path.join(DATA, 'vitrina.db')); d.exec('PRAGMA busy_timeout=5000'); try { return d.prepare(sql).all(...a); } finally { d.close(); } };
-    const dm = await anon.get('/t/demo-restaurante');
-    ok('demo: el catálogo de ejemplo abre, avisa que es una demostración y no se indexa', dm.status === 200 && /Catálogo de ejemplo/.test(dm.text) && /noindex/.test(dm.text) && /Parrilla mixta/.test(dm.text));
-    ok('demo: no muestra enlaces al WhatsApp del negocio', !/wa\.me\//.test(dm.text));
-    const dimg = /\/m\/([a-f0-9]{28}\.webp)/.exec(dm.text);
-    r = dimg ? await anon.get('/m/' + dimg[1]) : { status: 0, headers: new Headers() };
-    ok('demo: sus imágenes se sirven', r.status === 200 && /webp/.test(r.headers.get('content-type') || ''));
-    const dshop = dsel("SELECT id FROM shops WHERE slug='demo-restaurante'")[0].id, dprod = dsel("SELECT id FROM products WHERE shop_id=? AND name='Limonada de coco'", dshop)[0].id;
-    const ordersBefore = dsel('SELECT COUNT(*) c FROM orders')[0].c;
-    r = await anon.postJson('/t/demo-restaurante/pedido', { items: [{ id: dprod, qty: 3 }], name: 'Visitante', phone: '3001234567', mode: 'delivery', zone: 0, address: 'Calle 1 # 2-3', pay: 0 });
-    const dj = r.status === 200 ? r.json() : {};
-    ok('demo: el pedido de prueba calcula total y zona como uno real, y muestra el mensaje', dj.demo === true && dj.total_cents === 2700000 + 300000 && /Limonada/.test(dj.text) && /Visitante/.test(dj.text) && dj.url === '', r.text);
-    ok('demo: el pedido de prueba no se guarda', dsel('SELECT COUNT(*) c FROM orders')[0].c === ordersBefore);
-    r = await anon.postJson('/t/demo-restaurante/pedido', { items: [{ id: dprod, qty: 1 }], name: '', mode: 'pickup' });
-    ok('demo: valida igual que uno real (sin nombre → error)', r.status === 400);
-    const dsrv = dsel("SELECT p.id FROM products p JOIN shops s ON s.id=p.shop_id WHERE s.slug='demo-barberia' AND p.name='Corte clásico'")[0].id;
-    r = await anon.get(`/t/demo-barberia/agenda?p=${dsrv}`);
-    const dday = r.status === 200 ? (r.json().days || []).find((d) => d.free > 0) : null;
-    ok('demo: la barbería ofrece días con horarios libres', !!dday);
-    r = dday ? await anon.get(`/t/demo-barberia/agenda?p=${dsrv}&d=${dday.day}`) : { status: 0 };
-    const dslot = r.status === 200 ? r.json().slots[0] : null;
-    r = dslot ? await anon.postJson('/t/demo-barberia/reservar', { product: dsrv, day: dday.day, start: dslot.m, name: 'Visitante', phone: '3001234567' }) : { status: 0 };
-    ok('demo: la reserva de prueba responde sin guardarse ni enviarse', r.status === 200 && r.json().demo === true && r.json().url === '' && dsel('SELECT COUNT(*) c FROM appointments a JOIN shops s ON s.id=a.shop_id WHERE s.demo=1')[0].c === 0, r.text);
-    ok('demo: no aparece en el sitemap', !/demo-/.test((await anon.get('/sitemap.xml')).text));
-    const dhome = await adm.get('/'); // con sesión no se usa la caché de la portada
-    ok('demo: la portada enlaza a los tres catálogos de ejemplo', ['demo-barberia', 'demo-restaurante', 'demo-moda'].every((x) => dhome.text.includes(`href="/t/${x}"`)), dhome.status);
 
     // ---------- Rendimiento básico ----------
     const t0 = Date.now();

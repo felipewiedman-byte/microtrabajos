@@ -40,7 +40,7 @@ function showPage(slug, req, res, next) {
     { '@type': 'Organization', '@id': base + '/#org', name: st.site_name, url: base + '/', logo: st.logo_light ? `${base}/m/${st.logo_light}` : undefined, email: st.support_email || undefined },
     { '@type': 'WebSite', '@id': base + '/#web', name: st.site_name, url: base + '/', description: st.site_tagline, inLanguage: 'es', publisher: { '@id': base + '/#org' } },
   ] } : null;
-  res.render('page', { page, demos: slug === 'home' ? require('../lib/demo').list() : [], title: page.title || '', desc: page.descr || st.site_tagline, jsonld }, (err, html) => { if (err) return next(err); cacheable ? PC.send(req, res, PC.set(key, html)) : res.send(html); });
+  res.render('page', { page, title: page.title || '', desc: page.descr || st.site_tagline, jsonld }, (err, html) => { if (err) return next(err); cacheable ? PC.send(req, res, PC.set(key, html)) : res.send(html); });
 }
 r.get('/', (req, res, next) => showPage('home', req, res, next));
 r.get('/terminos', (req, res, next) => showPage('terminos', req, res, next));
@@ -63,7 +63,7 @@ r.get('/sitemap.xml', (req, res) => {
     ...['terminos', 'privacidad'].filter((s) => pages.some((p) => p.slug === s)).map((s) => ({ loc: '/' + s, lastmod: pageAt(s), pri: '0.2', freq: 'yearly' })),
     ...all(`SELECT s.slug, s.name, s.logo, s.cover, s.seo_image, s.created_at, u.plan, u.plan_until, u.trial_until, u.role AS owner_role,
       (SELECT MAX(created_at) FROM products p WHERE p.shop_id=s.id AND p.active=1) last_p
-      FROM shops s JOIN users u ON u.id=s.user_id WHERE s.status='active' AND s.demo=0 AND u.status='active' ORDER BY s.id DESC LIMIT 45000`)
+      FROM shops s JOIN users u ON u.id=s.user_id WHERE s.status='active' AND u.status='active' ORDER BY s.id DESC LIMIT 45000`)
       .filter((s) => S.planOf(O.ownerOf(s)) !== 'free')
       .map((s) => ({ loc: '/t/' + s.slug, lastmod: Math.max(s.created_at, s.last_p || 0), pri: '0.7', freq: 'daily', img: s.seo_image || s.cover || s.logo, title: s.name })),
   ];
@@ -74,20 +74,12 @@ r.get('/sitemap.xml', (req, res) => {
 // ---------- Cuentas ----------
 const login = (req, userId) => new Promise((ok, no) => req.session.regenerate((e) => { if (e) return no(e); req.session.userId = userId; ok(); }));
 
-// ---------- Referidos: /r/CODIGO guarda quién invitó (30 días) y lleva al registro ----------
-const Ref = require('../lib/referrals');
-const refCookie = (req) => Ref.clean((/(?:^|;\s*)vt_ref=([a-z0-9]{4,12})/.exec(req.headers.cookie || '') || [])[1]);
-const inviter = (req) => { const f = Ref.on() ? Ref.find(req.query.ref || refCookie(req)) : null; return f ? (f.shop || f.name) : ''; };
-r.get('/r/:code', (req, res) => {
-  if (Ref.on() && Ref.find(req.params.code)) res.cookie('vt_ref', Ref.clean(req.params.code), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 30 * 86400000 });
-  res.redirect('/registro');
-});
-r.get('/registro', (req, res) => req.user ? res.redirect('/panel') : res.render('auth/register', { title: 'Crear cuenta', form: {}, invitedBy: inviter(req) }));
+r.get('/registro', (req, res) => req.user ? res.redirect('/panel') : res.render('auth/register', { title: 'Crear cuenta', form: {} }));
 r.post('/registro', async (req, res, next) => {
   try {
     if (settings().signups_open !== '1') return res.render('auth/register', { title: 'Crear cuenta', form: {}, error: 'Por ahora no estamos aceptando cuentas nuevas.' });
     const f = { name: U.clean(req.body.name, 60), email: U.clean(req.body.email, 120).toLowerCase() }, pass = String(req.body.password || '');
-    const bad = (error) => res.status(400).render('auth/register', { title: 'Crear cuenta', form: f, error, invitedBy: inviter(req) });
+    const bad = (error) => res.status(400).render('auth/register', { title: 'Crear cuenta', form: f, error });
     if (!limiter.take('reg:' + ip(req), Number(process.env.REG_RATE_MAX) || 6, 3600000)) return bad('Demasiados intentos. Prueba de nuevo en una hora.');
     if (f.name.length < 2) return bad('Escribe tu nombre.');
     if (!EMAIL.test(f.email)) return bad('Escribe un correo válido.');
@@ -99,7 +91,6 @@ r.post('/registro', async (req, res, next) => {
     const trialDays = eligible ? (() => { const tp = Plans.get('trial'); return tp && tp.active ? tp.days : 0; })() : 0;
     if (trialDays > 0) trial.mark('email', f.email);
     const id = run("INSERT INTO users(name,email,password_hash,trial_until,created_at) VALUES (?,?,?,?,?)", f.name, f.email, await bcrypt.hash(pass, 11), trialDays > 0 ? now() + trialDays * 86400000 : null, now()).lastInsertRowid;
-    Ref.ensureCode(Number(id)); Ref.attach(Number(id), f.email, req.body.ref || refCookie(req)); res.clearCookie('vt_ref');
     await login(req, Number(id));
     res.redirect('/panel/crear');
   } catch (e) { next(e); }
@@ -146,7 +137,6 @@ r.get('/auth/google/callback', async (req, res, next) => {
       if (trialDays > 0) trial.mark('email', g.email);
       const pass = await bcrypt.hash(require('crypto').randomBytes(24).toString('hex'), 11); // contraseña aleatoria: puede crear una propia con "Recuperar contraseña"
       const id = Number(run('INSERT INTO users(name,email,password_hash,google_sub,trial_until,created_at) VALUES (?,?,?,?,?,?)', U.clean(g.name, 60) || 'Usuario', g.email, pass, g.sub, trialDays > 0 ? now() + trialDays * 86400000 : null, now()).lastInsertRowid);
-      Ref.ensureCode(id); Ref.attach(id, g.email, refCookie(req)); res.clearCookie('vt_ref');
       u = one('SELECT * FROM users WHERE id=?', id);
     }
     await login(req, u.id);
@@ -184,7 +174,7 @@ r.post('/restablecer/:token', async (req, res, next) => {
 
 // ---------- Catálogo público ----------
 function loadShop(slug) {
-  const shop = one("SELECT s.*, u.plan, u.plan_until, u.trial_until, u.ref_code, u.role AS owner_role FROM shops s JOIN users u ON u.id=s.user_id WHERE s.slug=? AND s.status='active' AND u.status='active'", String(slug).toLowerCase());
+  const shop = one("SELECT s.*, u.plan, u.plan_until, u.trial_until, u.role AS owner_role FROM shops s JOIN users u ON u.id=s.user_id WHERE s.slug=? AND s.status='active' AND u.status='active'", String(slug).toLowerCase());
   return shop && S.planOf(O.ownerOf(shop)) !== 'free' ? shop : null; // sin plan ni prueba vigente: catálogo en pausa
 }
 const unavailable = (res) => res.status(404).render('error', { title: 'Catálogo no disponible', message: 'Este catálogo no existe o está pausado.' });
@@ -221,7 +211,7 @@ r.get('/t/:slug', (req, res, next) => {
   if (rv.n && !focus) jsonld.aggregateRating = { '@type': 'AggregateRating', ratingValue: rv.avg, reviewCount: rv.n, bestRating: 5, worstRating: 1 };
   res.render('shop', {
     title: focus ? `${focus.name} · ${shop.name}` : (shop.seo_title || shop.name), desc: focus ? `${S.money(focus.price_cents, shop.currency)} — ${focus.description || shop.name}`.slice(0, 200) : shopDesc,
-    keywords: shop.seo_keywords, jsonld, noindex: !!shop.demo,
+    keywords: shop.seo_keywords, jsonld,
     og: { url: focus ? `${url}?p=${focus.id}` : url, image: img ? `${base}/m/${img}` : '', type: focus ? 'product' : 'website' },
     shop, cats, prods, rv, reviews, agendaOn: !!shop.agenda_on, zones: Opt.zones(shop.zones), payOn: O.payOn(shop), methods: S.payMethods(shop), state: S.openState(shop), hours: S.parseHours(shop.hours), brand: !S.can({ plan: shop.plan, plan_until: shop.plan_until, role: shop.owner_role }, 'nobrand'), layout: 'shop', focusId: focus ? focus.id : 0,
   }, (err, html) => { if (err) return next(err); PC.send(req, res, PC.set(key, html, shop.id)); });
@@ -269,12 +259,6 @@ r.post('/t/:slug/reservar', (req, res, next) => {
   try {
     const shop = loadShop(req.params.slug);
     if (!shop) return res.status(404).json({ error: 'Catálogo no disponible.' });
-    if (shop.demo) { // demostración: se valida el horario, pero no se guarda ninguna reserva
-      const p = one('SELECT * FROM products WHERE id=? AND shop_id=? AND active=1', parseInt(req.body.product, 10) || 0, shop.id), m = parseInt(req.body.start, 10);
-      if (U.clean(req.body.name, 60).length < 2) throw U.fail(400, 'Escribe tu nombre.');
-      if (!p || !(p.duration > 0) || !A.isDay(req.body.day) || !A.slots(shop, p.duration, req.body.day).some((x) => x.m === m)) throw U.fail(409, 'Ese horario no está disponible. Elige otro, por favor.');
-      return res.json({ ok: true, demo: true, code: 'R-DEMO', when: `${A.fmtDay(req.body.day)}, ${A.label(m)}`, url: '' });
-    }
     if (!shop.whatsapp) throw U.fail(400, 'Este negocio aún no configuró su WhatsApp.');
     if (!limiter.take(`res:${shop.id}:${ip(req)}`, Number(process.env.ORDER_RATE_MAX) || 12, 3600000)) throw U.fail(429, 'Hiciste muchas reservas seguidas. Intenta más tarde.');
     const a = A.book(shop, req.body || {}), text = A.text(shop, a);
@@ -348,13 +332,6 @@ r.post('/t/:slug/pedido', (req, res, next) => {
     if (!shop) return res.status(404).json({ error: 'Catálogo no disponible.' });
     if (!shop.accepting) throw U.fail(400, 'Este negocio no está recibiendo pedidos por ahora.');
     if (!limiter.take(`ord:${shop.id}:${ip(req)}`, Number(process.env.ORDER_RATE_MAX) || 12, 3600000)) throw U.fail(429, 'Hiciste muchos pedidos seguidos. Intenta más tarde.');
-    if (shop.demo) { // demostración: se calcula igual que un pedido real, pero no se guarda ni se envía
-      const name = U.clean(req.body.name, 60);
-      if (name.length < 2) throw U.fail(400, 'Escribe tu nombre.');
-      const q = O.quote(shop, O.ownerOf(shop), req.body), pm = S.payMethods(shop)[parseInt(req.body.pay, 10)] || null;
-      const o = { code: '#DEMO', customer_name: name, mode: q.mode, address: q.mode === 'delivery' ? (q.zone ? `${q.zone.n} — ` : '') + U.clean(req.body.address, 200) : '', note: U.clean(req.body.note, 300), discount_cents: q.discount, delivery_cents: q.delivery, total_cents: q.total, coupon_code: q.coupon ? q.coupon.code : '', pay_choice: pm ? pm.label : '' };
-      return res.json({ ok: true, demo: true, code: o.code, text: S.orderText(shop, o, q.items), total_cents: q.total, payment_info: '', pay_method: null, url: '', channel: 'whatsapp' });
-    }
     const channel = req.body.channel === 'messenger' && shop.messenger ? 'messenger' : 'whatsapp';
     if (channel === 'whatsapp' && !shop.whatsapp) throw U.fail(400, 'Este negocio aún no configuró su WhatsApp.');
     const order = O.createOrder(shop, req.body, { channel });

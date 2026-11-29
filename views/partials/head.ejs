@@ -61,7 +61,6 @@
     <a href="/panel/clientes" class="<%= tab === 'clientes' ? 'on' : '' %>"><%- icon('users', 18) %> Clientes</a>
     <a href="/panel/resenas" class="<%= tab === 'resenas' ? 'on' : '' %>"><%- icon('star', 18) %> Reseñas</a>
     <a href="/panel/compartir" class="<%= tab === 'compartir' ? 'on' : '' %>"><%- icon('share', 18) %> Compartir</a>
-    <% if (settings.ref_on === '1') { %><a href="/panel/invitar" class="<%= tab === 'invitar' ? 'on' : '' %>"><%- icon('gift', 18) %> Invitar y ganar</a><% } %>
     <hr>
     <a href="/panel/negocio" class="<%= tab === 'negocio' ? 'on' : '' %>"><%- icon('store', 18) %> Mi negocio</a>
     <% if (settings.mp_enabled === '1') { %><a href="/panel/pagos" class="<%= tab === 'pagos' ? 'on' : '' %>"><%- icon('shield', 18) %> Cobro en línea</a><% } %>

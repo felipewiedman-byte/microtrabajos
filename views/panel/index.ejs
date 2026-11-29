@@ -17,7 +17,6 @@
 </div>
 <% } %>
 
-<% if (settings.ref_on === '1') { %><div class="invcta"><span><%- icon('gift', 20) %> <span><b>Invita a un colega y gana <%= settings.ref_months %> <%= settings.ref_months === '1' ? 'mes' : 'meses' %> gratis</b> <span class="muted">· él también recibe un mes extra</span></span></span><a class="btn btn-sm btn-p" href="/panel/invitar">Invitar</a></div><% } %>
 <div class="stats mt">
   <div class="stat"><small>Visitas hoy</small><b><%= st.visitsToday %></b></div>
   <a class="stat" href="/panel/pedidos?estado=new" style="text-decoration:none;color:inherit"><small>Pedidos nuevos</small><b data-new-count><%= st.newOrders >= 99 ? '99+' : st.newOrders %></b></a>

@@ -126,13 +126,6 @@ r.post('/agenda/:id', own, (req, res) => {
   res.redirect(U.safeNext(req.body.back || '/panel/agenda'));
 });
 
-// ---------- Invitar y ganar (referidos) ----------
-r.get('/invitar', own, (req, res) => {
-  const Ref = require('../lib/referrals'), code = Ref.ensureCode(req.user.id), url = Ref.link(res.locals.baseUrl, code), site = settings().site_name;
-  L(res, 'invite', { title: 'Invitar y ganar', tab: 'invitar', on: Ref.on(), url, months: Ref.months(), st: Ref.stats(req.user.id),
-    wa: `https://wa.me/?text=${encodeURIComponent(`Te recomiendo ${site}: catálogo en línea con pedidos y citas por WhatsApp. Con mi invitación recibes meses gratis al contratar tu plan: ${url}`)}` });
-});
-
 // ---------- Reseñas ----------
 r.get('/resenas', own, (req, res) => {
   const Rv = require('../lib/reviews');
