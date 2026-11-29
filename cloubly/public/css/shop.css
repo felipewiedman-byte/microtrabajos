@@ -384,3 +384,22 @@ body.shop:has(.wafab){padding-bottom:96px}
 .bk-dep-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.bk-dep-h span{font-weight:800;font-size:1.05rem}.bk-dep p{margin:6px 0 0;color:var(--ink2)}
 #bkPay{display:grid;gap:8px}
 #bkSheet:has(#bkDep:not([hidden])) .bk-note{display:none}
+
+/* Tarjetas de producto: más jerarquía y separación. Precio en recuadro rojo, línea divisoria y sombra suave.
+   Los colores de marca del negocio se mantienen; el rojo del precio se puede cambiar con --price. */
+.sec-cat{display:flex;align-items:center;gap:10px;font-size:1.05rem;margin:28px 0 12px}
+.sec-cat::after{content:"";flex:1;height:1px;background:var(--line)}.sec-cat small{order:2;font-size:.72rem;font-weight:700;color:var(--muted);background:var(--soft);border-radius:99px;padding:2px 9px}
+.item{padding:14px;gap:14px;border-radius:16px;border-color:color-mix(in srgb,var(--ink) 9%,var(--line));box-shadow:0 1px 2px rgba(11,18,32,.04),0 12px 26px -18px rgba(11,18,32,.28);transition:box-shadow .18s,border-color .18s,transform .12s}
+.item:hover{border-color:color-mix(in srgb,var(--brand) 40%,var(--line));box-shadow:0 2px 4px rgba(11,18,32,.05),0 18px 34px -18px rgba(11,18,32,.34)}
+.item h3{font-size:1rem;font-weight:700;line-height:1.28;letter-spacing:-.01em;color:var(--ink)}
+.item .tx>p{margin:4px 0 10px;font-size:.84rem;line-height:1.45}
+.item .optl{margin:0 0 8px;font-size:.76rem;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+.item .pr{margin-top:auto;padding-top:11px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,var(--line));align-items:center;gap:8px}
+.item .pr b{display:inline-block;background:var(--price,#dc2626);color:#fff;padding:5px 11px;border-radius:9px;font-size:.95rem;font-weight:750;line-height:1.2;letter-spacing:-.01em;box-shadow:0 5px 12px -6px color-mix(in srgb,var(--price,#dc2626) 70%,transparent)}
+.item .pr s{font-size:.78rem;color:var(--muted)}
+.item.out .pr b{background:#94a3b8;box-shadow:none}
+.item .ph img,.item .ph .no{border-radius:12px;box-shadow:0 0 0 1px rgba(11,18,32,.06)}
+.item .ph .no{background:linear-gradient(135deg,var(--soft),color-mix(in srgb,var(--brand) 8%,var(--soft)));color:color-mix(in srgb,var(--brand) 55%,var(--muted))}
+.badge-s{align-self:flex-start;margin-bottom:6px}
+.list.grid .item{padding:0;overflow:hidden}.list.grid .item .tx>p{margin:3px 0 8px}
+.list.grid .item .pr{margin-top:auto;border-top:0;padding-top:4px}

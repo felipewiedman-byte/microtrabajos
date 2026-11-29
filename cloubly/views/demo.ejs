@@ -2,7 +2,7 @@
 <section class="sec"><div class="wrap">
   <h1 class="center" style="font-size:2.2rem">Pruébalo ahora, sin registrarte</h1>
   <p class="sub mt">Abre un negocio de ejemplo desde tu celular y míralo como lo verían tus clientes. Elige el que más se parezca al tuyo.</p>
-  <div class="demo-grid mt2"><% demos.forEach((d) => { %><a class="demo-card" href="/t/<%= d.slug %>"><i aria-hidden="true"><%= d.emoji %></i><b><%= d.name %></b><span class="muted small"><%= d.label %> · <%= d.hook %></span><em>Abrir demo →</em></a><% }) %></div>
+  <div class="demo-grid mt2"><% demos.forEach((d) => { %><a class="demo-card" href="/t/<%= d.slug %>"><i aria-hidden="true"><%- icon(d.icon, 26) %></i><b><%= d.name %></b><span class="muted small"><%= d.label %> · <%= d.hook %></span><em>Abrir demo →</em></a><% }) %></div>
   <p class="center small muted mt2">Son tiendas de demostración: puedes recorrerlas, pero los pedidos y reservas no se envían.</p>
   <div class="center mt2"><a class="btn btn-p btn-lg" href="/registro">Crear mi catálogo gratis</a></div>
 </div></section>

@@ -3,6 +3,10 @@
 const crypto = require('crypto');
 const { one, run, now } = require('./db');
 const Tpl = require('./templates');
+const Art = require('./demo-art');
+
+// Icono de cada ejemplo (mismo orden que los de la plantilla) para su ilustración.
+const ICONS = { barberia: ['scissors', 'scissors', 'smile', 'scissors', 'star'], unas: ['hand', 'brush', 'sparkles', 'leaf', 'brush'], restaurante: ['utensils', 'utensils', 'utensils', 'wheat', 'coffee', 'cake'], ropa: ['shirt', 'shirt', 'shirt', 'shirt', 'tag'] };
 
 const DEMOS = [
   { sector: 'barberia', name: 'Barbería El Corte', city: 'Bogotá', hook: 'Reserva de turnos con hora' },
@@ -29,5 +33,19 @@ function ensure() {
     run('UPDATE products SET sample=0 WHERE shop_id=?', Number(r.lastInsertRowid)); // en la demo no son "ejemplos" a borrar
   }
 }
-const list = () => DEMOS.map((d) => ({ ...d, slug: slugOf(d), label: Tpl.L(Tpl.T[d.sector].name, 'es'), agenda: !!Tpl.T[d.sector].agenda, emoji: Tpl.list('es').find((x) => x.id === d.sector).emoji }));
-module.exports = { ensure, list, DEMOS, slugOf };
+// Dibuja logo, portada y fotos de las demos que aún no las tienen (también arregla las ya creadas). No bloquea el arranque.
+async function paint() {
+  if (!Art.available()) return;
+  const { all } = require('./db');
+  for (const d of DEMOS) {
+    const sh = one('SELECT id, color, logo, cover FROM shops WHERE slug=?', slugOf(d)); if (!sh) continue;
+    const ic = ICONS[d.sector] || [], main = Tpl.ICON[d.sector];
+    if (!sh.logo) run('UPDATE shops SET logo=? WHERE id=?', await Art.logo(sh.color, main), sh.id);
+    if (!sh.cover) run('UPDATE shops SET cover=? WHERE id=?', await Art.cover(sh.color, main), sh.id);
+    const ps = all('SELECT id FROM products WHERE shop_id=? AND image IS NULL ORDER BY sort, id', sh.id);
+    for (let i = 0; i < ps.length; i++) run('UPDATE products SET image=? WHERE id=?', await Art.product(sh.color, ic[i] || main, i % 4), ps[i].id);
+    if (ps.length || !sh.logo || !sh.cover) require('./pagecache').bust(sh.id);
+  }
+}
+const list = () => DEMOS.map((d) => ({ ...d, slug: slugOf(d), label: Tpl.L(Tpl.T[d.sector].name, 'es'), agenda: !!Tpl.T[d.sector].agenda, icon: Tpl.ICON[d.sector] }));
+module.exports = { ensure, paint, list, DEMOS, slugOf };

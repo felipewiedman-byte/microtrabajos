@@ -41,6 +41,12 @@ function client() {
     r = await anon.get('/t/demo-barberia');
     ok('demo: la tienda carga con cinta de demostración y noindex', r.status === 200 && r.text.includes('demo-bar') && /noindex/.test(r.text) && r.text.includes('Corte clásico') && r.text.includes('Agendar'), r.status);
     r = await anon.get('/t/demo-restaurante');
+    await sleep(2500);
+    r = await anon.get('/t/demo-barberia');
+    ok('demo: las ilustraciones de ejemplo (portada, logo y productos) se generan', (r.text.match(/\/m\/[a-f0-9]{28}\.webp/g) || []).length >= 5, (r.text.match(/\/m\/[a-f0-9]{28}\.webp/g) || []).length);
+    ok('demo: sin emojis en las tarjetas del registro y de /demo', !/[\u{1F300}-\u{1FAFF}\u2702\uFE0F]/u.test((await anon.get('/demo')).text));
+    ok('demo: el precio sale en recuadro (clase pr) y la categoría con su contador', r.text.includes('sec-cat') && r.text.includes('class="pr"'));
+    r = await anon.get('/t/demo-restaurante');
     ok('demo: restaurante con menú', r.status === 200 && r.text.includes('Hamburguesa clásica'));
     ok('demo: el home enlaza a /demo', (await anon.get('/')).text.includes('href="/demo"'));
     ok('demo: sitemap no lista las demos', !(await anon.get('/sitemap.xml')).text.includes('demo-'));
@@ -60,7 +66,7 @@ function client() {
     r = await a.post('/registro', { name: 'Luis Gómez', email: 'luis@test.co', password: 'clave-segura-1', terms: '1' });
     ok('registro: ok', r.status === 302 && r.loc === '/panel/crear', r.status);
     r = await a.get('/panel/crear');
-    ok('crear: muestra el selector de sectores', r.status === 200 && r.text.includes('name="sector"') && r.text.includes('Barbería') && r.text.includes('Restaurante') && r.text.includes('name="examples"'), r.status);
+    ok('crear: muestra el selector de sectores con iconos (sin emojis)', r.status === 200 && !/[\u{1F300}-\u{1FAFF}\u2702\uFE0F]/u.test(r.text) && r.text.includes('<svg') && r.text.includes('name="sector"') && r.text.includes('Barbería') && r.text.includes('Restaurante') && r.text.includes('name="examples"'), r.status);
     r = await a.post('/panel/crear', { name: 'Barbería Don Luis', sector: 'barberia', examples: '1', whatsapp: '+57 300 123 4567', country: 'CO', city: 'Cali' });
     ok('crear con plantilla: va al panel', r.status === 302 && r.loc === '/panel', r.status + ' ' + r.loc);
     r = await a.get('/panel');

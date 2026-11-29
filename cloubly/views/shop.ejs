@@ -72,7 +72,7 @@
   %>
   <% groups.forEach((g) => { %>
     <section class="grp" data-cat="<%= g.id %>">
-    <% if (g.name) { %><h2 class="sec-t"><%= g.name %></h2><% } else { %><div style="height:14px"></div><% } %>
+    <% if (g.name) { %><h2 class="sec-t sec-cat"><span><%= g.name %></span><small><%= g.list.length %></small></h2><% } else { %><div style="height:14px"></div><% } %>
     <div class="list<%= shop.layout === 'grid' ? ' grid' : '' %>">
     <% g.list.forEach((p) => { const out = p.stock !== null && p.stock <= 0; %>
       <article class="item<%= out ? ' out' : '' %>" id="p<%= p.id %>" data-id="<%= p.id %>" data-name="<%= p.name %>" data-price="<%= p.price_cents %>" data-stock="<%= p.stock === null ? '' : p.stock %>" data-search="<%= (p.name + ' ' + p.description).toLowerCase() %>"<% if (p.opts.length) { %> data-opts="<%= JSON.stringify(p.opts) %>"<% } %><% if (agendaOn && p.duration > 0) { %> data-dur="<%= p.duration %>"<% } %><% if (p.gal.length) { %> data-gal="<%= JSON.stringify([p.image, ...p.gal].filter(Boolean)) %>"<% } %>>

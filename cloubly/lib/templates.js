@@ -108,8 +108,8 @@ const T = {
 };
 
 const ORDER = ['barberia', 'peluqueria', 'unas', 'spa', 'consultorio', 'restaurante', 'cafeteria', 'ropa', 'tienda'];
-const EMOJI = { barberia: '✂️', peluqueria: '💇', unas: '💅', spa: '🧖', consultorio: '🩺', restaurante: '🍽️', cafeteria: '🥐', ropa: '👗', tienda: '🛍️' };
-const list = (lang = 'es') => ORDER.map((id) => ({ id, name: L(T[id].name, lang), kind: T[id].kind, agenda: !!T[id].agenda, emoji: EMOJI[id] }));
+const ICON = { barberia: 'scissors', peluqueria: 'sparkles', unas: 'brush', spa: 'leaf', consultorio: 'pulse', restaurante: 'utensils', cafeteria: 'coffee', ropa: 'shirt', tienda: 'bag' };
+const list = (lang = 'es') => ORDER.map((id) => ({ id, name: L(T[id].name, lang), kind: T[id].kind, agenda: !!T[id].agenda, icon: ICON[id] }));
 const has = (id) => Object.prototype.hasOwnProperty.call(T, id);
 
 // Crea categorías, ejemplos, horario y agenda del negocio. Ejecutar dentro de la misma operación que el INSERT del negocio.
@@ -130,4 +130,4 @@ function clearSamples(shopId) {
 }
 const samples = (shopId) => one('SELECT COUNT(*) c FROM products WHERE shop_id=? AND sample=1', shopId).c;
 
-module.exports = { ORDER, T, L, list, has, apply, clearSamples, samples, priceCents, RATE };
+module.exports = { ICON, ORDER, T, L, list, has, apply, clearSamples, samples, priceCents, RATE };

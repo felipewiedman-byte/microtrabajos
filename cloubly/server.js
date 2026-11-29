@@ -159,6 +159,7 @@ require('./lib/backup').schedule();
 require('./lib/storage').schedule();
 require('./lib/reconcile').schedule();
 require('./lib/demo').ensure();
+if (process.env.DEMOS !== 'off') require('./lib/demo').paint().catch((e) => console.error('[Vitrina] Imágenes de las demos:', e.message));
 require('./lib/notices').schedule();
 require('./lib/trial');
 setInterval(() => { try { require('./lib/orders').expirePending(); } catch (e) { console.error(e); } }, Number(process.env.PAY_SWEEP_MS) || 10 * 60 * 1000).unref();
