@@ -47,12 +47,12 @@ function client(ip) {
     const ub = db.prepare("SELECT trial_until, created_at FROM users WHERE email='beto@test.co'").get(), uc = db.prepare("SELECT trial_until, created_at FROM users WHERE email='carla@test.co'").get();
     const dB = Math.round((ub.trial_until - ub.created_at) / 86400000), dC = Math.round((uc.trial_until - uc.created_at) / 86400000);
     ok('el invitado recibe 7 días extra de prueba', dB - dC === 7, `${dB} vs ${dC}`);
-    ok('queda el referido pendiente y la cookie se borra', db.prepare("SELECT status FROM referrals").get().status === 'registered' && !b.jar.vt_ref);
+    ok('queda el referido pendiente y la cookie se borra', db.prepare("SELECT status FROM ref_invites").get().status === 'registered' && !b.jar.vt_ref);
     r = await a.get('/panel/referidos');
     ok('panel: Ana ve 1 invitado probando', r.text.includes('<b>Beto</b>') && r.text.includes('Probando') && !r.text.includes('Gómez'), '');
     // El mismo enlace usado por otra cuenta desde la misma red del invitador → rechazado
     const same = client('10.0.0.1'); await same.get('/r/' + code); await reg(same, 'Falsa Cuenta', 'falsa@test.co');
-    ok('misma red del invitador: rechazado y sin días extra', db.prepare("SELECT reason FROM referrals WHERE referred_id=(SELECT id FROM users WHERE email='falsa@test.co')").get().reason === 'misma red de registro');
+    ok('misma red del invitador: rechazado y sin días extra', db.prepare("SELECT reason FROM ref_invites WHERE referred_id=(SELECT id FROM users WHERE email='falsa@test.co')").get().reason === 'misma red de registro');
     ok('un rechazado no aparece en el panel del invitador', !(await a.get('/panel/referidos')).text.includes('Falsa'));
     // Un usuario que ya tenía cuenta no recibe nada al visitar el enlace
     // ---------- Administración ----------
@@ -63,9 +63,9 @@ function client(ip) {
     ok('admin: guarda los ajustes', r.status === 302 && db.prepare("SELECT value FROM settings WHERE key='ref_cap_months'").get().value === '6');
     r = await adm.post('/admin/referidos', { accion: 'save', ref_on: '1', ref_months_per: '0', ref_cap_months: '6', ref_guest_days: '10', ref_hold_days: '5', ref_daily_max: '20' });
     ok('admin: valores inválidos se rechazan (400)', r.status === 400);
-    const rej = db.prepare("SELECT id FROM referrals WHERE status='rejected'").get();
+    const rej = db.prepare("SELECT id FROM ref_invites WHERE status='rejected'").get();
     await adm.post('/admin/referidos', { accion: 'approve', id: String(rej.id) });
-    ok('admin: aprobar a mano devuelve el referido a pendiente', db.prepare('SELECT status FROM referrals WHERE id=?').get(rej.id).status === 'registered');
+    ok('admin: aprobar a mano devuelve el referido a pendiente', db.prepare('SELECT status FROM ref_invites WHERE id=?').get(rej.id).status === 'registered');
     const d = client('10.0.0.4'); await d.get('/r/' + code); await reg(d, 'Dani López', 'dani@test.co');
     const ud = db.prepare("SELECT trial_until, created_at FROM users WHERE email='dani@test.co'").get();
     ok('ajuste del admin: ahora los invitados reciben 10 días extra', Math.round((ud.trial_until - ud.created_at) / 86400000) - dC === 10);

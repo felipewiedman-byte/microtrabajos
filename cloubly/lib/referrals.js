@@ -5,12 +5,17 @@ const { db, one, all, run, tx, now, settings } = require('./db');
 const Plans = require('./plans');
 const mail = require('./mail');
 
-db.exec(`CREATE TABLE IF NOT EXISTS referrals (id INTEGER PRIMARY KEY AUTOINCREMENT, referrer_id INTEGER NOT NULL, referred_id INTEGER NOT NULL UNIQUE,
+db.exec(`CREATE TABLE IF NOT EXISTS ref_invites (id INTEGER PRIMARY KEY AUTOINCREMENT, referrer_id INTEGER NOT NULL, referred_id INTEGER NOT NULL UNIQUE,
   status TEXT NOT NULL DEFAULT 'registered', reason TEXT NOT NULL DEFAULT '', months INTEGER NOT NULL DEFAULT 0, ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, rewarded_at INTEGER, reward_at INTEGER)`);
-try { db.exec('ALTER TABLE referrals ADD COLUMN reward_at INTEGER'); } catch { /* ya existe */ }
-db.exec('CREATE INDEX IF NOT EXISTS idx_ref_referrer ON referrals(referrer_id, status)');
-for (const q of ['ALTER TABLE users ADD COLUMN ref_code TEXT', 'ALTER TABLE users ADD COLUMN ref_months INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE users ADD COLUMN ref_credit INTEGER NOT NULL DEFAULT 0', "ALTER TABLE users ADD COLUMN reg_ip TEXT NOT NULL DEFAULT ''"]) { try { db.exec(q); } catch { /* ya existe */ } }
-try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_user_refcode ON users(ref_code) WHERE ref_code IS NOT NULL'); } catch { /* ignorar */ }
+try { db.exec('ALTER TABLE ref_invites ADD COLUMN reward_at INTEGER'); } catch { /* ya existe */ }
+db.exec('CREATE INDEX IF NOT EXISTS idx_refinv_referrer ON ref_invites(referrer_id, status)');
+for (const q of ['ALTER TABLE users ADD COLUMN rf_code TEXT', 'ALTER TABLE users ADD COLUMN rf_months INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE users ADD COLUMN rf_credit INTEGER NOT NULL DEFAULT 0', "ALTER TABLE users ADD COLUMN rf_ip TEXT NOT NULL DEFAULT ''"]) { try { db.exec(q); } catch { /* ya existe */ } }
+try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_user_rfcode ON users(rf_code) WHERE rf_code IS NOT NULL'); } catch { /* ignorar */ }
+// Migración única: los códigos que ya se habían generado en la versión anterior (columna ref_code) se conservan para que los enlaces compartidos sigan funcionando.
+if (!db.prepare("SELECT 1 x FROM settings WHERE key='rf_cols_v1'").get()) {
+  try { db.exec("UPDATE users SET rf_code=ref_code WHERE rf_code IS NULL AND ref_code GLOB '[a-hj-km-np-z2-9][a-hj-km-np-z2-9][a-hj-km-np-z2-9][a-hj-km-np-z2-9][a-hj-km-np-z2-9][a-hj-km-np-z2-9][a-hj-km-np-z2-9]'"); } catch { /* la columna antigua no existe */ }
+  db.exec("INSERT INTO settings(key,value) VALUES ('rf_cols_v1','1')");
+}
 
 // Ajustes (Admin → Referidos). Valores por defecto: activo, 1 mes por invitado, tope 12 meses, +7 días de prueba para el invitado.
 const cfg = () => { const s = settings(), n = (k, d, lo, hi) => { const v = parseInt(s[k], 10); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
@@ -23,38 +28,38 @@ const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789'; // sin letras ni números que s
 const newCode = () => Array.from(crypto.randomBytes(7), (b) => ALPHA[b % ALPHA.length]).join('');
 // Código de la cuenta (se crea la primera vez que se pide).
 function codeOf(userId) {
-  const u = one('SELECT ref_code FROM users WHERE id=?', userId); if (!u) return null;
-  if (u.ref_code) return u.ref_code;
-  for (let i = 0; i < 8; i++) { const c = newCode(); try { run('UPDATE users SET ref_code=? WHERE id=? AND ref_code IS NULL', c, userId); const r = one('SELECT ref_code FROM users WHERE id=?', userId); if (r.ref_code) return r.ref_code; } catch { /* choque: otro intento */ } }
+  const u = one('SELECT rf_code FROM users WHERE id=?', userId); if (!u) return null;
+  if (u.rf_code) return u.rf_code;
+  for (let i = 0; i < 8; i++) { const c = newCode(); try { run('UPDATE users SET rf_code=? WHERE id=? AND rf_code IS NULL', c, userId); const r = one('SELECT rf_code FROM users WHERE id=?', userId); if (r.rf_code) return r.rf_code; } catch { /* choque: otro intento */ } }
   return null;
 }
 // Quién invita con ese código (solo cuentas activas) o null.
-const inviter = (code) => /^[a-z0-9]{6,10}$/.test(String(code || '')) && cfg().on ? one("SELECT id, name, email, ref_months, reg_ip FROM users WHERE ref_code=? AND status='active' AND role='owner'", String(code)) : null;
+const inviter = (code) => /^[a-z0-9]{6,10}$/.test(String(code || '')) && cfg().on ? one("SELECT id, name, email, rf_months, rf_ip FROM users WHERE rf_code=? AND status='active' AND role='owner'", String(code)) : null;
 
 // Al registrarse con un enlace: devuelve los días extra de prueba y deja el registro del invitado.
 function onSignup(code, newUser, ip) {
   const c = cfg(), inv = inviter(code); if (!inv || inv.id === newUser.id) return 0;
-  run('UPDATE users SET reg_ip=? WHERE id=?', ipHash(ip), newUser.id);
+  run('UPDATE users SET rf_ip=? WHERE id=?', ipHash(ip), newUser.id);
   let status = 'registered', reason = '';
-  const today = one("SELECT COUNT(*) c FROM referrals WHERE referrer_id=? AND created_at>? AND status<>'rejected'", inv.id, now() - 86400000).c;
+  const today = one("SELECT COUNT(*) c FROM ref_invites WHERE referrer_id=? AND created_at>? AND status<>'rejected'", inv.id, now() - 86400000).c;
   if (normEmail(inv.email) === normEmail(newUser.email)) { status = 'rejected'; reason = 'mismo correo'; }
-  else if (inv.reg_ip && inv.reg_ip === ipHash(ip)) { status = 'rejected'; reason = 'misma red de registro'; }
+  else if (inv.rf_ip && inv.rf_ip === ipHash(ip)) { status = 'rejected'; reason = 'misma red de registro'; }
   else if (today >= c.daily) { status = 'rejected'; reason = 'demasiados registros en un día'; }
-  try { run('INSERT INTO referrals(referrer_id,referred_id,status,reason,ip_hash,created_at) VALUES (?,?,?,?,?,?)', inv.id, newUser.id, status, reason, ipHash(ip), now()); } catch { return 0; }
+  try { run('INSERT INTO ref_invites(referrer_id,referred_id,status,reason,ip_hash,created_at) VALUES (?,?,?,?,?,?)', inv.id, newUser.id, status, reason, ipHash(ip), now()); } catch { return 0; }
   return status === 'rejected' ? 0 : c.guest;
 }
 // Primer pago real del invitado: el invitador gana meses (hasta el tope). Se llama dentro de la transacción de activar el plan.
 function reward(referredId, orderAmount) {
-  const row = one("SELECT * FROM referrals WHERE referred_id=? AND status='registered'", referredId);
+  const row = one("SELECT * FROM ref_invites WHERE referred_id=? AND status='registered'", referredId);
   if (!row || !(Number(orderAmount) > 0)) return null;
   const c = cfg();
-  if (c.hold > 0) { run("UPDATE referrals SET status='held', reward_at=? WHERE id=?", now() + c.hold * 86400000, row.id); return null; } // periodo de garantía: el mes llega después
+  if (c.hold > 0) { run("UPDATE ref_invites SET status='held', reward_at=? WHERE id=?", now() + c.hold * 86400000, row.id); return null; } // periodo de garantía: el mes llega después
   return grant(row);
 }
 // Entrega el premio de los referidos cuya garantía ya venció (se llama cada pocos minutos).
 function releaseDue() {
   let n = 0;
-  for (const row of all("SELECT * FROM referrals WHERE status='held' AND reward_at<=? ORDER BY id LIMIT 100", now())) {
+  for (const row of all("SELECT * FROM ref_invites WHERE status='held' AND reward_at<=? ORDER BY id LIMIT 100", now())) {
     const res = tx(() => grant(row)); n++;
     notifyReward(res, (one('SELECT name FROM users WHERE id=?', row.referred_id) || {}).name || 'Tu invitado');
   }
@@ -62,27 +67,27 @@ function releaseDue() {
 }
 // El administrador anula un premio (p. ej. porque se reembolsó el pago): si estaba en garantía no se entrega; si ya se entregó, se retira.
 function revoke(id) {
-  const row = one('SELECT * FROM referrals WHERE id=?', id); if (!row || ['revoked', 'rejected'].includes(row.status)) return false;
+  const row = one('SELECT * FROM ref_invites WHERE id=?', id); if (!row || ['revoked', 'rejected'].includes(row.status)) return false;
   if (row.status === 'rewarded' && row.months > 0) {
     const inv = one('SELECT * FROM users WHERE id=?', row.referrer_id);
     if (inv) {
-      let rem = row.months; const take = Math.min(inv.ref_credit || 0, rem); rem -= take;
+      let rem = row.months; const take = Math.min(inv.rf_credit || 0, rem); rem -= take;
       let until = inv.plan_until; if (rem > 0 && until && until > now()) until = Math.max(now(), Plans.addMonths(until, -rem));
-      run('UPDATE users SET ref_credit=ref_credit-?, plan_until=?, ref_months=MAX(0, ref_months-?) WHERE id=?', take, until, row.months, inv.id);
+      run('UPDATE users SET rf_credit=rf_credit-?, plan_until=?, rf_months=MAX(0, rf_months-?) WHERE id=?', take, until, row.months, inv.id);
     }
   }
-  run("UPDATE referrals SET status='revoked', reason='anulado por el administrador', months=0 WHERE id=?", row.id);
+  run("UPDATE ref_invites SET status='revoked', reason='anulado por el administrador', months=0 WHERE id=?", row.id);
   return true;
 }
 function grant(row) {
   const c = cfg(), inv = one("SELECT * FROM users WHERE id=? AND status='active'", row.referrer_id);
-  if (!inv) { run("UPDATE referrals SET status='rejected', reason='invitador inactivo' WHERE id=?", row.id); return null; }
-  const give = Math.max(0, Math.min(c.per, c.cap - (inv.ref_months || 0)));
-  run("UPDATE referrals SET status='rewarded', months=?, reason=?, rewarded_at=? WHERE id=?", give, give < c.per ? (give ? 'tope parcial' : 'tope alcanzado') : '', now(), row.id);
+  if (!inv) { run("UPDATE ref_invites SET status='rejected', reason='invitador inactivo' WHERE id=?", row.id); return null; }
+  const give = Math.max(0, Math.min(c.per, c.cap - (inv.rf_months || 0)));
+  run("UPDATE ref_invites SET status='rewarded', months=?, reason=?, rewarded_at=? WHERE id=?", give, give < c.per ? (give ? 'tope parcial' : 'tope alcanzado') : '', now(), row.id);
   if (!give) return { inv, months: 0 };
   const paid = ['basic', 'pro'].includes(inv.plan) && inv.plan_until && inv.plan_until > now();
-  if (paid) run('UPDATE users SET plan_until=?, ref_months=ref_months+? WHERE id=?', Plans.addMonths(inv.plan_until, give), give, inv.id);
-  else run('UPDATE users SET ref_credit=ref_credit+?, ref_months=ref_months+? WHERE id=?', give, give, inv.id); // se aplica en su próxima compra
+  if (paid) run('UPDATE users SET plan_until=?, rf_months=rf_months+? WHERE id=?', Plans.addMonths(inv.plan_until, give), give, inv.id);
+  else run('UPDATE users SET rf_credit=rf_credit+?, rf_months=rf_months+? WHERE id=?', give, give, inv.id); // se aplica en su próxima compra
   return { inv, months: give, paid };
 }
 function notifyReward(res, invitedName) {
@@ -92,14 +97,14 @@ function notifyReward(res, invitedName) {
 }
 // Compra del propio invitador: se le suman los meses guardados.
 function applyCredit(userId, planUntil) {
-  const u = one('SELECT ref_credit FROM users WHERE id=?', userId); if (!u || !u.ref_credit) return planUntil;
-  run('UPDATE users SET ref_credit=0 WHERE id=?', userId);
-  return Plans.addMonths(planUntil, u.ref_credit);
+  const u = one('SELECT rf_credit FROM users WHERE id=?', userId); if (!u || !u.rf_credit) return planUntil;
+  run('UPDATE users SET rf_credit=0 WHERE id=?', userId);
+  return Plans.addMonths(planUntil, u.rf_credit);
 }
 function stats(userId) {
-  const c = cfg(), rows = all(`SELECT r.status, r.months, r.created_at, r.rewarded_at, r.reward_at, u.name FROM referrals r JOIN users u ON u.id=r.referred_id WHERE r.referrer_id=? AND r.status NOT IN ('rejected','revoked') ORDER BY r.id DESC LIMIT 100`, userId);
-  const me = one('SELECT ref_months, ref_credit FROM users WHERE id=?', userId) || {};
-  return { rows, registered: rows.length, paid: rows.filter((x) => ['held', 'rewarded'].includes(x.status)).length, earned: me.ref_months || 0, credit: me.ref_credit || 0, cap: c.cap, per: c.per, guest: c.guest, left: Math.max(0, c.cap - (me.ref_months || 0)) };
+  const c = cfg(), rows = all(`SELECT r.status, r.months, r.created_at, r.rewarded_at, r.reward_at, u.name FROM ref_invites r JOIN users u ON u.id=r.referred_id WHERE r.referrer_id=? AND r.status NOT IN ('rejected','revoked') ORDER BY r.id DESC LIMIT 100`, userId);
+  const me = one('SELECT rf_months, rf_credit FROM users WHERE id=?', userId) || {};
+  return { rows, registered: rows.length, paid: rows.filter((x) => ['held', 'rewarded'].includes(x.status)).length, earned: me.rf_months || 0, credit: me.rf_credit || 0, cap: c.cap, per: c.per, guest: c.guest, left: Math.max(0, c.cap - (me.rf_months || 0)) };
 }
-const schedule = () => { releaseDue(); return setInterval(() => { try { releaseDue(); } catch (e) { console.error('[Vitrina] Referidos:', e.message); } }, Number(process.env.REF_MS) || 10 * 60 * 1000).unref(); };
+const schedule = () => { try { releaseDue(); } catch (e) { console.error('[Vitrina] Referidos (arranque):', e.message); } return setInterval(() => { try { releaseDue(); } catch (e) { console.error('[Vitrina] Referidos:', e.message); } }, Number(process.env.REF_MS) || 10 * 60 * 1000).unref(); };
 module.exports = { cfg, codeOf, inviter, onSignup, reward, grant, releaseDue, revoke, schedule, notifyReward, applyCredit, stats, ipHash };

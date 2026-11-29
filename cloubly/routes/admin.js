@@ -207,14 +207,14 @@ r.post('/textos', (req, res, next) => {
 
 // ---------- Planes ----------
 // Referidos: ajustes del programa y lista de invitados (con los rechazados para revisarlos).
-r.get('/referidos', (req, res) => V(res, 'referrals', { title: 'Referidos', tab: 'referidos', c: Ref.cfg(), rows: all(`SELECT r.*, a.name inv, a.email inv_email, b.name guest, b.email guest_email FROM referrals r JOIN users a ON a.id=r.referrer_id JOIN users b ON b.id=r.referred_id ORDER BY r.id DESC LIMIT 200`),
-  tot: one("SELECT COUNT(*) n, COALESCE(SUM(status='rewarded'),0) pagados, COALESCE(SUM(months),0) meses FROM referrals") }));
+r.get('/referidos', (req, res) => V(res, 'referrals', { title: 'Referidos', tab: 'referidos', c: Ref.cfg(), rows: all(`SELECT r.*, a.name inv, a.email inv_email, b.name guest, b.email guest_email FROM ref_invites r JOIN users a ON a.id=r.referrer_id JOIN users b ON b.id=r.referred_id ORDER BY r.id DESC LIMIT 200`),
+  tot: one("SELECT COUNT(*) n, COALESCE(SUM(status='rewarded'),0) pagados, COALESCE(SUM(months),0) meses FROM ref_invites") }));
 r.post('/referidos', (req, res, next) => {
   try {
     const b = req.body, a = b.accion;
     if (a === 'revoke') { req.flash('ok', Ref.revoke(U.int(b.id)) ? 'Premio anulado.' : 'No se pudo anular.'); }
     else if (a === 'approve') { // se aprueba a mano un invitado rechazado (misma red, por ejemplo): vuelve a quedar pendiente de su primer pago
-      const row = one("SELECT * FROM referrals WHERE id=? AND status='rejected'", U.int(b.id)); if (row) run("UPDATE referrals SET status='registered', reason='aprobado por el administrador' WHERE id=?", row.id);
+      const row = one("SELECT * FROM ref_invites WHERE id=? AND status='rejected'", U.int(b.id)); if (row) run("UPDATE ref_invites SET status='registered', reason='aprobado por el administrador' WHERE id=?", row.id);
       req.flash('ok', 'Invitado aprobado: el invitador ganará su mes cuando pague.');
     } else {
       const n = (k, lo, hi) => { const v = parseInt(b[k], 10); if (!Number.isFinite(v) || v < lo || v > hi) throw U.fail(400, 'Revisa los valores del programa de referidos.'); return v; };
