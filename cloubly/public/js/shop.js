@@ -78,7 +78,8 @@
     l.qty += d; if (l.qty <= 0) delete cart[k];
     coupon = null; save(); render();
   }
-  const addBtn = (id) => { const b = el('button', 'add'); b.type = 'button'; b.dataset.add = id; b.innerHTML = svgPlus + ' Agregar'; return b; };
+  const svgCart = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
+  const addBtn = (id, cart) => { const b = el('button', 'add'); b.type = 'button'; b.dataset.add = id; b.title = 'Agregar'; b.innerHTML = (cart ? svgCart : svgPlus) + ' Agregar'; return b; };
   function render() {
     // Botón de cada producto: sin opciones muestra el contador; con opciones siempre abre el selector.
     for (const p of Object.values(products)) {
@@ -88,7 +89,7 @@
       const n = inCart(p.id);
       if (p.dur) { const b = el('button', 'add'); b.type = 'button'; b.dataset.book = p.id; b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Reservar'; box.append(b); continue; }
       if (!p.opts.length && n) box.append(stepper(() => n, (d) => changeLine(p.id + '#', d)));
-      else { box.append(addBtn(p.id)); if (n) box.append(el('span', 'incart', T('{n} en tu pedido', { n }))); }
+      else { box.append(addBtn(p.id, box.classList.contains('mk-ctl'))); if (n) box.append(el('span', 'incart', T('{n} en tu pedido', { n }))); }
     }
     const n = count(), bar = $('cartbar');
     bar.classList.toggle('show', n > 0 && D.accepting === '1');

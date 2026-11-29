@@ -548,11 +548,11 @@ body.shop .cats .chip.on{font-weight:600}
 .mk-img .nimg{right:auto;left:8px;bottom:8px}
 /* Botón de carrito redondo sobre la foto (abajo a la derecha); al agregar muestra el contador */
 .mk-ctl{position:absolute;right:8px;bottom:8px;z-index:3;margin:0;padding:0;width:auto}
-body.shop .mk-ctl .add{width:clamp(30px,24cqw,42px);height:clamp(30px,24cqw,42px);padding:0;border-radius:50%;border:0;background:#fff;color:var(--ink);font-size:0;display:grid;place-items:center;box-shadow:0 4px 14px -4px rgba(11,18,32,.45)}
-body.shop .mk-ctl .add svg{width:clamp(15px,11cqw,20px);height:clamp(15px,11cqw,20px)}
+body.shop .mk-ctl .add{width:clamp(30px,24cqw,42px);height:clamp(30px,24cqw,42px);padding:0;gap:0;line-height:0;border-radius:50%;border:0;background:#fff;color:var(--ink);font-size:0;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px -4px rgba(11,18,32,.45)}
+body.shop .mk-ctl .add svg{width:clamp(15px,11cqw,20px);height:clamp(15px,11cqw,20px);flex:none;margin:0;display:block}
 body.shop .mk-ctl .add:hover{background:var(--brand);color:var(--brand-ink)}
 .mk-ctl .incart{display:none}
-.mk-ctl .qty,.mk-ctl .stepper{background:#fff;border-radius:99px;box-shadow:0 4px 14px -4px rgba(11,18,32,.45)}
+.mk-ctl .qty{width:auto;min-width:0;border-radius:99px;box-shadow:0 4px 14px -4px rgba(11,18,32,.45)}.mk-ctl .qty button{width:clamp(24px,19cqw,32px);height:clamp(24px,19cqw,32px)}.mk-ctl .qty b,.mk-ctl .qty span{min-width:1.2em;text-align:center;font-size:clamp(.72rem,7cqw,.9rem)}
 /* Franja de precio: precio grande, precio anterior debajo y descuento en recuadro rojo inclinado */
 .mk-body{display:flex;flex-direction:column;gap:6px;padding:8px 0 0}
 .mk-band{display:flex;align-items:stretch;justify-content:space-between;background:color-mix(in srgb,var(--price,#dc2626) 8%,var(--card,#fff));border-radius:8px;overflow:hidden;min-height:46px}
@@ -576,3 +576,7 @@ body.shop[data-theme=minimal] .mk-img,body.shop[data-theme=minimal] .mk-band{bor
 .mk-chip.mk-new,.badge-s.bs-new{background:#bbf7d0;color:#14532d}
 .mk-chip.mk-featured,.badge-s.bs-featured{background:#fde68a;color:#78350f}
 .mk-chip.mk-disc,.badge-s.bs-disc{background:#fecaca;color:#7f1d1d}
+
+/* Recuadro rojo del precio: siempre presente. Con descuento muestra el porcentaje; sin descuento, un icono (envío gratis o bolsa) en lugar de un descuento inventado. */
+.mk-disc.mk-nodisc{padding:0 clamp(8px,9cqw,14px) 0 clamp(14px,15cqw,24px);opacity:.92}
+.mk-disc.mk-nodisc svg{width:clamp(14px,12cqw,18px);height:clamp(14px,12cqw,18px)}

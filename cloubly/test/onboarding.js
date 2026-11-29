@@ -172,7 +172,7 @@ function client() {
     ok('estilo Tienda: foto con carrito redondo, franja de precio con descuento, "Quedan N" y envío gratis', r.text.includes('class="list market"') && r.text.includes('mk-img') && r.text.includes('mk-disc">-25%') && r.text.includes('Quedan 2') && r.text.includes('Envío gratis') && r.text.includes('mk-band') && r.text.includes('mk-ctl') && r.text.includes('data-add='), r.status);
     r = await d.get('/t/tienda-vacia?p=555');
     ok('el estilo Tienda es el que se ve por defecto en un negocio de productos', r.text.includes('class="list market"') && r.text.includes('mk-img'));
-    ok('estilo Tienda: un producto sin precio anterior no muestra descuento', (() => { const a = r.text.split('<article ').find((x) => x.includes('data-name="Guantes sin descuento"')) || ''; return a.length > 50 && !a.split('</article>')[0].includes('mk-disc'); })());
+    ok('estilo Tienda: un producto sin precio anterior mantiene el recuadro rojo con un icono (nunca un descuento inventado)', (() => { const a = r.text.split('<article ').find((x) => x.includes('data-name="Guantes sin descuento"')) || ''; const seg = a.split('</article>')[0]; return a.length > 50 && seg.includes('mk-nodisc') && !/mk-disc">-\d+%/.test(seg); })());
     r = await d.post('/panel/negocio', { name: 'Tienda Vacía', whatsapp: '+57 300 111 2222', country: 'CO', color: '#0f766e', layout: 'grid' });
     ok('panel: se puede cambiar a Cuadrícula y a Lista', r.status === 302 && dbh.prepare('SELECT layout FROM shops WHERE id=?').get(sid).layout === 'grid');
     r = await d.post('/panel/negocio', { name: 'Tienda Vacía', whatsapp: '+57 300 111 2222', country: 'CO', color: '#0f766e', layout: 'market' });
@@ -182,7 +182,7 @@ function client() {
     const pIns = dbh.prepare('INSERT INTO products(shop_id,name,description,price_cents,compare_cents,active,featured,sort,created_at) VALUES (?,?,?,?,?,1,?,0,?)');
     const mk = (n, cmp, feat) => pIns.run(sidE, n, 'd', 1000000, cmp, feat, Date.now());
     mk('Producto Uno', 0, 1); mk('Producto Dos', 1500000, 0); mk('Producto Tres', 0, 0); mk('Producto Cuatro', 0, 0); mk('Producto Cinco', 0, 0); mk('Producto Seis', 0, 0); mk('Producto Siete', 0, 0); mk('Producto Ocho', 1400000, 1);
-    const tagOf = (html, name) => { const a = html.split('<article ').find((x) => x.includes(`data-name="${name}"`)) || ''; const seg = a.split('</article>')[0]; return /(?:mk|bs)-new/.test(seg) ? 'new' : /(?:mk|bs)-featured/.test(seg) ? 'featured' : /(?:mk|bs)-disc/.test(seg) ? 'disc' : 'none'; };
+    const tagOf = (html, name) => { const a = html.split('<article ').find((x) => x.includes(`data-name="${name}"`)) || ''; const seg = a.split('</article>')[0]; return /mk-chip mk-new|badge-s bs-new/.test(seg) ? 'new' : /mk-chip mk-featured|badge-s bs-featured/.test(seg) ? 'featured' : /mk-chip mk-disc|badge-s bs-disc/.test(seg) ? 'disc' : 'none'; };
     for (const lay of ['list', 'market']) {
       dbh.prepare('UPDATE shops SET layout=? WHERE id=?').run(lay, sidE);
       r = await anon.get('/t/servicios-eva?p=' + (800 + (lay === 'list' ? 1 : 2)));
