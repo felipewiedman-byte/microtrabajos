@@ -160,6 +160,11 @@ if (!db.prepare("SELECT 1 x FROM settings WHERE key='layout_list_v1'").get()) {
   db.exec("UPDATE shops SET layout='list' WHERE layout='market'");
   db.exec("INSERT INTO settings(key,value) VALUES ('layout_list_v1','1')");
 }
+// Migración única: los negocios de PRODUCTOS pasan al estilo "Tienda" (el estilo de tienda en línea). Siguen pudiendo elegir Lista o Cuadrícula.
+if (!db.prepare("SELECT 1 x FROM settings WHERE key='layout_market_v2'").get()) {
+  db.exec("UPDATE shops SET layout='market' WHERE layout='list' AND kind='productos'");
+  db.exec("INSERT INTO settings(key,value) VALUES ('layout_market_v2','1')");
+}
 // Índices para que contar pedidos nuevos y numerar pedidos no dependa de cuántos pedidos tenga el negocio.
 db.exec('CREATE INDEX IF NOT EXISTS idx_ord_status ON orders(shop_id, status, pay_status)');
 db.exec('UPDATE shops SET order_seq=(SELECT COUNT(*) FROM orders o WHERE o.shop_id=shops.id) WHERE order_seq IS NULL');

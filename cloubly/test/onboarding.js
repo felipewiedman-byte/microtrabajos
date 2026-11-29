@@ -25,7 +25,7 @@ function client() {
 }
 
 (async () => {
-  const srv = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, PORT, DATA_DIR: DATA, ADMIN_EMAIL: 'admin@test.co', ADMIN_PASSWORD: 'admin-pass-123', NODE_ENV: 'development', BASE_URL: BASE, SESSION_SECRET: 'x'.repeat(40), CACHE_SOFT_MS: '0', REG_RATE_MAX: '50', TRIAL_IP_MAX: '50' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, PORT, DATA_DIR: DATA, ADMIN_EMAIL: 'admin@test.co', ADMIN_PASSWORD: 'admin-pass-123', NODE_ENV: 'development', BASE_URL: BASE, SESSION_SECRET: 'x'.repeat(40), CACHE_SOFT_MS: '0', SOLD_CACHE_MS: '0', REG_RATE_MAX: '50', TRIAL_IP_MAX: '50' }, stdio: ['ignore', 'pipe', 'pipe'] });
   srv.stdout.on('data', (d) => { LOGS += d; }); srv.stderr.on('data', (d) => { LOGS += d; });
   try {
     for (let i = 0; i < 50; i++) { try { await fetch(BASE + '/robots.txt'); break; } catch { await sleep(100); } }
@@ -159,21 +159,39 @@ function client() {
 
     // ---------- Estilo "Tienda" por defecto para productos ----------
     const dbh = new (require('node:sqlite').DatabaseSync)(DATA + '/vitrina.db');
-    ok('por defecto todos los negocios (productos, comida y servicios) empiezan en estilo Lista', ['tienda-vacia', 'barberia-don-luis', 'servicios-eva', 'compat-kind'].every((sl) => dbh.prepare('SELECT layout FROM shops WHERE slug=?').get(sl).layout === 'list'));
+    ok('por defecto: productos empiezan en estilo Tienda; servicios y comida en Lista', dbh.prepare("SELECT layout FROM shops WHERE slug='tienda-vacia'").get().layout === 'market' && ['barberia-don-luis', 'servicios-eva', 'compat-kind'].every((sl) => dbh.prepare('SELECT layout FROM shops WHERE slug=?').get(sl).layout === 'list'));
     const sid = dbh.prepare("SELECT id FROM shops WHERE slug='tienda-vacia'").get().id;
     dbh.prepare("UPDATE shops SET delivery_on=1, delivery_fee_cents=0 WHERE id=?").run(sid);
     dbh.prepare("INSERT INTO products(shop_id,name,description,price_cents,compare_cents,stock,active,featured,sort,created_at) VALUES (?,?,?,?,?,?,1,1,0,?)").run(sid, 'Casco de prueba', 'd', 21000000, 28000000, 2, Date.now());
     dbh.prepare("INSERT INTO products(shop_id,name,description,price_cents,compare_cents,stock,active,featured,sort,created_at) VALUES (?,?,?,?,?,?,1,0,1,?)").run(sid, 'Guantes sin descuento', 'd', 4500000, 0, null, Date.now());
-    r = await d.get('/t/tienda-vacia?p=555');
-    ok('el estilo Lista es el que se ve por defecto (no la Tienda)', r.text.includes('class="list"') && !r.text.includes('mk-img'));
-    dbh.prepare("UPDATE shops SET layout='market' WHERE id=?").run(sid); // el estilo Tienda se elige a propósito
+    const pid1 = dbh.prepare("SELECT id FROM products WHERE shop_id=? AND name='Casco de prueba'").get(sid).id, pid2 = dbh.prepare("SELECT id FROM products WHERE shop_id=? AND name='Guantes sin descuento'").get(sid).id;
+    const ordIns = dbh.prepare("INSERT INTO orders(shop_id,code,customer_name,items,subtotal_cents,total_cents,status,created_at) VALUES (?,?,?,?,?,?,?,?)");
+    ordIns.run(sid, 'V1', 'c', JSON.stringify([{ id: pid1, qty: 4 }]), 1, 1, 'done', Date.now()); ordIns.run(sid, 'V2', 'c', JSON.stringify([{ id: pid1, qty: 3 }, { id: pid2, qty: 2 }]), 1, 1, 'new', Date.now()); ordIns.run(sid, 'V3', 'c', JSON.stringify([{ id: pid1, qty: 50 }]), 1, 1, 'cancelled', Date.now());
     r = await anon.get('/t/tienda-vacia?p=777');
-    ok('estilo Tienda: tarjetas con foto arriba, precio, descuento, "últimas" y envío gratis', r.text.includes('class="list market"') && r.text.includes('mk-img') && r.text.includes('-25%') && r.text.includes('¡Últimas 2!') && r.text.includes('Envío gratis') && r.text.includes('mk-price') && r.text.includes('data-add='), r.status);
-    ok('estilo Tienda: un producto sin precio anterior no muestra descuento', (() => { const a = r.text.split('<article ').find((x) => x.includes('data-name="Guantes sin descuento"')) || ''; return a.length > 50 && !a.split('</article>')[0].includes('mk-off'); })());
+    ok('estilo Tienda: "N vendidos" real (7, sin contar cancelados) y solo si son 5 o más', r.text.includes('<b>7</b> vendidos') && !/<b>2<\/b> vendidos/.test(r.text), (r.text.match(/<b>\d+<\/b> vendidos/g) || []).join());
+    ok('estilo Tienda: foto con carrito redondo, franja de precio con descuento, "Quedan N" y envío gratis', r.text.includes('class="list market"') && r.text.includes('mk-img') && r.text.includes('mk-disc">-25%') && r.text.includes('Quedan 2') && r.text.includes('Envío gratis') && r.text.includes('mk-band') && r.text.includes('mk-ctl') && r.text.includes('data-add='), r.status);
+    r = await d.get('/t/tienda-vacia?p=555');
+    ok('el estilo Tienda es el que se ve por defecto en un negocio de productos', r.text.includes('class="list market"') && r.text.includes('mk-img'));
+    ok('estilo Tienda: un producto sin precio anterior no muestra descuento', (() => { const a = r.text.split('<article ').find((x) => x.includes('data-name="Guantes sin descuento"')) || ''; return a.length > 50 && !a.split('</article>')[0].includes('mk-disc'); })());
     r = await d.post('/panel/negocio', { name: 'Tienda Vacía', whatsapp: '+57 300 111 2222', country: 'CO', color: '#0f766e', layout: 'grid' });
     ok('panel: se puede cambiar a Cuadrícula y a Lista', r.status === 302 && dbh.prepare('SELECT layout FROM shops WHERE id=?').get(sid).layout === 'grid');
     r = await d.post('/panel/negocio', { name: 'Tienda Vacía', whatsapp: '+57 300 111 2222', country: 'CO', color: '#0f766e', layout: 'market' });
     ok('panel: se puede volver a Tienda', dbh.prepare('SELECT layout FROM shops WHERE id=?').get(sid).layout === 'market' && (await d.get('/panel/negocio')).text.includes('name="layout" value="market" checked'));
+    // ---------- Etiquetas automáticas: Nuevo (5 más recientes), Destacado y Dcto ----------
+    const sidE = dbh.prepare("SELECT id FROM shops WHERE slug='servicios-eva'").get().id;
+    const pIns = dbh.prepare('INSERT INTO products(shop_id,name,description,price_cents,compare_cents,active,featured,sort,created_at) VALUES (?,?,?,?,?,1,?,0,?)');
+    const mk = (n, cmp, feat) => pIns.run(sidE, n, 'd', 1000000, cmp, feat, Date.now());
+    mk('Producto Uno', 0, 1); mk('Producto Dos', 1500000, 0); mk('Producto Tres', 0, 0); mk('Producto Cuatro', 0, 0); mk('Producto Cinco', 0, 0); mk('Producto Seis', 0, 0); mk('Producto Siete', 0, 0); mk('Producto Ocho', 1400000, 1);
+    const tagOf = (html, name) => { const a = html.split('<article ').find((x) => x.includes(`data-name="${name}"`)) || ''; const seg = a.split('</article>')[0]; return /(?:mk|bs)-new/.test(seg) ? 'new' : /(?:mk|bs)-featured/.test(seg) ? 'featured' : /(?:mk|bs)-disc/.test(seg) ? 'disc' : 'none'; };
+    for (const lay of ['list', 'market']) {
+      dbh.prepare('UPDATE shops SET layout=? WHERE id=?').run(lay, sidE);
+      r = await anon.get('/t/servicios-eva?p=' + (800 + (lay === 'list' ? 1 : 2)));
+      const t = Object.fromEntries(['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', 'Siete', 'Ocho'].map((n) => [n, tagOf(r.text, 'Producto ' + n)]));
+      ok(`etiquetas (${lay}): los 5 más recientes dicen "Nuevo"`, ['Cuatro', 'Cinco', 'Seis', 'Siete', 'Ocho'].every((n) => t[n] === 'new') && t.Tres === 'new' === false, JSON.stringify(t));
+      ok(`etiquetas (${lay}): fuera de los 5, el destacado dice "Destacado", el de precio anterior "Dcto" y el resto nada`, t.Uno === 'featured' && t.Dos === 'disc' && t.Tres === 'none', JSON.stringify(t));
+    }
+    ok('etiquetas: textos "Nuevo", "Destacado" y "Dcto" visibles en la tienda', ['>Nuevo<', '>Destacado<', '>Dcto<'].every((x) => r.text.includes(x)));
+
     // Migración única: los negocios de productos que seguían en "list" pasan a "market"
     dbh.close();
 

@@ -175,3 +175,9 @@ Object.assign(module.exports.pt, { 'Con {p}': 'Com {p}', 'Ese profesional no est
 
 Object.assign(module.exports.en, { 'Envío gratis': 'Free shipping' });
 Object.assign(module.exports.pt, { 'Envío gratis': 'Frete grátis' });
+
+Object.assign(module.exports.en, { 'Quedan {n}': '{n} left', 'vendidos': 'sold' });
+Object.assign(module.exports.pt, { 'Quedan {n}': 'Restam {n}', 'vendidos': 'vendidos' });
+
+Object.assign(module.exports.en, { 'Nuevo': 'New', 'Dcto': 'Sale' });
+Object.assign(module.exports.pt, { 'Nuevo': 'Novo', 'Dcto': 'Desc.' });

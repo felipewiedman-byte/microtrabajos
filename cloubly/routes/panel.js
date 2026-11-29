@@ -38,6 +38,7 @@ r.post('/crear', U.requireAuth, (req, res, next) => {
     // Una prueba gratis por número de WhatsApp: evita crear cuentas nuevas para repetirla.
     const repeated = trial.used('wa', f.whatsapp) && !!req.user.trial_until;
     const ins = run('INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)', req.user.id, slug, f.name, f.kind, f.whatsapp, f.city, f.currency, f.tz, f.country, f.lang, now());
+    if (f.kind === 'productos') run("UPDATE shops SET layout='market' WHERE id=?", Number(ins.lastInsertRowid)); // los negocios de productos empiezan con el estilo Tienda
     const withExamples = sector && f.examples === '1';
     if (withExamples) Tpl.apply(Number(ins.lastInsertRowid), sector, { lang: f.lang, currency: f.currency });
     else if (sector) run('UPDATE shops SET kind=?, hours=?, color=?, agenda_on=?, agenda_step=? WHERE id=?', f.kind, JSON.stringify(Tpl.T[sector].hours), Tpl.T[sector].color, Tpl.T[sector].agenda ? 1 : 0, Tpl.T[sector].step, Number(ins.lastInsertRowid));

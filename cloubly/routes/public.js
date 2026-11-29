@@ -200,6 +200,13 @@ const unavailable = (res) => res.status(404).render('error', { title: 'Catálogo
 const countVisit = (shopId, req) => {
   if (!BOT.test(req.get('user-agent') || '') && firstVisit(`${shopId}:${ip(req)}`)) run('INSERT INTO visits(shop_id, day, n) VALUES (?,?,1) ON CONFLICT(shop_id, day) DO UPDATE SET n=n+1', shopId, S.dayKey());
 };
+// Unidades vendidas por producto (pedidos no cancelados): se muestran como "N vendidos" en el estilo Tienda. Caché de 10 minutos por negocio.
+const soldCache = new Map();
+function soldMap(shopId) {
+  const ttl = process.env.SOLD_CACHE_MS !== undefined ? Number(process.env.SOLD_CACHE_MS) : 600000, c = soldCache.get(shopId); if (c && c.t > Date.now() - ttl) return c.m;
+  const m = {}; try { for (const r of all("SELECT json_extract(j.value,'$.id') pid, SUM(json_extract(j.value,'$.qty')) q FROM orders o, json_each(o.items) j WHERE o.shop_id=? AND o.status<>'cancelled' GROUP BY pid", shopId)) if (r.pid) m[r.pid] = r.q; } catch { /* sin datos */ }
+  soldCache.set(shopId, { t: Date.now(), m }); if (soldCache.size > 500) soldCache.delete(soldCache.keys().next().value); return m;
+}
 r.get('/t/:slug', (req, res, next) => {
   const pidQ = parseInt(req.query.p, 10) || 0, key = `shop:${String(req.params.slug).toLowerCase()}:${pidQ}`;
   const hit = PC.get(key);
@@ -207,7 +214,9 @@ r.get('/t/:slug', (req, res, next) => {
   const shop = loadShop(req.params.slug);
   if (!shop) return unavailable(res);
   const { cats, prods: raw } = S.topCategoriesWithProducts(shop.id);
-  const prods = raw.map((p) => ({ ...p, opts: Opt.parse(p.options), gal: Opt.gallery(p) }));
+  // Etiqueta automática de cada producto: los 5 más recientes dicen "Nuevo"; el resto, "Destacado" si está marcado o "Dcto" si tiene precio anterior mayor.
+  const newest = new Set(raw.slice().sort((a, b) => b.id - a.id).slice(0, 5).map((p) => p.id));
+  const prods = raw.map((p) => ({ ...p, opts: Opt.parse(p.options), gal: Opt.gallery(p), tag: newest.has(p.id) ? 'new' : p.featured ? 'featured' : p.compare_cents > p.price_cents ? 'disc' : '' }));
   countVisit(shop.id, req);
   const focus = pidQ && prods.find((p) => p.id === pidQ);
   const url = `${res.locals.baseUrl}/t/${shop.slug}`;
@@ -233,7 +242,7 @@ r.get('/t/:slug', (req, res, next) => {
     title: focus ? `${focus.name} · ${shop.name}` : (shop.seo_title || shop.name), desc: focus ? `${S.money(focus.price_cents, shop.currency)} — ${focus.description || shop.name}`.slice(0, 200) : shopDesc,
     keywords: shop.seo_keywords, jsonld, noindex: !!shop.is_demo,
     og: { url: focus ? `${url}?p=${focus.id}` : url, image: img ? `${base}/m/${img}` : '', type: focus ? 'product' : 'website' },
-    shop, cats, prods, rv, reviews, agendaOn: !!shop.agenda_on, zones: Opt.zones(shop.zones), payOn: O.payOn(shop), methods: S.payMethods(shop), state: S.openState(shop), hours: S.parseHours(shop.hours), brand: !S.can({ plan: shop.plan, plan_until: shop.plan_until, role: shop.owner_role }, 'nobrand'), layout: 'shop', focusId: focus ? focus.id : 0,
+    sold: shop.layout === 'market' ? soldMap(shop.id) : {}, shop, cats, prods, rv, reviews, agendaOn: !!shop.agenda_on, zones: Opt.zones(shop.zones), payOn: O.payOn(shop), methods: S.payMethods(shop), state: S.openState(shop), hours: S.parseHours(shop.hours), brand: !S.can({ plan: shop.plan, plan_until: shop.plan_until, role: shop.owner_role }, 'nobrand'), layout: 'shop', focusId: focus ? focus.id : 0,
   }, (err, html) => { if (err) return next(err); PC.send(req, res, PC.set(key, html, shop.id)); });
 });
 
