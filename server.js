@@ -12,6 +12,7 @@ const BL = require('./lib/blocks');
 const Texts = require('./lib/texts');
 const U = require('./lib/util');
 require('./lib/pages');
+require('./lib/demo');
 
 const app = express();
 const PROD = process.env.NODE_ENV === 'production';
@@ -75,6 +76,8 @@ app.get('/m/:name', (req, res) => {
   const name = path.basename(req.params.name);
   if (!/^[a-f0-9]{28}\.(jpg|png|webp|ico)$/.test(name)) return res.sendStatus(404);
   res.set('Cache-Control', 'public, max-age=2592000, immutable');
+  const dm = require('./lib/demo').pathOf(name);
+  if (dm) return res.sendFile(dm);
   res.sendFile(path.join(DATA_DIR, 'uploads', name), async (e) => {
     if (!e || res.headersSent) return;
     // No está en el servidor: se trae de Cloudflare R2 (bucket privado).

@@ -1,0 +1,4 @@
+<% const D = demos || []; %><% if (D.length) { %><section class="sec <%= BL.bgClass(b.bg) %>"<% if (b.anchor) { %> id="<%= b.anchor %>"<% } %>><div class="wrap">
+  <div class="lp-head"><% if (b.kicker) { %><span class="kick"><%= BL.tok(b.kicker) %></span><% } %><h2><%= BL.tok(b.title) %></h2><% if (b.sub) { %><p><%= BL.tok(b.sub) %></p><% } %></div>
+  <div class="grid3 demos"><% D.forEach((d) => { %><a class="demo" href="/t/<%= d.slug %>"><span class="dm-cover"<% if (d.cover) { %> style="background-image:url('/m/<%= d.cover %>')"<% } %>></span><span class="dm-body"><% if (d.logo) { %><img src="/m/<%= d.logo %>" alt="" width="48" height="48" loading="lazy"><% } %><span><b><%= d.name %></b><small><%= d.tagline %></small></span></span><span class="dm-go"><%= d.kind === 'servicios' ? 'Reservar una cita de prueba' : d.kind === 'comida' ? 'Hacer un pedido de prueba' : 'Probar la tienda' %> →</span></a><% }) %></div>
+</div></section><% } %>

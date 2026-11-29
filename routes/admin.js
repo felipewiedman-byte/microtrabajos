@@ -28,9 +28,9 @@ const V = (res, view, data = {}) => res.render('admin/' + view, { layout: 'admin
 r.get('/', (req, res) => {
   const c = (sql, ...p) => one(sql, ...p).c;
   const st = {
-    users: c("SELECT COUNT(*) c FROM users WHERE role='owner'"), shops: c('SELECT COUNT(*) c FROM shops'),
+    users: c("SELECT COUNT(*) c FROM users WHERE role='owner'"), shops: c('SELECT COUNT(*) c FROM shops WHERE demo=0'),
     paid: c("SELECT COUNT(*) c FROM users WHERE plan<>'free' AND (plan_until IS NULL OR plan_until>?)", now()),
-    orders7: c('SELECT COUNT(*) c FROM orders WHERE created_at>?', now() - 7 * 86400000), orders: c('SELECT COUNT(*) c FROM orders'), products: c('SELECT COUNT(*) c FROM products'),
+    orders7: c('SELECT COUNT(*) c FROM orders WHERE created_at>?', now() - 7 * 86400000), orders: c('SELECT COUNT(*) c FROM orders'), products: c('SELECT COUNT(*) c FROM products WHERE shop_id IN (SELECT id FROM shops WHERE demo=0)'),
     new7: c("SELECT COUNT(*) c FROM users WHERE role='owner' AND created_at>?", now() - 7 * 86400000),
   };
   const mrr = all("SELECT plan, COUNT(*) n FROM users WHERE plan<>'free' AND (plan_until IS NULL OR plan_until>?) GROUP BY plan", now())
@@ -84,7 +84,11 @@ r.post('/purgar', (req, res, next) => {
 // ---------- Ajustes generales ----------
 const r2 = require('../lib/r2');
 const r2Info = () => { const t = r2.totals(); let local = 0; try { local = fs.readdirSync(path.join(DATA_DIR, 'uploads')).filter((f) => r2.NAME.test(f) && f !== settings().favicon).length; } catch { /* sin carpeta */ } return { on: r2.on(), count: t.n, bytes: t.bytes, local, secret: !!secrets.appGet('r2_secret'), job: r2.job }; };
-r.get('/ajustes', (req, res) => V(res, 'settings', { title: 'Ajustes', tab: 'ajustes', googleSecret: !!secrets.appGet('google_secret'), smtpPass: !!secrets.appGet('smtp_pass'), lastBackup: backup.list()[0] || '', r2: r2Info() }));
+r.get('/ajustes', (req, res) => V(res, 'settings', { title: 'Ajustes', tab: 'ajustes', googleSecret: !!secrets.appGet('google_secret'), refTotals: require('../lib/referrals').totals(), smtpPass: !!secrets.appGet('smtp_pass'), lastBackup: backup.list()[0] || '', r2: r2Info() }));
+r.post('/referidos', (req, res) => {
+  setSetting('ref_on', req.body.ref_on ? '1' : '0'); setSetting('ref_months', String(Math.max(1, Math.min(3, U.int(req.body.ref_months, 1)))));
+  req.flash('ok', 'Programa de referidos guardado.'); res.redirect('/admin/ajustes#referidos');
+});
 r.post('/google', (req, res, next) => {
   try {
     const b = req.body, id = String(b.google_client_id || '').trim();

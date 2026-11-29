@@ -1,0 +1,19 @@
+<%- include('../partials/head') %>
+<div class="page-h"><div><h1>Invitar y ganar</h1><p class="small muted">Recomienda <%= settings.site_name %> a otros negocios y gana meses gratis.</p></div></div>
+<% if (!on) { %><div class="card empty"><%- icon('gift', 34) %><h3>El programa de invitaciones está pausado</h3><p class="small">Vuelve pronto.</p></div><% } else { %>
+<div class="card">
+  <div class="inv-hero"><div><h3><%- icon('gift', 20) %> Tú ganas <%= months %> <%= months === 1 ? 'mes' : 'meses' %>. Tu invitado también.</h3><p class="small muted">Cuando la persona que invitaste contrata su <b>primer plan de pago</b>, los dos reciben <%= months %> <%= months === 1 ? 'mes' : 'meses' %> gratis. Puedes ganar hasta <%= st.cap %> meses.</p></div></div>
+  <div class="linkbox mt"><code><%= url.replace(/^https?:\/\//, '') %></code><button class="btn btn-p btn-sm" type="button" data-copy="<%= url %>"><%- icon('copy', 15) %> Copiar</button></div>
+  <div class="row mt"><a class="btn btn-wa" target="_blank" rel="noopener" href="<%= wa %>"><%- icon('chat', 16) %> Enviar por WhatsApp</a></div>
+  <div class="inv-steps"><div><b>1. Comparte tu enlace</b>Por WhatsApp, Instagram o donde hables con otros negocios.</div><div><b>2. Se registra</b>Prueba gratis, sin tarjeta. Queda ligado a ti.</div><div><b>3. Contrata su plan</b>Los dos reciben el premio automáticamente.</div></div>
+</div>
+<div class="inv-stats">
+  <div class="stat"><small>Invitados</small><b><%= st.invited %></b></div>
+  <div class="stat"><small>Ya contrataron</small><b><%= st.paid %></b></div>
+  <div class="stat"><small>Meses ganados</small><b><%= st.months %> <span class="muted small">de <%= st.cap %></span></b></div>
+</div>
+<% if (st.rows.length) { %><div class="card mt"><h3><%- icon('users', 20) %> Tus invitados</h3>
+  <% st.rows.forEach((r) => { %><div class="prow"><div class="nm"><b><%= r.shop || r.name.split(' ')[0] %></b><span class="small muted"><%= ago(r.created_at) %></span></div><% if (r.rewarded_at) { %><span class="badge ok">Contrató · +<%= r.months %> <%= r.months === 1 ? 'mes' : 'meses' %></span><% } else { %><span class="badge">Se registró</span><% } %></div><% }) %>
+</div><% } %>
+<% } %>
+<%- include('../partials/foot') %>

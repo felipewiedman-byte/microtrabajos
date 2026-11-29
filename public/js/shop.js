@@ -223,6 +223,7 @@
       const j = await post(channel === 'pay' ? 'pagar' : 'pedido', payload(channel));
       track(channel === 'pay' ? 'InitiateCheckout' : 'Lead', channel === 'pay' ? 'begin_checkout' : 'generate_lead', t.total);
       if (channel === 'pay') { cart = {}; coupon = null; save(); window.location.href = j.url; return; }
+      if (j.demo) { cart = {}; coupon = null; save(); render(); $('vCart').hidden = true; $('vDone').hidden = false; $('sheetT').textContent = 'Pedido de prueba'; $('doneTitle').textContent = '¡Así recibirías tu pedido!'; $('doneMsg').textContent = 'Esto es una demostración: no se envió nada. Este mensaje le llegaría al negocio por WhatsApp, ya ordenado.'; const pay = $('donePay'); pay.textContent = ''; const pre = el('pre', 'demo-msg', j.text); pay.append(pre); pay.hidden = false; $('doneLink').hidden = true; $('doneTrack').hidden = true; $('doneCopy').hidden = true; return; }
       try { localStorage.setItem('vt_name', $('cName').value.trim()); localStorage.setItem('vt_phone', $('cPhone').value.trim()); } catch { /* ignorar */ }
       $('vCart').hidden = true; $('vDone').hidden = false; $('sheetT').textContent = 'Pedido enviado';
       cart = {}; coupon = null; save(); render();
@@ -334,6 +335,7 @@
         if (!r.ok) { err.textContent = j.error || 'No se pudo reservar.'; err.hidden = false; if (r.status === 409) { step(false); openBk(cur.id); } return; }
         try { localStorage.setItem('vt_name', $('bkName').value.trim()); localStorage.setItem('vt_phone', $('bkPhone').value.trim()); } catch { /* ignorar */ }
         track('Schedule', 'generate_lead', cur.price);
+        if (j.demo) { $('bkSum').textContent = `¡Así quedaría tu reserva! ${j.when}. Es una demostración: no se guardó nada. Al reservar de verdad, le llega al negocio por WhatsApp.`; return; }
         $('bkSum').textContent = `¡Listo! Reserva ${j.code} · ${j.when}. Envíala por WhatsApp para confirmarla.`.replace('m.. ', 'm. ');
         window.location.href = j.url;
       } catch { err.textContent = 'Sin conexión. Intenta de nuevo.'; err.hidden = false; } finally { btn.disabled = false; }

@@ -447,3 +447,12 @@ body[data-tab=agenda]{--pi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 /* Pedidos: enlace de seguimiento y guía */
 .ord-x{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .ord-x .guide{flex:1 1 260px}.ord-x .guide summary{cursor:pointer;color:var(--ink2);display:inline-flex;gap:6px;align-items:center}
+
+body[data-tab=invitar]{--pi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='8' width='18' height='4' rx='1'/%3E%3Cpath d='M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5'/%3E%3C/svg%3E")}
+/* Invitar y ganar */
+.inv-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}.inv-hero h3{margin:0 0 4px}
+.inv-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.inv-steps div{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-size:.86rem;color:var(--ink2)}.inv-steps b{display:block;color:var(--ink);margin-bottom:2px}
+.inv-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.invcta{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:var(--rs);margin-top:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 12%,#fff),#fff);border:1px solid color-mix(in srgb,var(--brand) 30%,var(--line));font-size:.88rem}.invcta>span{display:flex;gap:10px;align-items:center}.invcta .i{color:var(--brand);flex:none}
+@media (max-width:640px){.inv-steps,.inv-stats{grid-template-columns:1fr}.invcta{flex-direction:column;align-items:stretch}}
+.demo{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;color:inherit;text-decoration:none}.demo:hover{border-color:var(--brand)}.dm-cover{display:block;aspect-ratio:16/6;background:#e5e7eb center/cover}.dm-body{display:flex;gap:12px;align-items:center;padding:14px 16px}.dm-body img{border-radius:12px;flex:none;object-fit:cover}.dm-body b{display:block}.dm-body small{display:block;color:var(--muted);margin-top:2px}.dm-go{padding:0 16px 14px;font-weight:650;color:var(--brand);font-size:.9rem}

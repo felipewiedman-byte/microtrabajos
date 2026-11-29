@@ -224,3 +224,6 @@ body.shop:has(.wafab){padding-bottom:96px}
 @media (max-width:420px){.tk-steps b{font-size:.66rem}.tk-steps .dot{width:34px;height:34px}.tk-steps:before,.tk-steps:after{top:16px}}
 @media (max-width:520px){.tk-steps small{display:none}}
 @media (max-width:400px){.tk-steps b{font-size:.56rem;letter-spacing:-.02em}}
+.demobar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:#111827;color:#fff;font-size:.84rem}.demobar b{color:#fde68a}.demobar .btn{flex:none}
+.demo-msg{white-space:pre-wrap;text-align:left;font:inherit;font-size:.86rem;background:#f1f5f9;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;max-height:240px;overflow:auto}
+@media (max-width:560px){.demobar{font-size:.74rem;line-height:1.25;padding:6px 10px}.demobar .btn{padding:6px 10px;font-size:.74rem;white-space:nowrap}}

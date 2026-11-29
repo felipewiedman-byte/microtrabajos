@@ -25,6 +25,14 @@
   <p class="small muted mb">Descarga todo (base de datos e imágenes) en un solo archivo y guárdalo <b>fuera del servidor</b>: en tu computador o en la nube. Hazlo con frecuencia, por ejemplo una vez por semana. La web también guarda una copia diaria de la base de datos en el servidor<%= lastBackup ? ' (la última: ' + lastBackup.replace('vitrina-', '').replace('.db', '') + ')' : '' %>, pero esa copia se pierde si el disco falla.</p>
   <form method="post" action="/admin/respaldo"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-p"><%- icon('download', 16) %> Descargar copia completa</button></form>
 </div>
+<form class="card" id="referidos" method="post" action="/admin/referidos"><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <h3>Programa de referidos <% if (settings.ref_on === '1') { %><span class="badge ok">Activo</span><% } else { %><span class="badge">Apagado</span><% } %></h3>
+  <p class="small muted mb">Cada negocio tiene su enlace de invitación (también va en el sello “Hecho con…” de su catálogo). Cuando la persona invitada paga su <b>primer plan</b>, los dos ganan meses gratis. Máximo 12 meses por negocio.</p>
+  <div class="stats s3" style="margin-bottom:12px"><div class="stat"><small>Invitados</small><b><%= refTotals.invited %></b></div><div class="stat"><small>Ya contrataron</small><b><%= refTotals.paid %></b></div><div class="stat"><small>Meses regalados</small><b><%= refTotals.months %></b></div></div>
+  <label class="switch"><span>Programa activo</span><input type="checkbox" name="ref_on" value="1" <%= settings.ref_on === '1' ? 'checked' : '' %>></label>
+  <div class="field mt"><label for="rm">Meses de premio (para cada uno)</label><select id="rm" name="ref_months" style="max-width:160px"><% [1, 2, 3].forEach((m) => { %><option value="<%= m %>" <%= String(settings.ref_months) === String(m) ? 'selected' : '' %>><%= m %> mes<%= m > 1 ? 'es' : '' %></option><% }) %></select></div>
+  <button class="btn btn-p">Guardar</button>
+</form>
 <form class="card" id="google" method="post" action="/admin/google"><input type="hidden" name="_csrf" value="<%= csrf %>">
   <h3>Ingresar con Google <% if (googleOn) { %><span class="badge ok">Activo</span><% } else { %><span class="badge">Apagado</span><% } %></h3>
   <p class="small muted mb">Agrega el botón “Continuar con Google” al ingreso y al registro. Si alguien ya tiene cuenta con ese mismo correo, entra a su cuenta; si no, se crea una nueva con prueba gratis (una sola por persona).</p>
