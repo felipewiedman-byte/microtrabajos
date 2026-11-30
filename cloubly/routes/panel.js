@@ -1,3 +1,4 @@
+const LIM = require('../lib/limits');
 // Panel del dueño del negocio.
 const express = require('express');
 const bcrypt = require('bcryptjs');
@@ -17,6 +18,8 @@ const Plans = require('../lib/plans');
 const platpay = require('../lib/platpay');
 const Opt = require('../lib/options');
 
+// Texto nuevo: se recorta al máximo. Si el usuario no lo tocó, se conserva tal cual (no se borra lo ya guardado).
+const keep = (v, old, max) => { const full = U.clean(v, 2000); return full === String(old || '') ? full : U.clean(v, max); };
 const r = express.Router();
 const own = U.requireOwner;
 // Cualquier cambio del negocio invalida su catálogo en caché.
@@ -30,7 +33,7 @@ r.post('/crear', U.requireAuth, (req, res, next) => {
     if (req.shop) return res.redirect('/panel');
     const b = req.body, co = Countries.get(b.country) || Countries.get(Countries.fromTz(b.tz)), cur = S.CURRENCIES[b.currency] ? b.currency : (co ? co.currency : 'COP');
     const sector = Tpl.has(b.sector) ? b.sector : '', kindIn = S.KINDS[b.sector] ? b.sector : b.kind;
-    const f = { name: U.clean(b.name, 60), sector: b.sector || '', examples: b.examples === '1' ? '1' : '0', kind: sector ? Tpl.T[sector].kind : S.KINDS[kindIn] ? kindIn : 'productos', whatsapp: U.intlPhone(b.whatsapp, co && co.dial), city: U.clean(b.city, 60), country: co ? co.code : '', lang: co ? co.lang : 'es', currency: cur, tz: S.validTz(b.tz) ? b.tz : (co ? co.tz[0] : 'America/Bogota') };
+    const f = { name: U.clean(b.name, LIM.NAME), sector: b.sector || '', examples: b.examples === '1' ? '1' : '0', kind: sector ? Tpl.T[sector].kind : S.KINDS[kindIn] ? kindIn : 'productos', whatsapp: U.intlPhone(b.whatsapp, co && co.dial), city: U.clean(b.city, 60), country: co ? co.code : '', lang: co ? co.lang : 'es', currency: cur, tz: S.validTz(b.tz) ? b.tz : (co ? co.tz[0] : 'America/Bogota') };
     const bad = (error) => res.status(400).render('panel/create', { title: 'Crea tu catálogo', form: f, error, noindex: true });
     if (f.name.length < 2) return bad('Escribe el nombre de tu negocio.');
     if (!f.whatsapp) return bad('Escribe tu número de WhatsApp (con el código del país si no es el de tu país).');
@@ -429,7 +432,7 @@ r.get('/negocio', own, (req, res) => {
 r.post('/negocio', own, U.uploadBiz.fields([{ name: 'logo', maxCount: 1 }, { name: 'cover', maxCount: 1 }, { name: 'seo_image', maxCount: 1 }]), U.csrfMultipart, async (req, res, next) => {
   try {
     const b = req.body, s = req.shop;
-    const co = Countries.get(b.country) || Countries.get(s.country), name = U.clean(b.name, 60), wa = U.intlPhone(b.whatsapp, co && co.dial);
+    const co = Countries.get(b.country) || Countries.get(s.country), name = keep(b.name, s.name, LIM.NAME), wa = U.intlPhone(b.whatsapp, co && co.dial);
     if (name.length < 2) throw U.fail(400, 'Escribe el nombre de tu negocio.');
     if (!wa) throw U.fail(400, 'Escribe tu número de WhatsApp (con el código del país si no es el de tu país).');
     const slugWanted = U.clean(b.slug, 40);
@@ -475,7 +478,7 @@ r.post('/negocio', own, U.uploadBiz.fields([{ name: 'logo', maxCount: 1 }, { nam
     run('UPDATE shops SET zones=?, layout=?, fb_pixel=?, ga_id=?, domain=? WHERE id=?', Opt.formatZones(Opt.zones(String(b.zones || '').slice(0, 3000))), ['grid', 'market'].includes(b.layout) ? b.layout : 'list', pixel, ga, domain, s.id);
     run(`UPDATE shops SET name=?, slug=?, tagline=?, description=?, kind=?, whatsapp=?, messenger=?, instagram=?, address=?, city=?, currency=?, tz=?, country=?, lang=?, color=?, logo=?, cover=?, hours=?,
       pickup_on=?, delivery_on=?, delivery_fee_cents=?, min_order_cents=?, payment_info=?, accepting=? WHERE id=?`,
-    name, slug, U.clean(b.tagline, 100), U.clean(b.description, 600), S.KINDS[b.kind] ? b.kind : s.kind, wa, U.handle(b.messenger), U.handle(b.instagram), U.clean(b.address, 150), U.clean(b.city, 60),
+    name, slug, keep(b.tagline, s.tagline, LIM.TAGLINE), keep(b.description, s.description, LIM.DESCRIPTION), S.KINDS[b.kind] ? b.kind : s.kind, wa, U.handle(b.messenger), U.handle(b.instagram), U.clean(b.address, 150), U.clean(b.city, 60),
     S.CURRENCIES[b.currency] ? b.currency : s.currency, S.validTz(b.tz) ? b.tz : s.tz, co ? co.code : '', I18n.LANGS[b.lang] ? b.lang : s.lang, /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : s.color, logo, cover, S.hoursFromForm(b),
     b.pickup_on ? 1 : 0, b.delivery_on ? 1 : 0, U.toCents(b.delivery_fee), U.toCents(b.min_order), U.clean(b.payment_info, 400).replace(/\r\n?/g, '\n'), b.accepting ? 1 : 0, s.id);
     req.flash('ok', 'Cambios guardados.');

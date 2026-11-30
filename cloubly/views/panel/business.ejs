@@ -3,11 +3,11 @@
 <form method="post" action="/panel/negocio" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrf %>">
 <div class="card"><h3>Identidad</h3>
   <div class="two">
-    <div class="field"><label for="n">Nombre</label><input id="n" name="name" value="<%= shop.name %>" required maxlength="60"></div>
+    <div class="field"><label for="n">Nombre</label><input id="n" name="name" value="<%= shop.name %>" required maxlength="40" data-counter="nC"><small class="muted" id="nC"></small></div>
     <div class="field"><label for="k">Tipo</label><select id="k" name="kind"><% Object.entries(S.KINDS).forEach(([k, v]) => { %><option value="<%= k %>" <%= shop.kind === k ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
   </div>
-  <div class="field"><label for="tg">Frase corta</label><input id="tg" name="tagline" value="<%= shop.tagline %>" maxlength="100" placeholder="Ej.: Pan artesanal todos los días"></div>
-  <div class="field"><label for="ds">Descripción</label><textarea id="ds" name="description" maxlength="600"><%= shop.description %></textarea></div>
+  <div class="field"><label for="tg">Frase corta</label><input id="tg" name="tagline" value="<%= shop.tagline %>" maxlength="70" data-counter="tgC" placeholder="Ej.: Pan artesanal todos los días"><small class="muted" id="tgC"></small></div>
+  <div class="field"><label for="ds">Descripción</label><textarea id="ds" name="description" maxlength="220" data-counter="dsC" rows="4"><%= shop.description %></textarea><small class="muted" id="dsC"></small></div>
   <div class="field"><label for="sl">Dirección web</label><div class="row" style="flex-wrap:nowrap"><span class="muted small nowrap"><%= baseUrl.replace(/^https?:\/\//, '') %>/t/</span><input id="sl" name="slug" value="<%= shop.slug %>" maxlength="40"></div><div class="hint">Si la cambias, el link anterior deja de funcionar.</div></div>
   <div class="upl">
     <label class="upbox up-logo" for="lg"><span class="lbl">Logo <small>(foto de perfil)</small></span><span class="pv"><% if (shop.logo) { %><img src="/m/<%= shop.logo %>" alt=""><% } else { %><span class="ph"><%- icon('image', 26) %></span><% } %></span><span class="act"><%- icon('image', 15) %> <%= shop.logo ? 'Cambiar logo' : 'Subir logo' %></span><span class="hint">Cuadrado, mínimo 400×400 px</span><input id="lg" type="file" name="logo" accept="image/jpeg,image/png,image/webp" data-compress="400" data-preview></label>

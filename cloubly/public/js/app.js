@@ -191,3 +191,6 @@
     if (dl) dl.addEventListener('click', () => cv.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'publicacion.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png'));
   }
 })();
+
+// Contador de letras en los campos con límite (nombre, frase y descripción del negocio)
+document.querySelectorAll('[data-counter]').forEach((i) => { const o = document.getElementById(i.dataset.counter); if (!o) return; const f = () => { o.textContent = i.value.length + ' / ' + i.maxLength + ' letras'; }; i.addEventListener('input', f); f(); });

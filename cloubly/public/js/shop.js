@@ -279,7 +279,16 @@
 
   // ---------- Información, compartir, zoom ----------
   const info = $('info'), ib = $('infoBtn');
-  ib.onclick = () => { const o = info.classList.toggle('open'); ib.setAttribute('aria-expanded', o); ib.classList.toggle('on', o); };
+  // Pop-up de información: descripción completa, horario, dirección, pagos…
+  const im = $('infoModal'), ix = $('infoX');
+  const closeInfo = () => { im.hidden = true; document.body.classList.remove('noscroll'); ib.focus(); };
+  if (ib && im) {
+    ib.onclick = () => { im.hidden = false; document.body.classList.add('noscroll'); ix.focus(); };
+    ix.onclick = closeInfo; im.addEventListener('click', (e) => { if (e.target === im) closeInfo(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !im.hidden) closeInfo(); });
+  }
+  // Las tarjetas de categoría filtran el catálogo
+  document.querySelectorAll('[data-go-cat]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const chip = cats && cats.querySelector('[data-cat="' + a.dataset.goCat + '"]'); if (chip) chip.click(); const t = $('catalog'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   function openShare(url, title) {
     const text = encodeURIComponent(T('{t} — mira mi catálogo y haz tu pedido: {u}', { t: title, u: url })), u = encodeURIComponent(url);
     const box = $('shr'); box.textContent = '';

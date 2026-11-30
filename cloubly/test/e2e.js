@@ -1036,7 +1036,7 @@ async function main() {
 
     // ---------- Contacto por WhatsApp, reseñas y agenda de citas ----------
     let catX = (await anon.get('/t/' + slug)).text;
-    ok('contacto: botón flotante y "Escríbenos" abren WhatsApp con un saludo', /class="wafab"[^>]+href="https:\/\/wa\.me\/573001234567\?text=Hola%2C%20vi%20el%20cat%C3%A1logo/.test(catX) && /class="chip chip-wa" href="https:\/\/wa\.me\//.test(catX));
+    ok('contacto: botón flotante y "Escríbenos" abren WhatsApp con un saludo', /class="wafab"[^>]+href="https:\/\/wa\.me\/573001234567\?text=Hola%2C%20vi%20el%20cat%C3%A1logo/.test(catX) && /class="pf-wa" href="https:\/\/wa\.me\//.test(catX));
     ok('contacto: cada producto tiene "Preguntar por WhatsApp" con su nombre y precio', /class="shp shp-wa" href="https:\/\/wa\.me\/573001234567\?text=Hola%2C%20tengo%20una%20pregunta%20sobre%3A%20/.test(catX));
     // Reseñas
     const rvOrder = dbq("SELECT id FROM orders WHERE shop_id=(SELECT id FROM shops WHERE slug=?) AND status<>'cancelled' AND customer_phone<>'' ORDER BY id DESC LIMIT 1", slug)[0].id;
@@ -1054,7 +1054,7 @@ async function main() {
     ok('reseñas: una sola por pedido (la segunda la actualiza)', dbq('SELECT COUNT(*) c FROM reviews WHERE order_id=?', rvOrder)[0].c === 1 && dbq('SELECT stars s FROM reviews WHERE order_id=?', rvOrder)[0].s === 4);
     catX = (await anon.get('/t/' + slug)).text;
     const ldX = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(catX)[1]);
-    ok('reseñas: el catálogo muestra estrellas, promedio y la opinión (sin HTML)', /class="chip chip-rv"/.test(catX) && /Muy bueno/.test(catX) && !/Marta <b>/.test(catX) && ldX.aggregateRating && ldX.aggregateRating.ratingValue === 4 && ldX.aggregateRating.reviewCount === 1);
+    ok('reseñas: el catálogo muestra estrellas, promedio y la opinión (sin HTML)', /class="pf-pill" href="\#opiniones"/.test(catX) && /Muy bueno/.test(catX) && !/Marta <b>/.test(catX) && ldX.aggregateRating && ldX.aggregateRating.ratingValue === 4 && ldX.aggregateRating.reviewCount === 1);
     const rvId = dbq('SELECT id FROM reviews WHERE order_id=?', rvOrder)[0].id;
     await nv.post(`/panel/resenas/${rvId}`, {});
     ok('reseñas: el negocio puede ocultar una opinión', !/Muy bueno/.test((await anon.get('/t/' + slug)).text) && /Mostrar/.test((await nv.get('/panel/resenas')).text));

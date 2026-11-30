@@ -20,44 +20,54 @@
   <% if (prods.length) { %><div class="search nv-search"><%- icon('search', 18) %><input type="search" id="q" placeholder="<%= TX('shop_search') %>" aria-label="<%= t('Buscar') %>" autocomplete="off"></div><% } %>
 </div></nav>
 
-<% if (shop.cover && shop.cover_mode !== 'none') { %><section class="hero<%= shop.cover_mode === 'slim' ? ' hero-slim' : '' %>"><div class="hero-box"><img src="/m/<%= shop.cover %>" srcset="/m/<%= shop.cover %>?w=800 800w, /m/<%= shop.cover %> 1600w" sizes="100vw" alt="<%= shop.name %>" fetchpriority="high" decoding="async"></div></section><% } else { %><section class="hero hero-none" aria-hidden="true"><div class="hero-box"></div></section><% } %>
-
-<div class="sh-wrap">
-  <header class="bh">
-    <span class="bh-lg"><% if (shop.logo) { %><img class="bh-logo" src="/m/<%= shop.logo %>" alt="" width="112" height="112"><% } else { %><span class="bh-logo" aria-hidden="true"><%= initial %></span><% } %><% if (state.known) { %><i class="bh-dot <%= state.open ? 'open' : 'closed' %>" title="<%= state.label %>" role="img" aria-label="<%= state.label %>"></i><% } %></span>
-    <div class="bh-txt">
-      <div class="bh-top"><h1><%= shop.name %></h1>
-        <% if (rv.n) { %><a class="chip chip-rv" href="#opiniones"><span class="st">★</span> <b><%= rv.avg.toFixed(1).replace('.', ',') %></b> <span class="muted">(<%= rv.n %>)</span></a><% } %></div>
-      <% if (shop.tagline) { %><p class="bh-tg"><%= shop.tagline %></p><% } %>
-      <% if (shop.description) { %><p class="bh-desc"><%= shop.description %></p><% } %>
-      <div class="bh-acts">
-        <% if (shop.whatsapp) { %><a class="chip chip-wa" href="<%= S.waLink(shop.whatsapp, TX('shop_ask_msg', { negocio: shop.name })) %>" target="_blank" rel="noopener" title="<%= TX('shop_ask') %>" aria-label="<%= TX('shop_ask') %>"><%- icon('chat', 15) %><span class="lb"> <%= TX('shop_ask') %></span></a><% } %>
-        <% if (shop.address || shop.city) { %><a class="chip" href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(((shop.address || '') + ' ' + (shop.city || '')).trim()) %>" target="_blank" rel="noopener" title="<%= t('Ubicación') %>" aria-label="<%= t('Ubicación') %>"><%- icon('pin', 15) %><span class="lb"> <%= t('Ubicación') %></span></a><% } %>
-        <button type="button" class="chip" id="shareBtn" data-url="<%= og.url.split('?')[0] %>" data-title="<%= shop.name %>" title="<%= TX('shop_share') %>" aria-label="<%= TX('shop_share') %>"><%- icon('share', 15) %><span class="lb"> <%= TX('shop_share') %></span></button>
-        <button type="button" class="chip" id="infoBtn" aria-expanded="false" aria-controls="info" title="<%= TX('shop_more') %>" aria-label="<%= TX('shop_more') %>"><%- icon('info', 15) %><span class="lb"> <%= TX('shop_more') %></span></button>
+<%# Perfil del negocio (diseño base de todas las tiendas). Todo sale de datos reales del negocio; los textos largos se reducen y se cortan para que el encabezado nunca se estire. %>
+<% const noCover = !shop.cover || shop.cover_mode === 'none', nm = shop.name.length, nmCls = nm > 38 ? 'n3' : nm > 22 ? 'n2' : 'n1', tgCls = (shop.tagline || '').length > 60 ? ' tg-s' : '', dsCls = (shop.description || '').length > 300 ? ' ds-s' : '';
+   const catTiles = cats.map((c) => { const l = prods.filter((p) => p.category_id === c.id); return l.length ? { id: c.id, name: c.name, n: l.length, img: (l.find((p) => p.image) || {}).image || ((l.find((p) => p.gal && p.gal.length) || { gal: [] }).gal[0]) || '' } : null; }).filter(Boolean);
+   const stats = [];
+   if (rv.n) stats.push({ ic: 'star', v: rv.avg.toFixed(1).replace('.', ',') + ' / 5', l: t('Calificación') });
+   if (prods.length) stats.push({ ic: 'box', v: String(prods.length), l: t('Productos') });
+   if (shop.delivery_on) stats.push({ ic: 'truck', v: zones.length ? t('Domicilio') : (shop.delivery_fee_cents ? S.money(shop.delivery_fee_cents, shop.currency, loc) : t('Gratis')), l: zones.length ? t('Zona de entrega') : t('Domicilio') });
+   if (shop.payment_info) stats.push({ ic: 'card', v: shop.payment_info.split('\n')[0], l: t('Pagos') });
+   if (shop.pickup_on) stats.push({ ic: 'pin', v: t('Recoger'), l: [shop.address, shop.city].filter(Boolean).join(', ') });
+   if (state.known) stats.push({ ic: 'clock', v: state.open ? t('Abierto') : t('Cerrado'), l: t('Horario') });
+   const shown = stats.slice(0, 4); %>
+<section class="pf<%= noCover ? ' pf-nocover' : '' %><%= shop.cover_mode === 'slim' ? ' pf-slim' : '' %>">
+  <% if (!noCover) { %><img class="pf-bg" src="/m/<%= shop.cover %>" srcset="/m/<%= shop.cover %>?w=800 800w, /m/<%= shop.cover %> 1600w" sizes="100vw" alt="" fetchpriority="high" decoding="async"><% } %>
+  <div class="pf-in">
+    <span class="pf-lg"><% if (shop.logo) { %><img src="/m/<%= shop.logo %>" alt="" width="116" height="116"><% } else { %><span class="pf-mono" aria-hidden="true"><%= initial %></span><% } %></span>
+    <div class="pf-tx">
+      <h1 class="<%= nmCls %>"><%= shop.name %></h1>
+      <% if (shop.tagline) { %><p class="pf-tg<%= tgCls %>"><%= shop.tagline %></p><% } %>
+      <div class="pf-b">
+        <% if (rv.n) { %><a class="pf-pill" href="#opiniones"><span class="pf-star" aria-hidden="true">★</span><b><%= rv.avg.toFixed(1).replace('.', ',') %></b><span>· <%= rv.n %> <%= t('Opiniones').toLowerCase() %></span></a><% } %>
+        <% if (shop.city) { %><span class="pf-pill pf-hm"><%- icon('pin', 15) %> <%= shop.city %></span><% } %>
+        <% if (state.known) { %><span class="pf-pill pf-<%= state.open ? 'open' : 'closed' %>" title="<%= state.label %>"><i></i> <%= state.open ? t('Abierto ahora') : t('Cerrado') %></span><% } %>
       </div>
     </div>
-    <div class="bh-cta">
-      <% if (agendaOn) { %><button type="button" class="bk-btn" id="bkOpen" title="<%= t('Agenda tu cita') %>"><%- icon('calendar', 18) %> <%= t('Agendar cita') %></button><% } %>
-      <% if (prods.length && shop.accepting) { %><a class="buy-btn" href="#catalog"><%- icon('bag', 18) %> <span class="lg"><%= t('Comprar en esta tienda') %></span><span class="sm"><%= t('Comprar') %></span></a><% } %>
+    <div class="pf-cta">
+      <% if (prods.length && shop.accepting) { %><a class="buy-btn" href="#catalog"><%- icon('bag', 18) %> <span class="lg"><%= t('Comprar ahora') %></span><span class="sm"><%= t('Comprar') %></span></a><% } %>
+      <div class="pf-two">
+        <% if (agendaOn) { %><button type="button" class="bk-btn" id="bkOpen" title="<%= t('Agenda tu cita') %>"><%- icon('calendar', 18) %> <span class="lbl"><%= t('Agendar cita') %></span></button><% } %>
+        <% if (shop.whatsapp) { %><a class="pf-wa" href="<%= S.waLink(shop.whatsapp, TX('shop_ask_msg', { negocio: shop.name })) %>" target="_blank" rel="noopener" title="<%= TX('shop_ask') %>" aria-label="<%= TX('shop_ask') %>"><%- icon('chat', 18) %> <span class="lbl"><%= TX('shop_ask') %></span></a><% } %>
+      </div>
     </div>
-  </header>
+    <div class="pf-ib">
+      <button type="button" class="pf-round" id="shareBtn" data-url="<%= og.url.split('?')[0] %>" data-title="<%= shop.name %>" title="<%= TX('shop_share') %>" aria-label="<%= TX('shop_share') %>"><%- icon('share', 18) %></button>
+    </div>
+  </div>
+</section>
+<div class="pf-wrap">
+  <% if (shown.length) { %><div class="pf-stats pf-n<%= shown.length %>"><% shown.forEach((x) => { %><div><span class="ic"><%- icon(x.ic, 22) %></span><p><b><%= x.v %></b><span><%= x.l %></span></p></div><% }) %></div><% } %>
+  <% const hasInfo = shop.description || Object.keys(hours).length || shop.address || shop.payment_info || shop.delivery_on || shop.min_order_cents || shop.instagram; %>
+  <% if (hasInfo) { %><div class="pf-about"><div class="card"><h2><%= shop.description ? (nm > 28 ? t('Sobre nosotros') : t('Sobre') + ' ' + shop.name) : TX('shop_more') %></h2><% if (shop.description) { %><p class="<%= dsCls.trim() %>"><%= shop.description %></p><% } %>
+    <button type="button" class="pf-more" id="infoBtn" aria-haspopup="dialog" aria-controls="infoModal"><%= t('Ver más') %></button></div></div><% } %>
+  <% if (catTiles.length > 1) { %><div class="pf-cats"><h2><%= t('Compra por categoría') %></h2><div class="pf-row"><% catTiles.forEach((c) => { %><a class="pf-tile" href="#catalog" data-go-cat="<%= c.id %>"><% if (c.img) { %><img src="/m/<%= c.img %>?w=480" srcset="/m/<%= c.img %>?w=240 240w, /m/<%= c.img %>?w=480 480w" sizes="(max-width:700px) 33vw, 380px" alt="" loading="lazy" decoding="async"><% } %><div><b><%= c.name %></b><small><%= c.n %> <%= t('Productos').toLowerCase() %></small></div></a><% }) %></div></div><% } %>
+</div>
+
+<div class="sh-wrap">
   <% if (!shop.accepting) { %><div class="paused"><%= TX('shop_paused') %></div>
   <% } else if (state.known && !state.open) { %><div class="paused"><%= TX('shop_closed') %></div><% } %>
 
-  <div class="info" id="info">
-    <% if (shop.description) { %><p class="info-desc"><%= shop.description %></p><% } %>
-    <% if (state.known) { %><p class="info-st <%= state.open ? 'open' : 'closed' %>"><i></i> <%= state.label %></p><% } %>
-    <dl>
-      <% if (Object.keys(hours).length) { %><dt><%= t('Horario') %></dt><dd>
-        <% dayNames.forEach((d, di) => { %><div><%= lang === 'es' ? d[1] : I.weekday(lang, di) %>: <%= hours[d[0]] ? I.fmtTime(hours[d[0]][0], lang) + ' – ' + I.fmtTime(hours[d[0]][1], lang) : t('Cerrado') %></div><% }) %></dd><% } %>
-      <% if (shop.address) { %><dt><%= t('Dirección') %></dt><dd><%= shop.address %><%= shop.city ? ', ' + shop.city : '' %> · <a href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(shop.address + ' ' + shop.city) %>" target="_blank" rel="noopener"><%= t('Cómo llegar') %></a></dd><% } %>
-      <% if (shop.payment_info) { %><dt><%= t('Pagos') %></dt><dd style="white-space:pre-line"><%= shop.payment_info %></dd><% } %>
-      <% if (shop.delivery_on) { %><dt><%= t('Domicilio') %></dt><dd><% if (zones.length) { %><% zones.forEach((z) => { %><div><%= z.n %>: <%= z.p ? S.money(z.p, shop.currency, loc) : t('Gratis') %></div><% }) %><% } else { %><%= shop.delivery_fee_cents ? S.money(shop.delivery_fee_cents, shop.currency, loc) : t('Gratis') %><% } %></dd><% } %>
-      <% if (shop.min_order_cents) { %><dt><%= t('Pedido mínimo') %></dt><dd><%= S.money(shop.min_order_cents, shop.currency, loc) %></dd><% } %>
-      <% if (shop.instagram) { %><dt>Instagram</dt><dd><a href="https://instagram.com/<%= shop.instagram %>" target="_blank" rel="noopener">@<%= shop.instagram %></a></dd><% } %>
-    </dl>
-  </div>
 
   <% if (prods.length) { %>
   <% if (cats.length) { %><div class="bar">
@@ -186,6 +196,19 @@
   <div class="err" id="optErr" hidden></div>
   <div class="optfoot"><div class="qty" id="optQty"></div><button type="button" class="btn btn-p btn-lg" id="optAdd"></button></div>
 </div>
+<div class="pf-modal" id="infoModal" hidden><div class="pf-md" role="dialog" aria-modal="true" aria-labelledby="infoT"><button type="button" class="pf-x" id="infoX" aria-label="<%= t('Cerrar') %>">×</button><h2 id="infoT"><%= shop.name %></h2><% if (shop.description) { %><p class="pf-full"><%= shop.description %></p><% } %>  <div class="info" id="info">
+      <% if (shop.description) { %><p class="info-desc"><%= shop.description %></p><% } %>
+      <% if (state.known) { %><p class="info-st <%= state.open ? 'open' : 'closed' %>"><i></i> <%= state.label %></p><% } %>
+      <dl>
+        <% if (Object.keys(hours).length) { %><dt><%= t('Horario') %></dt><dd>
+          <% dayNames.forEach((d, di) => { %><div><%= lang === 'es' ? d[1] : I.weekday(lang, di) %>: <%= hours[d[0]] ? I.fmtTime(hours[d[0]][0], lang) + ' – ' + I.fmtTime(hours[d[0]][1], lang) : t('Cerrado') %></div><% }) %></dd><% } %>
+        <% if (shop.address) { %><dt><%= t('Dirección') %></dt><dd><%= shop.address %><%= shop.city ? ', ' + shop.city : '' %> · <a href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(shop.address + ' ' + shop.city) %>" target="_blank" rel="noopener"><%= t('Cómo llegar') %></a></dd><% } %>
+        <% if (shop.payment_info) { %><dt><%= t('Pagos') %></dt><dd style="white-space:pre-line"><%= shop.payment_info %></dd><% } %>
+        <% if (shop.delivery_on) { %><dt><%= t('Domicilio') %></dt><dd><% if (zones.length) { %><% zones.forEach((z) => { %><div><%= z.n %>: <%= z.p ? S.money(z.p, shop.currency, loc) : t('Gratis') %></div><% }) %><% } else { %><%= shop.delivery_fee_cents ? S.money(shop.delivery_fee_cents, shop.currency, loc) : t('Gratis') %><% } %></dd><% } %>
+        <% if (shop.min_order_cents) { %><dt><%= t('Pedido mínimo') %></dt><dd><%= S.money(shop.min_order_cents, shop.currency, loc) %></dd><% } %>
+        <% if (shop.instagram) { %><dt>Instagram</dt><dd><a href="https://instagram.com/<%= shop.instagram %>" target="_blank" rel="noopener">@<%= shop.instagram %></a></dd><% } %>
+      </dl>
+    </div></div></div>
 <div class="zoom" id="zoom"><button type="button" class="zx" id="zoomX" aria-label="<%= t('Cerrar') %>">×</button><button type="button" class="zn zp" id="zoomP" aria-label="<%= t('Anterior') %>">‹</button><img alt=""><button type="button" class="zn zf" id="zoomN" aria-label="<%= t('Siguiente') %>">›</button><span class="zc" id="zoomC"></span></div>
 </div>
 <%- iconSprite(_ic) %>
