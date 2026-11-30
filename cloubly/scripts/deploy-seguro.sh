@@ -38,6 +38,8 @@ if [ $ok != 1 ]; then echo "✗ La versión nueva NO pasó la prueba. Tu sitio s
 rm -rf "$TMP"; echo "     ✓ Pasó la prueba"
 
 echo "3/4  Cambiando a la versión nueva…"
+# TRUST_PROXY: manda el valor del .env; una variable vieja exportada en la terminal ya no lo pisa (dotenv nunca sobrescribe el entorno).
+TP="$(get TRUST_PROXY)"; if [ -n "$TP" ]; then export TRUST_PROXY="$TP"; else unset TRUST_PROXY; fi
 pm2 stop "$APP" >/dev/null 2>&1; pm2 delete "$APP" >/dev/null 2>&1
 pm2 start server.js --name "$APP" --max-memory-restart 350M >/dev/null 2>&1
 ok=0
