@@ -37,7 +37,6 @@
   <div class="pf-in">
     <span class="pf-lg"><% if (shop.logo) { %><img src="/m/<%= shop.logo %>" alt="" width="116" height="116"><% } else { %><span class="pf-mono" aria-hidden="true"><%= initial %></span><% } %></span>
     <div class="pf-tx">
-      <% if (S.KINDS[shop.kind]) { %><span class="pf-kind"><%- icon('store', 12) %> <%= t(S.KINDS[shop.kind]) %></span><% } %>
       <h1 class="<%= nmCls %>"><%= shop.name %></h1>
       <% if (shop.tagline) { %><p class="pf-tg<%= tgCls %>"><%= shop.tagline %></p><% } %>
       <div class="pf-b">
