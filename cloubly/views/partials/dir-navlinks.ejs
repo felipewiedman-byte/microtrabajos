@@ -1,0 +1,5 @@
+<div class="dir-navlinks">
+  <% BL.lines(settings.nav).forEach((l) => { const [t, u] = BL.cols(l, 2); %><a class="hide-s" href="<%= BL.safeUrl(u) %>"><%= t %></a><% }) %>
+  <% if (user) { %><a class="btn btn-p btn-sm" href="<%= isStaff ? '/admin' : '/panel' %>"><%= isStaff ? 'Administrador' : 'Mi panel' %></a>
+  <% } else { %><a href="/ingresar"><%= settings.nav_login_label %></a><a class="btn btn-p btn-sm" href="<%= BL.safeUrl(settings.nav_cta_url) %>"><%= settings.nav_cta_label %></a><% } %>
+</div>

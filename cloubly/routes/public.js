@@ -52,11 +52,11 @@ r.get('/planes', (req, res) => res.render('plans', { title: 'Planes y precios', 
 
 // ---------- Directorio público ----------
 const Dir = require('../lib/directory');
+r.use('/directorio', (req, res, next) => { res.locals.noTopHeader = true; res.locals.guessCountry = Countries.guess(req) || 'CO'; next(); });
 r.get('/directorio', (req, res) => {
-  const guess = Countries.guess(req) || 'CO';
   res.render('directory', {
     title: 'Directorio de negocios', desc: 'Encuentra negocios por país, ciudad y rubro.',
-    level: 'home', countries: Dir.countries(), sectors: Dir.sectorsAll(), guessCountry: guess,
+    level: 'home', countries: Dir.countries(), sectors: Dir.sectorsAll(),
   });
 });
 r.get('/directorio/buscar', (req, res) => {
