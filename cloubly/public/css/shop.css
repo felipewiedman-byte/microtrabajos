@@ -596,7 +596,6 @@ body.noscroll{overflow:hidden}
 .pf.pf-t-vivid .pf-cta .buy-btn{background:#fff;color:var(--pf-ink)}.pf.pf-t-vivid .pf-cta .buy-btn .i,.pf.pf-t-vivid .pf-cta .buy-btn span{color:var(--pf-ink)}
 .pf-cta .bk-btn,.pf-cta .bk-btn span,.pf-cta .bk-btn .i,.pf-wa,.pf-wa span,.pf-wa .i{color:#fff}
 .pf.pf-t-light .pf-cta .bk-btn,.pf.pf-t-light .pf-cta .bk-btn span,.pf.pf-t-light .pf-cta .bk-btn .i{color:var(--pf-ink)}.pf.pf-t-light .pf-cta .bk-btn{border-color:var(--pf-ink)}
-.pf-more,.pf-stats .ic,.pf-about .pf-more{color:var(--pf-ink)}
 .pf-stats .ic{background:color-mix(in srgb,var(--brand) 16%,var(--card))}
 /* Encabezado más bajo: Comprar a todo el ancho y debajo, lado a lado, Agendar y WhatsApp */
 .pf-in{align-items:center}.pf-cta{margin-top:26px;width:280px}
