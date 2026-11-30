@@ -16,6 +16,10 @@
     iconSize: [34, 34], iconAnchor: [17, 34],
   });
   var marker = L.marker(start, { draggable: true, icon: icon }).addTo(map);
+  // Leaflet le pone a todo icono propio su clase .leaflet-div-icon, que trae de fábrica un fondo blanco y un
+  // borde; se anula también desde aquí (no solo en la hoja de estilos) para que nunca tape el pin de dentro.
+  var markerEl = marker.getElement();
+  if (markerEl) { markerEl.style.background = 'transparent'; markerEl.style.border = '0'; }
   function sync(ll) { latIn.value = ll.lat.toFixed(6); lngIn.value = ll.lng.toFixed(6); }
   if (hasPin) sync(marker.getLatLng());
   marker.on('dragend', function () { sync(marker.getLatLng()); });

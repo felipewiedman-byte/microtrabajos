@@ -20,10 +20,14 @@
   var group = [];
   pins.forEach(function (p) {
     var m = L.marker([p.lat, p.lng], { icon: pinIcon(p) }).addTo(map).bindPopup('<b>' + p.name.replace(/</g, '&lt;') + '</b><br><a href="' + p.url + '" target="_blank" rel="noopener">Ver página</a>');
+    // Leaflet le pone a todo icono propio su clase .leaflet-div-icon, que trae de fábrica un fondo blanco y un
+    // borde; se anula también desde aquí (no solo en la hoja de estilos) para que nunca tape el círculo de dentro.
+    var elNode = m.getElement();
+    if (elNode) { elNode.style.background = 'transparent'; elNode.style.border = '0'; }
     // Si la imagen del logo falla, se cambia por la inicial (sin usar atributos en línea como onerror, que la
     // política de seguridad del sitio también bloquea).
     if (p.logo) {
-      var img = m.getElement() && m.getElement().querySelector('img');
+      var img = elNode && elNode.querySelector('img');
       if (img) img.addEventListener('error', function () { this.replaceWith(Object.assign(document.createElement('span'), { textContent: p.initial })); });
     }
     group.push(m);
