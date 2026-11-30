@@ -52,15 +52,17 @@ r.get('/planes', (req, res) => res.render('plans', { title: 'Planes y precios', 
 
 // ---------- Directorio público ----------
 const Dir = require('../lib/directory');
-r.get('/directorio', (req, res) => res.render('directory', {
-  title: 'Directorio de negocios', desc: 'Encuentra negocios por país, ciudad y rubro.',
-  level: 'home', countries: Dir.countries(), sectors: Dir.sectors(),
-}));
+r.get('/directorio', (req, res) => {
+  const guess = Countries.guess(req) || 'CO';
+  res.render('directory', {
+    title: 'Directorio de negocios', desc: 'Encuentra negocios por país, ciudad y rubro.',
+    level: 'home', countries: Dir.countries(), sectors: Dir.sectorsAll(), guessCountry: guess,
+  });
+});
 r.get('/directorio/:country', (req, res, next) => {
   const country = req.params.country.toUpperCase(), c = Countries.get(country);
   if (!c) return next();
-  const cities = Dir.cities(country), sectors = Dir.sectors(country);
-  if (!cities.length) return next();
+  const cities = Dir.cities(country), sectors = Dir.sectorsAll(country);
   res.render('directory', {
     title: 'Negocios en ' + c.name, desc: `Directorio de negocios en ${c.name}: encuéntralos por ciudad y rubro.`,
     level: 'country', country: c, countryCode: country, cities, sectors,
@@ -82,7 +84,6 @@ r.get('/directorio/:country/rubro/:sector', (req, res, next) => {
   if (!c || !Tpl.has(req.params.sector)) return next();
   const sector = { id: req.params.sector, name: Tpl.L(Tpl.T[req.params.sector].name, 'es'), icon: Tpl.ICON[req.params.sector] };
   const shops = Dir.shops(country, { sector: sector.id });
-  if (!shops.length) return next();
   res.render('directory', {
     title: `${sector.name} en ${c.name}`, desc: `Negocios de ${sector.name.toLowerCase()} en ${c.name}.`,
     level: 'sector', country: c, countryCode: country, sector, shops,

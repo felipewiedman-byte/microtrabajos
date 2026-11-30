@@ -24,6 +24,14 @@ function sectors(country) {
   return Tpl.ORDER.filter((id) => n[id]).map((id) => ({ id, name: Tpl.L(Tpl.T[id].name, 'es'), icon: Tpl.ICON[id], n: n[id] }));
 }
 
+// Igual que sectors(), pero siempre devuelve las categorías completas (aunque tengan 0 negocios): así el directorio
+// se ve como un directorio real desde el primer día, no solo lo que ya tiene contenido.
+function sectorsAll(country) {
+  const rows = all(`SELECT sector, COUNT(*) n ${BASE} AND sector<>'' ${country ? 'AND country=?' : ''} GROUP BY sector`, ...(country ? [country] : []));
+  const n = Object.fromEntries(rows.map((r) => [r.sector, r.n]));
+  return Tpl.ORDER.map((id) => ({ id, name: Tpl.L(Tpl.T[id].name, 'es'), icon: Tpl.ICON[id], n: n[id] || 0 }));
+}
+
 // Ciudades con negocios dentro de un país. Varias grafías de la misma ciudad ("Bogotá"/"bogota") se agrupan por su slug;
 // se muestra la grafía más usada.
 function cities(country) {
@@ -46,4 +54,4 @@ function shops(country, { city, sector } = {}) {
   return filtered.map((s) => ({ ...s, rv: Rv.summary(s.id) }));
 }
 
-module.exports = { citySlug, countries, sectors, cities, shops };
+module.exports = { citySlug, countries, sectors, sectorsAll, cities, shops };
