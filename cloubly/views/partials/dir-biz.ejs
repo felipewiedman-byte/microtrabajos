@@ -1,7 +1,7 @@
 <div class="dir-biz">
   <span class="dir-biz-lg"><% if (s.logo) { %><img src="/m/<%= s.logo %>" alt="" width="56" height="56"><% } else { %><span class="dir-biz-ph" style="background:<%= s.color %>"><%= s.name.trim().charAt(0).toUpperCase() %></span><% } %></span>
   <span class="dir-biz-tx">
-    <b><%= s.name %></b>
+    <b><%= s.name %><% if (s.is_demo) { %> <span class="dir-biz-demo">Demo</span><% } %></b>
     <span class="muted"><%= s.city %><% if (s.sector) { %> · <%= Tpl.L(Tpl.T[s.sector].name, 'es') %><% } %></span>
     <% if (s.tagline) { %><span class="dir-biz-tg"><%= s.tagline %></span><% } %>
     <% if (s.address) { %><span class="dir-biz-addr"><%- icon('pin', 13) %> <%= s.address %></span><% } %>

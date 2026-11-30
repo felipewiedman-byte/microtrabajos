@@ -1,4 +1,5 @@
-// Directorio público: lista los negocios activos (no demo) por país, ciudad y rubro.
+// Directorio público: lista los negocios activos por país, ciudad y rubro. Incluye las tiendas de demostración
+// (marcadas is_demo=1) para que el directorio nunca se vea vacío; la vista las etiqueta como "Demo".
 // El directorio es gratuito a propósito (es el imán de usuarios); no filtra por plan como el sitemap.
 const { all } = require('./db');
 const Countries = require('./countries');
@@ -6,7 +7,7 @@ const Tpl = require('./templates');
 const S = require('./shop');
 const Rv = require('./reviews');
 
-const BASE = "FROM shops s JOIN users u ON u.id=s.user_id WHERE s.status='active' AND u.status='active' AND s.is_demo=0";
+const BASE = "FROM shops s JOIN users u ON u.id=s.user_id WHERE s.status='active' AND u.status='active'";
 
 function citySlug(city) { return S.slugify(city); }
 
@@ -48,7 +49,7 @@ function cities(country) {
 
 // Negocios de un país, opcionalmente filtrados por ciudad (su slug) y/o rubro. Trae la reseña resumida de cada uno.
 function shops(country, { city, sector } = {}) {
-  const rows = all(`SELECT s.id, s.slug, s.name, s.tagline, s.city, s.address, s.whatsapp, s.sector, s.logo, s.cover, s.color, s.lang, s.lat, s.lng
+  const rows = all(`SELECT s.id, s.slug, s.name, s.tagline, s.city, s.address, s.whatsapp, s.sector, s.logo, s.cover, s.color, s.lang, s.lat, s.lng, s.is_demo
     ${BASE} AND country=? ${sector ? 'AND sector=?' : ''} ORDER BY s.id DESC`, ...(sector ? [country, sector] : [country]));
   const filtered = city ? rows.filter((s) => citySlug(s.city) === city) : rows;
   return filtered.map((s) => ({ ...s, rv: Rv.summary(s.id) }));
@@ -59,7 +60,7 @@ function shops(country, { city, sector } = {}) {
 function search(q, cityText) {
   const text = String(q || '').trim().toLowerCase();
   const citySl = cityText ? citySlug(cityText) : '';
-  const rows = all(`SELECT s.id, s.slug, s.name, s.tagline, s.city, s.address, s.whatsapp, s.country, s.sector, s.logo, s.cover, s.color, s.lang, s.lat, s.lng
+  const rows = all(`SELECT s.id, s.slug, s.name, s.tagline, s.city, s.address, s.whatsapp, s.country, s.sector, s.logo, s.cover, s.color, s.lang, s.lat, s.lng, s.is_demo
     ${BASE} ORDER BY s.id DESC LIMIT 500`);
   const bySector = (id) => Tpl.has(id) ? [Tpl.L(Tpl.T[id].name, 'es'), Tpl.L(Tpl.T[id].name, 'en'), Tpl.L(Tpl.T[id].name, 'pt')].join(' ').toLowerCase() : '';
   const matches = rows.filter((s) => {

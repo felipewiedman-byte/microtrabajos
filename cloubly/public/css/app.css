@@ -559,6 +559,7 @@ a.dir-empty{opacity:.62}a.dir-empty:hover{opacity:1}
 .dir-biz-addr{color:var(--muted);font-size:.84rem;display:flex;align-items:center;gap:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dir-biz-act{flex:none;display:flex;align-items:center;gap:10px;margin-left:auto}
 .dir-biz-wa{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#e8f8ee;color:#16a34a}.dir-biz-wa:hover{background:#d4f3df}
+.dir-biz-demo{display:inline-block;vertical-align:middle;margin-left:6px;font-size:.68rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);background:var(--soft);padding:2px 7px;border-radius:99px}
 
 /* Mapa de ubicación (Mi negocio) y lista+mapa del directorio, ambos con Leaflet/OpenStreetMap */
 .loc-map{height:280px;border-radius:10px;border:1px solid var(--line)}
