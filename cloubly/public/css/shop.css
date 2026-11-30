@@ -612,11 +612,14 @@ body.noscroll{overflow:hidden}
 body.shop[data-theme=glass] .pf-wrap .pf-stats{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
 @media (max-width:760px){.pf-in{align-items:center}.pf-cta{margin-top:14px;width:auto}.pf-two{display:flex}.pf-two>:only-child{grid-column:auto}}
 
-/* ---- Pedido en columna (escritorio): al llegar al catálogo la columna se fija bajo la barra superior (JS agrega .fixed) ----
-   Antes el pedido se quedaba al final de la lista y, con pocos productos, quedaba cortado fuera de la pantalla. */
+/* ---- Pedido en columna (escritorio): CSS puro (sticky), sin saltos ----
+   La columna se estira a todo el alto de la página y el pedido se queda pegado bajo la barra superior mientras se baja. */
 @media (min-width:1100px){
-  body.sidecart .sidecol.fixed{position:fixed;top:84px;right:max(24px,calc((100vw - 1260px) / 2 + 24px));width:356px;margin:0;max-height:calc(100vh - 104px);z-index:12}
-  body.sidecart .sidecol .sheet{max-height:calc(100vh - 104px);overflow:auto}
+  body.sidecart .sh-wrap{min-height:calc(100vh + 200px)}
+  body.sidecart .sh-wrap::after{content:"";grid-column:1;grid-row:61;height:480px}
+  body.sidecart .sidecol{position:static;align-self:stretch;grid-row:2 / span 60;margin-top:18px}
+  body.sidecart .sidecol .sheet{position:sticky;top:84px;max-height:calc(100vh - 104px);overflow:auto}
+}
 }
 
 /* ---- Contraste real con cualquier color de marca (claro u oscuro) ---- */
