@@ -217,6 +217,7 @@ async function main() {
     const bad = await byt(imgUrl + '?w=999');
     ok('ancho inventado: se sirve la original (no se crean archivos)', bad.r.status === 200 && bad.n === full);
     ok('tienda: usa el CSS recortado (app-shop.css) y se sirve', /css\/app-shop\.css/.test(cat) && !/css\/app\.css/.test(cat) && (await anon.get('/static/css/app-shop.css')).status === 200);
+    for (const f of ['shop.css', 'app.css', 'app-shop.css']) { const css = (await anon.get('/static/css/' + f)).text.replace(/\/\*[\s\S]*?\*\//g, ''); let d = 0, neg = false; for (const ch of css) { if (ch === '{') d++; else if (ch === '}' && --d < 0) { neg = true; break; } } ok('CSS ' + f + ': llaves balanceadas (sin } sobrantes)', !neg && d === 0, d); }
     ok('portada: sigue usando app.css completo', /css\/app\.css/.test((await anon.get('/')).text));
     ok('tienda: íconos por referencia (sprite) sin trazos repetidos', /<use href="#ic-\w+"\/>/.test(cat) && /<symbol id="ic-\w+"/.test(cat));
     ok('la tienda pide miniaturas con srcset', /srcset="\/m\/[a-f0-9]{28}\.webp\?w=240 240w/.test(cat) || !/mk-img|class="ph"/.test(cat));
