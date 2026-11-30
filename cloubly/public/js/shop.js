@@ -195,8 +195,9 @@
     const fixCol = () => { pend = false; const on = document.body.classList.contains('sidecart') && side.parentNode === wrap;
       if (!on) { side.classList.remove('fixed'); nat = null; return; }
       if (!side.classList.contains('fixed')) nat = side.getBoundingClientRect().top - wrap.getBoundingClientRect().top;
-      if (nat === null) return; const t = wrap.getBoundingClientRect().top + nat; side.classList.toggle('fixed', t <= 84 || (t < innerHeight * 0.55 && t + side.offsetHeight > innerHeight - 10)); };
+      if (nat === null) return; const t = wrap.getBoundingClientRect().top + nat; side.classList.toggle('fixed', t <= 84 || (t < innerHeight * 0.55 && t + sheet.scrollHeight > innerHeight - 10)); };
     const later = () => { if (!pend) { pend = true; requestAnimationFrame(fixCol); } };
+    if (window.ResizeObserver) { const ro = new ResizeObserver(later); ro.observe(sheet); const vc = $('vCart'); if (vc) ro.observe(vc); }
     addEventListener('scroll', later, { passive: true }); addEventListener('resize', () => { side.classList.remove('fixed'); nat = null; later(); }); wide.addEventListener('change', later); fixCol(); }
 
   $('openCart').onclick = openSheet; $('closeCart').onclick = closeSheet; $('closeShare').onclick = closeSheet; ov.onclick = closeSheet; $('doneClose').onclick = closeSheet;

@@ -630,3 +630,11 @@ body.shop[data-theme=glass] .pf-wrap .pf-stats{background:#fff;-webkit-backdrop-
 .pf.pf-fg-dark .pf-cta .bk-btn,.pf.pf-fg-dark .pf-cta .bk-btn span,.pf.pf-fg-dark .pf-cta .bk-btn .i{color:#0f172a}.pf.pf-fg-dark .pf-cta .bk-btn{border-color:rgba(15,23,42,.55)}.pf.pf-fg-dark .pf-cta .bk-btn:hover{background:rgba(15,23,42,.08)}
 .pf.pf-fg-dark .pf-round{background:rgba(255,255,255,.6);border-color:rgba(15,23,42,.2);color:#0f172a}
 .pf.pf-t-light .pf-cta .buy-btn,.pf.pf-t-light .pf-cta .buy-btn .i,.pf.pf-t-light .pf-cta .buy-btn span{color:var(--pf-bi,#fff)}
+
+/* Botones de pedir siempre a la vista al pie del pedido (el resto del formulario se desplaza) */
+.cart-act{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:2;margin:10px 0 calc(-24px - env(safe-area-inset-bottom));padding:12px 0 calc(24px + env(safe-area-inset-bottom));background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 -14px 14px -12px rgba(11,18,32,.18)}
+.cart-act .btn-block{margin-top:0}.cart-act .btn-block+.btn-block,.cart-act .hint+.btn-block{margin-top:8px}
+body.sidecart .sidecol .cart-act{bottom:-20px;margin-bottom:-20px;padding-bottom:20px}
+
+/* Estilo Tienda: las tarjetas de producto van SIN caja ni fondo en todos los temas (el tema solo cambia colores y fuentes) */
+body.shop .list.market .item.mk,body.shop .list.market .item.mk:hover{background:none!important;box-shadow:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

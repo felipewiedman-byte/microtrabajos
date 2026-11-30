@@ -150,12 +150,14 @@
     <div class="field"><label for="cName"><%= t('Tu nombre') %></label><input id="cName" maxlength="60" autocomplete="name" required></div>
     <div class="field"><label for="cPhone"><%= t('Tu teléfono') %> <span class="muted"><%= t('(para avisarte cómo va tu pedido)') %></span></label><input id="cPhone" type="tel" maxlength="20" autocomplete="tel"></div>
     <div class="field" id="addrBox" hidden><label for="cAddr"><%= t('Dirección de entrega') %></label><input id="cAddr" maxlength="200" autocomplete="street-address"></div>
-    <% if (methods.length) { %><div class="field"><span class="pf-lb"><%= t('¿Cómo vas a pagar?') %></span><div class="seg pc"><% methods.forEach((m, i) => { %><label><input type="radio" name="pay" value="<%= i %>" <%= i === 0 ? 'checked' : '' %>> <%= m.label %></label><% }) %></div><div class="hint"><%= t('Te enviamos los datos para pagar por el mismo chat.') %></div></div><% } %>
+    <% if (methods.length) { %><div class="field"><span class="lbl"><%= t('¿Cómo vas a pagar?') %></span><div class="seg pc"><% methods.forEach((m, i) => { %><label><input type="radio" name="pay" value="<%= i %>" <%= i === 0 ? 'checked' : '' %>> <%= m.label %></label><% }) %></div><div class="hint"><%= t('Te enviamos los datos para pagar por el mismo chat.') %></div></div><% } %>
     <div class="field"><label for="cNote"><%= t('Notas') %> <span class="muted"><%= t('(opcional)') %></span></label><input id="cNote" maxlength="300" placeholder="<%= t('Ej.: sin cebolla, entregar a las 5') %>"></div>
     <div class="err" id="err" hidden></div>
+    <div class="cart-act">
     <% if (payOn) { %><button type="button" class="btn btn-p btn-block btn-lg" id="payNow"><%- icon('card', 20) %> <%= TX('shop_pay_now') %></button><div class="hint center" style="margin:6px 0 12px"><%= (!shop.country || shop.country === 'CO') ? t('Tarjeta, PSE y más. Pago seguro con Mercado Pago.') : t('Tarjeta y otros medios. Pago seguro con Mercado Pago.') %></div><% } %>
     <% if (shop.whatsapp) { %><button type="button" class="btn <%= payOn ? '' : 'btn-wa' %> btn-block btn-lg" id="sendWa"><%- icon('chat', 20) %> <%= payOn ? t('Pedir por WhatsApp') : TX('shop_send_wa') %></button><% if (payOn) { %><div class="hint center" style="margin-top:6px"><%= t('Pagas al recibir o por transferencia, como acuerdes con el negocio.') %></div><% } %><% } %>
     <% if (shop.messenger) { %><button type="button" class="btn btn-block mt" id="sendMs"><%- icon('messenger', 20) %> <%= TX('shop_send_ms') %></button><% } %>
+    </div>
     <% if (!payOn) { %><p class="hint center mt"><%= TX('shop_nopay_hint') %></p><% } %>
   </div>
   <div id="vDone" class="okbox" hidden>
