@@ -531,7 +531,7 @@ body.shop[data-theme=minimal] .mk-img,body.shop[data-theme=minimal] .mk-band{bor
 .pf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:-46px;position:relative;z-index:3;background:var(--card);border-radius:12px;box-shadow:0 22px 50px -26px rgba(11,18,32,.5);padding:8px}
 .pf-stats.pf-n1{grid-template-columns:1fr}.pf-stats.pf-n2{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-stats.pf-n3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pf-stats>div{display:flex;align-items:center;gap:14px;padding:16px 22px;min-width:0}.pf-stats>div+div{border-left:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
-.pf-stats .ic{width:44px;height:44px;border-radius:10px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex:none}
+.pf-stats .ic{width:44px;height:44px;border-radius:10px;background:var(--brand-soft);color:var(--ink);display:grid;place-items:center;flex:none}
 .pf-stats p{margin:0;min-width:0;line-height:1.2}.pf-stats b{display:block;font-size:1.05rem;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pf-stats span{display:block;font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-stats .ic svg{display:block}
 .pf-about{margin-top:22px}.pf-about .card{background:var(--card);border-radius:12px;padding:20px 24px;box-shadow:0 14px 34px -26px rgba(11,18,32,.45)}
