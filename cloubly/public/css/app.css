@@ -567,7 +567,9 @@ a.dir-empty{opacity:.62}a.dir-empty:hover{opacity:1}
 /* Barra superior del directorio: logo + buscador + categorías, en una sola fila */
 .dir-top{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 60%,#042f2a));padding:14px 28px}
 .dir-top-row{display:flex;align-items:center;gap:18px;max-width:1420px;margin:0 auto}
-.dir-logo{flex:none;color:#fff;font-weight:800}
+.dir-logo{flex:none;color:#fff;font-weight:800;min-width:-moz-fit-content;min-width:fit-content;white-space:nowrap;overflow:visible}
+.dir-logo img{height:34px;width:auto;max-width:170px;object-fit:contain;display:block}
+.dir-logo b{background:rgba(255,255,255,.18)!important;color:#fff!important}
 .dir-search{flex:none;display:flex;background:#fff;border-radius:9px;overflow:hidden;box-shadow:0 8px 20px -12px rgba(0,0,0,.35);width:420px}
 .dir-search-f{display:flex;align-items:center;gap:7px;padding:0 12px;flex:1;min-width:0;color:#94a3b8}
 .dir-search-f input{border:0;outline:0;font:inherit;font-size:.86rem;width:100%;padding:10px 0;color:#0f172a;background:transparent}

@@ -1,6 +1,6 @@
 <header class="dir-top">
   <div class="dir-top-row">
-    <%- include('logo', { variant: 'light', cls: 'dir-logo' }) %>
+    <%- include('logo', { variant: 'dark', cls: 'dir-logo' }) %>
     <form action="/directorio/buscar" method="get" class="dir-search">
       <div class="dir-search-f"><%- icon('pin', 16) %><input name="ciudad" value="<%= typeof ciudad !== 'undefined' ? ciudad : '' %>" placeholder="Ciudad"></div>
       <div class="dir-search-f dir-search-q"><%- icon('search', 16) %><input name="q" value="<%= typeof q !== 'undefined' ? q : '' %>" placeholder="Rubro o nombre del negocio"></div>
