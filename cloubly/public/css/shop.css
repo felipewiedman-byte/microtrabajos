@@ -561,7 +561,7 @@ body.shop[data-theme=minimal] .mk-img,body.shop[data-theme=minimal] .mk-band{bor
   .pf-b{grid-column:1 / -1;margin-top:10px;gap:8px}.pf-pill{padding:5px 11px;font-size:.78rem}.pf-hm{display:none}
   .pf-cta{grid-column:1 / -1;width:auto;margin:14px 0 0;flex-direction:row;gap:10px}
   .pf-cta .buy-btn{flex:1;padding:13px 16px}.pf-cta .buy-btn .lg{display:none}.pf-cta .buy-btn .sm{display:inline}
-  .pf-two{flex-direction:row;gap:10px}.pf-two .bk-btn,.pf-two .pf-wa{width:50px;height:50px;padding:0;border-radius:14px}.pf-two .lbl{display:none}
+  .pf-two{flex-direction:row;gap:10px}.pf-two .bk-btn,.pf-two .pf-wa{width:50px;height:50px;padding:0;border-radius:14px}.pf-two .pf-lb{display:none}
   .pf-ib{top:14px;right:14px}.pf-round{width:38px;height:38px}
   .pf-wrap{padding:0 12px}
   .pf-stats{margin-top:-26px;border-radius:16px;padding:0;grid-template-columns:repeat(3,minmax(0,1fr))}.pf-stats.pf-n1{grid-template-columns:1fr}.pf-stats.pf-n2{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -594,3 +594,39 @@ body.noscroll{overflow:hidden}
 .pf.pf-t-light .pf-cta .bk-btn{border-color:var(--brand);color:var(--brand)}.pf.pf-t-light .pf-cta .bk-btn .i{color:var(--brand)}.pf.pf-t-light .pf-cta .bk-btn:hover{background:var(--brand-soft)}
 .pf.pf-t-light .pf-round{background:var(--card);border-color:color-mix(in srgb,var(--ink) 14%,transparent);color:var(--ink)}
 .pf.pf-t-light .pf-lg{box-shadow:0 12px 30px -12px rgba(11,18,32,.4)}
+
+/* ---- Correcciones: contraste con colores de marca claros, nombre de clase sin choques y encabezado más bajo ---- */
+.pf,.pf-wrap{--pf-ink:color-mix(in srgb,var(--brand) 40%,#0b1220)}
+.pf-lb{color:inherit;font:inherit;margin:0;display:inline}
+/* Comprar: relleno con el color de la marca y la letra que ya se calcula para que contraste (--brand-ink) */
+.pf-cta .buy-btn{background:var(--brand);color:var(--brand-ink);border:0;box-shadow:0 14px 30px -12px color-mix(in srgb,var(--brand) 70%,#000)}.pf-cta .buy-btn .i,.pf-cta .buy-btn span{color:var(--brand-ink)}
+.pf.pf-t-vivid .pf-cta .buy-btn{background:#fff;color:var(--pf-ink)}.pf.pf-t-vivid .pf-cta .buy-btn .i,.pf.pf-t-vivid .pf-cta .buy-btn span{color:var(--pf-ink)}
+.pf-cta .bk-btn,.pf-cta .bk-btn span,.pf-cta .bk-btn .i,.pf-wa,.pf-wa span,.pf-wa .i{color:#fff}
+.pf.pf-t-light .pf-cta .bk-btn,.pf.pf-t-light .pf-cta .bk-btn span,.pf.pf-t-light .pf-cta .bk-btn .i{color:var(--pf-ink)}.pf.pf-t-light .pf-cta .bk-btn{border-color:var(--pf-ink)}
+.pf-more,.pf-stats .ic,.pf-about .pf-more{color:var(--pf-ink)}
+.pf-stats .ic{background:color-mix(in srgb,var(--brand) 16%,var(--card))}
+/* Encabezado más bajo: Comprar a todo el ancho y debajo, lado a lado, Agendar y WhatsApp */
+.pf-in{align-items:center}.pf-cta{margin-top:26px;width:280px}
+.pf-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pf-two>:only-child{grid-column:1 / -1}
+.pf-cta .bk-btn,.pf-wa{padding:12px 10px;font-size:.9rem}
+body.shop[data-theme=glass] .pf-wrap .pf-stats{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (max-width:760px){.pf-in{align-items:center}.pf-cta{margin-top:14px;width:auto}.pf-two{display:flex}.pf-two>:only-child{grid-column:auto}}
+
+/* ---- Pedido en columna (escritorio): al llegar al catálogo la columna se fija bajo la barra superior (JS agrega .fixed) ----
+   Antes el pedido se quedaba al final de la lista y, con pocos productos, quedaba cortado fuera de la pantalla. */
+@media (min-width:1100px){
+  body.sidecart .sidecol.fixed{position:fixed;top:84px;right:max(24px,calc((100vw - 1260px) / 2 + 24px));width:356px;margin:0;max-height:calc(100vh - 104px);z-index:12}
+  body.sidecart .sidecol .sheet{max-height:calc(100vh - 104px);overflow:auto}
+}
+
+/* ---- Contraste real con cualquier color de marca (claro u oscuro) ---- */
+.pf-cta .buy-btn,.pf-cta .buy-btn .i,.pf-cta .buy-btn span{color:var(--pf-bi,#fff)}
+.pf.pf-t-vivid .pf-cta .buy-btn,.pf.pf-t-vivid .pf-cta .buy-btn .i,.pf.pf-t-vivid .pf-cta .buy-btn span{color:var(--pf-ink)}
+.pf-wa,.pf-wa span,.pf-wa .i{color:#052e16}
+/* encabezado «color vivo» con una marca clara (amarillo, turquesa claro…): todo el texto pasa a oscuro */
+.pf.pf-fg-dark,.pf.pf-fg-dark h1{color:#0f172a}.pf.pf-fg-dark .pf-tg{color:rgba(15,23,42,.78)}
+.pf.pf-fg-dark .pf-pill{background:rgba(255,255,255,.55);border-color:rgba(15,23,42,.18);color:#0f172a}
+.pf.pf-fg-dark .pf-pill.pf-open{background:rgba(255,255,255,.7);color:#14532d}
+.pf.pf-fg-dark .pf-cta .bk-btn,.pf.pf-fg-dark .pf-cta .bk-btn span,.pf.pf-fg-dark .pf-cta .bk-btn .i{color:#0f172a}.pf.pf-fg-dark .pf-cta .bk-btn{border-color:rgba(15,23,42,.55)}.pf.pf-fg-dark .pf-cta .bk-btn:hover{background:rgba(15,23,42,.08)}
+.pf.pf-fg-dark .pf-round{background:rgba(255,255,255,.6);border-color:rgba(15,23,42,.2);color:#0f172a}
+.pf.pf-t-light .pf-cta .buy-btn,.pf.pf-t-light .pf-cta .buy-btn .i,.pf.pf-t-light .pf-cta .buy-btn span{color:var(--pf-bi,#fff)}

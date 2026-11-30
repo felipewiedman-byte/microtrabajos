@@ -31,7 +31,8 @@
    if (shop.pickup_on) stats.push({ ic: 'pin', v: t('Recoger'), l: [shop.address, shop.city].filter(Boolean).join(', ') });
    if (state.known) stats.push({ ic: 'clock', v: state.open ? t('Abierto') : t('Cerrado'), l: t('Horario') });
    const shown = stats.slice(0, 4); %>
-<section class="pf pf-t-<%= ['dark', 'vivid', 'light'].includes(shop.hero_tone) ? shop.hero_tone : 'dark' %><%= noCover ? ' pf-nocover' : '' %><%= shop.cover_mode === 'slim' ? ' pf-slim' : '' %>">
+<% const pfTone = ['dark', 'vivid', 'light'].includes(shop.hero_tone) ? shop.hero_tone : 'dark', pfBi = S.inkStrong(shop.color); %>
+<section class="pf pf-t-<%= pfTone %><%= pfTone === 'vivid' && pfBi !== '#fff' ? ' pf-fg-dark' : '' %><%= noCover ? ' pf-nocover' : '' %><%= shop.cover_mode === 'slim' ? ' pf-slim' : '' %>" style="--pf-bi:<%= pfBi %>">
   <% if (!noCover) { %><img class="pf-bg" src="/m/<%= shop.cover %>" srcset="/m/<%= shop.cover %>?w=800 800w, /m/<%= shop.cover %> 1600w" sizes="100vw" alt="" fetchpriority="high" decoding="async"><% } %>
   <div class="pf-in">
     <span class="pf-lg"><% if (shop.logo) { %><img src="/m/<%= shop.logo %>" alt="" width="116" height="116"><% } else { %><span class="pf-mono" aria-hidden="true"><%= initial %></span><% } %></span>
@@ -47,8 +48,8 @@
     <div class="pf-cta">
       <% if (prods.length && shop.accepting) { %><a class="buy-btn" href="#catalog"><%- icon('bag', 18) %> <span class="lg"><%= t('Comprar ahora') %></span><span class="sm"><%= t('Comprar') %></span></a><% } %>
       <div class="pf-two">
-        <% if (agendaOn) { %><button type="button" class="bk-btn" id="bkOpen" title="<%= t('Agenda tu cita') %>"><%- icon('calendar', 18) %> <span class="lbl"><%= t('Agendar cita') %></span></button><% } %>
-        <% if (shop.whatsapp) { %><a class="pf-wa" href="<%= S.waLink(shop.whatsapp, TX('shop_ask_msg', { negocio: shop.name })) %>" target="_blank" rel="noopener" title="<%= TX('shop_ask') %>" aria-label="<%= TX('shop_ask') %>"><%- icon('chat', 18) %> <span class="lbl"><%= TX('shop_ask') %></span></a><% } %>
+        <% if (agendaOn) { %><button type="button" class="bk-btn" id="bkOpen" title="<%= t('Agenda tu cita') %>"><%- icon('calendar', 18) %> <span class="pf-lb"><%= t('Agendar cita') %></span></button><% } %>
+        <% if (shop.whatsapp) { %><a class="pf-wa" href="<%= S.waLink(shop.whatsapp, TX('shop_ask_msg', { negocio: shop.name })) %>" target="_blank" rel="noopener" title="<%= TX('shop_ask') %>" aria-label="<%= TX('shop_ask') %>"><%- icon('chat', 18) %> <span class="pf-lb"><%= TX('shop_ask') %></span></a><% } %>
       </div>
     </div>
     <div class="pf-ib">
@@ -149,7 +150,7 @@
     <div class="field"><label for="cName"><%= t('Tu nombre') %></label><input id="cName" maxlength="60" autocomplete="name" required></div>
     <div class="field"><label for="cPhone"><%= t('Tu teléfono') %> <span class="muted"><%= t('(para avisarte cómo va tu pedido)') %></span></label><input id="cPhone" type="tel" maxlength="20" autocomplete="tel"></div>
     <div class="field" id="addrBox" hidden><label for="cAddr"><%= t('Dirección de entrega') %></label><input id="cAddr" maxlength="200" autocomplete="street-address"></div>
-    <% if (methods.length) { %><div class="field"><span class="lbl"><%= t('¿Cómo vas a pagar?') %></span><div class="seg pc"><% methods.forEach((m, i) => { %><label><input type="radio" name="pay" value="<%= i %>" <%= i === 0 ? 'checked' : '' %>> <%= m.label %></label><% }) %></div><div class="hint"><%= t('Te enviamos los datos para pagar por el mismo chat.') %></div></div><% } %>
+    <% if (methods.length) { %><div class="field"><span class="pf-lb"><%= t('¿Cómo vas a pagar?') %></span><div class="seg pc"><% methods.forEach((m, i) => { %><label><input type="radio" name="pay" value="<%= i %>" <%= i === 0 ? 'checked' : '' %>> <%= m.label %></label><% }) %></div><div class="hint"><%= t('Te enviamos los datos para pagar por el mismo chat.') %></div></div><% } %>
     <div class="field"><label for="cNote"><%= t('Notas') %> <span class="muted"><%= t('(opcional)') %></span></label><input id="cNote" maxlength="300" placeholder="<%= t('Ej.: sin cebolla, entregar a las 5') %>"></div>
     <div class="err" id="err" hidden></div>
     <% if (payOn) { %><button type="button" class="btn btn-p btn-block btn-lg" id="payNow"><%- icon('card', 20) %> <%= TX('shop_pay_now') %></button><div class="hint center" style="margin:6px 0 12px"><%= (!shop.country || shop.country === 'CO') ? t('Tarjeta, PSE y más. Pago seguro con Mercado Pago.') : t('Tarjeta y otros medios. Pago seguro con Mercado Pago.') %></div><% } %>

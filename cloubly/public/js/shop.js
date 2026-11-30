@@ -190,6 +190,15 @@
   }
   function closeSheet() { if (document.body.classList.contains('sidecart')) { $('vCart').hidden = false; $('vDone').hidden = true; $('sheetT').textContent = T('Tu pedido'); sheet.classList.toggle('empty', !count()); } sheet.classList.remove('show'); shareSheet.classList.remove('show'); optSheet.classList.remove('show'); ov.classList.remove('show'); document.body.style.overflow = ''; }
   placeSheet(); wide.addEventListener('change', placeSheet);
+  // Pedido en columna (escritorio): al llegar al catálogo la columna se fija bajo la barra superior y siempre queda a la vista
+  { const wrap = document.querySelector('.sh-wrap'); let nat = null, pend = false;
+    const fixCol = () => { pend = false; const on = document.body.classList.contains('sidecart') && side.parentNode === wrap;
+      if (!on) { side.classList.remove('fixed'); nat = null; return; }
+      if (!side.classList.contains('fixed')) nat = side.getBoundingClientRect().top - wrap.getBoundingClientRect().top;
+      if (nat === null) return; const t = wrap.getBoundingClientRect().top + nat; side.classList.toggle('fixed', t <= 84 || (t < innerHeight * 0.55 && t + side.offsetHeight > innerHeight - 10)); };
+    const later = () => { if (!pend) { pend = true; requestAnimationFrame(fixCol); } };
+    addEventListener('scroll', later, { passive: true }); addEventListener('resize', () => { side.classList.remove('fixed'); nat = null; later(); }); wide.addEventListener('change', later); fixCol(); }
+
   $('openCart').onclick = openSheet; $('closeCart').onclick = closeSheet; $('closeShare').onclick = closeSheet; ov.onclick = closeSheet; $('doneClose').onclick = closeSheet;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); $('zoom').classList.remove('show'); } });
   root.addEventListener('change', (e) => { if (e.target.name === 'mode') { renderSheet(); } });

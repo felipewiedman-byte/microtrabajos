@@ -146,6 +146,14 @@ function inkOn(hex) {
   const [r, g, b] = [1, 2, 3].map((i) => parseInt(m[i], 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#0f172a' : '#fff';
 }
+// Letra con el mayor contraste real (WCAG) sobre un color: oscura o blanca. Sirve para botones y encabezados con colores de marca claros.
+function inkStrong(hex) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+  if (!m) return '#fff';
+  const [r, g, b] = [1, 2, 3].map((i) => parseInt(m[i], 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (L + 0.05) / (0.0087 + 0.05) > 1.05 / (L + 0.05) ? '#0f172a' : '#fff'; // 0.0087 = luminancia de #0f172a
+}
 const dayKey = (t = now()) => new Date(t).toISOString().slice(0, 10);
 
 function topCategoriesWithProducts(shopId) {
@@ -154,4 +162,4 @@ function topCategoriesWithProducts(shopId) {
   return { cats, prods };
 }
 
-module.exports = { COUNTRIES: Countries.LIST, LANGS: I.LANGS, shopLocale, tzGroups, validTz, planName, trialDaysLeft, quotaBytes, payMethods, localeOf, inkOn, CURRENCIES, TZ, KINDS, DAYS, STATUS, RESERVED, planOf, productLimit, can, money, parseHours, hoursFromForm, openState, fmtTime, slugify, uniqueSlug, waLink, orderText, dayKey, topCategoriesWithProducts, ZERO };
+module.exports = { COUNTRIES: Countries.LIST, LANGS: I.LANGS, shopLocale, tzGroups, validTz, planName, trialDaysLeft, quotaBytes, payMethods, localeOf, inkOn, inkStrong, CURRENCIES, TZ, KINDS, DAYS, STATUS, RESERVED, planOf, productLimit, can, money, parseHours, hoursFromForm, openState, fmtTime, slugify, uniqueSlug, waLink, orderText, dayKey, topCategoriesWithProducts, ZERO };
