@@ -409,22 +409,22 @@ body.shop[data-theme=luxury] .pf h1{font-weight:600;letter-spacing:.01em}
 body.shop[data-theme=luxury] .sheet{background:#16161a}
 
 /* ---------- Glass: cristal esmerilado sobre un degradado del color de la marca ---------- */
-body.shop[data-theme=glass]{--bg:transparent;--price:#e11d48;--soft:rgba(255,255,255,.55);--line:rgba(255,255,255,.7);
+body.shop[data-theme=glass]{--bg:transparent;--price:#e11d48;--soft:rgba(255,255,255,.82);--line:rgba(255,255,255,.9);
   background:radial-gradient(900px 520px at 0% -5%,color-mix(in srgb,var(--brand) 38%,#fff),transparent 70%),radial-gradient(760px 480px at 100% 8%,color-mix(in srgb,var(--brand) 22%,#c7d2fe),transparent 70%),radial-gradient(700px 520px at 50% 105%,color-mix(in srgb,var(--brand) 18%,#fbcfe8),transparent 70%),#f1f5f9;background-attachment:fixed}
-body.shop[data-theme=glass] :is(.item,.pf-stats,.pf-about .card,.info,.rv,.sheet,.nv,.okbox){background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border:1px solid rgba(255,255,255,.75);box-shadow:0 14px 40px -20px rgba(30,41,59,.28),inset 0 1px 0 rgba(255,255,255,.7)}
-body.shop[data-theme=glass] .nv{background:rgba(255,255,255,.55);box-shadow:0 8px 30px -18px rgba(30,41,59,.3)}
-body.shop[data-theme=glass] .bar{background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+body.shop[data-theme=glass] :is(.item,.pf-stats,.pf-about .card,.info,.rv,.sheet,.nv,.okbox){background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border:1px solid rgba(255,255,255,.75);box-shadow:0 14px 40px -20px rgba(30,41,59,.28),inset 0 1px 0 rgba(255,255,255,.7)}
+body.shop[data-theme=glass] .nv{background:rgba(255,255,255,.9);box-shadow:0 8px 30px -18px rgba(30,41,59,.3)}
+body.shop[data-theme=glass] .bar{background:rgba(255,255,255,.85);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 body.shop[data-theme=glass] .item:hover{box-shadow:0 22px 50px -22px rgba(30,41,59,.38),inset 0 1px 0 rgba(255,255,255,.8)}
-body.shop[data-theme=glass] :is(.add,.meta .chip,.btn:not(.btn-p):not(.btn-wa):not(.btn-d):not(.btn-inv)){background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.8);color:var(--ink)}
+body.shop[data-theme=glass] :is(.add,.meta .chip,.btn:not(.btn-p):not(.btn-wa):not(.btn-d):not(.btn-inv)){background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.95);color:var(--ink)}
 body.shop[data-theme=glass] .add{color:var(--brand)}body.shop[data-theme=glass] .add:hover{background:var(--brand);color:var(--brand-ink)}
 body.shop[data-theme=glass] .add:hover{background:var(--brand);color:var(--brand-ink)}
-body.shop[data-theme=glass] :is(input,select,textarea){background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.85)}
+body.shop[data-theme=glass] :is(input,select,textarea){background:rgba(255,255,255,.95);border:1px solid rgba(255,255,255,.95)}
 body.shop[data-theme=glass] .item .pr{border-top-color:rgba(30,41,59,.07)}
 body.shop[data-theme=glass] .item .pr b{background:linear-gradient(135deg,var(--price),color-mix(in srgb,var(--price) 70%,#7c3aed));box-shadow:0 8px 18px -10px color-mix(in srgb,var(--price) 80%,transparent)}
 body.shop[data-theme=glass] .item .ph img,body.shop[data-theme=glass] .item .ph .no{border-radius:16px;box-shadow:0 8px 20px -12px rgba(30,41,59,.45)}
 body.shop[data-theme=glass] .pf-stats,body.shop[data-theme=glass] .pf-about .card{border-radius:26px}
 body.shop[data-theme=glass] :is(.item,.sheet,.info,.rv){border-radius:22px}
-body.shop[data-theme=glass] .sec-cat small{background:rgba(255,255,255,.7)}
+body.shop[data-theme=glass] .sec-cat small{background:rgba(255,255,255,.92)}
 body.shop[data-theme=glass] .demo-bar{background:rgba(11,18,32,.85)}
 body.shop[data-theme=oscuro] .cats .chip.on{background:transparent;color:var(--ink);border-bottom-color:var(--ink)}
 body.shop[data-theme=oscuro] .cats .chip{color:var(--muted)}
@@ -643,3 +643,16 @@ body.shop .list.market .item.mk,body.shop .list.market .item.mk:hover{background
 }
 .pf.pf-t-dark .pf-cta .buy-btn{background:#fff;color:var(--pf-ink);box-shadow:0 14px 30px -12px rgba(0,0,0,.6)}
 .pf.pf-t-dark .pf-cta .buy-btn .i,.pf.pf-t-dark .pf-cta .buy-btn span{color:var(--pf-ink)}
+
+/* ---- Barras de desplazamiento: delgadas, pequeñas y del color de cada tema (tienda, pedido y ventanas) ---- */
+html:has(body.shop),body.shop *{scrollbar-width:thin;scrollbar-color:var(--sb,color-mix(in srgb,var(--brand) 62%,#fff)) transparent}
+body.shop{--sb:color-mix(in srgb,var(--brand) 62%,#fff)}
+body.shop[data-theme=luxury]{--sb:rgba(212,176,106,.7)}
+body.shop[data-theme=oscuro]{--sb:color-mix(in srgb,var(--brand) 55%,#94a3b8)}
+body.shop[data-theme=minimal]{--sb:#9ca3af}
+body.shop[data-theme=vivo]{--sb:color-mix(in srgb,var(--brand) 70%,#fff)}
+html:has(body.shop)::-webkit-scrollbar,body.shop *::-webkit-scrollbar{width:6px;height:6px}
+html:has(body.shop)::-webkit-scrollbar-track,body.shop *::-webkit-scrollbar-track{background:transparent}
+html:has(body.shop)::-webkit-scrollbar-thumb,body.shop *::-webkit-scrollbar-thumb{background:var(--sb);border-radius:99px;border:1px solid transparent;background-clip:padding-box}
+html:has(body.shop)::-webkit-scrollbar-thumb:hover,body.shop *::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--sb) 80%,#000)}
+body.shop *::-webkit-scrollbar-button{display:none}
