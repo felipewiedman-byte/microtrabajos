@@ -36,7 +36,7 @@ function ensure() {
     const free = ['demo-' + d.sector, ALT(d)].find((x) => !one('SELECT 1 x FROM shops WHERE slug=?', x)); if (!free) continue;
     // Cada demo vive en su propio usuario técnico porque shops.user_id es único.
     const uid = DEMOS.indexOf(d) === 0 ? u.id : Number(run("INSERT INTO users(name,email,password_hash,role,plan,created_at) VALUES ('Demo',?,?,'demo','basic',?)", `demo-${d.sector}@cloubly.invalid`, 'x' + crypto.randomBytes(24).toString('hex'), now()).lastInsertRowid);
-    const r = run("INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,is_demo,created_at) VALUES (?,?,?,?,?,?,'COP','America/Bogota','CO','es',1,?)", uid, free, d.name, Tpl.T[d.sector].kind, '573000000000', d.city, now());
+    const r = run("INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,sector,is_demo,created_at) VALUES (?,?,?,?,?,?,'COP','America/Bogota','CO','es',?,1,?)", uid, free, d.name, Tpl.T[d.sector].kind, '573000000000', d.city, d.sector, now());
     run('UPDATE shops SET theme=?, hero_tone=? WHERE id=?', d.theme, d.tone || 'dark', Number(r.lastInsertRowid));
     Tpl.apply(Number(r.lastInsertRowid), d.sector, { lang: 'es', currency: 'COP' });
     run('UPDATE products SET sample=0 WHERE shop_id=?', Number(r.lastInsertRowid)); // en la demo no son "ejemplos" a borrar

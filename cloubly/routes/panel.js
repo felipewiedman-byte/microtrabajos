@@ -40,7 +40,7 @@ r.post('/crear', U.requireAuth, (req, res, next) => {
     const slug = S.uniqueSlug(f.name);
     // Una prueba gratis por número de WhatsApp: evita crear cuentas nuevas para repetirla.
     const repeated = trial.used('wa', f.whatsapp) && !!req.user.trial_until;
-    const ins = run('INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)', req.user.id, slug, f.name, f.kind, f.whatsapp, f.city, f.currency, f.tz, f.country, f.lang, now());
+    const ins = run('INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,sector,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', req.user.id, slug, f.name, f.kind, f.whatsapp, f.city, f.currency, f.tz, f.country, f.lang, sector, now());
     if (f.kind === 'productos') run("UPDATE shops SET layout='market' WHERE id=?", Number(ins.lastInsertRowid)); // los negocios de productos empiezan con el estilo Tienda
     const withExamples = sector && f.examples === '1';
     if (withExamples) Tpl.apply(Number(ins.lastInsertRowid), sector, { lang: f.lang, currency: f.currency });
@@ -478,10 +478,10 @@ r.post('/negocio', own, U.uploadBiz.fields([{ name: 'logo', maxCount: 1 }, { nam
     run('UPDATE shops SET theme=?, price_color=?, cover_mode=?, hero_tone=? WHERE id=?', theme, b.price_color === undefined && !b.price_auto ? s.price_color : priceC, coverMode, heroTone, s.id);
     run('UPDATE shops SET zones=?, layout=?, fb_pixel=?, ga_id=?, domain=? WHERE id=?', Opt.formatZones(Opt.zones(String(b.zones || '').slice(0, 3000))), ['grid', 'market'].includes(b.layout) ? b.layout : 'list', pixel, ga, domain, s.id);
     run(`UPDATE shops SET name=?, slug=?, tagline=?, description=?, kind=?, whatsapp=?, messenger=?, instagram=?, address=?, city=?, currency=?, tz=?, country=?, lang=?, color=?, logo=?, cover=?, hours=?,
-      pickup_on=?, delivery_on=?, delivery_fee_cents=?, min_order_cents=?, payment_info=?, accepting=? WHERE id=?`,
+      pickup_on=?, delivery_on=?, delivery_fee_cents=?, min_order_cents=?, payment_info=?, accepting=?, sector=? WHERE id=?`,
     name, slug, keep(b.tagline, s.tagline, LIM.TAGLINE), keep(b.description, s.description, LIM.DESCRIPTION), S.KINDS[b.kind] ? b.kind : s.kind, wa, U.handle(b.messenger), U.handle(b.instagram), U.clean(b.address, 150), U.clean(b.city, 60),
     S.CURRENCIES[b.currency] ? b.currency : s.currency, S.validTz(b.tz) ? b.tz : s.tz, co ? co.code : '', I18n.LANGS[b.lang] ? b.lang : s.lang, /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : s.color, logo, cover, S.hoursFromForm(b),
-    b.pickup_on ? 1 : 0, b.delivery_on ? 1 : 0, U.toCents(b.delivery_fee), U.toCents(b.min_order), U.clean(b.payment_info, 400).replace(/\r\n?/g, '\n'), b.accepting ? 1 : 0, s.id);
+    b.pickup_on ? 1 : 0, b.delivery_on ? 1 : 0, U.toCents(b.delivery_fee), U.toCents(b.min_order), U.clean(b.payment_info, 400).replace(/\r\n?/g, '\n'), b.accepting ? 1 : 0, b.sector !== undefined ? (Tpl.has(b.sector) ? b.sector : '') : s.sector, s.id);
     req.flash('ok', 'Cambios guardados.');
     res.redirect('/panel/negocio');
   } catch (e) { U.dropTemp(req); next(e); }

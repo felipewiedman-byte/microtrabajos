@@ -145,6 +145,8 @@ for (const sql of [
   "ALTER TABLE shops ADD COLUMN theme TEXT NOT NULL DEFAULT 'clasico'", "ALTER TABLE shops ADD COLUMN price_color TEXT NOT NULL DEFAULT ''", "ALTER TABLE shops ADD COLUMN cover_mode TEXT NOT NULL DEFAULT 'normal'", "ALTER TABLE shops ADD COLUMN hero_tone TEXT NOT NULL DEFAULT 'dark'",
   // Hasta cuántas horas antes puede el cliente cancelar o cambiar su cita (-1: no puede).
   'ALTER TABLE shops ADD COLUMN cust_cutoff INTEGER NOT NULL DEFAULT 12',
+  // Rubro del negocio (uno de lib/templates.js: barberia, restaurante...), para el directorio público. Vacío = sin definir.
+  "ALTER TABLE shops ADD COLUMN sector TEXT NOT NULL DEFAULT ''",
 ]) { try { db.exec(sql); } catch { /* la columna ya existe */ } }
 // Migración única: a los negocios que ya existían se les asigna el país según su zona horaria (para el prefijo del teléfono y el formato).
 try {
