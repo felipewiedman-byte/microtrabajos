@@ -580,3 +580,17 @@ body.shop[data-theme=minimal] .mk-img,body.shop[data-theme=minimal] .mk-band{bor
 .pf-md .info{display:block;margin:14px 0 0;padding:14px 0 0;border:0;border-top:1px dashed color-mix(in srgb,var(--ink) 14%,transparent);background:none;border-radius:0;box-shadow:none}.pf-md .info .info-desc{display:none}
 body.noscroll{overflow:hidden}
 @media (max-width:640px){.pf-modal{align-items:flex-end;padding:0}.pf-md{max-width:none;border-radius:22px 22px 0 0;max-height:88vh;padding:22px 18px 20px}}
+
+/* Tonos del encabezado: oscuro (por defecto), color vivo y claro. Todos parten del color de marca del negocio. */
+.pf.pf-t-vivid{background:linear-gradient(120deg,var(--brand),color-mix(in srgb,var(--brand) 58%,#12061f))}
+.pf.pf-t-vivid:before{background:linear-gradient(100deg,rgba(8,4,20,.22),rgba(8,4,20,0) 70%);opacity:1}.pf.pf-t-vivid .pf-bg{opacity:.3}
+.pf.pf-t-vivid .pf-cta .buy-btn{color:var(--brand)}
+.pf.pf-t-light{background:color-mix(in srgb,var(--brand) 10%,var(--card));color:var(--ink)}
+.pf.pf-t-light:before{display:none}.pf.pf-t-light .pf-bg{opacity:.2}
+.pf.pf-t-light h1{color:var(--ink)}.pf.pf-t-light .pf-tg{color:var(--ink2)}
+.pf.pf-t-light .pf-pill{background:var(--card);border-color:color-mix(in srgb,var(--ink) 12%,transparent);color:var(--ink)}
+.pf.pf-t-light .pf-pill.pf-open{background:var(--ok-soft);color:var(--ok);border-color:transparent}.pf.pf-t-light .pf-pill.pf-closed{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.pf.pf-t-light .pf-cta .buy-btn{background:var(--brand);color:var(--brand-ink);box-shadow:0 12px 26px -12px var(--brand)}.pf.pf-t-light .pf-cta .buy-btn .i{color:var(--brand-ink)}
+.pf.pf-t-light .pf-cta .bk-btn{border-color:var(--brand);color:var(--brand)}.pf.pf-t-light .pf-cta .bk-btn .i{color:var(--brand)}.pf.pf-t-light .pf-cta .bk-btn:hover{background:var(--brand-soft)}
+.pf.pf-t-light .pf-round{background:var(--card);border-color:color-mix(in srgb,var(--ink) 14%,transparent);color:var(--ink)}
+.pf.pf-t-light .pf-lg{box-shadow:0 12px 30px -12px rgba(11,18,32,.4)}

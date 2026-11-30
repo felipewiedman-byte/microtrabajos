@@ -31,7 +31,7 @@
    if (shop.pickup_on) stats.push({ ic: 'pin', v: t('Recoger'), l: [shop.address, shop.city].filter(Boolean).join(', ') });
    if (state.known) stats.push({ ic: 'clock', v: state.open ? t('Abierto') : t('Cerrado'), l: t('Horario') });
    const shown = stats.slice(0, 4); %>
-<section class="pf<%= noCover ? ' pf-nocover' : '' %><%= shop.cover_mode === 'slim' ? ' pf-slim' : '' %>">
+<section class="pf pf-t-<%= ['dark', 'vivid', 'light'].includes(shop.hero_tone) ? shop.hero_tone : 'dark' %><%= noCover ? ' pf-nocover' : '' %><%= shop.cover_mode === 'slim' ? ' pf-slim' : '' %>">
   <% if (!noCover) { %><img class="pf-bg" src="/m/<%= shop.cover %>" srcset="/m/<%= shop.cover %>?w=800 800w, /m/<%= shop.cover %> 1600w" sizes="100vw" alt="" fetchpriority="high" decoding="async"><% } %>
   <div class="pf-in">
     <span class="pf-lg"><% if (shop.logo) { %><img src="/m/<%= shop.logo %>" alt="" width="116" height="116"><% } else { %><span class="pf-mono" aria-hidden="true"><%= initial %></span><% } %></span>

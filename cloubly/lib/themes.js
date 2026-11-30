@@ -15,5 +15,8 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 // Tema que realmente se aplica: si el negocio perdió la función (cambió de plan), vuelve a Clásico sin borrar su elección.
 const effective = (shop, canThemes) => { const id = has(shop.theme) ? shop.theme : 'clasico'; return THEMES[id].free || canThemes ? id : 'clasico'; };
 const priceColor = (shop, canThemes) => canThemes && HEX.test(shop.price_color || '') ? shop.price_color : '';
+const HERO = { dark: 'Oscuro', vivid: 'Color vivo', light: 'Claro' };
+// Colores listos para escoger como color de marca (variedad sin tener que buscar el código).
+const SWATCHES = ['#7c3aed', '#6366f1', '#2563eb', '#0ea5e9', '#0d9488', '#16a34a', '#84cc16', '#eab308', '#f97316', '#ef4444', '#e11d74', '#a21caf', '#78350f', '#111827'];
 const COVER = { normal: 'Normal', slim: 'Baja', none: 'Sin portada' };
-module.exports = { THEMES, ORDER, has, HEX, effective, priceColor, COVER };
+module.exports = { THEMES, ORDER, has, HEX, effective, priceColor, COVER, HERO, SWATCHES };

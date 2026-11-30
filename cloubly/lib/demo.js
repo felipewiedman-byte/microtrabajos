@@ -10,10 +10,10 @@ const ICONS = { barberia: ['scissors', 'scissors', 'smile', 'scissors', 'star'],
 
 // "slugs": enlaces que ya pueden existir de demos anteriores; si alguno existe se adopta (no se crea otro) y se marca de solo lectura.
 const DEMOS = [
-  { theme: 'oscuro', sector: 'barberia', name: 'Barbería El Corte', city: 'Bogotá', hook: 'Reserva de turnos con hora', slugs: ['demo-barberia'] },
-  { theme: 'vivo', sector: 'unas', name: 'Nails Studio', city: 'Medellín', hook: 'Agenda de citas y diseños', slugs: ['demo-unas'] },
-  { theme: 'luxury', sector: 'restaurante', name: 'Sabor Casero', city: 'Cali', hook: 'Menú y pedidos a WhatsApp', slugs: ['demo-restaurante'] },
-  { theme: 'glass', sector: 'ropa', name: 'Moda Urbana', city: 'Bogotá', hook: 'Catálogo con tallas y colores', slugs: ['demo-moda', 'demo-ropa'] },
+  { tone: 'dark', theme: 'oscuro', sector: 'barberia', name: 'Barbería El Corte', city: 'Bogotá', hook: 'Reserva de turnos con hora', slugs: ['demo-barberia'] },
+  { tone: 'light', theme: 'vivo', sector: 'unas', name: 'Nails Studio', city: 'Medellín', hook: 'Agenda de citas y diseños', slugs: ['demo-unas'] },
+  { tone: 'vivid', theme: 'luxury', sector: 'restaurante', name: 'Sabor Casero', city: 'Cali', hook: 'Menú y pedidos a WhatsApp', slugs: ['demo-restaurante'] },
+  { tone: 'dark', theme: 'glass', sector: 'ropa', name: 'Moda Urbana', city: 'Bogotá', hook: 'Catálogo con tallas y colores', slugs: ['demo-moda', 'demo-ropa'] },
 ];
 const ALT = (d) => 'cloubly-demo-' + d.sector; // enlace libre si el de la demo lo ocupa una tienda real
 const isDemo = (x) => !!one('SELECT 1 x FROM shops WHERE slug=? AND is_demo=1', x);
@@ -37,7 +37,7 @@ function ensure() {
     // Cada demo vive en su propio usuario técnico porque shops.user_id es único.
     const uid = DEMOS.indexOf(d) === 0 ? u.id : Number(run("INSERT INTO users(name,email,password_hash,role,plan,created_at) VALUES ('Demo',?,?,'demo','basic',?)", `demo-${d.sector}@cloubly.invalid`, 'x' + crypto.randomBytes(24).toString('hex'), now()).lastInsertRowid);
     const r = run("INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,is_demo,created_at) VALUES (?,?,?,?,?,?,'COP','America/Bogota','CO','es',1,?)", uid, free, d.name, Tpl.T[d.sector].kind, '573000000000', d.city, now());
-    run('UPDATE shops SET theme=? WHERE id=?', d.theme, Number(r.lastInsertRowid));
+    run('UPDATE shops SET theme=?, hero_tone=? WHERE id=?', d.theme, d.tone || 'dark', Number(r.lastInsertRowid));
     Tpl.apply(Number(r.lastInsertRowid), d.sector, { lang: 'es', currency: 'COP' });
     run('UPDATE products SET sample=0 WHERE shop_id=?', Number(r.lastInsertRowid)); // en la demo no son "ejemplos" a borrar
   }

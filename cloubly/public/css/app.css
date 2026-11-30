@@ -531,3 +531,6 @@ body[data-tab=referidos]{--pi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 body[data-tab=equipo]{--pi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E")}
 .seg3{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .lay-market{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.lay-market i{position:relative}.lay-market i::after{content:"";position:absolute;left:4px;right:4px;bottom:3px;height:4px;border-radius:2px;background:#dc2626;opacity:.75}
+
+/* Paleta de colores sugeridos (Mi negocio) */
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sw{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}.sw:hover{transform:scale(1.1)}.sw.on{outline:2px solid var(--ink);outline-offset:2px}

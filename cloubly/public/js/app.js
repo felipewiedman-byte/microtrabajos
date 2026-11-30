@@ -194,3 +194,6 @@
 
 // Contador de letras en los campos con límite (nombre, frase y descripción del negocio)
 document.querySelectorAll('[data-counter]').forEach((i) => { const o = document.getElementById(i.dataset.counter); if (!o) return; const f = () => { o.textContent = i.value.length + ' / ' + i.maxLength + ' letras'; }; i.addEventListener('input', f); f(); });
+
+// Paleta de colores de marca: un clic rellena el selector de color
+document.querySelectorAll('[data-swatch]').forEach((b) => b.addEventListener('click', () => { const i = document.getElementById('co'); if (!i) return; i.value = b.dataset.swatch; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelectorAll('[data-swatch]').forEach((x) => x.classList.toggle('on', x === b)); }));

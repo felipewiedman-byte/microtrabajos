@@ -474,7 +474,8 @@ r.post('/negocio', own, U.uploadBiz.fields([{ name: 'logo', maxCount: 1 }, { nam
     const theme = b.theme !== undefined && Themes.has(b.theme) && (Themes.THEMES[b.theme].free || canT) ? b.theme : s.theme;
     const priceC = b.price_auto ? '' : (canT && Themes.HEX.test(b.price_color || '') ? b.price_color.toLowerCase() : s.price_color);
     const coverMode = Themes.COVER[b.cover_mode] ? b.cover_mode : s.cover_mode;
-    run('UPDATE shops SET theme=?, price_color=?, cover_mode=? WHERE id=?', theme, b.price_color === undefined && !b.price_auto ? s.price_color : priceC, coverMode, s.id);
+    const heroTone = Themes.HERO[b.hero_tone] ? b.hero_tone : (s.hero_tone || 'dark');
+    run('UPDATE shops SET theme=?, price_color=?, cover_mode=?, hero_tone=? WHERE id=?', theme, b.price_color === undefined && !b.price_auto ? s.price_color : priceC, coverMode, heroTone, s.id);
     run('UPDATE shops SET zones=?, layout=?, fb_pixel=?, ga_id=?, domain=? WHERE id=?', Opt.formatZones(Opt.zones(String(b.zones || '').slice(0, 3000))), ['grid', 'market'].includes(b.layout) ? b.layout : 'list', pixel, ga, domain, s.id);
     run(`UPDATE shops SET name=?, slug=?, tagline=?, description=?, kind=?, whatsapp=?, messenger=?, instagram=?, address=?, city=?, currency=?, tz=?, country=?, lang=?, color=?, logo=?, cover=?, hours=?,
       pickup_on=?, delivery_on=?, delivery_fee_cents=?, min_order_cents=?, payment_info=?, accepting=? WHERE id=?`,

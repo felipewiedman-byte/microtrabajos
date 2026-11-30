@@ -129,6 +129,20 @@ function client() {
     r = await a.post('/panel/negocio', { name: 'Barbería Don Luis', whatsapp: '+57 300 123 4567', country: 'CO', color: '#0f766e' });
     r = await a.get('/t/barberia-don-luis');
     ok('un formulario sin campos de tema conserva el tema, el color y la portada', r.text.includes('data-theme="minimal"') && r.text.includes('pf-nocover'), '');
+    // Variedad de color: paleta de colores sugeridos y tono del encabezado (oscuro, color vivo, claro)
+    { const base = { name: 'Barbería Don Luis', whatsapp: '+57 300 123 4567', country: 'CO', color: '#0f766e' };
+      let q = (await a.get('/panel/negocio')).text;
+      ok('color: el panel ofrece una paleta de colores sugeridos', (q.match(/data-swatch="#/g) || []).length >= 12 && /name="hero_tone" value="dark" checked/.test(q), '');
+      await a.post('/panel/negocio', { ...base, hero_tone: 'light' });
+      ok('tono: claro se guarda y la tienda lo usa', (await a.get('/t/barberia-don-luis')).text.includes('pf-t-light') && /name="hero_tone" value="light" checked/.test((await a.get('/panel/negocio')).text), '');
+      await a.post('/panel/negocio', { ...base, hero_tone: 'vivid' });
+      ok('tono: color vivo se guarda', (await a.get('/t/barberia-don-luis')).text.includes('pf-t-vivid'), '');
+      await a.post('/panel/negocio', { ...base, hero_tone: 'inventado' });
+      ok('tono: un valor inválido se ignora (conserva el anterior)', (await a.get('/t/barberia-don-luis')).text.includes('pf-t-vivid'), '');
+      await a.post('/panel/negocio', base);
+      ok('tono: un formulario sin ese campo lo conserva', (await a.get('/t/barberia-don-luis')).text.includes('pf-t-vivid'), '');
+      await a.post('/panel/negocio', { ...base, hero_tone: 'dark' });
+    }
     // Límites de largo: el nombre, la frase y la descripción no pueden estirar el encabezado (se recortan en el servidor)
     { const big = (n) => 'abcdefghij'.repeat(Math.ceil(n / 10)).slice(0, n);
       await a.post('/panel/negocio', { name: 'N' + big(100), tagline: big(300), description: big(900), whatsapp: '+57 300 123 4567', country: 'CO', color: '#0f766e' });
