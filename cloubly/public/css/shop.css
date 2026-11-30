@@ -52,7 +52,6 @@ body.shop{background:var(--bg);padding-bottom:90px}
 .sidecol{display:none}
 @media (min-width:1100px){
   body.sidecart .sh-wrap{max-width:1260px;position:relative;padding-right:404px}
-  body.sidecart .sidecol{display:block;position:absolute;top:64px;right:24px;bottom:0;width:356px}
   body.sidecart .sidecol .sheet{position:sticky;top:16px;left:auto;right:auto;bottom:auto;width:auto;max-width:none;margin:0;transform:none;visibility:visible;transition:none;max-height:calc(100vh - 32px);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 30px -14px rgba(15,23,42,.25);padding:20px}
   body.sidecart .sidecol .sheet h2 .x{display:none}
   body.sidecart .cartbar{display:none!important}
@@ -248,7 +247,6 @@ body.shop:has(.wafab){padding-bottom:96px}
   .nv-in{padding:8px 24px}.nv-links{display:flex}
   .bar{top:64px}
 }
-@media (min-width:1100px){body.sidecart .sidecol{top:24px}}
 
 /* ===== Cabecera: nombre, descripción y acciones ===== */
 .info-st{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-weight:650;font-size:.92rem;color:var(--ok)}.info-st i{width:10px;height:10px;border-radius:50%;background:var(--ok)}.info-st.closed{color:var(--warn)}.info-st.closed i{background:#f59e0b}
@@ -291,7 +289,7 @@ body.shop:has(.wafab){padding-bottom:96px}
 @media (min-width:1100px){
   body.sidecart .sh-wrap{display:grid;grid-template-columns:minmax(0,1fr) 356px;column-gap:24px;row-gap:0;padding:0 24px}
   body.sidecart .sh-wrap>*{grid-column:1}
-  body.sidecart .sidecol{position:static;top:auto;right:auto;bottom:auto;width:auto;display:block;grid-column:2;grid-row:2 / span 40;margin-top:18px}
+  body.sidecart .sidecol{position:static;top:auto;right:auto;bottom:auto;width:auto;display:block;grid-column:2;grid-row:1 / span 61;align-self:stretch;margin-top:18px}
 }
 
 /* ===== Compacto: banner bajo y cabecera ordenada (en móvil, centrada y con pocos botones) ===== */
@@ -612,13 +610,11 @@ body.noscroll{overflow:hidden}
 body.shop[data-theme=glass] .pf-wrap .pf-stats{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
 @media (max-width:760px){.pf-in{align-items:center}.pf-cta{margin-top:14px;width:auto}.pf-two{display:flex}.pf-two>:only-child{grid-column:auto}}
 
-/* ---- Pedido en columna (escritorio): CSS puro (sticky), sin saltos ----
-   La columna se estira a todo el alto de la página y el pedido se queda pegado bajo la barra superior mientras se baja. */
+/* ---- Pedido en columna (escritorio): sticky puro, sin saltos. La columna ocupa todo el alto de la página (desde la primera fila). ---- */
 @media (min-width:1100px){
-  body.sidecart .sh-wrap{min-height:calc(100vh + 200px)}
   body.sidecart .sh-wrap::after{content:"";grid-column:1;grid-row:61;height:480px}
-  body.sidecart .sidecol{position:static;align-self:stretch;grid-row:2 / span 60;margin-top:18px}
   body.sidecart .sidecol .sheet{position:sticky;top:84px;max-height:calc(100vh - 104px);overflow:auto}
+}
 }
 }
 
