@@ -125,10 +125,34 @@ function client() {
     ok('tema Minimal gratis y portada baja guardada', r.text.includes('data-theme="minimal"') && /name="cover_mode" value="slim" checked/.test((await a.get('/panel/negocio')).text), '');
     r = await biz({ cover_mode: 'none' });
     r = await a.get('/t/barberia-don-luis');
-    ok('sin portada: se guarda y se muestra la franja de color', r.text.includes('hero-none') && /name="cover_mode" value="none" checked/.test((await a.get('/panel/negocio')).text), '');
+    ok('sin portada: se guarda y se muestra la franja de color', r.text.includes('pf-nocover') && /name="cover_mode" value="none" checked/.test((await a.get('/panel/negocio')).text), '');
     r = await a.post('/panel/negocio', { name: 'Barbería Don Luis', whatsapp: '+57 300 123 4567', country: 'CO', color: '#0f766e' });
     r = await a.get('/t/barberia-don-luis');
-    ok('un formulario sin campos de tema conserva el tema, el color y la portada', r.text.includes('data-theme="minimal"') && r.text.includes('hero-none'), '');
+    ok('un formulario sin campos de tema conserva el tema, el color y la portada', r.text.includes('data-theme="minimal"') && r.text.includes('pf-nocover'), '');
+    // Variedad de color: paleta de colores sugeridos y tono del encabezado (oscuro, color vivo, claro)
+    { const base = { name: 'Barbería Don Luis', whatsapp: '+57 300 123 4567', country: 'CO', color: '#0f766e' };
+      let q = (await a.get('/panel/negocio')).text;
+      ok('color: el panel ofrece una paleta de colores sugeridos', (q.match(/data-swatch="#/g) || []).length >= 12 && /name="hero_tone" value="dark" checked/.test(q), '');
+      await a.post('/panel/negocio', { ...base, hero_tone: 'light' });
+      ok('tono: claro se guarda y la tienda lo usa', (await a.get('/t/barberia-don-luis')).text.includes('pf-t-light') && /name="hero_tone" value="light" checked/.test((await a.get('/panel/negocio')).text), '');
+      await a.post('/panel/negocio', { ...base, hero_tone: 'vivid' });
+      ok('tono: color vivo se guarda', (await a.get('/t/barberia-don-luis')).text.includes('pf-t-vivid'), '');
+      await a.post('/panel/negocio', { ...base, hero_tone: 'inventado' });
+      ok('tono: un valor inválido se ignora (conserva el anterior)', (await a.get('/t/barberia-don-luis')).text.includes('pf-t-vivid'), '');
+      await a.post('/panel/negocio', base);
+      ok('tono: un formulario sin ese campo lo conserva', (await a.get('/t/barberia-don-luis')).text.includes('pf-t-vivid'), '');
+      await a.post('/panel/negocio', { ...base, hero_tone: 'dark' });
+    }
+    // Límites de largo: el nombre, la frase y la descripción no pueden estirar el encabezado (se recortan en el servidor)
+    { const big = (n) => 'abcdefghij'.repeat(Math.ceil(n / 10)).slice(0, n);
+      await a.post('/panel/negocio', { name: 'N' + big(100), tagline: big(300), description: big(900), whatsapp: '+57 300 123 4567', country: 'CO', color: '#0f766e' });
+      const f = (await a.get('/panel/negocio')).text, g = (re) => (re.exec(f) || [])[1] || '';
+      ok('límites: el nombre se guarda con máximo 40 letras', g(/name="name" value="([^"]*)"/).length === 40, g(/name="name" value="([^"]*)"/).length);
+      ok('límites: la frase se guarda con máximo 70 letras', g(/name="tagline" value="([^"]*)"/).length === 70, g(/name="tagline" value="([^"]*)"/).length);
+      ok('límites: la descripción se guarda con máximo 220 letras', g(/<textarea id="ds"[^>]*>([^<]*)</).trim().length === 220, g(/<textarea id="ds"[^>]*>([^<]*)</).trim().length);
+      ok('límites: el formulario avisa los máximos (maxlength 40 / 70 / 220)', /name="name"[^>]*maxlength="40"/.test(f) && /name="tagline"[^>]*maxlength="70"/.test(f) && /name="description"[^>]*maxlength="220"/.test(f), '');
+      await a.post('/panel/negocio', { name: 'Barbería Don Luis', whatsapp: '+57 300 123 4567', country: 'CO', color: '#0f766e' });
+    }
 
     // Sector en inglés / moneda distinta
     const b = client();

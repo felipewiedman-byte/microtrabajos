@@ -67,7 +67,7 @@ function client() {
     ok('público: Perfilado de barba (Luis, Ana y Marta?) — Marta solo hace Corte', (await anon.get(`/t/barberia-don-luis/agenda?p=${pBarba}`)).json().team.map((x) => x.name).join() === 'Ana,Luis', '');
     let d = days.days.find((x) => x.free), day = d.day;
     // día laborable (para el horario de Marta)
-    const wk = days.days.find((x) => { const n = new Date(x.day + 'T12:00:00Z').getUTCDay(); return n >= 1 && n <= 5 && x.free; }).day;
+    const wk = days.days.slice(3).find((x) => { const n = new Date(x.day + 'T12:00:00Z').getUTCDay(); return n >= 1 && n <= 5 && x.free; }).day;
     const sl = async (p, qs) => (await anon.get(`/t/barberia-don-luis/agenda?p=${p}&d=${wk}${qs || ''}`)).json().slots.map((x) => x.m);
     const sMarta = await sl(pCorte, `&staff=${marta.id}`), sAna = await sl(pCorte, `&staff=${ana.id}`), sAny = await sl(pCorte);
     ok('público: Marta solo ofrece 10:00–13:30', sMarta[0] === 600 && sMarta[sMarta.length - 1] === 810 && sMarta.length === 8, sMarta.join());

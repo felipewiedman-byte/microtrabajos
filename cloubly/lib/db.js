@@ -142,7 +142,7 @@ for (const sql of [
   // Plantillas por sector (ejemplos marcados para poder borrarlos), tiendas de demostración y paso "compartir" de la bienvenida.
   'ALTER TABLE products ADD COLUMN sample INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE shops ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE shops ADD COLUMN shared_at INTEGER',
   // Temas visuales del catálogo: tema, color del precio y altura de la portada.
-  "ALTER TABLE shops ADD COLUMN theme TEXT NOT NULL DEFAULT 'clasico'", "ALTER TABLE shops ADD COLUMN price_color TEXT NOT NULL DEFAULT ''", "ALTER TABLE shops ADD COLUMN cover_mode TEXT NOT NULL DEFAULT 'normal'",
+  "ALTER TABLE shops ADD COLUMN theme TEXT NOT NULL DEFAULT 'clasico'", "ALTER TABLE shops ADD COLUMN price_color TEXT NOT NULL DEFAULT ''", "ALTER TABLE shops ADD COLUMN cover_mode TEXT NOT NULL DEFAULT 'normal'", "ALTER TABLE shops ADD COLUMN hero_tone TEXT NOT NULL DEFAULT 'dark'",
   // Hasta cuántas horas antes puede el cliente cancelar o cambiar su cita (-1: no puede).
   'ALTER TABLE shops ADD COLUMN cust_cutoff INTEGER NOT NULL DEFAULT 12',
 ]) { try { db.exec(sql); } catch { /* la columna ya existe */ } }

@@ -3,18 +3,18 @@
 <form method="post" action="/panel/negocio" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrf %>">
 <div class="card"><h3>Identidad</h3>
   <div class="two">
-    <div class="field"><label for="n">Nombre</label><input id="n" name="name" value="<%= shop.name %>" required maxlength="60"></div>
+    <div class="field"><label for="n">Nombre</label><input id="n" name="name" value="<%= shop.name %>" required maxlength="40" data-counter="nC"><small class="muted" id="nC"></small></div>
     <div class="field"><label for="k">Tipo</label><select id="k" name="kind"><% Object.entries(S.KINDS).forEach(([k, v]) => { %><option value="<%= k %>" <%= shop.kind === k ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
   </div>
-  <div class="field"><label for="tg">Frase corta</label><input id="tg" name="tagline" value="<%= shop.tagline %>" maxlength="100" placeholder="Ej.: Pan artesanal todos los días"></div>
-  <div class="field"><label for="ds">Descripción</label><textarea id="ds" name="description" maxlength="600"><%= shop.description %></textarea></div>
+  <div class="field"><label for="tg">Frase corta</label><input id="tg" name="tagline" value="<%= shop.tagline %>" maxlength="70" data-counter="tgC" placeholder="Ej.: Pan artesanal todos los días"><small class="muted" id="tgC"></small></div>
+  <div class="field"><label for="ds">Descripción</label><textarea id="ds" name="description" maxlength="220" data-counter="dsC" rows="4"><%= shop.description %></textarea><small class="muted" id="dsC"></small></div>
   <div class="field"><label for="sl">Dirección web</label><div class="row" style="flex-wrap:nowrap"><span class="muted small nowrap"><%= baseUrl.replace(/^https?:\/\//, '') %>/t/</span><input id="sl" name="slug" value="<%= shop.slug %>" maxlength="40"></div><div class="hint">Si la cambias, el link anterior deja de funcionar.</div></div>
   <div class="upl">
     <label class="upbox up-logo" for="lg"><span class="lbl">Logo <small>(foto de perfil)</small></span><span class="pv"><% if (shop.logo) { %><img src="/m/<%= shop.logo %>" alt=""><% } else { %><span class="ph"><%- icon('image', 26) %></span><% } %></span><span class="act"><%- icon('image', 15) %> <%= shop.logo ? 'Cambiar logo' : 'Subir logo' %></span><span class="hint">Cuadrado, mínimo 400×400 px</span><input id="lg" type="file" name="logo" accept="image/jpeg,image/png,image/webp" data-compress="400" data-preview></label>
     <label class="upbox up-cover" for="cv"><span class="lbl">Portada <small>(banner de arriba)</small></span><span class="pv"><% if (shop.cover) { %><img src="/m/<%= shop.cover %>" alt=""><% } else { %><span class="ph"><%- icon('image', 26) %> Sin portada: se usa el color de tu marca</span><% } %></span><span class="act"><%- icon('image', 15) %> <%= shop.cover ? 'Cambiar portada' : 'Subir portada' %></span><span class="hint">Horizontal, recomendado 1600×500 px</span><input id="cv" type="file" name="cover" accept="image/jpeg,image/png,image/webp" data-compress="1400" data-preview></label>
   </div>
   <div class="row mt"><% if (shop.logo) { %><label class="check"><input type="checkbox" name="remove_logo" value="1"> Quitar logo</label><% } %><% if (shop.cover) { %><label class="check"><input type="checkbox" name="remove_cover" value="1"> Quitar portada</label><% } %></div>
-  <div class="field mt"><label for="co">Color de tu marca</label><input id="co" type="color" name="color" value="<%= shop.color %>" style="max-width:120px"></div>
+  <div class="field mt"><label for="co">Color de tu marca</label><input id="co" type="color" name="color" value="<%= shop.color %>" style="max-width:120px"><div class="swatches" role="group" aria-label="Colores sugeridos"><% Themes.SWATCHES.forEach((c) => { %><button type="button" class="sw" data-swatch="<%= c %>" style="background:<%= c %>" title="<%= c %>" aria-label="Color <%= c %>"></button><% }) %></div></div>
 </div>
 <div class="card"><h3>Contacto</h3>
   <div class="field"><label for="w">WhatsApp para pedidos</label><input id="w" name="whatsapp" value="<%= shop.whatsapp %>" required inputmode="tel" maxlength="24"><div class="hint">Con o sin el código del país; lo ajustamos según el país que elijas más abajo.</div></div>
@@ -81,6 +81,7 @@
       <b><%= t.name %><%= locked ? ' · Pro' : '' %></b><small><%= t.desc %></small></label><% }) %></div>
   <% if (!canT) { %><p class="small muted mt"><%- icon('lock', 14) %> Los temas con candado y el color del precio están en el plan Pro. <a href="/panel/plan"><b>Ver planes</b></a></p><% } %>
   <div class="two mt"><div class="field"><label for="pc">Color del precio</label><input id="pc" type="color" name="price_color" value="<%= Themes.HEX.test(shop.price_color) ? shop.price_color : Th.THEMES[Th.has(shop.theme) ? shop.theme : 'clasico'].p.price %>" style="max-width:120px" <%= canT ? '' : 'disabled' %>><label class="chk mt"><input type="checkbox" name="price_auto" value="1" <%= !Themes.HEX.test(shop.price_color) ? 'checked' : '' %> <%= canT ? '' : 'disabled' %>> Usar el color del tema</label></div>
+  <div class="field"><label>Encabezado de la tienda</label><div class="row"><% Object.entries(Themes.HERO).forEach(([k, v]) => { %><label class="chk"><input type="radio" name="hero_tone" value="<%= k %>" <%= (shop.hero_tone || 'dark') === k ? 'checked' : '' %>> <%= v %></label><% }) %></div></div>
   <div class="field"><label>Portada</label><div class="row"><% Object.entries(Themes.COVER).forEach(([k, v]) => { %><label class="chk"><input type="radio" name="cover_mode" value="<%= k %>" <%= (shop.cover_mode || 'normal') === k ? 'checked' : '' %>> <%= v %></label><% }) %></div></div></div>
 </div>
 <div class="card" id="seo"><h3>Al compartir y en Google</h3>
