@@ -634,3 +634,9 @@ body.shop .list.market .item.mk,body.shop .list.market .item.mk:hover{background
 /* Barra superior: un nombre de negocio largo se corta con «…» y nunca ensancha la página */
 .nv-in{min-width:0}.nv-brand{min-width:0;flex:0 1 auto;max-width:34vw}.nv-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nv-search{min-width:0;flex:0 1 280px}.nv-search input{min-width:0;width:100%}
+
+/* Etiqueta del tipo de negocio sobre el nombre (solo escritorio) */
+.pf-kind{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:4px 12px;border-radius:99px;font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff}
+.pf.pf-t-light .pf-kind{background:var(--card);border-color:color-mix(in srgb,var(--ink) 12%,transparent);color:var(--ink)}
+.pf.pf-fg-dark .pf-kind{background:rgba(255,255,255,.55);border-color:rgba(15,23,42,.18);color:#0f172a}
+@media (max-width:760px){.pf-kind{display:none}}
