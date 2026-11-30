@@ -13,6 +13,8 @@ const mail = require('../lib/mail');
 const trial = require('../lib/trial');
 const Pages = require('../lib/pages');
 const Texts = require('../lib/texts');
+const Countries = require('../lib/countries');
+const Tpl = require('../lib/templates');
 
 const Plans = require('../lib/plans');
 const platpay = require('../lib/platpay');
@@ -47,6 +49,57 @@ r.get('/terminos', (req, res, next) => showPage('terminos', req, res, next));
 r.get('/privacidad', (req, res, next) => showPage('privacidad', req, res, next));
 r.get('/p/:slug', (req, res, next) => /^[a-z0-9-]{2,40}$/.test(req.params.slug) && !Pages.BUILTIN.has(req.params.slug) ? showPage(req.params.slug, req, res, next) : next());
 r.get('/planes', (req, res) => res.render('plans', { title: 'Planes y precios', desc: 'Empieza con una prueba y elige el plan que necesites.' }));
+
+// ---------- Directorio público ----------
+const Dir = require('../lib/directory');
+r.get('/directorio', (req, res) => res.render('directory', {
+  title: 'Directorio de negocios', desc: 'Encuentra negocios por país, ciudad y rubro.',
+  level: 'home', countries: Dir.countries(), sectors: Dir.sectors(),
+}));
+r.get('/directorio/:country', (req, res, next) => {
+  const country = req.params.country.toUpperCase(), c = Countries.get(country);
+  if (!c) return next();
+  const cities = Dir.cities(country), sectors = Dir.sectors(country);
+  if (!cities.length) return next();
+  res.render('directory', {
+    title: 'Negocios en ' + c.name, desc: `Directorio de negocios en ${c.name}: encuéntralos por ciudad y rubro.`,
+    level: 'country', country: c, countryCode: country, cities, sectors,
+  });
+});
+r.get('/directorio/:country/ciudad/:city', (req, res, next) => {
+  const country = req.params.country.toUpperCase(), c = Countries.get(country);
+  if (!c) return next();
+  const city = Dir.cities(country).find((x) => x.slug === req.params.city);
+  if (!city) return next();
+  const sectors = Dir.sectors(country), shops = Dir.shops(country, { city: city.slug });
+  res.render('directory', {
+    title: `Negocios en ${city.name}, ${c.name}`, desc: `Directorio de negocios en ${city.name}: encuéntralos por rubro.`,
+    level: 'city', country: c, countryCode: country, city, sectors, shops,
+  });
+});
+r.get('/directorio/:country/rubro/:sector', (req, res, next) => {
+  const country = req.params.country.toUpperCase(), c = Countries.get(country);
+  if (!c || !Tpl.has(req.params.sector)) return next();
+  const sector = { id: req.params.sector, name: Tpl.L(Tpl.T[req.params.sector].name, 'es'), icon: Tpl.ICON[req.params.sector] };
+  const shops = Dir.shops(country, { sector: sector.id });
+  if (!shops.length) return next();
+  res.render('directory', {
+    title: `${sector.name} en ${c.name}`, desc: `Negocios de ${sector.name.toLowerCase()} en ${c.name}.`,
+    level: 'sector', country: c, countryCode: country, sector, shops,
+  });
+});
+r.get('/directorio/:country/ciudad/:city/rubro/:sector', (req, res, next) => {
+  const country = req.params.country.toUpperCase(), c = Countries.get(country);
+  if (!c || !Tpl.has(req.params.sector)) return next();
+  const city = Dir.cities(country).find((x) => x.slug === req.params.city);
+  if (!city) return next();
+  const sector = { id: req.params.sector, name: Tpl.L(Tpl.T[req.params.sector].name, 'es'), icon: Tpl.ICON[req.params.sector] };
+  const shops = Dir.shops(country, { city: city.slug, sector: sector.id });
+  res.render('directory', {
+    title: `${sector.name} en ${city.name}, ${c.name}`, desc: `Negocios de ${sector.name.toLowerCase()} en ${city.name}.`,
+    level: 'city-sector', country: c, countryCode: country, city, sector, shops,
+  });
+});
 r.get('/robots.txt', (req, res) => res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(['User-agent: *', 'Allow: /',
   ...['/admin', '/panel', '/ingresar', '/registro', '/recuperar', '/restablecer', '/salir', '/webhooks', '/t/*/gracias', '/t/*/cita', '/t/*/seguimiento', '/t/*/opinar', '/t/*/pedido', '/t/*/pagar', '/t/*/cupon'].map((p) => 'Disallow: ' + p),
   '', `Sitemap: ${res.locals.baseUrl}/sitemap.xml`, ''].join('\n')));
@@ -59,6 +112,13 @@ r.get('/sitemap.xml', (req, res) => {
   const entries = [
     { loc: '/', lastmod: pageAt('home'), pri: '1.0', freq: 'weekly' },
     { loc: '/planes', pri: '0.8', freq: 'monthly' },
+    { loc: '/directorio', pri: '0.7', freq: 'daily' },
+    ...Dir.countries().flatMap((c) => {
+      const code = c.code.toLowerCase();
+      return [{ loc: `/directorio/${code}`, pri: '0.6', freq: 'daily' },
+        ...Dir.cities(c.code).map((ci) => ({ loc: `/directorio/${code}/ciudad/${ci.slug}`, pri: '0.5', freq: 'daily' })),
+        ...Dir.sectors(c.code).map((se) => ({ loc: `/directorio/${code}/rubro/${se.id}`, pri: '0.5', freq: 'daily' }))];
+    }),
     ...pages.filter((p) => !Pages.BUILTIN.has(p.slug)).map((p) => ({ loc: '/p/' + p.slug, lastmod: p.updated_at, pri: '0.6', freq: 'monthly' })),
     ...['terminos', 'privacidad'].filter((s) => pages.some((p) => p.slug === s)).map((s) => ({ loc: '/' + s, lastmod: pageAt(s), pri: '0.2', freq: 'yearly' })),
     ...all(`SELECT s.slug, s.name, s.logo, s.cover, s.seo_image, s.created_at, u.plan, u.plan_until, u.trial_until, u.role AS owner_role,

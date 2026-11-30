@@ -1,0 +1,48 @@
+<%- include('partials/head') %>
+<section class="sec"><div class="wrap dir">
+  <nav class="dir-crumbs" aria-label="Ruta">
+    <a href="/directorio">Directorio</a>
+    <% if (typeof country !== 'undefined') { %> › <a href="/directorio/<%= countryCode.toLowerCase() %>"><%= country.name %></a><% } %>
+    <% if (typeof city !== 'undefined') { %> › <a href="/directorio/<%= countryCode.toLowerCase() %>/ciudad/<%= city.slug %>"><%= city.name %></a><% } %>
+    <% if (typeof sector !== 'undefined') { %> › <span><%- icon(sector.icon, 15) %> <%= sector.name %></span><% } %>
+  </nav>
+
+  <% if (level === 'home') { %>
+    <h1>Directorio de negocios</h1><p class="sub mt">Encuentra negocios reales por país, ciudad y rubro.</p>
+    <% if (!countries.length) { %><p class="muted mt2">Todavía no hay negocios públicos en el directorio.</p><% } %>
+    <div class="dir-grid mt2"><% countries.forEach((c) => { %>
+      <a class="dir-card" href="/directorio/<%= c.code.toLowerCase() %>"><b><%= c.name %></b><span class="muted"><%= c.n %> negocio<%= c.n === 1 ? '' : 's' %></span></a>
+    <% }) %></div>
+    <% if (sectors.length) { %><h2 class="mt2">Por rubro</h2><div class="dir-grid mt"><% sectors.forEach((s) => { %>
+      <span class="dir-card dir-sector"><%- icon(s.icon, 22) %><b><%= s.name %></b><span class="muted"><%= s.n %> negocio<%= s.n === 1 ? '' : 's' %></span></span>
+    <% }) %></div><% } %>
+
+  <% } else if (level === 'country') { %>
+    <h1>Negocios en <%= country.name %></h1><p class="sub mt">Elige una ciudad o un rubro.</p>
+    <% if (sectors.length) { %><h2 class="mt2">Por rubro</h2><div class="dir-grid mt"><% sectors.forEach((s) => { %>
+      <a class="dir-card dir-sector" href="/directorio/<%= countryCode.toLowerCase() %>/rubro/<%= s.id %>"><%- icon(s.icon, 22) %><b><%= s.name %></b><span class="muted"><%= s.n %> negocio<%= s.n === 1 ? '' : 's' %></span></a>
+    <% }) %></div><% } %>
+    <h2 class="mt2">Por ciudad</h2><div class="dir-grid mt"><% cities.forEach((c) => { %>
+      <a class="dir-card" href="/directorio/<%= countryCode.toLowerCase() %>/ciudad/<%= c.slug %>"><b><%= c.name %></b><span class="muted"><%= c.n %> negocio<%= c.n === 1 ? '' : 's' %></span></a>
+    <% }) %></div>
+
+  <% } else { %>
+    <% // level: city | sector | city-sector — todos terminan en una lista de negocios
+       const title = level === 'city' ? `Negocios en ${city.name}` : level === 'sector' ? `${sector.name} en ${country.name}` : `${sector.name} en ${city.name}`; %>
+    <h1><%= title %></h1>
+    <% if (level === 'city' && sectors.length) { %><div class="dir-filters mt"><% sectors.forEach((s) => { %><a class="chip" href="/directorio/<%= countryCode.toLowerCase() %>/ciudad/<%= city.slug %>/rubro/<%= s.id %>"><%- icon(s.icon, 15) %> <%= s.name %></a><% }) %></div><% } %>
+    <% if (!shops.length) { %><p class="muted mt2">Todavía no hay negocios aquí.</p>
+    <% } else { %><div class="dir-list mt2"><% shops.forEach((s) => { %>
+      <a class="dir-biz" href="/t/<%= s.slug %>" target="_blank" rel="noopener">
+        <span class="dir-biz-lg"><% if (s.logo) { %><img src="/m/<%= s.logo %>" alt="" width="56" height="56"><% } else { %><span class="dir-biz-ph" style="background:<%= s.color %>"><%= s.name.trim().charAt(0).toUpperCase() %></span><% } %></span>
+        <span class="dir-biz-tx">
+          <b><%= s.name %></b>
+          <span class="muted"><%= s.city %><% if (s.sector) { %> · <%= Tpl.L(Tpl.T[s.sector].name, 'es') %><% } %></span>
+          <% if (s.tagline) { %><span class="dir-biz-tg"><%= s.tagline %></span><% } %>
+          <% if (s.rv.n) { %><span class="dir-biz-rv"><span class="st">★</span> <%= s.rv.avg.toFixed(1).replace('.', ',') %> <span class="muted">(<%= s.rv.n %>)</span></span><% } %>
+        </span>
+      </a>
+    <% }) %></div><% } %>
+  <% } %>
+</div></section>
+<%- include('partials/foot') %>

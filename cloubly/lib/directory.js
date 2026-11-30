@@ -1,0 +1,49 @@
+// Directorio público: lista los negocios activos (no demo) por país, ciudad y rubro.
+// El directorio es gratuito a propósito (es el imán de usuarios); no filtra por plan como el sitemap.
+const { all } = require('./db');
+const Countries = require('./countries');
+const Tpl = require('./templates');
+const S = require('./shop');
+const Rv = require('./reviews');
+
+const BASE = "FROM shops s JOIN users u ON u.id=s.user_id WHERE s.status='active' AND u.status='active' AND s.is_demo=0";
+
+function citySlug(city) { return S.slugify(city); }
+
+// Países con al menos un negocio, con el total y ordenados por cantidad.
+function countries() {
+  const rows = all(`SELECT country, COUNT(*) n ${BASE} AND country<>'' GROUP BY country`);
+  return rows.map((r) => ({ code: r.country, name: (Countries.get(r.country) || {}).name || r.country, n: r.n }))
+    .filter((c) => c.name).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+}
+
+// Rubros con negocios, en todo el directorio o dentro de un país. Mantiene el orden editorial de Tpl.ORDER.
+function sectors(country) {
+  const rows = all(`SELECT sector, COUNT(*) n ${BASE} AND sector<>'' ${country ? 'AND country=?' : ''} GROUP BY sector`, ...(country ? [country] : []));
+  const n = Object.fromEntries(rows.map((r) => [r.sector, r.n]));
+  return Tpl.ORDER.filter((id) => n[id]).map((id) => ({ id, name: Tpl.L(Tpl.T[id].name, 'es'), icon: Tpl.ICON[id], n: n[id] }));
+}
+
+// Ciudades con negocios dentro de un país. Varias grafías de la misma ciudad ("Bogotá"/"bogota") se agrupan por su slug;
+// se muestra la grafía más usada.
+function cities(country) {
+  const rows = all(`SELECT city, COUNT(*) n ${BASE} AND country=? AND city<>'' GROUP BY city`, country);
+  const by = new Map();
+  for (const r of rows) {
+    const slug = citySlug(r.city); if (!slug) continue;
+    const e = by.get(slug) || { slug, name: r.city, n: 0, best: 0 };
+    e.n += r.n; if (r.n > e.best) { e.best = r.n; e.name = r.city; }
+    by.set(slug, e);
+  }
+  return [...by.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+}
+
+// Negocios de un país, opcionalmente filtrados por ciudad (su slug) y/o rubro. Trae la reseña resumida de cada uno.
+function shops(country, { city, sector } = {}) {
+  const rows = all(`SELECT s.id, s.slug, s.name, s.tagline, s.city, s.sector, s.logo, s.cover, s.color, s.lang
+    ${BASE} AND country=? ${sector ? 'AND sector=?' : ''} ORDER BY s.id DESC`, ...(sector ? [country, sector] : [country]));
+  const filtered = city ? rows.filter((s) => citySlug(s.city) === city) : rows;
+  return filtered.map((s) => ({ ...s, rv: Rv.summary(s.id) }));
+}
+
+module.exports = { citySlug, countries, sectors, cities, shops };
