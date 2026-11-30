@@ -10,9 +10,7 @@
   // de Leaflet (una imagen externa que la política de seguridad del sitio no deja cargar).
   function pinIcon(p) {
     var esc = function (s) { return String(s).replace(/</g, '&lt;'); };
-    var inner = p.logo
-      ? '<img src="' + esc(p.logo) + '" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'' + esc(p.initial) + '\'}))">'
-      : '<span>' + esc(p.initial) + '</span>';
+    var inner = p.logo ? '<img src="' + esc(p.logo) + '" alt="">' : '<span>' + esc(p.initial) + '</span>';
     return L.divIcon({
       className: 'dir-map-marker',
       html: '<div class="dir-map-marker-badge" style="background:' + esc(p.color || '#0f766e') + '">' + inner + '</div><i style="border-top-color:' + esc(p.color || '#0f766e') + '"></i>',
@@ -22,6 +20,12 @@
   var group = [];
   pins.forEach(function (p) {
     var m = L.marker([p.lat, p.lng], { icon: pinIcon(p) }).addTo(map).bindPopup('<b>' + p.name.replace(/</g, '&lt;') + '</b><br><a href="' + p.url + '" target="_blank" rel="noopener">Ver página</a>');
+    // Si la imagen del logo falla, se cambia por la inicial (sin usar atributos en línea como onerror, que la
+    // política de seguridad del sitio también bloquea).
+    if (p.logo) {
+      var img = m.getElement() && m.getElement().querySelector('img');
+      if (img) img.addEventListener('error', function () { this.replaceWith(Object.assign(document.createElement('span'), { textContent: p.initial })); });
+    }
     group.push(m);
   });
   if (group.length > 1) map.fitBounds(L.featureGroup(group).getBounds().pad(0.2));
