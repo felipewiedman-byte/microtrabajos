@@ -59,11 +59,15 @@ const CSP = "default-src 'self'; worker-src 'self'; manifest-src 'self'; script-
 const CSP_SHOP = CSP.replace("script-src 'self'", "script-src 'self' https://connect.facebook.net https://www.googletagmanager.com")
   .replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https://www.facebook.com https://www.google-analytics.com https://www.googletagmanager.com")
   .replace("connect-src 'self'", "connect-src 'self' https://www.facebook.com https://connect.facebook.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com");
+// Mapa de ubicación (Mi negocio) y mapa del directorio: Leaflet + los mosaicos de OpenStreetMap (gratis, sin clave).
+const CSP_MAP = CSP.replace("script-src 'self'", "script-src 'self' https://cdnjs.cloudflare.com")
+  .replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com")
+  .replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https://*.tile.openstreetmap.org");
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('X-Frame-Options', 'DENY');
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.set('Content-Security-Policy', req.path.startsWith('/t/') ? CSP_SHOP : CSP);
+  res.set('Content-Security-Policy', req.path.startsWith('/t/') ? CSP_SHOP : (req.path.startsWith('/directorio') || req.path === '/panel/negocio') ? CSP_MAP : CSP);
   res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   if (/^\/(admin|panel|ingresar|registro|recuperar|restablecer)/.test(req.path)) res.set('X-Robots-Tag', 'noindex, nofollow');
   if (PROD && /^https:/.test(process.env.BASE_URL || '')) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

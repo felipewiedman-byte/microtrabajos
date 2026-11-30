@@ -28,23 +28,19 @@
       <a class="dir-card" href="/directorio/<%= countryCode.toLowerCase() %>/ciudad/<%= c.slug %>"><b><%= c.name %></b><span class="muted"><%= c.n %> negocio<%= c.n === 1 ? '' : 's' %></span></a>
     <% }) %></div><% } %>
 
+  <% } else if (level === 'search') { %>
+    <h1><%= (q || ciudad) ? 'Resultados de tu búsqueda' : 'Directorio de negocios' %></h1>
+    <p class="sub mt"><% if (q && ciudad) { %>"<%= q %>" en <%= ciudad %><% } else if (q) { %>"<%= q %>"<% } else if (ciudad) { %>En <%= ciudad %><% } else { %>Mostrando todos los negocios<% } %> · <%= shops.length %> resultado<%= shops.length === 1 ? '' : 's' %></p>
+    <% if (!shops.length) { %><div class="dir-empty-cta mt2"><p class="muted">No encontramos negocios con esa búsqueda.</p><a class="btn btn-p" href="/registro">Crea tu catálogo gratis y sé el primero</a></div>
+    <% } else { %><%- include('partials/dir-list-map', { shops }) %><% } %>
+
   <% } else { %>
     <% // level: city | sector | city-sector — todos terminan en una lista de negocios
        const title = level === 'city' ? `Negocios en ${city.name}` : level === 'sector' ? `${sector.name} en ${country.name}` : `${sector.name} en ${city.name}`; %>
     <h1><%= title %></h1>
     <% if (level === 'city' && sectors.length) { %><div class="dir-filters mt"><% sectors.forEach((s) => { %><a class="chip" href="/directorio/<%= countryCode.toLowerCase() %>/ciudad/<%= city.slug %>/rubro/<%= s.id %>"><%- icon(s.icon, 15) %> <%= s.name %></a><% }) %></div><% } %>
     <% if (!shops.length) { %><div class="dir-empty-cta mt2"><p class="muted">Todavía no hay negocios aquí.</p><a class="btn btn-p" href="/registro">Crea tu catálogo gratis y sé el primero</a></div>
-    <% } else { %><div class="dir-list mt2"><% shops.forEach((s) => { %>
-      <a class="dir-biz" href="/t/<%= s.slug %>" target="_blank" rel="noopener">
-        <span class="dir-biz-lg"><% if (s.logo) { %><img src="/m/<%= s.logo %>" alt="" width="56" height="56"><% } else { %><span class="dir-biz-ph" style="background:<%= s.color %>"><%= s.name.trim().charAt(0).toUpperCase() %></span><% } %></span>
-        <span class="dir-biz-tx">
-          <b><%= s.name %></b>
-          <span class="muted"><%= s.city %><% if (s.sector) { %> · <%= Tpl.L(Tpl.T[s.sector].name, 'es') %><% } %></span>
-          <% if (s.tagline) { %><span class="dir-biz-tg"><%= s.tagline %></span><% } %>
-          <% if (s.rv.n) { %><span class="dir-biz-rv"><span class="st">★</span> <%= s.rv.avg.toFixed(1).replace('.', ',') %> <span class="muted">(<%= s.rv.n %>)</span></span><% } %>
-        </span>
-      </a>
-    <% }) %></div><% } %>
+    <% } else { %><%- include('partials/dir-list-map', { shops }) %><% } %>
   <% } %>
 </div></section>
 <%- include('partials/foot') %>

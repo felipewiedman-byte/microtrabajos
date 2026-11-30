@@ -29,7 +29,30 @@
   </div>
   <%- include('../partials/geo', { part: 'country', g: { country: shop.country, auto: false } }) %>
   <%- include('../partials/geo', { part: 'rest', g: { currency: shop.currency, tz: shop.tz, lang: shop.lang, auto: false } }) %>
+  <div class="field mt">
+    <label>Ubicación en el mapa <span class="muted">(opc.)</span></label>
+    <div class="hint mb">Arrastra el pin a tu ubicación exacta. Así apareces en el mapa del directorio.</div>
+    <div id="locMap" class="loc-map" data-lat="<%= shop.lat || '' %>" data-lng="<%= shop.lng || '' %>"></div>
+    <input type="hidden" name="lat" id="locLat"><input type="hidden" name="lng" id="locLng">
+  </div>
 </div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-sA+zWATbFveLLNqWO2gtiw9qOrY2wgkeRcAFHRt9Zjsvu7lpg/CUxrOB7Km81YBZyCeLm0rOi5CMQ3O+5AmVhw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(function () {
+  var el = document.getElementById('locMap'); if (!el || !window.L) return;
+  var latIn = document.getElementById('locLat'), lngIn = document.getElementById('locLng');
+  var hasPin = el.dataset.lat && el.dataset.lng;
+  var start = hasPin ? [Number(el.dataset.lat), Number(el.dataset.lng)] : [4.6097, -74.0817]; // sin pin: centra en Bogotá, el dueño navega a su ciudad
+  var map = L.map(el).setView(start, hasPin ? 15 : 5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  var marker = L.marker(start, { draggable: true }).addTo(map);
+  function sync(ll) { latIn.value = ll.lat.toFixed(6); lngIn.value = ll.lng.toFixed(6); }
+  if (hasPin) sync(marker.getLatLng());
+  marker.on('dragend', function () { sync(marker.getLatLng()); });
+  map.on('click', function (e) { marker.setLatLng(e.latlng); sync(e.latlng); });
+})();
+</script>
 <div class="card"><h3>Horario de atención</h3><p class="small muted mb">Marca los días que abres. Si no marcas ninguno, no se muestra horario.</p>
   <% S.DAYS.forEach((d) => { const h = hours[d[0]]; %>
   <div class="hrs"><label><input type="checkbox" name="h_<%= d[0] %>_on" value="1" <%= h ? 'checked' : '' %>> <%= d[1] %></label><input type="time" name="h_<%= d[0] %>_o" value="<%= h ? h[0] : '08:00' %>" aria-label="Abre"><input type="time" name="h_<%= d[0] %>_c" value="<%= h ? h[1] : '18:00' %>" aria-label="Cierra"></div>

@@ -1,0 +1,14 @@
+<div class="dir-biz">
+  <span class="dir-biz-lg"><% if (s.logo) { %><img src="/m/<%= s.logo %>" alt="" width="56" height="56"><% } else { %><span class="dir-biz-ph" style="background:<%= s.color %>"><%= s.name.trim().charAt(0).toUpperCase() %></span><% } %></span>
+  <span class="dir-biz-tx">
+    <b><%= s.name %></b>
+    <span class="muted"><%= s.city %><% if (s.sector) { %> · <%= Tpl.L(Tpl.T[s.sector].name, 'es') %><% } %></span>
+    <% if (s.tagline) { %><span class="dir-biz-tg"><%= s.tagline %></span><% } %>
+    <% if (s.address) { %><span class="dir-biz-addr"><%- icon('pin', 13) %> <%= s.address %></span><% } %>
+    <% if (s.rv.n) { %><span class="dir-biz-rv"><span class="st">★</span> <%= s.rv.avg.toFixed(1).replace('.', ',') %> <span class="muted">(<%= s.rv.n %>)</span></span><% } %>
+  </span>
+  <span class="dir-biz-act">
+    <% if (s.whatsapp) { %><a class="dir-biz-wa" href="<%= S.waLink(s.whatsapp, 'Hola, vi tu negocio en el directorio de Cloubly') %>" target="_blank" rel="noopener" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp" onclick="event.stopPropagation()"><%- icon('chat', 17) %></a><% } %>
+    <a class="btn btn-sm" href="/t/<%= s.slug %>" target="_blank" rel="noopener">Ver página</a>
+  </span>
+</div>

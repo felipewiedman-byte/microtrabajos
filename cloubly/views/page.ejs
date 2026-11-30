@@ -1,3 +1,33 @@
 <%- include('partials/head') %>
-<% page.blocks.forEach((b) => { if (BL.TYPES[b.type]) { %><%- include('blocks/' + b.type, { b, ctx: BL.tokens() }) %><% } }) %>
+<% page.blocks.forEach((b, i) => { if (BL.TYPES[b.type]) { %><%- include('blocks/' + b.type, { b, ctx: BL.tokens() }) %><% } if (i === 0) { %>
+<section class="sec" style="background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 55%,#064e3b));padding:60px 0 52px;color:#fff">
+  <div class="wrap" style="text-align:center">
+    <div class="lp-head" style="margin-bottom:28px">
+      <h2 style="font-size:2rem;color:#fff;text-align:center">Encuentra negocios reales cerca de ti</h2>
+      <p style="color:rgba(255,255,255,.85);text-align:center">Barberías, restaurantes, tiendas y más. Mira el catálogo y pide por WhatsApp.</p>
+    </div>
+    <form action="/directorio/buscar" method="get" style="display:flex;max-width:640px;margin:0 auto;background:#fff;border-radius:10px;box-shadow:0 20px 40px -18px rgba(0,0,0,.35);overflow:hidden">
+      <div style="display:flex;align-items:center;gap:8px;padding:0 16px;border-right:1px solid var(--line);flex:1;min-width:0"><%- icon('pin', 17, 'muted') %><input name="ciudad" placeholder="Ciudad" style="border:0;outline:0;font:inherit;font-size:.95rem;width:100%;padding:15px 0;background:transparent;color:#0f172a"></div>
+      <div style="display:flex;align-items:center;gap:8px;padding:0 16px;flex:1.4;min-width:0"><%- icon('search', 17, 'muted') %><input name="q" placeholder="Rubro o nombre del negocio" style="border:0;outline:0;font:inherit;font-size:.95rem;width:100%;padding:15px 0;background:transparent;color:#0f172a"></div>
+      <button class="btn" type="submit" style="border-radius:0;padding:0 26px;background:#0f172a;color:#fff;border:0">Buscar</button>
+    </form>
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:26px;margin-top:40px">
+      <a href="/directorio/co/rubro/barberia" class="dir-ico"><span><%- icon('scissors', 24) %></span>Barbería</a>
+      <a href="/directorio/co/rubro/peluqueria" class="dir-ico"><span><%- icon('sparkles', 24) %></span>Peluquería</a>
+      <a href="/directorio/co/rubro/unas" class="dir-ico"><span><%- icon('brush', 24) %></span>Uñas</a>
+      <a href="/directorio/co/rubro/spa" class="dir-ico"><span><%- icon('leaf', 24) %></span>Spa</a>
+      <a href="/directorio/co/rubro/restaurante" class="dir-ico"><span><%- icon('utensils', 24) %></span>Restaurante</a>
+      <a href="/directorio/co/rubro/cafeteria" class="dir-ico"><span><%- icon('coffee', 24) %></span>Cafetería</a>
+      <a href="/directorio/co/rubro/ropa" class="dir-ico"><span><%- icon('shirt', 24) %></span>Ropa</a>
+      <a href="/directorio/co/rubro/tienda" class="dir-ico"><span><%- icon('bag', 24) %></span>Tienda</a>
+    </div>
+    <a href="/directorio" style="display:inline-block;margin-top:18px;font-weight:700;color:#fff">Ver el directorio completo →</a>
+  </div>
+</section>
+<style>
+.dir-ico{display:flex;flex-direction:column;align-items:center;gap:8px;width:76px;font-size:.8rem;font-weight:600;color:#fff;text-decoration:none}
+.dir-ico span{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;color:#fff;transition:background .15s,transform .15s}
+.dir-ico:hover span{background:rgba(255,255,255,.28);transform:translateY(-2px)}
+</style>
+<% } }) %>
 <%- include('partials/foot') %>

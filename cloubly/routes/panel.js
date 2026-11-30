@@ -478,11 +478,18 @@ r.post('/negocio', own, U.uploadBiz.fields([{ name: 'logo', maxCount: 1 }, { nam
     const heroTone = Themes.HERO[b.hero_tone] ? b.hero_tone : (s.hero_tone || 'dark');
     run('UPDATE shops SET theme=?, price_color=?, cover_mode=?, hero_tone=? WHERE id=?', theme, b.price_color === undefined && !b.price_auto ? s.price_color : priceC, coverMode, heroTone, s.id);
     run('UPDATE shops SET zones=?, layout=?, fb_pixel=?, ga_id=?, domain=? WHERE id=?', Opt.formatZones(Opt.zones(String(b.zones || '').slice(0, 3000))), ['grid', 'market'].includes(b.layout) ? b.layout : 'list', pixel, ga, domain, s.id);
+    const address = U.clean(b.address, 150), city = U.clean(b.city, 60), country = co ? co.code : '';
     run(`UPDATE shops SET name=?, slug=?, tagline=?, description=?, kind=?, whatsapp=?, messenger=?, instagram=?, address=?, city=?, currency=?, tz=?, country=?, lang=?, color=?, logo=?, cover=?, hours=?,
       pickup_on=?, delivery_on=?, delivery_fee_cents=?, min_order_cents=?, payment_info=?, accepting=?, sector=? WHERE id=?`,
-    name, slug, keep(b.tagline, s.tagline, LIM.TAGLINE), keep(b.description, s.description, LIM.DESCRIPTION), S.KINDS[b.kind] ? b.kind : s.kind, wa, U.handle(b.messenger), U.handle(b.instagram), U.clean(b.address, 150), U.clean(b.city, 60),
-    S.CURRENCIES[b.currency] ? b.currency : s.currency, S.validTz(b.tz) ? b.tz : s.tz, co ? co.code : '', I18n.LANGS[b.lang] ? b.lang : s.lang, /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : s.color, logo, cover, S.hoursFromForm(b),
+    name, slug, keep(b.tagline, s.tagline, LIM.TAGLINE), keep(b.description, s.description, LIM.DESCRIPTION), S.KINDS[b.kind] ? b.kind : s.kind, wa, U.handle(b.messenger), U.handle(b.instagram), address, city,
+    S.CURRENCIES[b.currency] ? b.currency : s.currency, S.validTz(b.tz) ? b.tz : s.tz, country, I18n.LANGS[b.lang] ? b.lang : s.lang, /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : s.color, logo, cover, S.hoursFromForm(b),
     b.pickup_on ? 1 : 0, b.delivery_on ? 1 : 0, U.toCents(b.delivery_fee), U.toCents(b.min_order), U.clean(b.payment_info, 400).replace(/\r\n?/g, '\n'), b.accepting ? 1 : 0, b.sector !== undefined ? (Tpl.has(b.sector) ? b.sector : '') : s.sector, s.id);
+    // Ubicación en el mapa del directorio: el propio negocio la marca arrastrando el pin (más preciso que adivinar
+    // la dirección). Si el mapa no se tocó, el formulario no manda lat/lng y se conserva la que ya había.
+    if (b.lat && b.lng) {
+      const lat = Number(b.lat), lng = Number(b.lng);
+      if (Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lng) && Math.abs(lng) <= 180) run('UPDATE shops SET lat=?, lng=? WHERE id=?', lat, lng, s.id);
+    }
     req.flash('ok', 'Cambios guardados.');
     res.redirect('/panel/negocio');
   } catch (e) { U.dropTemp(req); next(e); }

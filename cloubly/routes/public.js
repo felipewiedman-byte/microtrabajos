@@ -59,6 +59,15 @@ r.get('/directorio', (req, res) => {
     level: 'home', countries: Dir.countries(), sectors: Dir.sectorsAll(), guessCountry: guess,
   });
 });
+r.get('/directorio/buscar', (req, res) => {
+  const q = String(req.query.q || '').slice(0, 80), ciudad = String(req.query.ciudad || '').slice(0, 60);
+  const shops = Dir.search(q, ciudad);
+  res.render('directory', {
+    title: (q || ciudad) ? `"${[q, ciudad].filter(Boolean).join(' · ')}" en el directorio` : 'Directorio de negocios',
+    desc: 'Resultados de tu búsqueda en el directorio de negocios.', noindex: true,
+    level: 'search', q, ciudad, shops,
+  });
+});
 r.get('/directorio/:country', (req, res, next) => {
   const country = req.params.country.toUpperCase(), c = Countries.get(country);
   if (!c) return next();

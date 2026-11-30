@@ -556,3 +556,14 @@ a.dir-empty{opacity:.62}a.dir-empty:hover{opacity:1}
 .dir-biz-tx{min-width:0;display:flex;flex-direction:column;gap:1px}.dir-biz-tx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dir-biz-tg{color:var(--ink2);font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dir-biz-rv{font-size:.85rem;font-weight:600;margin-top:2px}.dir-biz-rv .st{color:#f59e0b}
+.dir-biz-addr{color:var(--muted);font-size:.84rem;display:flex;align-items:center;gap:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir-biz-act{flex:none;display:flex;align-items:center;gap:10px;margin-left:auto}
+.dir-biz-wa{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#e8f8ee;color:#16a34a}.dir-biz-wa:hover{background:#d4f3df}
+
+/* Mapa de ubicación (Mi negocio) y lista+mapa del directorio, ambos con Leaflet/OpenStreetMap */
+.loc-map{height:280px;border-radius:10px;border:1px solid var(--line)}
+.dir-split{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}
+.dir-map-wrap{position:sticky;top:84px}
+.dir-map{height:600px;border-radius:12px;border:1px solid var(--line)}
+.dir-map-empty{display:grid;place-items:center;height:300px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;text-align:center}
+@media (max-width:900px){.dir-split{grid-template-columns:1fr}.dir-map-wrap{position:static}.dir-map{height:360px}}

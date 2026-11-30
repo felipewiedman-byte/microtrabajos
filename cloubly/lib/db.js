@@ -147,6 +147,8 @@ for (const sql of [
   'ALTER TABLE shops ADD COLUMN cust_cutoff INTEGER NOT NULL DEFAULT 12',
   // Rubro del negocio (uno de lib/templates.js: barberia, restaurante...), para el directorio público. Vacío = sin definir.
   "ALTER TABLE shops ADD COLUMN sector TEXT NOT NULL DEFAULT ''",
+  // Coordenadas aproximadas (de la dirección, vía geocodificación) para el mapa del directorio. Nulas si no se pudo ubicar.
+  'ALTER TABLE shops ADD COLUMN lat REAL', 'ALTER TABLE shops ADD COLUMN lng REAL',
 ]) { try { db.exec(sql); } catch { /* la columna ya existe */ } }
 // Migración única: a los negocios que ya existían se les asigna el país según su zona horaria (para el prefijo del teléfono y el formato).
 try {
