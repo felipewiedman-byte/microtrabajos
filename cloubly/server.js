@@ -62,7 +62,7 @@ const CSP_SHOP = CSP.replace("script-src 'self'", "script-src 'self' https://con
 // Mapa de ubicación (Mi negocio) y mapa del directorio: Leaflet + los mosaicos de OpenStreetMap (gratis, sin clave).
 const CSP_MAP = CSP.replace("script-src 'self'", "script-src 'self' https://cdnjs.cloudflare.com")
   .replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com")
-  .replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https://*.tile.openstreetmap.org");
+  .replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://cdnjs.cloudflare.com");
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('X-Frame-Options', 'DENY');

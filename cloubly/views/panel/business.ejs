@@ -32,7 +32,7 @@
   <div class="field mt">
     <label>Ubicación en el mapa <span class="muted">(opc.)</span></label>
     <div class="hint mb">Arrastra el pin a tu ubicación exacta. Así apareces en el mapa del directorio.</div>
-    <div id="locMap" class="loc-map" data-lat="<%= shop.lat || '' %>" data-lng="<%= shop.lng || '' %>"></div>
+    <div id="locMap" class="loc-map" data-lat="<%= shop.lat || '' %>" data-lng="<%= shop.lng || '' %>" data-color="<%= shop.color %>"></div>
     <input type="hidden" name="lat" id="locLat"><input type="hidden" name="lng" id="locLng">
   </div>
 </div>
