@@ -605,4 +605,8 @@ a.dir-empty{opacity:.62}a.dir-empty:hover{opacity:1}
 .dir-map-wrap{height:100%}
 .dir-map{height:100%;border-radius:0;border:0;border-left:1px solid var(--line)}
 .dir-map-empty{display:grid;place-items:center;height:100%;background:var(--card);padding:20px;text-align:center}
+.dir-map-marker{display:flex;flex-direction:column;align-items:center}
+.dir-map-marker-badge{width:38px;height:38px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:700;font-size:1rem}
+.dir-map-marker-badge img{width:100%;height:100%;object-fit:cover}
+.dir-map-marker i{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid;margin-top:-3px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 @media (max-width:900px){.dir-split{grid-template-columns:1fr;height:auto}.dir-list{overflow-y:visible;max-height:none}.dir-map-wrap{height:360px}.dir-map{height:360px;border-left:0;border-top:1px solid var(--line)}}

@@ -5,7 +5,7 @@
   <div class="dir-list"><% shops.forEach((s) => { %><%- include('dir-biz', { s }) %><% }) %></div>
   <% if (pins.length) { %>
   <div class="dir-map-wrap">
-    <div id="dirMap" class="dir-map" data-pins='<%- JSON.stringify(pins.map((s) => ({ lat: s.lat, lng: s.lng, name: s.name, url: "/t/" + s.slug, color: s.color }))).replace(/</g, "\\u003c") %>'></div>
+    <div id="dirMap" class="dir-map" data-pins='<%- JSON.stringify(pins.map((s) => ({ lat: s.lat, lng: s.lng, name: s.name, url: "/t/" + s.slug, color: s.color, logo: s.logo ? "/m/" + s.logo : "", initial: s.name.trim().charAt(0).toUpperCase() }))).replace(/</g, "\\u003c") %>'></div>
   </div>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" referrerpolicy="no-referrer">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" referrerpolicy="no-referrer"></script>
