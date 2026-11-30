@@ -75,6 +75,7 @@ r.get('/', own, (req, res) => {
     { done: st.samples === 0 && st.products >= 1, key: 'items' },
     { done: !!(req.shop.logo || req.shop.cover), key: 'brand' },
     { done: Object.keys(S.parseHours(req.shop.hours)).length > 0 && !!(req.shop.address || req.shop.city), key: 'hours' },
+    { done: !!req.shop.sector, key: 'sector' },
     { done: !!req.shop.shared_at, key: 'share' },
   ];
   if (svcs) steps.splice(3, 0, { done: !!req.shop.agenda_on, key: 'agenda' });

@@ -75,7 +75,7 @@ function client() {
     r = await a.post('/panel/crear', { name: 'Barbería Don Luis', sector: 'barberia', examples: '1', whatsapp: '+57 300 123 4567', country: 'CO', city: 'Cali' });
     ok('crear con plantilla: va al panel', r.status === 302 && r.loc === '/panel', r.status + ' ' + r.loc);
     r = await a.get('/panel');
-    ok('panel: bienvenida con pasos y botón para quitar ejemplos', r.text.includes('Primeros pasos') && r.text.includes('Ajusta tus ejemplos') && r.text.includes('/panel/ejemplos/borrar') && r.text.includes('2 de 5'), r.text.slice(r.text.indexOf('Primeros') - 50, r.text.indexOf('Primeros') + 200));
+    ok('panel: bienvenida con pasos y botón para quitar ejemplos', r.text.includes('Primeros pasos') && r.text.includes('Ajusta tus ejemplos') && r.text.includes('/panel/ejemplos/borrar') && r.text.includes('3 de 6'), r.text.slice(r.text.indexOf('Primeros') - 50, r.text.indexOf('Primeros') + 200));
     r = await a.get('/t/barberia-don-luis');
     ok('plantilla: servicios de barbería cargados con precio en COP', r.status === 200 && r.text.includes('Corte clásico') && r.text.includes('Combos') && /\$\s?\d{1,3}\.\d{3}/.test(r.text) && r.text.includes('Agendar'), r.status);
     ok('plantilla: horario y agenda quedan encendidos', r.text.includes('Abierto') || r.text.includes('Cerrado') || /Lun/.test(r.text));
@@ -100,7 +100,7 @@ function client() {
     // Marca "compartir"
     await a.get('/panel/compartir');
     r = await a.get('/panel');
-    ok('panel: abrir Compartir marca el paso (4 de 5)', r.text.includes('4 de 5') && !r.text.includes('<a class="btn btn-sm " href="/panel/compartir">'), '');
+    ok('panel: abrir Compartir marca el paso (5 de 6)', r.text.includes('5 de 6') && !r.text.includes('<a class="btn btn-sm " href="/panel/compartir">'), '');
 
     // ---------- Temas y colores ----------
     ok('demo: las demos usan temas distintos', (await anon.get('/t/demo-barberia')).text.includes('data-theme="oscuro"') && (await anon.get('/t/demo-unas')).text.includes('data-theme="vivo"') && (await anon.get('/t/demo-restaurante')).text.includes('data-theme="luxury"') && (await anon.get('/t/demo-ropa')).text.includes('data-theme="glass"'));
