@@ -78,7 +78,8 @@
     l.qty += d; if (l.qty <= 0) delete cart[k];
     coupon = null; save(); render();
   }
-  const addBtn = (id) => { const b = el('button', 'add'); b.type = 'button'; b.dataset.add = id; b.innerHTML = svgPlus + ' Agregar'; return b; };
+  const svgCart = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
+  const addBtn = (id, cart) => { const b = el('button', 'add'); b.type = 'button'; b.dataset.add = id; b.title = 'Agregar'; b.innerHTML = (cart ? svgCart : svgPlus) + ' Agregar'; return b; };
   function render() {
     // Botón de cada producto: sin opciones muestra el contador; con opciones siempre abre el selector.
     for (const p of Object.values(products)) {
@@ -88,7 +89,7 @@
       const n = inCart(p.id);
       if (p.dur) { const b = el('button', 'add'); b.type = 'button'; b.dataset.book = p.id; b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Reservar'; box.append(b); continue; }
       if (!p.opts.length && n) box.append(stepper(() => n, (d) => changeLine(p.id + '#', d)));
-      else { box.append(addBtn(p.id)); if (n) box.append(el('span', 'incart', T('{n} en tu pedido', { n }))); }
+      else { box.append(addBtn(p.id, box.classList.contains('mk-ctl'))); if (n) box.append(el('span', 'incart', T('{n} en tu pedido', { n }))); }
     }
     const n = count(), bar = $('cartbar');
     bar.classList.toggle('show', n > 0 && D.accepting === '1');
@@ -300,7 +301,8 @@
   // ---------- Reservar una cita (servicios con duración) ----------
   const bk = $('bkSheet');
   if (bk) {
-    let cur = null, pick = null;
+    let cur = null, pick = null, staff = '', team = []; // staff: id del profesional elegido ('' = cualquiera)
+    const q = (extra) => `/t/${D.slug}/agenda?${cur.id ? 'p=' + cur.id + '&' : ''}${staff ? 'staff=' + staff + '&' : ''}${extra || ''}`;
     const showBk = () => { bk.classList.add('show'); ov.classList.add('show'); document.body.style.overflow = 'hidden'; };
     const hideBk = () => { bk.classList.remove('show'); if (!sheet.classList.contains('show') && !shareSheet.classList.contains('show')) { ov.classList.remove('show'); document.body.style.overflow = ''; } };
     $('closeBk').onclick = hideBk; ov.addEventListener('click', hideBk);
@@ -309,9 +311,9 @@
       $('bkDays').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === btn));
       const box = $('bkSlots'); box.textContent = ''; box.append(el('p', 'small muted', T('Cargando…')));
       try {
-        const j = await (await fetch(`/t/${D.slug}/agenda?${cur.id ? 'p=' + cur.id + '&' : ''}d=${day}`, { cache: 'no-store' })).json(); box.textContent = '';
+        const j = await (await fetch(q(`d=${day}`), { cache: 'no-store' })).json(); box.textContent = '';
         if (!j.slots || !j.slots.length) { box.append(el('p', 'small muted', T('No quedan horarios este día. Prueba otro.'))); return; }
-        j.slots.forEach((s) => { const b = el('button', 'chip', s.t); b.type = 'button'; b.onclick = () => { pick = { day, start: s.m, t: s.t, dl: btn.dataset.full }; $('bkSum').textContent = `${cur.name} · ${pick.dl}, ${pick.t}`; $('bkErr').hidden = true; renderDep(); step(true); }; box.append(b); });
+        j.slots.forEach((s) => { const b = el('button', 'chip', s.t); b.type = 'button'; b.onclick = () => { pick = { day, start: s.m, t: s.t, dl: btn.dataset.full }; $('bkSum').textContent = `${cur.name} · ${pick.dl}, ${pick.t}${staff ? ' · ' + (team.find((x) => String(x.id) === staff) || {}).name : ''}`; $('bkErr').hidden = true; renderDep(); step(true); }; box.append(b); });
       } catch { box.textContent = ''; box.append(el('p', 'small muted', T('No pudimos cargar los horarios. Intenta de nuevo.'))); }
     }
     let dep = null; // seña que pide el negocio para este servicio (monto, medios de pago y política)
@@ -322,18 +324,25 @@
       box.hidden = false; send.hidden = true; pay.hidden = false;
       dep.providers.forEach((p) => { const b = el('button', 'btn btn-p btn-block btn-lg', T('Pagar seña con {p}', { p: p === 'mp' ? 'Mercado Pago' : 'PayPal' })); b.type = 'button'; b.onclick = () => submitBk(p, b); pay.append(b); });
     }
-    async function openBk(id) {
-      dep = null; cur = id ? products[id] : { id: null, name: T('Cita'), price: 0 }; pick = null; $('bkT').textContent = id ? T('Reservar · {s}', { s: cur.name }) : T('Agendar cita'); step(false); // sin id: "Cita" genérica del negocio
+    function renderStaff() { // "Con quién": solo si hay 2 o más profesionales que hagan este servicio
+      const wrap = $('bkStaffWrap'), box = $('bkStaff'); box.textContent = ''; wrap.hidden = team.length < 2; if (team.length < 2) return;
+      [{ id: '', name: T('Cualquiera') }, ...team].forEach((x) => { const b = el('button', 'chip' + (String(x.id) === staff ? ' on' : ''), x.name); b.type = 'button'; b.onclick = () => { staff = String(x.id); renderStaff(); loadDays(); }; box.append(b); });
+    }
+    async function loadDays() {
       const days = $('bkDays'); days.textContent = ''; $('bkSlots').textContent = '';
-      showBk();
       try {
-        const j = await (await fetch(`/t/${D.slug}/agenda${id ? '?p=' + id : ''}`, { cache: 'no-store' })).json();
-        dep = j.dep || null;
+        const j = await (await fetch(q(), { cache: 'no-store' })).json();
+        dep = j.dep || null; if (!team.length) { team = j.team || []; renderStaff(); }
         if (!j.days || !j.days.length) { days.append(el('p', 'small muted', T('No hay días disponibles por ahora.'))); return; }
         let first = null;
         j.days.forEach((d) => { const b = el('button', 'bkday'); b.type = 'button'; b.dataset.full = `${d.wd} ${d.dm}`; b.disabled = !d.free; b.append(el('small', '', d.wd), el('b', '', d.dm)); b.onclick = () => loadSlots(d.day, b); days.append(b); if (!first && d.free) first = [d.day, b]; });
         if (first) loadSlots(first[0], first[1]); else $('bkSlots').append(el('p', 'small muted', T('No quedan horarios en los próximos días.')));
       } catch { days.append(el('p', 'small muted', 'No pudimos cargar la agenda.')); }
+    }
+    async function openBk(id) {
+      dep = null; staff = ''; team = []; $('bkStaffWrap').hidden = true; cur = id ? products[id] : { id: null, name: T('Cita'), price: 0 }; pick = null; $('bkT').textContent = id ? T('Reservar · {s}', { s: cur.name }) : T('Agendar cita'); step(false); // sin id: "Cita" genérica del negocio
+      showBk();
+      await loadDays();
     }
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-book]'); if (b) openBk(b.dataset.book); });
     // Chip "Agendar cita" de la cabecera: un servicio reservable abre directo; varios, selector dentro del mismo panel.
@@ -348,18 +357,18 @@
       showBk();
     };
     $('bkBack').onclick = () => step(false);
-    try { const n = localStorage.getItem('vt_name'), ph = localStorage.getItem('vt_phone'); if (n) $('bkName').value = n; if (ph) $('bkPhone').value = ph; } catch { /* sin almacenamiento */ }
+    try { const n = localStorage.getItem('vt_name'), ph = localStorage.getItem('vt_phone'), em = localStorage.getItem('vt_email'); if (n) $('bkName').value = n; if (ph) $('bkPhone').value = ph; if (em) $('bkEmail').value = em; } catch { /* sin almacenamiento */ }
     async function submitBk(provider, btn) {
       const err = $('bkErr'); btn = btn || $('bkSend'); err.hidden = true; btn.disabled = true;
       try {
-        const r = await fetch(`/t/${D.slug}/reservar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: cur.id, day: pick.day, start: pick.start, name: $('bkName').value.trim(), phone: $('bkPhone').value.trim(), note: $('bkNote').value.trim(), pay: provider || undefined }) });
+        const r = await fetch(`/t/${D.slug}/reservar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: cur.id, day: pick.day, start: pick.start, name: $('bkName').value.trim(), phone: $('bkPhone').value.trim(), email: $('bkEmail').value.trim(), note: $('bkNote').value.trim(), staff: staff || undefined, pay: provider || undefined }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { err.textContent = j.error || T('No se pudo reservar.'); err.hidden = false; if (r.status === 409) { step(false); openBk(cur.id); } return; }
-        try { localStorage.setItem('vt_name', $('bkName').value.trim()); localStorage.setItem('vt_phone', $('bkPhone').value.trim()); } catch { /* ignorar */ }
+        try { localStorage.setItem('vt_name', $('bkName').value.trim()); localStorage.setItem('vt_phone', $('bkPhone').value.trim()); localStorage.setItem('vt_email', $('bkEmail').value.trim()); } catch { /* ignorar */ }
         track('Schedule', 'generate_lead', cur.price);
         if (j.pay_url) { window.location.href = j.pay_url; return; } // con seña: se va a pagar y la cita se confirma al acreditarse
         $('bkSum').textContent = T('¡Listo! Reserva {c} · {w}. Envíala por WhatsApp para confirmarla.', { c: j.code, w: j.when }).replace('m.. ', 'm. ');
-        window.location.href = j.url;
+        window.location.href = j.manage || j.url; // la página de la cita: calendario, cambiar o cancelar y botón de WhatsApp
       } catch { err.textContent = T('Sin conexión. Intenta de nuevo.'); err.hidden = false; } finally { btn.disabled = false; }
     }
     $('bkSend').onclick = () => submitBk();
@@ -372,7 +381,7 @@
   const zmove = (d) => { if (zl.length > 1) { zi = (zi + d + zl.length) % zl.length; zshow(); } };
   root.addEventListener('click', (e) => {
     const z = e.target.closest('[data-zoom]'); if (!z) return;
-    const p = products[z.dataset.zoom]; zl = p.gal || [z.getAttribute('src').replace('/m/', '')]; zi = 0; zshow(); zoom.classList.add('show');
+    const p = products[z.dataset.zoom]; zl = p.gal || [z.getAttribute('src').replace('/m/', '').split('?')[0]]; zi = 0; zshow(); zoom.classList.add('show');
   });
   $('zoomP').onclick = (e) => { e.stopPropagation(); zmove(-1); }; $('zoomN').onclick = (e) => { e.stopPropagation(); zmove(1); };
   zimg.onclick = (e) => { e.stopPropagation(); zmove(1); };

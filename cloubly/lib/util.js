@@ -37,10 +37,12 @@ const handle = (v) => String(v ?? '').trim().replace(/^.*(?:facebook\.com|fb\.co
 // Subida: se guarda en carpeta temporal y se valida el contenido real (no la extensión).
 const upload = multer({
   storage: multer.diskStorage({ destination: UP, filename: (req, f, cb) => cb(null, 'tmp-' + crypto.randomBytes(12).toString('hex')) }),
-  limits: { fileSize: 2 * 1024 * 1024, files: 2, fields: 60, fieldSize: 20000 },
+  limits: { fileSize: 2 * 1024 * 1024, files: 2, fields: 150, fieldSize: 20000 },
 });
 // Producto: foto principal + hasta 5 fotos adicionales en un solo envío.
-const uploadProduct = multer({ storage: multer.diskStorage({ destination: UP, filename: (req, f, cb) => cb(null, 'tmp-' + crypto.randomBytes(12).toString('hex')) }), limits: { fileSize: 2 * 1024 * 1024, files: 6, fields: 60, fieldSize: 20000 } });
+const uploadProduct = multer({ storage: multer.diskStorage({ destination: UP, filename: (req, f, cb) => cb(null, 'tmp-' + crypto.randomBytes(12).toString('hex')) }), limits: { fileSize: 2 * 1024 * 1024, files: 6, fields: 150, fieldSize: 20000 } });
+// Mi negocio: formulario con muchos campos (horarios, agenda, seña, tema...) y hasta 3 imágenes. El límite de campos es holgado a propósito: cada función nueva agrega campos.
+const uploadBiz = multer({ storage: multer.diskStorage({ destination: UP, filename: (req, f, cb) => cb(null, 'tmp-' + crypto.randomBytes(12).toString('hex')) }), limits: { fileSize: 2 * 1024 * 1024, files: 3, fields: 400, fieldSize: 20000 } });
 const uploadMany = multer({ storage: multer.diskStorage({ destination: UP, filename: (req, f, cb) => cb(null, 'tmp-' + crypto.randomBytes(12).toString('hex')) }), limits: { fileSize: 2 * 1024 * 1024, files: 40, fields: 1500, fieldSize: 30000 } });
 function sniff(file) {
   const fd = fs.openSync(file, 'r'), b = Buffer.alloc(12);
@@ -67,7 +69,7 @@ async function keepImage(f, max = 1000) {
   if (sharp) {
     await acquire();
     try {
-      await sharp(f.path, { limitInputPixels: 50e6 }).rotate().resize(max, max, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toFile(path.join(UP, base + '.webp'));
+      await sharp(f.path, { limitInputPixels: 50e6 }).rotate().resize(max, max, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 76, effort: 4 }).toFile(path.join(UP, base + '.webp'));
       fs.unlink(f.path, () => {});
       await require('./r2').offload(base + '.webp'); // si Cloudflare R2 está activo, la imagen se guarda allá
       return base + '.webp';
@@ -102,14 +104,13 @@ async function keepFavicon(f) {
   try { await sharp(f.path).resize(128, 128, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toFile(path.join(UP, base + '.png')); fs.unlink(f.path, () => {}); return base + '.png'; }
   catch { fs.unlink(f.path, () => {}); return null; }
 }
-const dropImage = (name) => { if (name && /^[a-f0-9]{28}\.(jpg|png|webp|ico)$/.test(name)) { fs.unlink(path.join(UP, name), () => {}); require('./r2').remove(name); } };
+const dropImage = (name) => { if (name && /^[a-f0-9]{28}\.(jpg|png|webp|ico)$/.test(name)) { fs.unlink(path.join(UP, name), () => {}); require('./r2').remove(name); require('./thumbs').drop(name); } };
 // Limpia archivos temporales de peticiones fallidas.
 const dropTemp = (req) => { const f = Array.isArray(req.files) ? req.files : Object.values(req.files || {}).flat(); for (const x of f) fs.unlink(x.path, () => {}); };
 
 // Administradores: todos pueden hacer todo en el panel de administración.
 const isStaff = (u) => !!u && u.role === 'admin';
 const hasPerm = (u) => isStaff(u);
-const requireStaff = (req, res, next) => !req.user ? res.redirect('/ingresar?next=' + encodeURIComponent(req.originalUrl)) : isStaff(req.user) ? next() : next(fail(403, 'Acceso restringido.'));
 const requireAuth = (req, res, next) => req.user ? next() : res.redirect('/ingresar?next=' + encodeURIComponent(req.originalUrl));
 const requireOwner = (req, res, next) => {
   if (!req.user) return res.redirect('/ingresar?next=' + encodeURIComponent(req.originalUrl));
@@ -128,4 +129,4 @@ const csrfMultipart = (req, res, next) => {
 };
 const safeNext = (n) => (typeof n === 'string' && /^\/[a-z0-9\-_/?=&.%]*$/i.test(n) && !n.startsWith('//')) ? n : '/panel';
 
-module.exports = { keepShareImage, isStaff, hasPerm, requireStaff, uploadMany, uploadProduct, keepFavicon, fail, clean, int, toCents, phone, intlPhone, handle, upload, keepImage, dropImage, dropTemp, requireAuth, requireOwner, requireAdmin, csrfMultipart, safeNext, UP };
+module.exports = { uploadBiz, keepShareImage, isStaff, hasPerm, uploadMany, uploadProduct, keepFavicon, fail, clean, int, toCents, phone, intlPhone, handle, upload, keepImage, dropImage, dropTemp, requireAuth, requireOwner, requireAdmin, csrfMultipart, safeNext, UP };

@@ -7,12 +7,18 @@
 %>
 <div class="page-h"><h1>Agenda</h1>
   <div class="row segs"><a class="btn btn-sm <%= past ? '' : 'btn-d' %>" href="/panel/agenda">Próximas</a><a class="btn btn-sm <%= past ? 'btn-d' : '' %>" href="/panel/agenda?ver=pasadas">Pasadas</a><a class="btn btn-sm" href="#bloqueos">Bloquear días</a></div></div>
+<% if (team.length) { const q = (v) => '/panel/agenda' + (past ? '?ver=pasadas' + (v ? '&pro=' + v : '') : (v ? '?pro=' + v : '')); %><div class="pro-tabs"><a class="btn btn-sm <%= pro ? '' : 'btn-d' %>" href="<%= q(0) %>">Todos</a><% team.forEach((x) => { %><a class="btn btn-sm <%= pro === x.id ? 'btn-d' : '' %>" href="<%= q(x.id) %>"><%= x.name %></a><% }) %></div><% } %>
 <% if (!shop.agenda_on) { %><div class="flash error">La agenda está apagada: los clientes no pueden reservar. Actívala en <a href="/panel/negocio#agenda"><b>Mi negocio</b></a>.</div><% } %>
 <% if (!past && rows.length) { %><div class="stats s3 ag-stats">
   <div class="stat"><small>Hoy</small><b><%= nToday %></b></div>
   <div class="stat<%= nPending ? ' ag-warn' : '' %>"><small>Por confirmar</small><b><%= nPending %></b></div>
   <div class="stat"><small>Próximas</small><b><%= live.length %></b></div>
 </div><% } %>
+<% const toRemind = !past ? live.filter((a) => (a.day === tomorrow || a.day === today) && ['pending', 'confirmed'].includes(a.status) && a.customer_phone) : [];
+   if (toRemind.length) { %><div class="card rmd"><div class="row between"><h3 style="margin:0">Recordar citas</h3><span class="small muted"><%= toRemind.filter((a) => !a.remind_sent).length %> por recordar</span></div>
+  <p class="small muted mb">Un toque abre WhatsApp con el mensaje listo. <%= mailOn ? 'Además, los clientes que dejaron su correo reciben un recordatorio automático 24 horas antes.' : 'Para enviar recordatorios automáticos por correo, configura el correo en Administración.' %></p>
+  <% toRemind.forEach((a) => { const w = (a.day === today ? 'hoy' : 'mañana') + ' a las ' + A.label(a.start_min), nm0 = a.customer_name.split(' ')[0]; %><div class="prow"><div class="nm"><b><%= A.label(a.start_min) %> · <%= a.customer_name %></b><span class="small muted"><%= a.day === today ? 'Hoy' : 'Mañana' %> · <%= a.service %></span></div>
+    <a class="btn btn-sm btn-wa<%= a.remind_sent ? ' done' : '' %>" data-remind="<%= a.id %>" target="_blank" rel="noopener" href="<%= S.waLink(a.customer_phone, `¡Hola ${nm0}! 👋 Te recordamos tu cita de ${a.service} en ${shop.name} ${w}. ¿Nos confirmas que vienes?`) %>"><%- icon('chat', 15) %> <span class="rm-t"><%= a.remind_sent ? 'Recordado' : 'Recordar' %></span></a></div><% }) %></div><% } %>
 <% if (!rows.length) { %><div class="card empty"><%- icon('calendar', 34) %><h3><%= past ? 'No hay citas pasadas' : 'No tienes citas próximas' %></h3><p class="small">Cuando tus clientes agenden desde tu catálogo con el botón <b>“Agendar cita”</b>, las citas aparecerán aquí.</p></div><% } %>
 <% const moneyFmt = (c) => money(c, shop.currency); let lastDay = ''; rows.forEach((a) => { const st = { pending: ['Por confirmar', 'warn'], confirmed: ['Confirmada', 'ok'], done: ['Atendida', ''], cancelled: ['Cancelada', 'bad'], awaiting_payment: ['Esperando seña', 'info'], expired: ['Seña sin cita', 'bad'] }[a.status] || ['', ''];
    const nm = a.customer_name.split(' ')[0], when = A.fmtDay(a.day) + ' a las ' + A.label(a.start_min);
@@ -21,7 +27,8 @@
   <article class="ag ag-<%= a.status %>">
     <div class="ag-time"><b><%= A.label(a.start_min) %></b><small>a <%= A.label(a.end_min) %></small><em><%= dur(a) %></em></div>
     <div class="ag-body">
-      <div class="ag-head"><b class="ag-svc"><%= a.service %></b><span class="badge <%= st[1] %>"><%= st[0] %></span></div>
+      <div class="ag-head"><b class="ag-svc"><%= a.service %></b><span class="badge <%= st[1] %>"><%= st[0] %></span><% if (a.cancelled_by === 'customer') { %><span class="badge bad">Canceló el cliente</span><% } %><% if (a.rescheduled_at && a.status === 'pending') { %><span class="badge warn">Cambió su horario</span><% } %></div>
+      <% if (a.staff_name) { %><div class="ag-prof"><%- icon('user', 13) %> Con <%= a.staff_name %></div><% } %>
       <div class="ag-who"><span class="ag-av" aria-hidden="true"><%= a.customer_name.trim().charAt(0).toUpperCase() %></span><span><b><%= a.customer_name %></b><small><%= a.customer_phone ? '+' + a.customer_phone : 'Sin teléfono' %> · <%= a.code %></small></span></div>
       <% if (a.dep_status !== 'none') { %><div class="ag-dep ag-dep-<%= a.dep_status %>"><%- icon('card', 14) %> <%= a.dep_status === 'paid' ? 'Seña pagada: ' + moneyFmt(a.dep_cents) + (a.dep_provider === 'pp' ? ' · PayPal' : ' · Mercado Pago') : a.dep_status === 'refunded' ? 'Seña devuelta' : a.dep_status === 'failed' ? 'La seña no se pagó' : 'Esperando la seña de ' + moneyFmt(a.dep_cents) %><%= a.dep_status === 'paid' && a.status === 'expired' ? ' · pagó cuando el horario ya no estaba libre: reprograma o devuélvele la seña desde tu cuenta' : '' %></div><% } %>
       <% if (a.note) { %><div class="ag-note">📝 <%= a.note %></div><% } %>
@@ -40,10 +47,11 @@
 <div class="card ag-blocks" id="bloqueos"><h3>Bloquear días u horas</h3>
   <p class="small muted mb">Vacaciones, festivos o un día en que no atiendes: tus clientes ya no verán esos horarios. Las citas que ya tengas no se cancelan solas.</p>
   <% if (blocks.length) { %><ul class="ag-bl"><% blocks.forEach((b) => { %><li>
-    <span class="ag-bl-t"><b><%= A.fmtDay(b.day_from) %><%= b.day_to !== b.day_from ? ' → ' + A.fmtDay(b.day_to) : '' %></b><small><%= b.start_min === null ? 'Todo el día' : 'De ' + A.label(b.start_min) + ' a ' + A.label(b.end_min) %><%= b.reason ? ' · ' + b.reason : '' %></small></span>
+    <span class="ag-bl-t"><b><%= A.fmtDay(b.day_from) %><%= b.day_to !== b.day_from ? ' → ' + A.fmtDay(b.day_to) : '' %></b><small><%= b.start_min === null ? 'Todo el día' : 'De ' + A.label(b.start_min) + ' a ' + A.label(b.end_min) %><%= b.reason ? ' · ' + b.reason : '' %><%= b.staff_name ? ' · Solo ' + b.staff_name : '' %></small></span>
     <form method="post" action="/panel/agenda/bloqueos/<%= b.id %>/borrar"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-danger" data-confirm="¿Quitar este bloqueo? Esos horarios vuelven a estar disponibles.">Quitar</button></form></li><% }) %></ul><% } %>
   <form method="post" action="/panel/agenda/bloqueos" class="ag-blf"><input type="hidden" name="_csrf" value="<%= csrf %>">
     <div class="two"><div class="field"><label for="bf">Desde</label><input id="bf" type="date" name="from" min="<%= today %>" required></div><div class="field"><label for="bt">Hasta <span class="muted">(opcional)</span></label><input id="bt" type="date" name="to" min="<%= today %>"></div></div>
+    <% if (team.length) { %><div class="field"><label for="bst">Para</label><select id="bst" name="staff"><option value="">Todo el negocio</option><% team.forEach((x) => { %><option value="<%= x.id %>"><%= x.name %></option><% }) %></select></div><% } %>
     <div class="field"><label class="chk"><input type="radio" name="scope" value="day" checked> Todo el día</label> <label class="chk"><input type="radio" name="scope" value="hours"> Solo unas horas</label></div>
     <div class="two"><div class="field"><label for="bhs">De</label><input id="bhs" type="time" name="hs"></div><div class="field"><label for="bhe">A</label><input id="bhe" type="time" name="he"></div></div>
     <div class="field"><label for="br">Motivo <span class="muted">(solo lo ves tú)</span></label><input id="br" name="reason" maxlength="80" placeholder="Ej.: Vacaciones"></div>

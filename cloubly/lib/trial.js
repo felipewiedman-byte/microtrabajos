@@ -21,9 +21,11 @@ const used = (kind, v) => !!one('SELECT 1 x FROM trial_used WHERE kind=? AND h=?
 const mark = (kind, v) => run('INSERT OR IGNORE INTO trial_used(kind,h,created_at) VALUES (?,?,?)', kind, key(kind, v), now());
 
 // Migración única: las cuentas que ya existen cuentan como que usaron su prueba.
+try {
 if (!one("SELECT 1 x FROM settings WHERE key='trial_used_v1'")) {
   for (const u of all("SELECT email FROM users WHERE role='owner'")) mark('email', u.email);
   for (const s of all('SELECT whatsapp FROM shops')) mark('wa', s.whatsapp);
   run("INSERT INTO settings(key,value) VALUES ('trial_used_v1','1')");
 }
+} catch (e) { console.error('[Vitrina] Migración trial_used_v1 falló (el sitio sigue funcionando):', e.message); }
 module.exports = { used, mark, normEmail };

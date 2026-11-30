@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<%- include('_tabs') %>
+<div class="page-h"><h1>Referidos</h1></div>
+<p class="small muted mb">Cada negocio tiene un enlace. El invitado recibe días extra de prueba y el invitador gana meses gratis <b>cuando el invitado paga su primer plan</b>.</p>
+<div class="stats s3"><div class="stat"><small>Invitados</small><b><%= tot.n %></b></div><div class="stat"><small>Ya pagaron</small><b><%= tot.pagados %></b></div><div class="stat"><small>Meses regalados</small><b><%= tot.meses %></b></div></div>
+<form method="post" action="/admin/referidos" class="card mt"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="accion" value="save">
+  <label class="check"><input type="checkbox" name="ref_on" value="1" <%= c.on ? 'checked' : '' %>> Programa de referidos activo</label>
+  <div class="three mt">
+    <div class="field"><label for="rm">Meses gratis por invitado</label><input id="rm" type="number" name="ref_months_per" min="1" max="12" value="<%= c.per %>"></div>
+    <div class="field"><label for="rc">Tope de meses por persona</label><input id="rc" type="number" name="ref_cap_months" min="1" max="120" value="<%= c.cap %>"></div>
+    <div class="field"><label for="rg">Días extra de prueba al invitado</label><input id="rg" type="number" name="ref_guest_days" min="0" max="60" value="<%= c.guest %>"></div>
+  </div>
+  <div class="two">
+    <div class="field"><label for="rh">Días de garantía antes de dar el mes</label><input id="rh" type="number" name="ref_hold_days" min="0" max="60" value="<%= c.hold %>"><div class="hint">El premio llega esos días después del pago. En ese tiempo puedes anularlo (por ejemplo, si reembolsas el plan).</div></div>
+    <div class="field"><label for="rd">Máximo de invitados por persona al día</label><input id="rd" type="number" name="ref_daily_max" min="1" max="1000" value="<%= c.daily %>"><div class="hint">Frena a quien se registre en masa con su propio enlace.</div></div>
+  </div>
+  <button class="btn btn-p">Guardar</button>
+</form>
+<div class="card mt"><h3>Invitados</h3>
+  <% if (!rows.length) { %><p class="small muted">Todavía no hay invitados.</p><% } else { rows.forEach((x) => { %>
+  <div class="prow"><div class="nm"><b><%= x.guest %></b> <span class="small muted">invitado por <%= x.inv %></span><span class="small muted"><%= x.guest_email %> · <%= ago(x.created_at) %><%= x.reason ? ' · ' + x.reason : '' %></span></div>
+    <span class="badge <%= x.status === 'rewarded' ? 'ok' : x.status === 'rejected' ? 'bad' : '' %>"><%= { registered: 'Probando', held: 'En garantía hasta ' + new Date(x.reward_at).toLocaleDateString('es'), rewarded: x.months ? '+' + x.months + ' mes(es)' : 'Pagó (sin premio)', rejected: 'Rechazado', revoked: 'Anulado' }[x.status] %></span>
+    <% if (x.status === 'rejected') { %><form method="post" action="/admin/referidos"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="accion" value="approve"><input type="hidden" name="id" value="<%= x.id %>"><button class="btn btn-sm">Aprobar</button></form><% } %>
+    <% if (x.status === 'held' || (x.status === 'rewarded' && x.months > 0)) { %><form method="post" action="/admin/referidos"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="accion" value="revoke"><input type="hidden" name="id" value="<%= x.id %>"><button class="btn btn-sm btn-danger" data-confirm="<%= x.status === 'held' ? '¿Anular este premio? No se entregará el mes.' : '¿Quitar el premio? Se le restará el mes al invitador.' %>"><%= x.status === 'held' ? 'Anular' : 'Quitar premio' %></button></form><% } %></div>
+  <% }) %><% } %>
+</div>
+<%- include('../partials/foot') %>

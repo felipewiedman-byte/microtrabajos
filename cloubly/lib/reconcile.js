@@ -22,7 +22,7 @@ async function run() {
         }
       } catch (e) { console.error('[Vitrina] Revisión de pago de plan:', e.message); }
     }
-    for (const o of all("SELECT * FROM orders WHERE pay_status='pending' AND status<>'cancelled' AND created_at>? ORDER BY id DESC LIMIT 40", now() - 24 * 3600000)) {
+    for (const o of all("SELECT * FROM orders WHERE pay_status='pending' AND status<>'cancelled' AND created_at>? ORDER BY created_at DESC LIMIT 40", now() - 24 * 3600000)) {
       try { const shop = one('SELECT * FROM shops WHERE id=?', o.shop_id); if (shop && secrets.get(shop.id, 'mp_token')) await O.reconcileOrder(shop, o); }
       catch (e) { console.error('[Vitrina] Revisión de pago de pedido:', e.message); }
     }

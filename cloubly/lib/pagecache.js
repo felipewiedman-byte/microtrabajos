@@ -6,11 +6,11 @@ let bytes = 0;
 const TTL = 30000, MAX_BYTES = 30 * 1024 * 1024;
 const drop = (k) => { const e = store.get(k); if (e) { bytes -= e.size; store.delete(k); } };
 function get(key) { const e = store.get(key); if (!e) return null; if (Date.now() - e.at > TTL) { drop(key); return null; } return e; }
-function set(key, html, shopId = 0) {
+function set(key, html, shopId = 0, meta = {}) {
   const gz = zlib.gzipSync(html, { level: 6 });
   drop(key);
   while (bytes + gz.length > MAX_BYTES && store.size) drop(store.keys().next().value);
-  const e = { gz, at: Date.now(), shop: shopId, size: gz.length }; store.set(key, e); bytes += gz.length; return e;
+  const e = { gz, at: Date.now(), shop: shopId, size: gz.length, ids: meta.ids || null }; store.set(key, e); bytes += gz.length; return e;
 }
 const bust = (shopId) => { for (const [k, e] of store) if (e.shop === shopId) drop(k); };
 // Por pedidos (solo cambia el inventario): la página se renueva a más tardar en 2 s en vez de al instante.

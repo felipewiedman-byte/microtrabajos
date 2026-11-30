@@ -24,7 +24,7 @@ const tzGroups = () => {
 const KINDS = { productos: 'Productos', comida: 'Comida y bebidas', servicios: 'Servicios' };
 const DAYS = [['mon', 'Lunes'], ['tue', 'Martes'], ['wed', 'Miércoles'], ['thu', 'Jueves'], ['fri', 'Viernes'], ['sat', 'Sábado'], ['sun', 'Domingo']];
 const STATUS = { new: ['Nuevo', 'warn'], confirmed: ['Confirmado', 'info'], preparing: ['Preparando', 'info'], ready: ['Enviado', 'accent'], done: ['Entregado', 'ok'], cancelled: ['Cancelado', ''] };
-const RESERVED = new Set(['admin', 'panel', 'api', 'static', 'media', 'ingresar', 'registro', 'salir', 'recuperar', 'restablecer', 'planes', 't', 'www', 'app', 'ayuda', 'terminos', 'privacidad']);
+const RESERVED = new Set(['admin', 'panel', 'api', 'static', 'media', 'ingresar', 'registro', 'salir', 'recuperar', 'restablecer', 'planes', 'demo', 't', 'www', 'app', 'ayuda', 'terminos', 'privacidad']);
 
 // ---------- Planes ----------
 const planName = (key) => key === 'free' ? 'Sin plan' : (Plans.get(key) || {}).name || key;
@@ -146,7 +146,6 @@ function inkOn(hex) {
   const [r, g, b] = [1, 2, 3].map((i) => parseInt(m[i], 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#0f172a' : '#fff';
 }
-const shopUrl = (base, shop) => `${base}/t/${shop.slug}`;
 const dayKey = (t = now()) => new Date(t).toISOString().slice(0, 10);
 
 function topCategoriesWithProducts(shopId) {
@@ -155,4 +154,4 @@ function topCategoriesWithProducts(shopId) {
   return { cats, prods };
 }
 
-module.exports = { COUNTRIES: Countries.LIST, LANGS: I.LANGS, shopLocale, tzGroups, validTz, planName, trialDaysLeft, quotaBytes, payMethods, localeOf, inkOn, CURRENCIES, TZ, KINDS, DAYS, STATUS, RESERVED, planOf, productLimit, can, money, parseHours, hoursFromForm, openState, fmtTime, slugify, uniqueSlug, waLink, orderText, shopUrl, dayKey, topCategoriesWithProducts, ZERO };
+module.exports = { COUNTRIES: Countries.LIST, LANGS: I.LANGS, shopLocale, tzGroups, validTz, planName, trialDaysLeft, quotaBytes, payMethods, localeOf, inkOn, CURRENCIES, TZ, KINDS, DAYS, STATUS, RESERVED, planOf, productLimit, can, money, parseHours, hoursFromForm, openState, fmtTime, slugify, uniqueSlug, waLink, orderText, dayKey, topCategoriesWithProducts, ZERO };

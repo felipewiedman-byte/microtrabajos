@@ -55,6 +55,7 @@
     <div class="field"><label for="agd">Reservas hasta</label><select id="agd" name="agenda_days"><% [7, 14, 30, 60].forEach((d) => { %><option value="<%= d %>" <%= shop.agenda_days === d ? 'selected' : '' %>><%= d %> días</option><% }) %></select></div>
     <div class="field"><label for="agc">Citas a la vez</label><input id="agc" name="agenda_cap" type="number" min="1" max="20" value="<%= shop.agenda_cap || 1 %>"><div class="hint">Cuántas personas atienden al mismo tiempo.</div></div>
   </div>
+  <div class="field mt"><label for="cuc">Tus clientes pueden cambiar o cancelar su cita</label><select id="cuc" name="cust_cutoff"><% [[-1, 'No pueden: me escriben por WhatsApp'], [2, 'Hasta 2 horas antes'], [4, 'Hasta 4 horas antes'], [12, 'Hasta 12 horas antes'], [24, 'Hasta 24 horas antes'], [48, 'Hasta 48 horas antes']].forEach((o) => { %><option value="<%= o[0] %>" <%= (shop.cust_cutoff === undefined ? 12 : shop.cust_cutoff) === o[0] ? 'selected' : '' %>><%= o[1] %></option><% }) %></select><div class="hint">Desde el enlace de su cita. Si cambian el horario, la cita queda por confirmar; si cancelan, el horario se libera y te avisamos.</div></div>
   <div class="field mt"><label for="apd">Duración de una cita <span class="muted">(si no tienes servicios)</span></label><select id="apd" name="appt_duration"><% [15, 20, 30, 45, 60, 90, 120].forEach((m) => { %><option value="<%= m %>" <%= (shop.appt_duration || 30) === m ? 'selected' : '' %>><%= m %> min</option><% }) %></select><div class="hint">Sin servicios, tus clientes agendan una “Cita” con esta duración. Con servicios, cada uno trae la suya.</div></div>
   <div class="field mt"><label for="dm">Seña para confirmar la cita</label><select id="dm" name="dep_mode"><option value="off" <%= shop.dep_mode === 'off' ? 'selected' : '' %>>Sin seña</option><option value="percent" <%= shop.dep_mode === 'percent' ? 'selected' : '' %>>Un porcentaje del servicio</option><option value="fixed" <%= shop.dep_mode === 'fixed' ? 'selected' : '' %>>Un monto fijo</option></select></div>
   <div class="two">
@@ -65,10 +66,22 @@
   <p class="small muted">Opcional: si ofreces varios servicios, en <b>Productos → Editar</b> pon la <b>duración</b> de cada uno para que tus clientes elijan.</p>
 </div>
 <div class="card"><h3>Estilo del catálogo</h3>
-  <div class="seg2">
+  <div class="seg2 seg3">
     <label><input type="radio" name="layout" value="list" <%= shop.layout !== 'grid' ? 'checked' : '' %>><span class="lay lay-list"><i></i><i></i><i></i></span><b>Lista</b><small>Foto pequeña al lado. Ideal para comida y menús.</small></label>
     <label><input type="radio" name="layout" value="grid" <%= shop.layout === 'grid' ? 'checked' : '' %>><span class="lay lay-grid"><i></i><i></i><i></i><i></i></span><b>Cuadrícula</b><small>Fotos grandes. Ideal para ropa, accesorios y tiendas.</small></label>
+    <label><input type="radio" name="layout" value="market" <%= shop.layout === 'market' ? 'checked' : '' %>><span class="lay lay-market"><i></i><i></i><i></i><i></i></span><b>Tienda</b><small>Fotos grandes con precio, descuento y botón. El estilo de las tiendas en línea; ideal para productos.</small></label>
   </div>
+</div>
+<div class="card" id="tema"><h3>Tema y colores</h3>
+  <p class="small muted mb">El tema cambia la tipografía, los fondos y la forma de las tarjetas de tu catálogo. Tu color de marca y tu logo se mantienen.</p>
+  <% const canT = can('themes'); const Th = Themes; %>
+  <div class="th-grid"><% Th.ORDER.forEach((id) => { const t = Th.THEMES[id], p = t.p, locked = !t.free && !canT; %>
+    <label class="th<%= locked ? ' th-lock' : '' %>"><input type="radio" name="theme" value="<%= id %>" <%= (Th.has(shop.theme) ? shop.theme : 'clasico') === id ? 'checked' : '' %> <%= locked ? 'disabled' : '' %>>
+      <span class="th-p" style="background:<%= p.bg %>;color:<%= p.ink %>;border-color:<%= p.line %>;font-family:<%= p.font %>"><b style="font-size:1.05rem">Aa</b><i class="th-card" style="background:<%= p.card %>;border-color:<%= p.line %>;border-radius:<%= Math.min(p.r, 12) %>px"><u style="background:<%= p.line %>"></u><s style="background:<%= p.price %>;border-radius:<%= Math.min(p.r, 8) %>px"></s></i><em style="background:<%= shop.color %>;border-radius:<%= Math.min(p.r, 10) %>px"></em></span>
+      <b><%= t.name %><%= locked ? ' · Pro' : '' %></b><small><%= t.desc %></small></label><% }) %></div>
+  <% if (!canT) { %><p class="small muted mt"><%- icon('lock', 14) %> Los temas con candado y el color del precio están en el plan Pro. <a href="/panel/plan"><b>Ver planes</b></a></p><% } %>
+  <div class="two mt"><div class="field"><label for="pc">Color del precio</label><input id="pc" type="color" name="price_color" value="<%= Themes.HEX.test(shop.price_color) ? shop.price_color : Th.THEMES[Th.has(shop.theme) ? shop.theme : 'clasico'].p.price %>" style="max-width:120px" <%= canT ? '' : 'disabled' %>><label class="chk mt"><input type="checkbox" name="price_auto" value="1" <%= !Themes.HEX.test(shop.price_color) ? 'checked' : '' %> <%= canT ? '' : 'disabled' %>> Usar el color del tema</label></div>
+  <div class="field"><label>Portada</label><div class="row"><% Object.entries(Themes.COVER).forEach(([k, v]) => { %><label class="chk"><input type="radio" name="cover_mode" value="<%= k %>" <%= (shop.cover_mode || 'normal') === k ? 'checked' : '' %>> <%= v %></label><% }) %></div></div></div>
 </div>
 <div class="card" id="seo"><h3>Al compartir y en Google</h3>
   <p class="small muted mb">Así se ve tu tienda cuando compartes el link en WhatsApp, Facebook o Instagram, y cuando alguien la encuentra en Google.</p>

@@ -6,6 +6,6 @@
   <% const txt = () => { %><div><% if (b.kicker) { %><span class="kick"><%= BL.tok(b.kicker) %></span><% } %><h2><%= BL.tok(b.title) %></h2>
     <% if (b.text) { %><p class="mt"><%= BL.tok(b.text) %></p><% } %>
     <% const bl = BL.lines(b.bullets); if (bl.length) { %><ul class="lp-list"><% bl.forEach((x) => { %><li><%- icon('check', 18) %> <span><%= BL.tok(x) %></span></li><% }) %></ul><% } %>
-    <% const bt = BL.buttons(b.buttons); if (bt.length) { %><div class="row mt2"><% bt.forEach((x) => { %><a class="<%= x.cls %>" href="<%= x.url %>"><%= BL.tok(x.text) %></a><% }) %></div><% } %></div><% }; %>
+    <% const bt = BL.buttons(b.buttons); if (bt.length) { %><div class="row mt2"><% bt.forEach((x) => { %><a class="<%= x.cls %>" href="<%= x.url %>"<%- x.blank ? ' target="_blank" rel="noopener"' : '' %>><%= BL.tok(x.text) %></a><% }) %></div><% } %></div><% }; %>
   <% if (left) { art(); txt(); } else { txt(); art(); } %>
 </div></section>

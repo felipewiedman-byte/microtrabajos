@@ -10,6 +10,9 @@ const secrets = require('../lib/secrets');
 const mp = require('../lib/mp');
 const storage = require('../lib/storage');
 const trial = require('../lib/trial');
+const Tpl = require('../lib/templates');
+const Themes = require('../lib/themes');
+const Ref = require('../lib/referrals');
 const Plans = require('../lib/plans');
 const platpay = require('../lib/platpay');
 const Opt = require('../lib/options');
@@ -17,26 +20,31 @@ const Opt = require('../lib/options');
 const r = express.Router();
 const own = U.requireOwner;
 // Cualquier cambio del negocio invalida su catálogo en caché.
-r.use((req, res, next) => { if (req.method === 'POST' && req.shop) res.on('finish', () => require('../lib/pagecache').bust(req.shop.id)); next(); });
+r.use((req, res, next) => { if (req.method === 'POST' && req.shop) res.on('finish', () => { require('../lib/pagecache').bust(req.shop.id); require('../lib/ttlcache').bustPrefix(`ag:${req.shop.id}:`); }); next(); });
 const L = (res, view, data = {}) => res.render('panel/' + view, { layout: 'panel', noindex: true, ...data });
 
 // ---------- Crear el negocio ----------
-r.get('/crear', U.requireAuth, (req, res) => req.shop ? res.redirect('/panel') : res.render('panel/create', { title: 'Crea tu catálogo', form: { country: Countries.guess(req), currency: '', tz: '', kind: 'productos' }, noindex: true }));
+r.get('/crear', U.requireAuth, (req, res) => req.shop ? res.redirect('/panel') : res.render('panel/create', { title: 'Crea tu catálogo', form: { country: Countries.guess(req), currency: '', tz: '', sector: Tpl.has(String(req.query.sector)) ? req.query.sector : '' }, noindex: true }));
 r.post('/crear', U.requireAuth, (req, res, next) => {
   try {
     if (req.shop) return res.redirect('/panel');
     const b = req.body, co = Countries.get(b.country) || Countries.get(Countries.fromTz(b.tz)), cur = S.CURRENCIES[b.currency] ? b.currency : (co ? co.currency : 'COP');
-    const f = { name: U.clean(b.name, 60), kind: S.KINDS[b.kind] ? b.kind : 'productos', whatsapp: U.intlPhone(b.whatsapp, co && co.dial), city: U.clean(b.city, 60), country: co ? co.code : '', lang: co ? co.lang : 'es', currency: cur, tz: S.validTz(b.tz) ? b.tz : (co ? co.tz[0] : 'America/Bogota') };
+    const sector = Tpl.has(b.sector) ? b.sector : '', kindIn = S.KINDS[b.sector] ? b.sector : b.kind;
+    const f = { name: U.clean(b.name, 60), sector: b.sector || '', examples: b.examples === '1' ? '1' : '0', kind: sector ? Tpl.T[sector].kind : S.KINDS[kindIn] ? kindIn : 'productos', whatsapp: U.intlPhone(b.whatsapp, co && co.dial), city: U.clean(b.city, 60), country: co ? co.code : '', lang: co ? co.lang : 'es', currency: cur, tz: S.validTz(b.tz) ? b.tz : (co ? co.tz[0] : 'America/Bogota') };
     const bad = (error) => res.status(400).render('panel/create', { title: 'Crea tu catálogo', form: f, error, noindex: true });
     if (f.name.length < 2) return bad('Escribe el nombre de tu negocio.');
     if (!f.whatsapp) return bad('Escribe tu número de WhatsApp (con el código del país si no es el de tu país).');
     const slug = S.uniqueSlug(f.name);
     // Una prueba gratis por número de WhatsApp: evita crear cuentas nuevas para repetirla.
     const repeated = trial.used('wa', f.whatsapp) && !!req.user.trial_until;
-    run('INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)', req.user.id, slug, f.name, f.kind, f.whatsapp, f.city, f.currency, f.tz, f.country, f.lang, now());
+    const ins = run('INSERT INTO shops(user_id,slug,name,kind,whatsapp,city,currency,tz,country,lang,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)', req.user.id, slug, f.name, f.kind, f.whatsapp, f.city, f.currency, f.tz, f.country, f.lang, now());
+    if (f.kind === 'productos') run("UPDATE shops SET layout='market' WHERE id=?", Number(ins.lastInsertRowid)); // los negocios de productos empiezan con el estilo Tienda
+    const withExamples = sector && f.examples === '1';
+    if (withExamples) Tpl.apply(Number(ins.lastInsertRowid), sector, { lang: f.lang, currency: f.currency });
+    else if (sector) run('UPDATE shops SET kind=?, hours=?, color=?, agenda_on=?, agenda_step=? WHERE id=?', f.kind, JSON.stringify(Tpl.T[sector].hours), Tpl.T[sector].color, Tpl.T[sector].agenda ? 1 : 0, Tpl.T[sector].step, Number(ins.lastInsertRowid));
     if (repeated) run('UPDATE users SET trial_until=NULL WHERE id=?', req.user.id); else if (req.user.trial_until) trial.mark('wa', f.whatsapp);
-    req.flash(repeated ? 'error' : 'ok', repeated ? 'Esta prueba gratis ya se usó con ese número de WhatsApp. Elige un plan para activar tu catálogo.' : '¡Listo! Tu catálogo ya existe. Agrega tus primeros productos.');
-    res.redirect('/panel/productos/nuevo');
+    req.flash(repeated ? 'error' : 'ok', repeated ? 'Esta prueba gratis ya se usó con ese número de WhatsApp. Elige un plan para activar tu catálogo.' : withExamples ? '¡Listo! Tu negocio ya está armado con ejemplos. Cámbiales el nombre y el precio, y compártelo.' : '¡Listo! Tu catálogo ya existe. Agrega tus primeros productos.');
+    res.redirect(withExamples ? '/panel' : '/panel/productos/nuevo');
   } catch (e) { next(e); }
 });
 
@@ -56,11 +64,26 @@ r.get('/', own, (req, res) => {
     ordersMonth: one("SELECT COUNT(*) c FROM orders WHERE shop_id=? AND created_at>=? AND status<>'cancelled'", id, startMonth.getTime()).c,
     salesMonth: one("SELECT COALESCE(SUM(total_cents),0) s FROM orders WHERE shop_id=? AND created_at>=? AND status='done'", id, startMonth.getTime()).s,
     products: one('SELECT COUNT(*) c FROM products WHERE shop_id=?', id).c,
+    samples: Tpl.samples(id),
   };
+  // Asistente de bienvenida: cada paso se marca solo cuando el negocio lo hace.
+  const svcs = req.shop.kind === 'servicios' || req.shop.agenda_on;
+  const steps = [
+    { done: st.samples === 0 && st.products >= 1, key: 'items' },
+    { done: !!(req.shop.logo || req.shop.cover), key: 'brand' },
+    { done: Object.keys(S.parseHours(req.shop.hours)).length > 0 && !!(req.shop.address || req.shop.city), key: 'hours' },
+    { done: !!req.shop.shared_at, key: 'share' },
+  ];
+  if (svcs) steps.splice(3, 0, { done: !!req.shop.agenda_on, key: 'agenda' });
   const top = res.locals.can('stats') ? all(`SELECT json_extract(j.value,'$.name') name, SUM(json_extract(j.value,'$.qty')) qty
     FROM orders o, json_each(o.items) j WHERE o.shop_id=? AND o.created_at>=? AND o.status<>'cancelled' GROUP BY name ORDER BY qty DESC LIMIT 5`, id, now() - 30 * 86400000) : [];
   const recent = all('SELECT * FROM orders WHERE shop_id=? ORDER BY id DESC LIMIT 5', id);
-  L(res, 'index', { title: 'Resumen', st, days, top, recent, tab: 'resumen' });
+  L(res, 'index', { title: 'Resumen', st, days, top, recent, steps, tab: 'resumen' });
+});
+
+// Borra solo los ejemplos de la plantilla (los productos que el negocio creó o ya editó quedan intactos).
+r.post('/ejemplos/borrar', own, (req, res, next) => {
+  try { const n = Tpl.clearSamples(req.shop.id); req.flash('ok', n ? 'Listo, quitamos los ejemplos. Ahora agrega los tuyos.' : 'No había ejemplos para quitar.'); res.redirect(n ? '/panel/productos/nuevo' : '/panel'); } catch (e) { next(e); }
 });
 
 // ---------- Pedidos ----------
@@ -121,14 +144,15 @@ r.get('/agenda', own, (req, res) => {
   const A = require('../lib/agenda'), t = A.localNow(req.shop), past = req.query.ver === 'pasadas';
   const rows = past ? all("SELECT * FROM appointments WHERE shop_id=? AND day<? AND (status<>'expired' OR dep_status='paid') ORDER BY day DESC, start_min DESC LIMIT 100", req.shop.id, t.day)
     : all("SELECT * FROM appointments WHERE shop_id=? AND day>=? AND (status<>'expired' OR dep_status='paid') ORDER BY day, start_min LIMIT 300", req.shop.id, t.day);
-  const blocks = all('SELECT * FROM agenda_blocks WHERE shop_id=? AND day_to>=? ORDER BY day_from, start_min LIMIT 100', req.shop.id, t.day);
-  L(res, 'agenda', { title: 'Agenda', tab: 'agenda', rows, past, A, blocks, today: t.day, tomorrow: A.addDays(t.day, 1) });
+  const blocks = all('SELECT b.*, (SELECT name FROM staff WHERE id=b.staff_id) staff_name FROM agenda_blocks b WHERE b.shop_id=? AND b.day_to>=? ORDER BY b.day_from, b.start_min LIMIT 100', req.shop.id, t.day);
+  const team = res.locals.can('staff') ? all('SELECT id, name FROM staff WHERE shop_id=? AND active=1 ORDER BY sort, id', req.shop.id) : [], pro = team.find((x) => x.id === U.int(req.query.pro));
+  L(res, 'agenda', { title: 'Agenda', tab: 'agenda', team, pro: pro ? pro.id : 0, rows: pro ? rows.filter((a) => a.staff_id === pro.id) : rows, past, A, blocks, today: t.day, tomorrow: A.addDays(t.day, 1), mailOn: require('../lib/mail').configured() });
 });
 // Bloqueos de la agenda: un día, un rango de días (vacaciones) o unas horas. Las citas que ya existan no se cancelan solas.
 r.post('/agenda/bloqueos', own, (req, res, next) => {
   try {
     const A = require('../lib/agenda'), b = req.body, t = A.localNow(req.shop), day = (v) => (A.isDay(v) && !Number.isNaN(Date.parse(v + 'T12:00:00Z')) ? String(v) : '');
-    const from = day(b.from), to = day(b.to) || from, hours = b.scope === 'hours';
+    const from = day(b.from), to = day(b.to) || from, hours = b.scope === 'hours', sid = one('SELECT id FROM staff WHERE id=? AND shop_id=?', U.int(b.staff), req.shop.id);
     if (!from) throw U.fail(400, 'Elige la fecha del bloqueo.');
     if (to < from) throw U.fail(400, 'La fecha final no puede ser anterior a la inicial.');
     if (to < t.day) throw U.fail(400, 'Ese bloqueo ya pasó.');
@@ -140,7 +164,7 @@ r.post('/agenda/bloqueos', own, (req, res, next) => {
       if (!(sm >= 0 && em <= 1440 && sm < em)) throw U.fail(400, 'La hora de fin debe ser posterior a la de inicio.');
     }
     const reason = U.clean(b.reason, 80);
-    run('INSERT INTO agenda_blocks(shop_id,day_from,day_to,start_min,end_min,reason,created_at) VALUES (?,?,?,?,?,?,?)', req.shop.id, from, to, sm, em, reason, now());
+    run('INSERT INTO agenda_blocks(shop_id,day_from,day_to,start_min,end_min,reason,created_at,staff_id) VALUES (?,?,?,?,?,?,?,?)', req.shop.id, from, to, sm, em, reason, now(), sid ? sid.id : null);
     const clash = one("SELECT COUNT(*) n FROM appointments WHERE shop_id=? AND day>=? AND day<=? AND status NOT IN ('cancelled','expired')" + (hours ? ' AND start_min<? AND end_min>?' : ''), ...[req.shop.id, from, to, ...(hours ? [em, sm] : [])]).n;
     req.flash(clash ? 'error' : 'ok', clash ? `Bloqueo guardado. Ojo: ya tienes ${clash} cita${clash === 1 ? '' : 's'} en ese período; no se cancelan solas, revísalas en la lista.` : 'Bloqueo guardado: tus clientes ya no verán esos horarios.');
     res.redirect('/panel/agenda');
@@ -152,9 +176,60 @@ r.post('/agenda/bloqueos/:id/borrar', own, (req, res) => {
   res.redirect('/panel/agenda');
 });
 r.post('/agenda/:id', own, (req, res) => {
-  const to = req.body.estado;
-  if (['confirmed', 'done', 'cancelled', 'pending'].includes(to)) run('UPDATE appointments SET status=? WHERE id=? AND shop_id=?', to, U.int(req.params.id), req.shop.id);
+  const to = req.body.estado, id = U.int(req.params.id), prev = one('SELECT status FROM appointments WHERE id=? AND shop_id=?', id, req.shop.id);
+  if (prev && ['confirmed', 'done', 'cancelled', 'pending'].includes(to)) {
+    run("UPDATE appointments SET status=?, cancelled_by=CASE WHEN ?='cancelled' THEN 'owner' ELSE '' END WHERE id=? AND shop_id=?", to, to, id, req.shop.id);
+    // Al confirmar, el cliente que dejó su correo recibe la confirmación (una sola vez por horario).
+    if (to === 'confirmed' && prev.status !== 'confirmed') {
+      const a = one('SELECT * FROM appointments WHERE id=?', id);
+      if (a && a.customer_email && !a.confirm_sent) { run('UPDATE appointments SET confirm_sent=? WHERE id=?', now(), id); require('../lib/appt').toCustomer(req.shop, a, 'confirmed').catch(() => {}); }
+    }
+  }
   res.redirect(U.safeNext(req.body.back || '/panel/agenda'));
+});
+// Marca que ya le recordaste la cita al cliente (se usa al tocar "Recordar por WhatsApp").
+r.post('/agenda/:id/recordado', own, (req, res) => { run('UPDATE appointments SET remind_sent=? WHERE id=? AND shop_id=? AND remind_sent IS NULL', now(), U.int(req.params.id), req.shop.id); res.json({ ok: true }); });
+
+// ---------- Equipo: profesionales con agenda propia ----------
+r.get('/equipo', own, (req, res) => {
+  const rows = all('SELECT * FROM staff WHERE shop_id=? ORDER BY sort, id', req.shop.id);
+  const svc = all('SELECT id, name, duration FROM products WHERE shop_id=? AND active=1 AND duration>0 ORDER BY sort, id', req.shop.id);
+  const links = Object.fromEntries(rows.map((x) => [x.id, all('SELECT product_id FROM staff_services WHERE staff_id=?', x.id).map((l) => l.product_id)]));
+  const ed = U.int(req.query.e) ? rows.find((x) => x.id === U.int(req.query.e)) : null;
+  const hours = S.parseHours(ed ? ed.hours : '{}'), shopHours = S.parseHours(req.shop.hours);
+  L(res, 'team', { title: 'Equipo', tab: 'equipo', rows, svc, links, ed, hours, shopHours, canStaff: res.locals.can('staff'), counts: Object.fromEntries(all("SELECT staff_id, COUNT(*) c FROM appointments WHERE shop_id=? AND staff_id IS NOT NULL AND day>=? AND status IN ('pending','confirmed') GROUP BY staff_id", req.shop.id, require('../lib/agenda').localNow(req.shop).day).map((x) => [x.staff_id, x.c])) });
+});
+r.post('/equipo/guardar', own, (req, res, next) => {
+  try {
+    if (!res.locals.can('staff')) throw U.fail(403, 'El equipo está disponible en el plan Pro.');
+    const b = req.body, id = U.int(b.id, 0), name = U.clean(b.name, 40), s = req.shop;
+    if (name.length < 2) throw U.fail(400, 'Escribe el nombre del profesional.');
+    const old = id ? one('SELECT * FROM staff WHERE id=? AND shop_id=?', id, s.id) : null;
+    if (id && !old) throw U.fail(404, 'No encontrado.');
+    if (!old && one('SELECT COUNT(*) c FROM staff WHERE shop_id=?', s.id).c >= 30) throw U.fail(400, 'Llegaste al máximo de 30 profesionales.');
+    const hours = b.custom_hours === '1' ? S.hoursFromForm(b) : '{}', active = b.active ? 1 : 0;
+    const sid = old ? old.id : Number(run('INSERT INTO staff(shop_id,name,hours,active,sort,created_at) VALUES (?,?,?,?,?,?)', s.id, name, hours, active, one('SELECT COALESCE(MAX(sort),0)+1 n FROM staff WHERE shop_id=?', s.id).n, now()).lastInsertRowid);
+    if (old) run('UPDATE staff SET name=?, hours=?, active=? WHERE id=?', name, hours, active, sid);
+    // Servicios que hace (solo productos de este negocio con duración); ninguno marcado = hace todos.
+    run('DELETE FROM staff_services WHERE staff_id=?', sid);
+    const want = [].concat(b.services || []).map((v) => U.int(v, 0)).filter(Boolean);
+    for (const p of all(`SELECT id FROM products WHERE shop_id=? AND duration>0 AND id IN (${want.map(() => '?').join(',') || '0'})`, s.id, ...want)) run('INSERT OR IGNORE INTO staff_services(staff_id,product_id) VALUES (?,?)', sid, p.id);
+    if (old) run('UPDATE appointments SET staff_name=? WHERE staff_id=? AND shop_id=?', name, sid, s.id);
+    req.flash('ok', old ? 'Profesional actualizado.' : 'Profesional agregado. Ya aparece en tu agenda pública.');
+    res.redirect('/panel/equipo');
+  } catch (e) { next(e); }
+});
+r.post('/equipo/:id/borrar', own, (req, res) => {
+  const id = U.int(req.params.id);
+  // Las citas ya hechas conservan el nombre; las futuras quedan sin profesional asignado.
+  if (one('SELECT 1 x FROM staff WHERE id=? AND shop_id=?', id, req.shop.id)) { run('UPDATE appointments SET staff_id=NULL WHERE staff_id=? AND shop_id=?', id, req.shop.id); run('DELETE FROM agenda_blocks WHERE staff_id=? AND shop_id=?', id, req.shop.id); run('DELETE FROM staff WHERE id=? AND shop_id=?', id, req.shop.id); req.flash('ok', 'Profesional eliminado.'); }
+  res.redirect('/panel/equipo');
+});
+
+// ---------- Referidos: invita y gana meses gratis ----------
+r.get('/referidos', own, (req, res) => {
+  const code = Ref.codeOf(req.user.id), st = Ref.stats(req.user.id), url = `${res.locals.baseUrl}/r/${code}`, c = Ref.cfg();
+  L(res, 'referrals', { title: 'Invita y gana', tab: 'referidos', st, url, on: c.on, hold: c.hold, wa: `https://wa.me/?text=${encodeURIComponent(`Te recomiendo ${res.locals.settings.site_name}: crea tu catálogo con pedidos y agenda por WhatsApp. Con mi enlace tienes ${c.guest} días extra de prueba: ${url}`)}` });
 });
 
 // ---------- Reseñas ----------
@@ -245,7 +320,7 @@ r.post('/productos/guardar', own, imgUp, U.csrfMultipart, async (req, res, next)
     }
     U.dropTemp(req);
     const images = JSON.stringify(gal);
-    if (old) run('UPDATE products SET name=?, description=?, price_cents=?, compare_cents=?, stock=?, category_id=?, active=?, featured=?, image=?, options=?, images=?, duration=? WHERE id=?', f.name, f.description, f.price_cents, f.compare_cents, f.stock, f.category_id, f.active, f.featured, image, f.options, images, f.duration, old.id);
+    if (old) run('UPDATE products SET name=?, description=?, price_cents=?, compare_cents=?, stock=?, category_id=?, active=?, featured=?, image=?, options=?, images=?, duration=?, sample=0 WHERE id=?', f.name, f.description, f.price_cents, f.compare_cents, f.stock, f.category_id, f.active, f.featured, image, f.options, images, f.duration, old.id);
     else run('INSERT INTO products(shop_id,category_id,name,description,price_cents,compare_cents,image,stock,active,featured,options,images,duration,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', req.shop.id, f.category_id, f.name, f.description, f.price_cents, f.compare_cents, image, f.stock, f.active, f.featured, f.options, images, f.duration, now());
     req.flash('ok', old ? 'Cambios guardados.' : 'Agregado a tu catálogo.');
     res.redirect(!old && req.body.another ? '/panel/productos/nuevo' : '/panel/productos');
@@ -351,7 +426,7 @@ r.get('/negocio', own, (req, res) => {
   const svc = Number((one('SELECT COUNT(*) n FROM products WHERE shop_id=? AND active=1 AND duration>0', req.shop.id) || {}).n) || 0;
   L(res, 'business', { title: 'Mi negocio', hours: S.parseHours(req.shop.hours), tab: 'negocio', svc, depProviders: require('../lib/deposits').providers({ ...req.shop, plan: req.user.plan, plan_until: req.user.plan_until, trial_until: req.user.trial_until, owner_role: req.user.role }) });
 });
-r.post('/negocio', own, U.uploadProduct.fields([{ name: 'logo', maxCount: 1 }, { name: 'cover', maxCount: 1 }, { name: 'seo_image', maxCount: 1 }]), U.csrfMultipart, async (req, res, next) => {
+r.post('/negocio', own, U.uploadBiz.fields([{ name: 'logo', maxCount: 1 }, { name: 'cover', maxCount: 1 }, { name: 'seo_image', maxCount: 1 }]), U.csrfMultipart, async (req, res, next) => {
   try {
     const b = req.body, s = req.shop;
     const co = Countries.get(b.country) || Countries.get(s.country), name = U.clean(b.name, 60), wa = U.intlPhone(b.whatsapp, co && co.dial);
@@ -389,8 +464,15 @@ r.post('/negocio', own, U.uploadProduct.fields([{ name: 'logo', maxCount: 1 }, {
     }
     const apptDur = b.appt_duration === undefined ? (s.appt_duration || 30) : ([15, 20, 30, 45, 60, 90, 120].includes(U.int(b.appt_duration)) ? U.int(b.appt_duration) : 30); // si el formulario no lo envía, se conserva
     run('UPDATE shops SET appt_duration=? WHERE id=?', apptDur, s.id);
+    if (b.cust_cutoff !== undefined) run('UPDATE shops SET cust_cutoff=? WHERE id=?', [-1, 2, 4, 12, 24, 48].includes(U.int(b.cust_cutoff, 12)) ? U.int(b.cust_cutoff, 12) : 12, s.id);
     run('UPDATE shops SET agenda_on=?, agenda_step=?, agenda_days=?, agenda_cap=? WHERE id=?', b.agenda_on ? 1 : 0,[15, 20, 30, 45, 60].includes(U.int(b.agenda_step)) ? U.int(b.agenda_step) : 30, [7, 14, 30, 60].includes(U.int(b.agenda_days)) ? U.int(b.agenda_days) : 14, Math.max(1, Math.min(20, U.int(b.agenda_cap, 1))), s.id);
-    run('UPDATE shops SET zones=?, layout=?, fb_pixel=?, ga_id=?, domain=? WHERE id=?', Opt.formatZones(Opt.zones(String(b.zones || '').slice(0, 3000))), b.layout === 'grid' ? 'grid' : 'list', pixel, ga, domain, s.id);
+    // Tema y colores: los temas con candado y el color del precio requieren la función "themes" del plan; sin ella se conserva lo que había.
+    const canT = res.locals.can('themes');
+    const theme = b.theme !== undefined && Themes.has(b.theme) && (Themes.THEMES[b.theme].free || canT) ? b.theme : s.theme;
+    const priceC = b.price_auto ? '' : (canT && Themes.HEX.test(b.price_color || '') ? b.price_color.toLowerCase() : s.price_color);
+    const coverMode = Themes.COVER[b.cover_mode] ? b.cover_mode : s.cover_mode;
+    run('UPDATE shops SET theme=?, price_color=?, cover_mode=? WHERE id=?', theme, b.price_color === undefined && !b.price_auto ? s.price_color : priceC, coverMode, s.id);
+    run('UPDATE shops SET zones=?, layout=?, fb_pixel=?, ga_id=?, domain=? WHERE id=?', Opt.formatZones(Opt.zones(String(b.zones || '').slice(0, 3000))), ['grid', 'market'].includes(b.layout) ? b.layout : 'list', pixel, ga, domain, s.id);
     run(`UPDATE shops SET name=?, slug=?, tagline=?, description=?, kind=?, whatsapp=?, messenger=?, instagram=?, address=?, city=?, currency=?, tz=?, country=?, lang=?, color=?, logo=?, cover=?, hours=?,
       pickup_on=?, delivery_on=?, delivery_fee_cents=?, min_order_cents=?, payment_info=?, accepting=? WHERE id=?`,
     name, slug, U.clean(b.tagline, 100), U.clean(b.description, 600), S.KINDS[b.kind] ? b.kind : s.kind, wa, U.handle(b.messenger), U.handle(b.instagram), U.clean(b.address, 150), U.clean(b.city, 60),
@@ -402,7 +484,7 @@ r.post('/negocio', own, U.uploadProduct.fields([{ name: 'logo', maxCount: 1 }, {
 });
 
 // ---------- Compartir ----------
-r.get('/compartir', own, (req, res) => L(res, 'share', { title: 'Compartir', url: `${res.locals.baseUrl}/t/${req.shop.slug}`, prods: all('SELECT id, name, description, price_cents, image FROM products WHERE shop_id=? AND active=1 ORDER BY featured DESC, sort, id LIMIT 200', req.shop.id), tab: 'compartir' }));
+r.get('/compartir', own, (req, res) => { if (!req.shop.shared_at) run('UPDATE shops SET shared_at=? WHERE id=?', now(), req.shop.id); L(res, 'share', { title: 'Compartir', url: `${res.locals.baseUrl}/t/${req.shop.slug}`, prods: all('SELECT id, name, description, price_cents, image FROM products WHERE shop_id=? AND active=1 ORDER BY featured DESC, sort, id LIMIT 200', req.shop.id), tab: 'compartir' }); });
 
 // ---------- Clientes (Pro) ----------
 function customers(shopId) {

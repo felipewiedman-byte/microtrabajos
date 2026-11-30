@@ -1,0 +1,35 @@
+<%- include('../partials/head') %>
+<div class="page-h"><div><h1>Equipo</h1><p class="small muted">Profesionales con su propia agenda</p></div><% if (canStaff && !ed) { %><a class="btn btn-p" href="#nuevo"><%- icon('plus', 16) %> Agregar</a><% } %></div>
+<% if (!canStaff) { %>
+<div class="lock"><%- icon('lock', 26) %><h3 class="mt">Agenda por profesional</h3><p class="small mt">Si tu negocio tiene varios barberos, estilistas o terapeutas, cada uno tiene su horario y sus servicios, y tus clientes eligen con quién reservar (o “cualquiera”). Disponible en el plan Pro.</p><a class="btn btn-p mt" href="/panel/plan">Ver planes</a></div>
+<% } else { %>
+<% if (!shop.agenda_on) { %><div class="flash error">Tu agenda está apagada. Actívala en <a href="/panel/negocio#agenda"><b>Mi negocio</b></a> para que tus clientes reserven.</div><% } %>
+<% if (!rows.length) { %><div class="card empty"><%- icon('users', 34) %><h3>Aún no tienes profesionales</h3><p class="small">Agrega a cada persona que atiende. Mientras no tengas ninguno, la agenda funciona como hasta ahora (por “citas a la vez”).</p></div><% } %>
+<% rows.forEach((x) => { const lk = links[x.id] || []; %>
+<div class="card team-row">
+  <span class="ag-av" aria-hidden="true"><%= x.name.trim().charAt(0).toUpperCase() %></span>
+  <div class="nm"><b><%= x.name %></b> <% if (!x.active) { %><span class="badge">Pausado</span><% } %>
+    <span class="small muted"><%= lk.length ? lk.length + ' servicio' + (lk.length === 1 ? '' : 's') : 'Todos los servicios' %> · <%= Object.keys(S.parseHours(x.hours)).length ? 'Horario propio' : 'Horario del negocio' %><%= counts[x.id] ? ' · ' + counts[x.id] + ' cita' + (counts[x.id] === 1 ? '' : 's') + ' próxima' + (counts[x.id] === 1 ? '' : 's') : '' %></span></div>
+  <a class="btn btn-sm" href="/panel/equipo?e=<%= x.id %>#nuevo">Editar</a>
+</div>
+<% }) %>
+<div class="card" id="nuevo"><h3><%= ed ? 'Editar a ' + ed.name : 'Nuevo profesional' %></h3>
+  <form method="post" action="/panel/equipo/guardar"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ed ? ed.id : '' %>">
+    <div class="field"><label for="tn">Nombre</label><input id="tn" name="name" required maxlength="40" value="<%= ed ? ed.name : '' %>" placeholder="Ej.: Andrés"></div>
+    <div class="field"><label>Servicios que hace</label>
+      <% if (!svc.length) { %><p class="small muted">Aún no tienes servicios con duración. Hace todos los que agregues.</p><% } else { const lk = ed ? (links[ed.id] || []) : []; %>
+      <div class="chk-grid"><% svc.forEach((p) => { %><label class="chk"><input type="checkbox" name="services" value="<%= p.id %>" <%= lk.includes(p.id) ? 'checked' : '' %>> <%= p.name %></label><% }) %></div>
+      <div class="hint">Si no marcas ninguno, hace todos los servicios.</div><% } %></div>
+    <div class="field"><label>Horario</label>
+      <% const own = ed && Object.keys(hours).length > 0; %>
+      <label class="chk"><input type="radio" name="custom_hours" value="0" <%= own ? '' : 'checked' %>> El mismo del negocio</label>
+      <label class="chk"><input type="radio" name="custom_hours" value="1" <%= own ? 'checked' : '' %>> Horario propio (dentro del horario del negocio)</label>
+      <% S.DAYS.forEach((d) => { const h = own ? hours[d[0]] : shopHours[d[0]]; %><div class="hrs"><label><input type="checkbox" name="h_<%= d[0] %>_on" value="1" <%= h ? 'checked' : '' %>> <%= d[1] %></label><input type="time" name="h_<%= d[0] %>_o" value="<%= h ? h[0] : '09:00' %>" aria-label="Desde"><input type="time" name="h_<%= d[0] %>_c" value="<%= h ? h[1] : '18:00' %>" aria-label="Hasta"></div><% }) %>
+    </div>
+    <label class="chk"><input type="checkbox" name="active" value="1" <%= !ed || ed.active ? 'checked' : '' %>> Disponible para reservas</label>
+    <div class="row mt"><button class="btn btn-p">Guardar</button><% if (ed) { %><a class="btn" href="/panel/equipo">Cancelar</a><% } %></div>
+  </form>
+  <% if (ed) { %><form method="post" action="/panel/equipo/<%= ed.id %>/borrar" class="mt"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-danger" data-confirm="¿Eliminar a <%= ed.name %>? Sus citas ya hechas se conservan; las futuras quedan sin profesional.">Eliminar profesional</button></form><% } %>
+</div>
+<% } %>
+<%- include('../partials/foot') %>

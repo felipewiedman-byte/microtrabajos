@@ -1,4 +1,5 @@
 <%- include('partials/head') %>
+<% const _ic = new Set(); const icon = (n, sz, c) => { _ic.add(n); return iconRef(n, sz, c); }; %>
 <% const zero = S.ZERO.has(shop.currency) ? 1 : 0; const dayNames = S.DAYS; const todayKey = null; const jsI18n = Object.fromEntries(I.JS_KEYS.map((k) => [k, t(k)])); %>
 <div id="shop" data-slug="<%= shop.slug %>" data-tx="<%= JSON.stringify({ done_title: TX('shop_done_title'), done_msg: TX('shop_done_msg'), open_wa: TX('shop_open_wa') }) %>" data-cur="<%= shop.currency %>" data-locale="<%= loc %>" data-lang="<%= lang %>" data-i18n="<%= JSON.stringify(jsI18n) %>" data-zero="<%= zero %>" data-name="<%= shop.name %>"
   data-wa="<%= shop.whatsapp ? 1 : 0 %>" data-ms="<%= shop.messenger ? 1 : 0 %>" data-pickup="<%= shop.pickup_on ? 1 : 0 %>" data-delivery="<%= shop.delivery_on ? 1 : 0 %>"
@@ -6,6 +7,7 @@
 
 <%# Rediseño · Fase 1: barra superior, banner y cabecera del negocio. Solo HTML/CSS: los ids que usa shop.js (q, bkOpen, infoBtn, shareBtn, info, catalog, cats...) se conservan. %>
 <% const waHelp = shop.whatsapp ? S.waLink(shop.whatsapp, TX('shop_ask_msg', { negocio: shop.name })) : ''; const initial = shop.name.trim().charAt(0).toUpperCase(); %>
+<% if (shop.is_demo) { %><div class="demo-bar"><span>Esto es una <b>demostración</b>: los pedidos y reservas no se envían.</span><a href="/registro">Crear la mía gratis</a></div><% } %>
 <nav class="nv<%= (!brand && !prods.length) ? ' nv-empty' : '' %>" id="top" aria-label="<%= t('Navegación de la tienda') %>"><div class="nv-in">
   <% if (brand) { const plg = settings.logo_light || settings.logo_dark; %><a class="logo nv-brand nv-cloubly" href="<%= baseUrl %>/" target="_blank" rel="noopener" aria-label="<%= settings.site_name %>"><% if (plg) { %><img src="/m/<%= plg %>" alt="<%= settings.site_name %>"><% } else { %><b><%- icon('store', 18) %></b><%= settings.site_name %><% } %></a>
   <% } else { %><a class="nv-brand" href="#top"><% if (shop.logo) { %><img src="/m/<%= shop.logo %>" alt="" width="38" height="38"><% } else { %><span class="nv-mono" aria-hidden="true"><%= initial %></span><% } %><span class="nv-name"><%= shop.name %></span></a><% } %>
@@ -18,7 +20,7 @@
   <% if (prods.length) { %><div class="search nv-search"><%- icon('search', 18) %><input type="search" id="q" placeholder="<%= TX('shop_search') %>" aria-label="<%= t('Buscar') %>" autocomplete="off"></div><% } %>
 </div></nav>
 
-<% if (shop.cover) { %><section class="hero"><div class="hero-box"><img src="/m/<%= shop.cover %>" alt="<%= shop.name %>" fetchpriority="high" decoding="async"></div></section><% } else { %><section class="hero hero-none" aria-hidden="true"><div class="hero-box"></div></section><% } %>
+<% if (shop.cover && shop.cover_mode !== 'none') { %><section class="hero<%= shop.cover_mode === 'slim' ? ' hero-slim' : '' %>"><div class="hero-box"><img src="/m/<%= shop.cover %>" srcset="/m/<%= shop.cover %>?w=800 800w, /m/<%= shop.cover %> 1600w" sizes="100vw" alt="<%= shop.name %>" fetchpriority="high" decoding="async"></div></section><% } else { %><section class="hero hero-none" aria-hidden="true"><div class="hero-box"></div></section><% } %>
 
 <div class="sh-wrap">
   <header class="bh">
@@ -71,12 +73,27 @@
   %>
   <% groups.forEach((g) => { %>
     <section class="grp" data-cat="<%= g.id %>">
-    <% if (g.name) { %><h2 class="sec-t"><%= g.name %></h2><% } else { %><div style="height:14px"></div><% } %>
-    <div class="list<%= shop.layout === 'grid' ? ' grid' : '' %>">
+    <% if (g.name) { %><h2 class="sec-t sec-cat"><span><%= g.name %></span><small><%= g.list.length %></small></h2><% } else { %><div style="height:14px"></div><% } %>
+    <div class="list<%= shop.layout === 'grid' ? ' grid' : shop.layout === 'market' ? ' market' : '' %>">
     <% g.list.forEach((p) => { const out = p.stock !== null && p.stock <= 0; %>
+      <% if (shop.layout === 'market') { const im = p.image || p.gal[0], nSold = (typeof sold !== 'undefined' && sold[p.id]) || 0, disc = p.compare_cents > p.price_cents ? Math.round((1 - p.price_cents / p.compare_cents) * 100) : 0, freeShip = shop.delivery_on && !shop.delivery_fee_cents; %>
+      <article class="item mk<%= out ? ' out' : '' %>" id="p<%= p.id %>" data-id="<%= p.id %>" data-name="<%= p.name %>" data-price="<%= p.price_cents %>" data-stock="<%= p.stock === null ? '' : p.stock %>" data-search="<%= (p.name + ' ' + p.description).toLowerCase() %>"<% if (p.opts.length) { %> data-opts="<%= JSON.stringify(p.opts) %>"<% } %><% if (agendaOn && p.duration > 0) { %> data-dur="<%= p.duration %>"<% } %><% if (p.gal.length) { %> data-gal="<%= JSON.stringify([p.image, ...p.gal].filter(Boolean)) %>"<% } %>>
+        <div class="mk-img">
+          <% if (im) { %><span class="pic"><img src="/m/<%= im %>?w=480" srcset="/m/<%= im %>?w=240 240w, /m/<%= im %>?w=480 480w" sizes="(max-width:600px) 46vw, 240px" alt="<%= p.name %>" width="320" height="320" loading="lazy" decoding="async" data-zoom="<%= p.id %>"><% if (p.gal.length) { %><span class="nimg"><%- icon('image', 12) %> <%= p.gal.length + (p.image ? 1 : 0) %></span><% } %></span><% } else { %><div class="no"><%- icon('image', 34) %></div><% } %>
+          <% if (out) { %><span class="mk-off mk-out"><%= t('Agotado') %></span><% } %>
+          <span class="mk-acts"><% if (shop.whatsapp) { %><a class="shp shp-wa" href="<%= S.waLink(shop.whatsapp, TX('shop_ask_product', { producto: p.name, precio: S.money(p.price_cents, shop.currency, loc) })) %>" target="_blank" rel="noopener" aria-label="<%= t('Preguntar por {x} en WhatsApp', { x: p.name }) %>" title="<%= t('Preguntar por WhatsApp') %>"><%- icon('chat', 15) %></a><% } %><button type="button" class="shp" data-share="<%= p.id %>" aria-label="<%= t('Compartir') %> <%= p.name %>"><%- icon('share', 15) %></button></span>
+          <% if (!out && shop.accepting) { %><div class="ctl mk-ctl"><button type="button" class="add" data-add="<%= p.id %>" aria-label="<%= TX('shop_add') %>" title="<%= TX('shop_add') %>"><%- icon('cart', 20) %> <%= TX('shop_add') %></button></div><% } %>
+        </div>
+        <div class="mk-body">
+          <div class="mk-band"><div class="mk-pr"><b><%= S.money(p.price_cents, shop.currency, loc) %></b><% if (p.compare_cents > p.price_cents) { %><s><%= S.money(p.compare_cents, shop.currency, loc) %></s><% } %></div><% if (disc >= 3 && !out) { %><span class="mk-disc">-<%= disc %>%</span><% } else if (!out) { %><span class="mk-disc mk-nodisc" aria-hidden="true"><%- icon(freeShip ? 'truck' : 'bag', 17) %></span><% } %></div>
+          <h3 title="<%= p.description || p.name %>"><% if (!out && p.tag) { %><span class="mk-chip mk-<%= p.tag %>"><%= t({ new: 'Nuevo', featured: 'Destacado', disc: 'Dcto' }[p.tag]) %></span> <% } %><%= p.name %></h3>
+          <div class="mk-meta"><% if (!out && p.stock !== null && p.stock <= 10) { %><span class="mk-fire"><%- icon('flame', 13) %> <%= t('Quedan {n}', { n: p.stock }) %></span><% } %><% if (nSold >= 5) { %><span><b><%= nSold %></b> <%= t('vendidos') %></span><% } %><% if (freeShip) { %><span class="mk-ok"><%- icon('truck', 13) %> <%= t('Envío gratis') %></span><% } %><% if (p.opts.length) { %><span><%= p.opts.map((g) => g.name).join(' · ') %></span><% } %><% if (agendaOn && p.duration > 0) { %><span><%- icon('clock', 13) %> <%= p.duration >= 60 ? (p.duration / 60).toString().replace('.', ',') + ' h' : p.duration + ' min' %></span><% } %></div>
+        </div>
+      </article>
+      <% } else { %>
       <article class="item<%= out ? ' out' : '' %>" id="p<%= p.id %>" data-id="<%= p.id %>" data-name="<%= p.name %>" data-price="<%= p.price_cents %>" data-stock="<%= p.stock === null ? '' : p.stock %>" data-search="<%= (p.name + ' ' + p.description).toLowerCase() %>"<% if (p.opts.length) { %> data-opts="<%= JSON.stringify(p.opts) %>"<% } %><% if (agendaOn && p.duration > 0) { %> data-dur="<%= p.duration %>"<% } %><% if (p.gal.length) { %> data-gal="<%= JSON.stringify([p.image, ...p.gal].filter(Boolean)) %>"<% } %>>
         <div class="tx">
-          <% if (out) { %><span class="badge-s"><%= t('Agotado') %></span><% } else if (p.featured) { %><span class="badge-s badge-f"><%= t('Destacado') %></span><% } else if (p.stock !== null && p.stock <= 3) { %><span class="badge-s"><%= t('¡Últimas {n}!', { n: p.stock }) %></span><% } %>
+          <% if (out) { %><span class="badge-s"><%= t('Agotado') %></span><% } else if (p.tag) { %><span class="badge-s bs-<%= p.tag %>"><%= t({ new: 'Nuevo', featured: 'Destacado', disc: 'Dcto' }[p.tag]) %></span><% } else if (p.stock !== null && p.stock <= 3) { %><span class="badge-s"><%= t('¡Últimas {n}!', { n: p.stock }) %></span><% } %>
           <h3><%= p.name %></h3>
           <% if (p.description) { %><p><%= p.description %></p><% } %>
           <% if (p.opts.length) { %><span class="optl"><%= p.opts.map((g) => g.name).join(' · ') %></span><% } %>
@@ -84,10 +101,11 @@
           <div class="pr"><b><%= S.money(p.price_cents, shop.currency, loc) %></b><% if (p.compare_cents > p.price_cents) { %><s><%= S.money(p.compare_cents, shop.currency, loc) %></s><% } %><% if (shop.whatsapp) { %><a class="shp shp-wa" href="<%= S.waLink(shop.whatsapp, TX('shop_ask_product', { producto: p.name, precio: S.money(p.price_cents, shop.currency, loc) })) %>" target="_blank" rel="noopener" aria-label="<%= t('Preguntar por {x} en WhatsApp', { x: p.name }) %>" title="<%= t('Preguntar por WhatsApp') %>"><%- icon('chat', 16) %></a><% } %><button type="button" class="shp" data-share="<%= p.id %>" aria-label="<%= t('Compartir') %> <%= p.name %>"><%- icon('share', 16) %></button></div>
         </div>
         <div class="ph">
-          <% const im = p.image || p.gal[0]; %><% if (im) { %><span class="pic"><img src="/m/<%= im %>" alt="<%= p.name %>" width="112" height="112" loading="lazy" data-zoom="<%= p.id %>"><% if (p.gal.length) { %><span class="nimg"><%- icon('image', 12) %> <%= p.gal.length + (p.image ? 1 : 0) %></span><% } %></span><% } else { %><div class="no"><%- icon('image', 26) %></div><% } %>
+          <% const im = p.image || p.gal[0]; %><% if (im) { %><span class="pic"><img src="/m/<%= im %>?w=240" srcset="/m/<%= im %>?w=240 240w, /m/<%= im %>?w=480 480w" sizes="(max-width:600px) 112px, 240px" alt="<%= p.name %>" width="112" height="112" loading="lazy" decoding="async" data-zoom="<%= p.id %>"><% if (p.gal.length) { %><span class="nimg"><%- icon('image', 12) %> <%= p.gal.length + (p.image ? 1 : 0) %></span><% } %></span><% } else { %><div class="no"><%- icon('image', 26) %></div><% } %>
           <% if (!out && shop.accepting) { %><div class="ctl"><button type="button" class="add" data-add="<%= p.id %>"><%- icon('plus', 16) %> <%= TX('shop_add') %></button></div><% } %>
         </div>
       </article>
+      <% } %>
     <% }) %>
     </div></section>
   <% }) %>
@@ -149,10 +167,11 @@
   <p class="bk-sub"><%- t('Elige el día y la hora que más te sirva. <b>{name}</b> te confirma por WhatsApp.', { name: shop.name.replace(/&/g, '&amp;').replace(/</g, '&lt;') }) %></p>
   <ol class="bk-steps" aria-hidden="true"><li class="s1"><b>1</b> <%= t('Día y hora') %></li><li class="s2"><b>2</b> <%= t('Tus datos') %></li></ol>
   <div id="bkPick" hidden></div>
-  <div id="bkStep1"><p class="lbl"><%= t('Elige el día') %></p><div class="bkdays" id="bkDays"></div><p class="lbl mt"><%= t('Elige la hora') %></p><div class="bkslots" id="bkSlots"><p class="small muted"><%= t('Primero elige un día.') %></p></div></div>
+  <div id="bkStep1"><div id="bkStaffWrap" hidden><p class="lbl"><%= t('Con quién') %></p><div class="bkslots" id="bkStaff"></div></div><p class="lbl mt"><%= t('Elige el día') %></p><div class="bkdays" id="bkDays"></div><p class="lbl mt"><%= t('Elige la hora') %></p><div class="bkslots" id="bkSlots"><p class="small muted"><%= t('Primero elige un día.') %></p></div></div>
   <div id="bkStep2" hidden><div class="bksum" id="bkSum"></div>
     <div class="field"><label for="bkName"><%= t('Tu nombre') %></label><input id="bkName" maxlength="60" autocomplete="name"></div>
     <div class="field"><label for="bkPhone"><%= t('Tu WhatsApp') %></label><input id="bkPhone" type="tel" maxlength="20" autocomplete="tel" placeholder="<%= t('Para confirmarte la cita') %>"></div>
+    <div class="field"><label for="bkEmail"><%= t('Tu correo') %> <span class="muted"><%= t('(opcional)') %></span></label><input id="bkEmail" type="email" maxlength="120" autocomplete="email" placeholder="<%= t('Para recordarte tu cita') %>"></div>
     <div class="field"><label for="bkNote"><%= t('Nota') %> <span class="muted"><%= t('(opcional)') %></span></label><input id="bkNote" maxlength="300"></div>
     <div class="bk-dep" id="bkDep" hidden><div class="bk-dep-h"><b><%= t('Seña para reservar') %></b><span id="bkDepAmt"></span></div><p class="small" id="bkDepPolicy" hidden></p></div>
     <div class="err" id="bkErr" hidden></div>
@@ -169,4 +188,5 @@
 </div>
 <div class="zoom" id="zoom"><button type="button" class="zx" id="zoomX" aria-label="<%= t('Cerrar') %>">×</button><button type="button" class="zn zp" id="zoomP" aria-label="<%= t('Anterior') %>">‹</button><img alt=""><button type="button" class="zn zf" id="zoomN" aria-label="<%= t('Siguiente') %>">›</button><span class="zc" id="zoomC"></span></div>
 </div>
+<%- iconSprite(_ic) %>
 <%- include('partials/foot') %>

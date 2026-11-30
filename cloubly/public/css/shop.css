@@ -384,3 +384,199 @@ body.shop:has(.wafab){padding-bottom:96px}
 .bk-dep-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.bk-dep-h span{font-weight:800;font-size:1.05rem}.bk-dep p{margin:6px 0 0;color:var(--ink2)}
 #bkPay{display:grid;gap:8px}
 #bkSheet:has(#bkDep:not([hidden])) .bk-note{display:none}
+
+/* Tarjetas de producto: más jerarquía y separación. Precio en recuadro rojo, línea divisoria y sombra suave.
+   Los colores de marca del negocio se mantienen; el rojo del precio se puede cambiar con --price. */
+.sec-cat{display:flex;align-items:center;gap:10px;font-size:1.05rem;margin:28px 0 12px}
+.sec-cat::after{content:"";flex:1;height:1px;background:var(--line)}.sec-cat small{order:2;font-size:.72rem;font-weight:700;color:var(--muted);background:var(--soft);border-radius:99px;padding:2px 9px}
+.item{padding:14px;gap:14px;border-radius:16px;border-color:color-mix(in srgb,var(--ink) 9%,var(--line));box-shadow:0 1px 2px rgba(11,18,32,.04),0 12px 26px -18px rgba(11,18,32,.28);transition:box-shadow .18s,border-color .18s,transform .12s}
+.item:hover{border-color:color-mix(in srgb,var(--brand) 40%,var(--line));box-shadow:0 2px 4px rgba(11,18,32,.05),0 18px 34px -18px rgba(11,18,32,.34)}
+.item h3{font-size:1rem;font-weight:700;line-height:1.28;letter-spacing:-.01em;color:var(--ink)}
+.item .tx>p{margin:4px 0 10px;font-size:.84rem;line-height:1.45}
+.item .optl{margin:0 0 8px;font-size:.76rem;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+.item .pr{margin-top:auto;padding-top:11px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,var(--line));align-items:center;gap:8px}
+.item .pr b{display:inline-block;background:var(--price,#dc2626);color:#fff;padding:5px 11px;border-radius:9px;font-size:.95rem;font-weight:750;line-height:1.2;letter-spacing:-.01em;box-shadow:0 5px 12px -6px color-mix(in srgb,var(--price,#dc2626) 70%,transparent)}
+.item .pr s{font-size:.78rem;color:var(--muted)}
+.item.out .pr b{background:#94a3b8;box-shadow:none}
+.item .ph img,.item .ph .no{border-radius:12px;box-shadow:0 0 0 1px rgba(11,18,32,.06)}
+.item .ph .no{background:linear-gradient(135deg,var(--soft),color-mix(in srgb,var(--brand) 8%,var(--soft)));color:color-mix(in srgb,var(--brand) 55%,var(--muted))}
+.badge-s{align-self:flex-start;margin-bottom:6px}
+.list.grid .item{padding:0;overflow:hidden}.list.grid .item .tx>p{margin:3px 0 8px}
+.list.grid .item .pr{margin-top:auto;border-top:0;padding-top:4px}
+
+/* ============================ Temas del catálogo (body.shop[data-theme]) ============================
+   Clásico es el diseño base (sin reglas). El color de marca (--brand) y el del precio (--price, en style) se respetan. */
+body.shop[data-theme=minimal]{--sh:none;--sh2:none;--price:#111827}
+body.shop[data-theme=minimal] :is(.item,.bh,.sheet,.info,.rv,.chip,.add,.btn,input,select,textarea,.hero-box){border-radius:4px;box-shadow:none}
+body.shop[data-theme=minimal] .item:hover{border-color:var(--ink);box-shadow:none}
+body.shop[data-theme=minimal] .item .pr b{border-radius:3px;box-shadow:none}
+body.shop[data-theme=minimal] .bh-logo,body.shop[data-theme=minimal] .nv-brand img,body.shop[data-theme=minimal] .nv-mono{border-radius:6px}
+body.shop[data-theme=minimal] .sec-cat small{border-radius:3px;background:transparent;border:1px solid var(--line)}
+body.shop[data-theme=minimal] .hero-box{border-radius:0}
+
+
+body.shop[data-theme=oscuro]{color-scheme:dark;--warn:#fbbf24;--ok:#4ade80;--bg:#0b1220;--card:#121a2b;--ink:#f1f5f9;--ink2:#cbd5e1;--muted:#94a3b8;--line:#22304f;--soft:#1a2540;--ok-soft:#12331f;--warn-soft:#3a2f12;--price:#ef4444;--sh:none;--sh2:0 12px 30px -14px rgba(0,0,0,.6)}
+body.shop[data-theme=oscuro] .item{box-shadow:none;border-color:var(--line)}
+body.shop[data-theme=oscuro] .item:hover{border-color:color-mix(in srgb,var(--brand) 60%,#fff);box-shadow:none}
+body.shop[data-theme=oscuro] .item .ph img,body.shop[data-theme=oscuro] .item .ph .no{box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+body.shop[data-theme=oscuro] :is(.add,.chip.open,.chip.on){color:color-mix(in srgb,var(--brand) 45%,#fff);border-color:color-mix(in srgb,var(--brand) 70%,#fff)}
+body.shop[data-theme=oscuro] .chip.on{background:var(--ink);color:var(--bg)}
+body.shop[data-theme=oscuro] :is(input,select,textarea){background:var(--soft);color:var(--ink);border-color:var(--line)}
+body.shop[data-theme=oscuro] .nv-search input{background:var(--soft)}
+body.shop[data-theme=oscuro] .btn:not(.btn-p):not(.btn-wa):not(.btn-d){background:var(--soft);color:var(--ink);border-color:var(--line)}
+body.shop[data-theme=oscuro] .hero-box{background:var(--soft)}
+body.shop[data-theme=oscuro] .sec-cat small{background:var(--soft)}
+
+body.shop[data-theme=vivo]{--bg:color-mix(in srgb,var(--brand) 6%,#fff);--soft:color-mix(in srgb,var(--brand) 10%,#fff);--line:color-mix(in srgb,var(--brand) 18%,#fff);--price:#e11d74;--sh:0 10px 30px -16px color-mix(in srgb,var(--brand) 55%,transparent);--sh2:0 18px 40px -18px color-mix(in srgb,var(--brand) 60%,transparent);font-family:ui-rounded,"Segoe UI",system-ui,sans-serif}
+body.shop[data-theme=vivo] :is(.item,.sheet,.info,.rv){border-radius:24px}
+body.shop[data-theme=vivo] .bh{border-radius:28px}
+body.shop[data-theme=vivo] :is(.add,.btn,.chip,input,select){border-radius:99px}
+body.shop[data-theme=vivo] .item .pr b{border-radius:99px;padding:5px 13px}
+body.shop[data-theme=vivo] .item .ph img,body.shop[data-theme=vivo] .item .ph .no{border-radius:18px}
+body.shop[data-theme=vivo] .item{border-color:var(--line);box-shadow:var(--sh)}
+body.shop[data-theme=vivo] .hero-box{border-radius:0 0 34px 34px}
+body.shop[data-theme=vivo] :is(h1,h2,h3){font-weight:800}
+body.shop[data-theme=vivo] .sec-cat small{background:var(--brand);color:var(--brand-ink)}
+
+/* Altura de la portada (Mi negocio → Tema y colores) */
+.hero.hero-slim .hero-box{height:clamp(64px,8vw,104px)}
+
+/* ======================= Poppins siempre, menos contorno (todos los temas) =======================
+   La tipografía del catálogo es Poppins en cualquier tema. La separación se hace con sombras suaves y fondos, no con líneas. */
+body.shop,body.shop :is(button,input,select,textarea){font-family:Poppins,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body.shop :is(h1,h2,h3,.nv-name,.bh h1,.item h3){font-family:inherit;letter-spacing:-.01em}
+body.shop .item{border-color:transparent;box-shadow:0 1px 2px rgba(11,18,32,.04),0 12px 30px -16px rgba(11,18,32,.22)}
+body.shop .item:hover{border-color:transparent;box-shadow:0 2px 4px rgba(11,18,32,.05),0 20px 40px -18px rgba(11,18,32,.3)}
+body.shop .item .pr{border-top:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
+body.shop .bh,body.shop .info,body.shop .rv,body.shop .nv{border-color:transparent}
+body.shop .bh{box-shadow:0 1px 2px rgba(11,18,32,.04),0 16px 36px -20px rgba(11,18,32,.25)}
+body.shop .nv{box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent)}
+body.shop .chip{border-color:transparent;background:var(--soft)}
+body.shop .chip.open{background:var(--ok-soft)}body.shop .chip.closed{background:var(--warn-soft)}
+body.shop .add{border-color:transparent;background:var(--brand-soft);color:var(--brand)}
+body.shop .add:hover{background:var(--brand);color:var(--brand-ink)}
+body.shop .btn:not(.btn-p):not(.btn-wa):not(.btn-d):not(.btn-inv){border-color:transparent;background:var(--soft)}
+body.shop :is(input,select,textarea){border-color:transparent;background:var(--soft)}
+body.shop :is(input,select,textarea):focus{background:var(--card);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 35%,transparent);outline:0}
+body.shop .bar{border-bottom-color:transparent}
+body.shop .cats .chip,body.shop .cats .chip.on{background:transparent}
+body.shop .sec-cat::after{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+
+/* ---------- Luxury: negro profundo, detalles dorados ---------- */
+body.shop[data-theme=luxury]{color-scheme:dark;--bg:#0c0c0e;--card:#16161a;--ink:#f4efe6;--ink2:#cfc8ba;--muted:#928c80;--line:rgba(255,255,255,.07);--soft:#1e1e23;--ok:#6ee7a8;--ok-soft:rgba(110,231,168,.12);--warn:#e8c987;--warn-soft:rgba(232,201,135,.12);--price:#d4b06a;--gold:#d4b06a;--sh:0 18px 40px -22px #000;--sh2:0 24px 50px -22px #000}
+body.shop[data-theme=luxury] .nv{background:rgba(12,12,14,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 rgba(212,176,106,.18)}
+body.shop[data-theme=luxury] .item{background:linear-gradient(180deg,#1b1b20,#141418);box-shadow:0 18px 40px -24px #000,inset 0 1px 0 rgba(255,255,255,.04)}
+body.shop[data-theme=luxury] .item:hover{box-shadow:0 24px 50px -22px #000,inset 0 1px 0 rgba(212,176,106,.22)}
+body.shop[data-theme=luxury] .bh{background:linear-gradient(180deg,#1b1b20,#141418);box-shadow:0 24px 50px -26px #000,inset 0 1px 0 rgba(255,255,255,.05)}
+body.shop[data-theme=luxury] .item .pr{border-top-color:rgba(255,255,255,.06)}
+body.shop[data-theme=luxury] .item .pr b{background:linear-gradient(135deg,#e6c98a,#b98d3f);color:#1a1408;box-shadow:0 8px 18px -10px rgba(212,176,106,.7);font-weight:700}
+body.shop[data-theme=luxury] .item.out .pr b{background:#3a3a42;color:#9a968c}
+body.shop[data-theme=luxury] .item .ph img,body.shop[data-theme=luxury] .item .ph .no{box-shadow:0 10px 24px -14px #000;border-radius:14px}
+body.shop[data-theme=luxury] .add{background:rgba(212,176,106,.12);color:var(--gold)}body.shop[data-theme=luxury] .add:hover{background:var(--gold);color:#1a1408}
+body.shop[data-theme=luxury] .add:hover{background:var(--gold);color:#1a1408}
+body.shop[data-theme=luxury] .btn:not(.btn-p):not(.btn-wa):not(.btn-d):not(.btn-inv){background:#202026;color:var(--ink)}
+body.shop[data-theme=luxury] .chip{background:#202026;color:var(--ink2)}body.shop[data-theme=luxury] .cats .chip{background:transparent}
+body.shop[data-theme=luxury] .cats .chip{color:var(--muted)}body.shop[data-theme=luxury] .cats .chip.on{color:var(--gold);border-bottom-color:var(--gold)}
+body.shop[data-theme=luxury] :is(input,select,textarea){background:#202026;color:var(--ink)}
+body.shop[data-theme=luxury] .sec-t{color:var(--gold);font-weight:600;font-size:.95rem;letter-spacing:.14em;text-transform:uppercase}
+body.shop[data-theme=luxury] .sec-cat small{background:rgba(212,176,106,.14);color:var(--gold)}
+body.shop[data-theme=luxury] .sec-cat::after{background:linear-gradient(90deg,rgba(212,176,106,.35),transparent)}
+body.shop[data-theme=luxury] .hero-box{border-radius:0;box-shadow:inset 0 -90px 90px -40px #0c0c0e}
+body.shop[data-theme=luxury] .hero-box::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,12,14,.1),rgba(12,12,14,.55))}
+body.shop[data-theme=luxury] .bh-logo{border-color:#16161a;box-shadow:0 0 0 2px rgba(212,176,106,.55)}
+body.shop[data-theme=luxury] .bh h1{font-weight:600;letter-spacing:.01em}
+body.shop[data-theme=luxury] .sheet{background:#16161a}
+
+/* ---------- Glass: cristal esmerilado sobre un degradado del color de la marca ---------- */
+body.shop[data-theme=glass]{--bg:transparent;--price:#e11d48;--soft:rgba(255,255,255,.55);--line:rgba(255,255,255,.7);
+  background:radial-gradient(900px 520px at 0% -5%,color-mix(in srgb,var(--brand) 38%,#fff),transparent 70%),radial-gradient(760px 480px at 100% 8%,color-mix(in srgb,var(--brand) 22%,#c7d2fe),transparent 70%),radial-gradient(700px 520px at 50% 105%,color-mix(in srgb,var(--brand) 18%,#fbcfe8),transparent 70%),#f1f5f9;background-attachment:fixed}
+body.shop[data-theme=glass] :is(.item,.bh,.info,.rv,.sheet,.nv,.okbox){background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border:1px solid rgba(255,255,255,.75);box-shadow:0 14px 40px -20px rgba(30,41,59,.28),inset 0 1px 0 rgba(255,255,255,.7)}
+body.shop[data-theme=glass] .nv{background:rgba(255,255,255,.55);box-shadow:0 8px 30px -18px rgba(30,41,59,.3)}
+body.shop[data-theme=glass] .bar{background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+body.shop[data-theme=glass] .item:hover{box-shadow:0 22px 50px -22px rgba(30,41,59,.38),inset 0 1px 0 rgba(255,255,255,.8)}
+body.shop[data-theme=glass] :is(.add,.meta .chip,.btn:not(.btn-p):not(.btn-wa):not(.btn-d):not(.btn-inv)){background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.8);color:var(--ink)}
+body.shop[data-theme=glass] .add{color:var(--brand)}body.shop[data-theme=glass] .add:hover{background:var(--brand);color:var(--brand-ink)}
+body.shop[data-theme=glass] .add:hover{background:var(--brand);color:var(--brand-ink)}
+body.shop[data-theme=glass] :is(input,select,textarea){background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.85)}
+body.shop[data-theme=glass] .item .pr{border-top-color:rgba(30,41,59,.07)}
+body.shop[data-theme=glass] .item .pr b{background:linear-gradient(135deg,var(--price),color-mix(in srgb,var(--price) 70%,#7c3aed));box-shadow:0 8px 18px -10px color-mix(in srgb,var(--price) 80%,transparent)}
+body.shop[data-theme=glass] .item .ph img,body.shop[data-theme=glass] .item .ph .no{border-radius:16px;box-shadow:0 8px 20px -12px rgba(30,41,59,.45)}
+body.shop[data-theme=glass] .hero-box{border-radius:0 0 30px 30px}
+body.shop[data-theme=glass] .bh{border-radius:26px}
+body.shop[data-theme=glass] :is(.item,.sheet,.info,.rv){border-radius:22px}
+body.shop[data-theme=glass] .sec-cat small{background:rgba(255,255,255,.7)}
+body.shop[data-theme=glass] .demo-bar{background:rgba(11,18,32,.85)}
+body.shop[data-theme=oscuro] .cats .chip.on{background:transparent;color:var(--ink);border-bottom-color:var(--ink)}
+body.shop[data-theme=oscuro] .cats .chip{color:var(--muted)}
+
+/* Página de la cita: datos, calendario, cambiar o cancelar */
+.cm{text-align:left}.cm-d{display:grid;gap:10px;margin:0 0 14px;padding:14px;border-radius:14px;background:var(--soft)}.cm-d div{display:flex;justify-content:space-between;gap:14px}.cm-d dt{color:var(--muted);font-size:.82rem}.cm-d dd{margin:0;font-weight:600;text-align:right;font-size:.9rem}
+.cm-cal,.cm-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.cm-cal .btn,.cm-act .btn{font-size:.85rem;padding:10px 8px}
+@media (max-width:380px){.cm-cal,.cm-act{grid-template-columns:1fr}}
+#cmPanel .err{margin-top:10px}#cmPanel .bkdays{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.bkslots .chip.on{background:var(--brand);color:var(--brand-ink)}
+
+/* ======================= Tipografía más ligera (todos los temas) =======================
+   Poppins es ancha: se usan pesos 400 a 600 para que se lea limpia y no "pesada". */
+body.shop{font-weight:400}
+body.shop :is(h1,h2,h3,.nv-name,.bh h1){font-weight:600}
+body.shop .bh h1{font-size:1.45rem;letter-spacing:-.015em}
+body.shop .item h3{font-weight:500}
+body.shop .sec-t{font-weight:600}
+body.shop :is(.chip,.btn,.add,.nv-links a,.cats .chip,.bk-btn){font-weight:500}
+body.shop .btn-p,body.shop .bh-cta .btn{font-weight:600}
+body.shop :is(b,strong){font-weight:600}
+body.shop .item .pr b{font-weight:600}
+body.shop .cats .chip.on{font-weight:600}
+
+/* Portada por defecto (sin foto): degradado suave con luces en lugar de un bloque plano */
+.hero.hero-none .hero-box{background:radial-gradient(520px 220px at 15% 20%,rgba(255,255,255,.28),transparent 70%),radial-gradient(480px 240px at 85% 80%,rgba(255,255,255,.18),transparent 70%),linear-gradient(120deg,var(--brand),color-mix(in srgb,var(--brand) 62%,#4f46e5))}
+
+/* ======================= Estilo "Tienda" (como AliExpress, Falabella o Mercado Libre) ======================= */
+.list.market{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+@media (min-width:640px){.list.market{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px 10px}} /* 5 o 6 por fila según el ancho; las fotos son pequeñas y al tocarlas se agrandan (zoom) */
+.list.market .item.mk{container-type:inline-size;display:flex;flex-direction:column;gap:0;padding:0;border:0;background:transparent;box-shadow:none;border-radius:0;overflow:visible;transform:none}
+.list.market .item.mk:hover{transform:none;box-shadow:none}
+.mk-img{position:relative;aspect-ratio:1/1;background:var(--soft);overflow:hidden;border-radius:12px}
+.mk-img .pic{position:absolute;inset:0;display:block}
+.mk-img img,.mk-img .no{width:100%;height:100%;object-fit:cover;display:block;border-radius:0;box-shadow:none;aspect-ratio:auto;transition:transform .35s}
+.list.market .item.mk:hover .mk-img img{transform:scale(1.04)}
+.mk-img .no{display:grid;place-items:center;color:color-mix(in srgb,var(--brand) 50%,var(--muted));background:linear-gradient(135deg,var(--soft),color-mix(in srgb,var(--brand) 9%,var(--soft)))}
+.mk-off{position:absolute;left:6px;top:6px;z-index:2;background:#dc2626;color:#fff;font-size:.66rem;font-weight:600;padding:3px 8px;border-radius:7px}.mk-off.mk-out{background:#475569}
+.mk-acts{position:absolute;right:8px;top:8px;z-index:2;display:flex;flex-direction:column;gap:6px}
+.mk-acts .shp{width:clamp(24px,17cqw,30px);height:clamp(24px,17cqw,30px);margin:0;border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink2);border:0;display:grid;place-items:center;box-shadow:0 3px 10px -3px rgba(11,18,32,.35);cursor:pointer}.mk-acts .shp-wa{color:#16a34a}
+.mk-img .nimg{right:auto;left:8px;bottom:8px}
+/* Botón de carrito redondo sobre la foto (abajo a la derecha); al agregar muestra el contador */
+.mk-ctl{position:absolute;right:8px;bottom:8px;z-index:3;margin:0;padding:0;width:auto}
+body.shop .mk-ctl .add{width:clamp(30px,24cqw,42px);height:clamp(30px,24cqw,42px);padding:0;gap:0;line-height:0;border-radius:50%;border:0;background:#fff;color:var(--ink);font-size:0;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px -4px rgba(11,18,32,.45)}
+body.shop .mk-ctl .add svg{width:clamp(15px,11cqw,20px);height:clamp(15px,11cqw,20px);flex:none;margin:0;display:block}
+body.shop .mk-ctl .add:hover{background:var(--brand);color:var(--brand-ink)}
+.mk-ctl .incart{display:none}
+.mk-ctl .qty{width:auto;min-width:0;border-radius:99px;box-shadow:0 4px 14px -4px rgba(11,18,32,.45)}.mk-ctl .qty button{width:clamp(24px,19cqw,32px);height:clamp(24px,19cqw,32px)}.mk-ctl .qty b,.mk-ctl .qty span{min-width:1.2em;text-align:center;font-size:clamp(.72rem,7cqw,.9rem)}
+/* Franja de precio: precio grande, precio anterior debajo y descuento en recuadro rojo inclinado */
+.mk-body{display:flex;flex-direction:column;gap:6px;padding:8px 0 0}
+.mk-band{display:flex;align-items:stretch;justify-content:space-between;background:color-mix(in srgb,var(--price,#dc2626) 8%,var(--card,#fff));border-radius:8px;overflow:hidden;min-height:46px}
+.mk-pr{display:flex;flex-direction:column;justify-content:center;padding:5px clamp(6px,6cqw,10px);min-width:0}
+.mk-pr b{font-size:clamp(.86rem,9.2cqw,1.15rem);font-weight:700;line-height:1.15;color:var(--price,#dc2626);letter-spacing:-.01em;white-space:nowrap}
+.mk-pr s{font-size:clamp(.64rem,5.6cqw,.74rem);color:var(--muted);line-height:1.2;white-space:nowrap}
+.mk-disc{flex:none;display:grid;place-items:center;padding:0 clamp(6px,6cqw,12px) 0 clamp(12px,13cqw,22px);background:var(--price,#dc2626);color:#fff;font-weight:700;font-size:clamp(.7rem,7cqw,.95rem);clip-path:polygon(22% 0,100% 0,100% 100%,0 100%);margin-left:-6px}
+.mk-body h3{font-size:clamp(.72rem,7.4cqw,.84rem);font-weight:500;line-height:1.35;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;min-height:2.7em}
+.mk-chip{display:inline-block;background:#fde68a;color:#78350f;font-size:clamp(.58rem,5.6cqw,.66rem);font-weight:600;padding:1px 6px;border-radius:4px;margin-right:2px;vertical-align:1px}
+.mk-meta{display:flex;flex-wrap:wrap;gap:3px 8px;font-size:clamp(.62rem,5.8cqw,.74rem);color:var(--muted);min-height:1.1em}
+.mk-meta span{display:inline-flex;align-items:center;gap:4px}.mk-meta b{font-weight:600;color:var(--ink2)}
+.mk-fire{color:#dc2626;font-weight:600}.mk-ok{color:#15803d}
+.list.market .item.out .mk-img img{filter:grayscale(1);opacity:.7}
+@media (max-width:420px){.mk-pr b{font-size:1.02rem}.mk-pr{padding:5px 8px}.mk-disc{padding:0 9px 0 18px;font-size:.85rem}.mk-body h3{font-size:.8rem}}
+body.shop[data-theme=oscuro] .mk-band,body.shop[data-theme=luxury] .mk-band{background:color-mix(in srgb,var(--price,#dc2626) 16%,var(--card))}
+body.shop[data-theme=luxury] .mk-pr b{color:var(--gold,#d4b06a)}body.shop[data-theme=luxury] .mk-disc{background:linear-gradient(135deg,#e6c98a,#b98d3f);color:#1a1408}
+body.shop[data-theme=vivo] .mk-img{border-radius:22px}body.shop[data-theme=vivo] .mk-band{border-radius:99px 0 0 99px}
+body.shop[data-theme=minimal] .mk-img,body.shop[data-theme=minimal] .mk-band{border-radius:4px}
+
+/* Etiquetas automáticas: Nuevo (los 5 más recientes), Destacado y Dcto */
+.mk-chip.mk-new,.badge-s.bs-new{background:#bbf7d0;color:#14532d}
+.mk-chip.mk-featured,.badge-s.bs-featured{background:#fde68a;color:#78350f}
+.mk-chip.mk-disc,.badge-s.bs-disc{background:#fecaca;color:#7f1d1d}
+
+/* Recuadro rojo del precio: siempre presente. Con descuento muestra el porcentaje; sin descuento, un icono (envío gratis o bolsa) en lugar de un descuento inventado. */
+.mk-disc.mk-nodisc{padding:0 clamp(8px,9cqw,14px) 0 clamp(14px,15cqw,24px);opacity:.92}
+.mk-disc.mk-nodisc svg{width:clamp(14px,12cqw,18px);height:clamp(14px,12cqw,18px)}

@@ -1,0 +1,20 @@
+// Conversión de la hora local del negocio a UTC (para el calendario y los recordatorios), incluido el horario de verano.
+const fs = require('fs'), os = require('os'), path = require('path');
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-tz-'));
+const A = require('../lib/appt');
+let pass = 0; const ok = (n, c, x) => { if (!c) { console.error('✗ ' + n, x ?? ''); process.exit(1); } pass++; };
+const iso = (tz, day, m) => new Date(A.utcOf(tz, day, m)).toISOString();
+ok('Bogotá (UTC-5) 10:00', iso('America/Bogota', '2026-12-01', 600) === '2026-12-01T15:00:00.000Z');
+ok('Madrid invierno (UTC+1) y verano (UTC+2)', iso('Europe/Madrid', '2026-12-01', 600) === '2026-12-01T09:00:00.000Z' && iso('Europe/Madrid', '2026-07-01', 600) === '2026-07-01T08:00:00.000Z');
+ok('Nueva York invierno/verano', iso('America/New_York', '2026-01-15', 540) === '2026-01-15T14:00:00.000Z' && iso('America/New_York', '2026-07-15', 540) === '2026-07-15T13:00:00.000Z');
+ok('día siguiente en UTC (Ciudad de México 22:00)', iso('America/Mexico_City', '2026-12-01', 1320) === '2026-12-02T04:00:00.000Z');
+ok('hora al otro lado de la línea (Auckland)', iso('Pacific/Auckland', '2026-12-01', 60) === '2026-11-30T12:00:00.000Z');
+ok('zona inválida no rompe (usa UTC)', typeof A.utcOf('Zona/Mala', '2026-12-01', 600) === 'number');
+const shop = { id: 1, tz: 'America/Bogota', name: 'Mi, tienda; con acentos ñ', address: 'Calle 1 # 2-3', city: 'Cali', slug: 'x', lang: 'es', currency: 'COP' };
+const a = { id: 9, code: 'R9', token: 't'.repeat(24), service: 'Corte, barba; y más: un servicio con un nombre larguísimo para forzar el plegado de líneas del archivo', price_cents: 1000000, day: '2026-12-01', start_min: 600, end_min: 630, status: 'confirmed' };
+const ics = A.ics(shop, a, 'https://cloubly.com');
+ok('ics: escapa comas y punto y coma', ics.includes('SUMMARY:') && /\\,/.test(ics) && /\;/.test(ics));
+ok('ics: pliega las líneas largas (≤75 octetos) con CRLF', ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75) && ics.includes('\r\n '));
+ok('ics: inicio y fin', ics.includes('DTSTART:20261201T150000Z') && ics.includes('DTEND:20261201T153000Z'));
+ok('Google Calendar: enlace con fechas en UTC', A.googleUrl(shop, a, 'https://cloubly.com').includes('dates=20261201T150000Z%2F20261201T153000Z'));
+console.log(`✔ ${pass} comprobaciones de zonas horarias y calendario`);

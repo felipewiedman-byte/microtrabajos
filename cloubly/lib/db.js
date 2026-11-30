@@ -7,6 +7,8 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true });
 
 const db = new DatabaseSync(path.join(DATA_DIR, 'vitrina.db'));
+// Ejecuta una sentencia de esquema (índices, etc.) sin que un fallo tumbe el arranque: lo registra y sigue. Útil si la base trae tablas de versiones antiguas.
+function tryExec(sql, label) { try { db.exec(sql); return true; } catch (e) { console.error(`[Vitrina] Esquema: no se pudo ${label || sql.slice(0, 70)} (${e.message})`); return false; } }
 db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
 
 db.exec(`
@@ -137,17 +139,48 @@ for (const sql of [
   "ALTER TABLE shops ADD COLUMN country TEXT NOT NULL DEFAULT ''", "ALTER TABLE shops ADD COLUMN lang TEXT NOT NULL DEFAULT 'es'",
   // Seña (anticipo) de las citas: modo (off, percent, fixed), valor (porcentaje o centavos) y política; PayPal propio del negocio.
   "ALTER TABLE shops ADD COLUMN dep_mode TEXT NOT NULL DEFAULT 'off'", 'ALTER TABLE shops ADD COLUMN dep_value INTEGER NOT NULL DEFAULT 0', "ALTER TABLE shops ADD COLUMN dep_policy TEXT NOT NULL DEFAULT ''", 'ALTER TABLE shops ADD COLUMN pay_pp INTEGER NOT NULL DEFAULT 0',
+  // Plantillas por sector (ejemplos marcados para poder borrarlos), tiendas de demostración y paso "compartir" de la bienvenida.
+  'ALTER TABLE products ADD COLUMN sample INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE shops ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE shops ADD COLUMN shared_at INTEGER',
+  // Temas visuales del catálogo: tema, color del precio y altura de la portada.
+  "ALTER TABLE shops ADD COLUMN theme TEXT NOT NULL DEFAULT 'clasico'", "ALTER TABLE shops ADD COLUMN price_color TEXT NOT NULL DEFAULT ''", "ALTER TABLE shops ADD COLUMN cover_mode TEXT NOT NULL DEFAULT 'normal'",
+  // Hasta cuántas horas antes puede el cliente cancelar o cambiar su cita (-1: no puede).
+  'ALTER TABLE shops ADD COLUMN cust_cutoff INTEGER NOT NULL DEFAULT 12',
 ]) { try { db.exec(sql); } catch { /* la columna ya existe */ } }
 // Migración única: a los negocios que ya existían se les asigna el país según su zona horaria (para el prefijo del teléfono y el formato).
-{
+try {
   const Countries = require('./countries');
   for (const r of db.prepare("SELECT id, tz FROM shops WHERE country=''").all()) { const c = Countries.fromTz(r.tz); if (c) db.prepare('UPDATE shops SET country=? WHERE id=?').run(c, r.id); }
+} catch (e) { console.error('[Vitrina] Migración de países falló (el sitio sigue funcionando):', e.message); }
+// Migración única: el tema "Elegante" (serif) se reemplaza por "Luxury"; las demos recuperan un tema de muestra acorde.
+try {
+if (!db.prepare("SELECT 1 x FROM settings WHERE key='themes_v2'").get()) {
+  db.exec("UPDATE shops SET theme='luxury' WHERE theme='elegante'");
+  db.exec("INSERT INTO settings(key,value) VALUES ('themes_v2','1')");
 }
+} catch (e) { console.error('[Vitrina] Migración themes_v2 falló (el sitio sigue funcionando):', e.message); }
+// Migración única: el estilo "Tienda" ya no es el de por defecto. Los negocios que habían quedado en "Tienda" sin elegirlo vuelven a "Lista"
+// (siguen pudiendo elegir "Tienda" en Mi negocio → Estilo del catálogo).
+try {
+if (!db.prepare("SELECT 1 x FROM settings WHERE key='layout_list_v1'").get()) {
+  db.exec("UPDATE shops SET layout='list' WHERE layout='market'");
+  db.exec("INSERT INTO settings(key,value) VALUES ('layout_list_v1','1')");
+}
+} catch (e) { console.error('[Vitrina] Migración layout_list_v1 falló (el sitio sigue funcionando):', e.message); }
+// Migración única: los negocios de PRODUCTOS pasan al estilo "Tienda" (el estilo de tienda en línea). Siguen pudiendo elegir Lista o Cuadrícula.
+try {
+if (!db.prepare("SELECT 1 x FROM settings WHERE key='layout_market_v2'").get()) {
+  db.exec("UPDATE shops SET layout='market' WHERE layout='list' AND kind='productos'");
+  db.exec("INSERT INTO settings(key,value) VALUES ('layout_market_v2','1')");
+}
+} catch (e) { console.error('[Vitrina] Migración layout_market_v2 falló (el sitio sigue funcionando):', e.message); }
 // Índices para que contar pedidos nuevos y numerar pedidos no dependa de cuántos pedidos tenga el negocio.
-db.exec('CREATE INDEX IF NOT EXISTS idx_ord_status ON orders(shop_id, status, pay_status)');
-db.exec('UPDATE shops SET order_seq=(SELECT COUNT(*) FROM orders o WHERE o.shop_id=shops.id) WHERE order_seq IS NULL');
-db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_user_google ON users(google_sub) WHERE google_sub IS NOT NULL');
-db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_domain ON shops(domain) WHERE domain IS NOT NULL');
+tryExec('CREATE INDEX IF NOT EXISTS idx_ord_status ON orders(shop_id, status, pay_status)');
+tryExec('UPDATE shops SET order_seq=(SELECT COUNT(*) FROM orders o WHERE o.shop_id=shops.id) WHERE order_seq IS NULL');
+tryExec('CREATE UNIQUE INDEX IF NOT EXISTS idx_user_google ON users(google_sub) WHERE google_sub IS NOT NULL');
+tryExec('CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_domain ON shops(domain) WHERE domain IS NOT NULL');
+// Índices parciales: las tareas periódicas (conciliar pagos, limpiar sesiones) solo miran las filas pendientes en vez de recorrer toda la tabla.
+tryExec("CREATE INDEX IF NOT EXISTS idx_ord_paypend ON orders(created_at) WHERE pay_status='pending'");
+tryExec('CREATE INDEX IF NOT EXISTS idx_sessions_exp ON sessions(expires)');
 
 // ---------- Ayudantes con caché de sentencias preparadas ----------
 const stmts = new Map();
@@ -195,11 +228,13 @@ function setSetting(key, value) {
 }
 
 // Migración única: las cuentas anteriores (plan gratis) reciben una prueba desde hoy para no quedar pausadas de golpe.
+try {
 if (!one("SELECT 1 x FROM settings WHERE key='trial_v1'")) {
   const days = parseInt(settings().trial_days, 10) || 0;
   if (days > 0) run("UPDATE users SET trial_until=? WHERE role='owner' AND trial_until IS NULL AND plan='free'", now() + days * 86400000);
   run("INSERT INTO settings(key,value) VALUES ('trial_v1','1')");
   cache = null;
 }
+} catch (e) { console.error('[Vitrina] Migración trial_v1 falló (el sitio sigue funcionando):', e.message); }
 
-module.exports = { db, DATA_DIR, one, all, run, now, tx, settings, setSetting, DEFAULTS };
+module.exports = { tryExec, db, DATA_DIR, one, all, run, now, tx, settings, setSetting, DEFAULTS };

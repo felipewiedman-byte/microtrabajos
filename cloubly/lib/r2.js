@@ -70,7 +70,6 @@ async function getImage(name) {
   return p;
 }
 const lruDrop = (name) => { const v = LRU.get(name); if (v) { lruBytes -= v.body.length; LRU.delete(name); } };
-const cacheStats = () => ({ entries: LRU.size, bytes: lruBytes });
 async function del(key) { const c = creds(); if (c) await request(c, 'DELETE', key).catch(() => {}); }
 
 // Sube una imagen recién guardada y la borra del disco. Si R2 falla, la imagen se queda en el servidor (no se pierde nada).
@@ -123,4 +122,4 @@ async function backup(file) {
   del(`backups/vitrina-${old}.db`);
   return true;
 }
-module.exports = { on, cfg, put, get, getImage, cacheStats, del, offload, has, sizeOf, remove, totals, migrate, job, test, backup, NAME, request };
+module.exports = { on, cfg, put, get, getImage, del, offload, has, sizeOf, remove, totals, migrate, job, test, backup, NAME, request };

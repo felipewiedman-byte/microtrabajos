@@ -74,8 +74,16 @@ app.use((req, res, next) => {
 app.get('/m/:name', (req, res) => {
   const name = path.basename(req.params.name);
   if (!/^[a-f0-9]{28}\.(jpg|png|webp|ico)$/.test(name)) return res.sendStatus(404);
-  res.set('Cache-Control', 'public, max-age=2592000, immutable');
-  res.sendFile(path.join(DATA_DIR, 'uploads', name), async (e) => {
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  const w = require('./lib/thumbs').width(req.query.w);
+  if (w && !name.endsWith('.ico')) {
+    return require('./lib/thumbs').make(name, w).then((f) => {
+      if (f) return res.type('image/webp').sendFile(f, (e) => { if (e && !res.headersSent) res.sendStatus(404); });
+      return sendOriginal();
+    }).catch(() => sendOriginal());
+  }
+  return sendOriginal();
+  function sendOriginal() { res.sendFile(path.join(DATA_DIR, 'uploads', name), async (e) => {
     if (!e || res.headersSent) return;
     // No está en el servidor: se trae de Cloudflare R2 (bucket privado).
     try {
@@ -83,7 +91,7 @@ app.get('/m/:name', (req, res) => {
       if (!r) return res.sendStatus(404);
       res.type(r.type || path.extname(name)).send(r.body);
     } catch { if (!res.headersSent) res.sendStatus(502); }
-  });
+  }); }
 });
 // App instalable: manifiesto, íconos y service worker (el service worker debe servirse desde la raíz).
 app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').set('Cache-Control', 'public, max-age=3600').send(JSON.stringify(require('./lib/pwa').manifest())));
@@ -111,8 +119,8 @@ app.use((req, res, next) => {
   L.user = user; L.shop = req.shop; L.csrf = req.csrfToken; L.settings = settings(); L.path = req.path; L.query = req.query;
   L.baseUrl = (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   L.flash = req.session.flash || null; delete req.session.flash;
-  L.icon = require('./lib/icons').icon; L.newOrders = req.shop && req.path.startsWith('/panel') ? one("SELECT COUNT(*) c FROM (SELECT 1 FROM orders WHERE shop_id=? AND status='new' LIMIT 99)", req.shop.id).c : 0;
-  L.trialLeft = S.trialDaysLeft(user); L.Plans = Plans; L.BL = BL; L.isStaff = U.isStaff(user); L.hasPerm = (p) => U.hasPerm(user, p); L.TX = Texts.get; L.TXL = Texts.lines; L.S = S; L.money = S.money; L.plan = S.planOf(user); L.can = (f) => S.can(user, f);
+  L.icon = require('./lib/icons').icon; L.iconRef = require('./lib/icons').ref; L.iconSprite = require('./lib/icons').sprite; L.newOrders = req.shop && req.path.startsWith('/panel') ? one("SELECT COUNT(*) c FROM (SELECT 1 FROM orders WHERE shop_id=? AND status='new' LIMIT 99)", req.shop.id).c : 0;
+  L.trialLeft = S.trialDaysLeft(user); L.Plans = Plans; L.BL = BL; L.isStaff = U.isStaff(user); L.hasPerm = (p) => U.hasPerm(user, p); L.TX = Texts.get; L.Tpl = require('./lib/templates'); L.Themes = require('./lib/themes'); L.TXL = Texts.lines; L.S = S; L.money = S.money; L.plan = S.planOf(user); L.can = (f) => S.can(user, f);
   L.layout = /^\/(registro|ingresar|recuperar|restablecer|panel\/crear)/.test(req.path) ? 'auth' : 'site'; L.tab = ''; L.error = null; L.form = {}; L.isProd = PROD; L.title = ''; L.desc = ''; L.og = null; L.noindex = /^\/(admin|panel|ingresar|registro|recuperar|restablecer)/.test(req.path); L.bodyClass = ''; L.keywords = ''; L.googleOn = require('./lib/google').on(); L.jsonld = null; L.reqPath = req.path;
   L.date = (t) => t ? new Date(t).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
   L.ago = (t) => { const m = Math.round((now() - t) / 60000); if (m < 1) return 'hace un momento'; if (m < 60) return `hace ${m} min`; const h = Math.round(m / 60); return h < 24 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`; };
@@ -122,7 +130,7 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   if (req.method !== 'POST' || req.is('multipart/form-data') || req.path.startsWith('/webhooks/')) return next();
   // Pedidos, cupones y pagos del catálogo público: solo JSON del mismo sitio (un formulario ajeno no puede enviar JSON ni pasar la verificación de origen).
-  if (/^\/t\/[^/]+\/(pedido|cupon|pagar|reservar)$/.test(req.path)) {
+  if (/^\/t\/[^/]+\/(pedido|cupon|pagar|reservar|cita\/[a-f0-9]{24}\/(cancelar|cambiar))$/.test(req.path)) {
     const o = req.get('origin');
     if (!req.is('json') || (o && (() => { try { return new URL(o).host !== req.get('host'); } catch { return true; } })())) return res.status(403).json({ error: 'Solicitud no permitida.' });
     return next();
@@ -140,30 +148,43 @@ app.use('/admin', require('./routes/admin'));
 
 app.use((req, res) => res.status(404).render('error', { title: Texts.get('err404_title'), message: Texts.get('err404_msg') }));
 app.use((err, req, res, next) => {
-  if (err.name === 'MulterError') { err.status = 400; err.expose = true; err.message = err.code === 'LIMIT_FILE_SIZE' ? 'La imagen es demasiado pesada (máximo 2 MB).' : 'No se pudo subir el archivo.'; }
+  if (err.name === 'MulterError') {
+    err.status = 400; err.expose = true;
+    console.error(`[Vitrina] Subida rechazada (${err.code}) en ${req.method} ${req.path}`); // queda en el registro: así un límite superado se ve al instante
+    err.message = err.code === 'LIMIT_FILE_SIZE' ? 'La imagen es demasiado pesada (máximo 2 MB).' : err.code === 'LIMIT_FIELD_COUNT' || err.code === 'LIMIT_FIELD_VALUE' ? 'El formulario es demasiado grande. Recarga la página e inténtalo de nuevo.' : 'No se pudo subir el archivo.';
+  }
   if (!err.expose) console.error(err);
   if (req.is && req.is('json')) return res.status(err.status || 500).json({ error: err.expose ? err.message : Texts.get('err500_msg') });
   res.status(err.status || 500).render('error', { title: Texts.get('err500_title'), message: err.expose ? err.message : Texts.get('err500_msg') });
 });
 
 // ---------- Administrador inicial ----------
-if (!one("SELECT 1 x FROM users WHERE role='admin'")) {
+try { if (!one("SELECT 1 x FROM users WHERE role='admin'")) {
   const email = String(process.env.ADMIN_EMAIL || '').toLowerCase().trim(), pass = process.env.ADMIN_PASSWORD || '';
   if (email && pass.length >= 8) {
     run("INSERT INTO users(name,email,password_hash,role,created_at) VALUES ('Administrador',?,?, 'admin',?)", email, bcrypt.hashSync(pass, 11), now());
     console.log(`[Vitrina] Administrador creado: ${email}`);
   } else console.warn('[Vitrina] Sin administrador: defina ADMIN_EMAIL y ADMIN_PASSWORD (mín. 8 caracteres) en .env y reinicie.');
-}
-setInterval(() => run('DELETE FROM sessions WHERE expires < ?', now()), 60 * 60 * 1000).unref();
-require('./lib/backup').schedule();
-require('./lib/storage').schedule();
-require('./lib/reconcile').schedule();
-require('./lib/notices').schedule();
-require('./lib/trial');
+} } catch (e) { console.error('[Vitrina] Administrador inicial (arranque):', e.message); }
+setInterval(() => { try { run('DELETE FROM sessions WHERE expires < ?', now()); } catch (e) { console.error('[Vitrina] Limpieza de sesiones:', e.message); } }, 60 * 60 * 1000).unref();
+try { require('./lib/backup').schedule(); } catch (e) { console.error('[Vitrina] backup (arranque):', e.message); }
+try { require('./lib/storage').schedule(); } catch (e) { console.error('[Vitrina] storage (arranque):', e.message); }
+try { require('./lib/reconcile').schedule(); } catch (e) { console.error('[Vitrina] reconcile (arranque):', e.message); }
+try { require('./lib/appt').schedule(); } catch (e) { console.error('[Vitrina] Recordatorios (arranque):', e.message); }
+try { require('./lib/referrals').schedule(); } catch (e) { console.error('[Vitrina] Referidos (arranque):', e.message); }
+try { require('./lib/demo').ensure(); } catch (e) { console.error('[Vitrina] Demos (arranque):', e.message); } // una falla aquí no debe tumbar el sitio
+if (process.env.DEMOS !== 'off') { try { require('./lib/demo').paint().catch((e) => console.error('[Vitrina] Imágenes de las demos:', e.message)); } catch (e) { console.error('[Vitrina] Imágenes de las demos:', e.message); } }
+try { require('./lib/notices').schedule(); } catch (e) { console.error('[Vitrina] notices (arranque):', e.message); }
+try { require('./lib/trial'); } catch (e) { console.error('[Vitrina] trial (arranque):', e.message); }
 setInterval(() => { try { require('./lib/orders').expirePending(); } catch (e) { console.error(e); } }, Number(process.env.PAY_SWEEP_MS) || 10 * 60 * 1000).unref();
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3006;
-  app.listen(port, process.env.HOST || undefined, () => console.log(`[Vitrina] Escuchando en el puerto ${port} (${PROD ? 'producción' : 'desarrollo'})`));
+  const server = app.listen(port, process.env.HOST || undefined, () => {
+    console.log(`[Vitrina] Escuchando en el puerto ${port} (${PROD ? 'producción' : 'desarrollo'})`);
+    // Solo una vez arrancado: un error de arranque debe seguir terminando el proceso (así se ve en pm2); después, un error inesperado no tumba el sitio.
+    const guard = require('./lib/guard'); guard.install(); guard.shutdown(server, () => require('./lib/db').db.close());
+  });
+  server.on('error', (e) => { console.error(`[Vitrina] No se pudo escuchar en el puerto ${port}: ${e.message}`); process.exit(1); });
 }
 module.exports = app;
