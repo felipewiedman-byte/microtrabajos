@@ -1,0 +1,7 @@
+<div class="dir-bar">
+  <form action="/directorio/buscar" method="get" class="dir-bar-in">
+    <div class="dir-bar-f"><%- icon('pin', 16) %><input name="ciudad" value="<%= typeof ciudad !== 'undefined' ? ciudad : '' %>" placeholder="Ciudad"></div>
+    <div class="dir-bar-f dir-bar-q"><%- icon('search', 16) %><input name="q" value="<%= typeof q !== 'undefined' ? q : '' %>" placeholder="Lo que buscas"></div>
+    <button class="dir-bar-go" type="submit" aria-label="Buscar"><%- icon('search', 18) %></button>
+  </form>
+</div>

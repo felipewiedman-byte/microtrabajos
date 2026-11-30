@@ -1,14 +1,13 @@
-<div class="dir-biz">
-  <span class="dir-biz-lg"><% if (s.logo) { %><img src="/m/<%= s.logo %>" alt="" width="56" height="56"><% } else { %><span class="dir-biz-ph" style="background:<%= s.color %>"><%= s.name.trim().charAt(0).toUpperCase() %></span><% } %></span>
-  <span class="dir-biz-tx">
+<div class="dir-row">
+  <span class="dir-row-lg"><% if (s.logo) { %><img src="/m/<%= s.logo %>" alt=""><% } else { %><span class="dir-row-ph" style="background:<%= s.color %>"><%= s.name.trim().charAt(0).toUpperCase() %></span><% } %></span>
+  <div class="dir-row-tx">
     <b><%= s.name %><% if (s.is_demo) { %> <span class="dir-biz-demo">Demo</span><% } %></b>
-    <span class="muted"><%= s.city %><% if (s.sector) { %> · <%= Tpl.L(Tpl.T[s.sector].name, 'es') %><% } %></span>
-    <% if (s.tagline) { %><span class="dir-biz-tg"><%= s.tagline %></span><% } %>
-    <% if (s.address) { %><span class="dir-biz-addr"><%- icon('pin', 13) %> <%= s.address %></span><% } %>
-    <% if (s.rv.n) { %><span class="dir-biz-rv"><span class="st">★</span> <%= s.rv.avg.toFixed(1).replace('.', ',') %> <span class="muted">(<%= s.rv.n %>)</span></span><% } %>
-  </span>
-  <span class="dir-biz-act">
-    <% if (s.whatsapp) { %><a class="dir-biz-wa" href="<%= S.waLink(s.whatsapp, 'Hola, vi tu negocio en el directorio de Cloubly') %>" target="_blank" rel="noopener" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp" onclick="event.stopPropagation()"><%- icon('chat', 17) %></a><% } %>
-    <a class="btn btn-sm" href="/t/<%= s.slug %>" target="_blank" rel="noopener">Ver página</a>
+    <% if (s.whatsapp) { %><span class="dir-row-ph-n"><%- icon('phone', 13) %> <%= s.whatsapp %></span><% } %>
+    <% if (s.address || s.city) { %><span class="dir-row-addr"><%- icon('pin', 13) %> <%= [s.address, s.city].filter(Boolean).join(', ') %></span><% } %>
+    <a class="dir-row-more" href="/t/<%= s.slug %>" target="_blank" rel="noopener">Ver más</a>
+  </div>
+  <span class="dir-row-act">
+    <% if (s.whatsapp) { %><a class="dir-row-ic dir-row-wa" href="<%= S.waLink(s.whatsapp, 'Hola, vi tu negocio en el directorio de Cloubly') %>" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp"><%- icon('chat', 16) %></a><% } %>
+    <a class="dir-row-ic" href="/t/<%= s.slug %>" target="_blank" rel="noopener" title="Ver página" aria-label="Ver página"><%- icon('eye', 16) %></a>
   </span>
 </div>

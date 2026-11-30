@@ -1,5 +1,6 @@
 <%- include('partials/head') %>
-<section class="sec"><div class="wrap dir">
+<%- include('partials/dir-searchbar', { q: typeof q !== 'undefined' ? q : '', ciudad: typeof ciudad !== 'undefined' ? ciudad : (typeof city !== 'undefined' ? city.name : '') }) %>
+<section class="sec dir-sec"><div class="wrap dir">
   <nav class="dir-crumbs" aria-label="Ruta">
     <a href="/directorio">Directorio</a>
     <% if (typeof country !== 'undefined') { %> › <a href="/directorio/<%= countryCode.toLowerCase() %>"><%= country.name %></a><% } %>
