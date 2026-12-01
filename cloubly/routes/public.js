@@ -115,6 +115,9 @@ r.get('/robots.txt', (req, res) => res.type('text/plain').set('Cache-Control', '
   '', `Sitemap: ${res.locals.baseUrl}/sitemap.xml`, ''].join('\n')));
 // Mapa del sitio para Google Search Console: inicio, planes, páginas publicadas y todos los catálogos activos (con su imagen y última actualización).
 r.get('/sitemap.xml', (req, res) => {
+  const PC = require('../lib/pagecache');
+  const hit = PC.get('sitemap.xml', 3600000);
+  if (hit) return PC.send(req, res, hit, 'application/xml', 'public, max-age=3600');
   const b = res.locals.baseUrl, x = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const day = (t) => new Date(t).toISOString().slice(0, 10);
   const pages = Pages.list().filter((p) => p.published);
@@ -138,7 +141,8 @@ r.get('/sitemap.xml', (req, res) => {
       .map((s) => ({ loc: '/t/' + s.slug, lastmod: Math.max(s.created_at, s.last_p || 0), pri: '0.7', freq: 'daily', img: s.seo_image || s.cover || s.logo, title: s.name })),
   ];
   const body = entries.map((e) => `<url><loc>${x(b + e.loc)}</loc>${e.lastmod ? `<lastmod>${day(e.lastmod)}</lastmod>` : ''}<changefreq>${e.freq}</changefreq><priority>${e.pri}</priority>${e.img ? `<image:image><image:loc>${x(b + '/m/' + e.img)}</image:loc><image:title>${x(e.title)}</image:title></image:image>` : ''}</url>`).join('\n');
-  res.type('application/xml').set('Cache-Control', 'public, max-age=900').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>\n`);
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>\n`;
+  PC.send(req, res, PC.set('sitemap.xml', xml, 0, {}), 'application/xml', 'public, max-age=3600');
 });
 
 // ---------- Cuentas ----------

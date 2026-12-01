@@ -23,7 +23,7 @@ const keep = (v, old, max) => { const full = U.clean(v, 2000); return full === S
 const r = express.Router();
 const own = U.requireOwner;
 // Cualquier cambio del negocio invalida su catálogo en caché.
-r.use((req, res, next) => { if (req.method === 'POST' && req.shop) res.on('finish', () => { require('../lib/pagecache').bust(req.shop.id); require('../lib/ttlcache').bustPrefix(`ag:${req.shop.id}:`); }); next(); });
+r.use((req, res, next) => { if (req.method === 'POST' && req.shop) res.on('finish', () => { require('../lib/pagecache').bust(req.shop.id); require('../lib/pagecache').bustKey('sitemap.xml'); require('../lib/ttlcache').bustPrefix(`ag:${req.shop.id}:`); }); next(); });
 const L = (res, view, data = {}) => res.render('panel/' + view, { layout: 'panel', noindex: true, ...data });
 
 // ---------- Crear el negocio ----------
