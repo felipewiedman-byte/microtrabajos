@@ -10,7 +10,10 @@
   // de Leaflet (una imagen externa que la política de seguridad del sitio no deja cargar).
   function pinIcon(p) {
     var esc = function (s) { return String(s).replace(/</g, '&lt;'); };
-    var inner = p.logo ? '<img src="' + esc(p.logo) + '" alt="">' : '<span>' + esc(p.initial) + '</span>';
+    var logoSrc = p.logo && p.logo.indexOf('/m/') === 0
+      ? p.logo + '?i=' + encodeURIComponent(p.initial) + '&c=' + encodeURIComponent(p.color || '#0f766e')
+      : p.logo;
+    var inner = p.logo ? '<img src="' + esc(logoSrc) + '" alt="">' : '<span>' + esc(p.initial) + '</span>';
     return L.divIcon({
       className: 'dir-map-marker',
       html: '<div class="dir-map-marker-badge" style="background:' + esc(p.color || '#0f766e') + '">' + inner + '</div><i style="border-top-color:' + esc(p.color || '#0f766e') + '"></i>',
@@ -28,7 +31,11 @@
     // política de seguridad del sitio también bloquea).
     if (p.logo) {
       var img = elNode && elNode.querySelector('img');
-      if (img) img.addEventListener('error', function () { this.replaceWith(Object.assign(document.createElement('span'), { textContent: p.initial })); });
+      if (img) {
+        var swap = function () { if (img.parentNode) img.replaceWith(Object.assign(document.createElement('span'), { textContent: p.initial })); };
+        img.addEventListener('error', swap);
+        if (img.complete && img.naturalWidth === 0) swap();
+      }
     }
     group.push(m);
   });

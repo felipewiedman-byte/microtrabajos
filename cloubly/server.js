@@ -77,7 +77,13 @@ app.use((req, res, next) => {
 // Imágenes subidas (nombres aleatorios e imposibles de adivinar; solo se sirven archivos con ese formato).
 app.get('/m/:name', (req, res) => {
   const name = path.basename(req.params.name);
-  if (!/^[a-f0-9]{28}\.(jpg|png|webp|ico)$/.test(name)) return res.sendStatus(404);
+  if (!/^[a-f0-9]{28}\.(jpg|png|webp|ico)$/.test(name)) {
+    const rawInitial = (req.query.i || '?')[0] || '?';
+    const initial = rawInitial.replace(/[<>&"']/g, '').toUpperCase() || '?';
+    const color = /^#[0-9a-f]{6}$/i.test(req.query.c) ? req.query.c : '#0f766e';
+    res.set('Cache-Control', 'no-store');
+    return res.type('image/svg+xml').send(`<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38"><circle cx="19" cy="19" r="19" fill="${color}"/><text x="19" y="25" font-size="18" fill="#fff" text-anchor="middle" font-family="sans-serif">${initial}</text></svg>`);
+  }
   res.set('Cache-Control', 'public, max-age=31536000, immutable');
   const w = require('./lib/thumbs').width(req.query.w);
   if (w && !name.endsWith('.ico')) {
