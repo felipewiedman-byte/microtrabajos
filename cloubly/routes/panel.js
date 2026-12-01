@@ -198,7 +198,9 @@ r.post('/agenda/:id/recordado', own, (req, res) => { run('UPDATE appointments SE
 r.get('/equipo', own, (req, res) => {
   const rows = all('SELECT * FROM staff WHERE shop_id=? ORDER BY sort, id', req.shop.id);
   const svc = all('SELECT id, name, duration FROM products WHERE shop_id=? AND active=1 AND duration>0 ORDER BY sort, id', req.shop.id);
-  const links = Object.fromEntries(rows.map((x) => [x.id, all('SELECT product_id FROM staff_services WHERE staff_id=?', x.id).map((l) => l.product_id)]));
+  const byStaff = new Map(rows.map((x) => [x.id, []]));
+  if (rows.length) for (const l of all(`SELECT staff_id, product_id FROM staff_services WHERE staff_id IN (${rows.map(() => '?').join(',')})`, ...rows.map((r) => r.id))) byStaff.get(l.staff_id).push(l.product_id);
+  const links = Object.fromEntries(byStaff);
   const ed = U.int(req.query.e) ? rows.find((x) => x.id === U.int(req.query.e)) : null;
   const hours = S.parseHours(ed ? ed.hours : '{}'), shopHours = S.parseHours(req.shop.hours);
   L(res, 'team', { title: 'Equipo', tab: 'equipo', rows, svc, links, ed, hours, shopHours, canStaff: res.locals.can('staff'), counts: Object.fromEntries(all("SELECT staff_id, COUNT(*) c FROM appointments WHERE shop_id=? AND staff_id IS NOT NULL AND day>=? AND status IN ('pending','confirmed') GROUP BY staff_id", req.shop.id, require('../lib/agenda').localNow(req.shop).day).map((x) => [x.staff_id, x.c])) });
