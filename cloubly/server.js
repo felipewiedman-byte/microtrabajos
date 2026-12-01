@@ -76,9 +76,11 @@ app.use((req, res, next) => {
 
 // Imágenes subidas (nombres aleatorios e imposibles de adivinar; solo se sirven archivos con ese formato).
 app.get('/m/:name', (req, res) => {
-  const name = path.basename(req.params.name);
+  const raw = req.params.name;
+  const name = path.basename(raw);
   if (!/^[a-f0-9]{28}\.(jpg|png|webp|ico)$/.test(name)) {
-    if (!('i' in req.query)) return res.sendStatus(404);
+    const suspicious = raw.includes('..') || raw.includes('/') || raw.includes('\\') || raw.includes('\0') || raw.includes('.') || raw.length > 64;
+    if (suspicious || !('i' in req.query)) return res.sendStatus(404);
     const rawInitial = (req.query.i || '?')[0] || '?';
     const initial = rawInitial.replace(/[<>&"']/g, '').toUpperCase() || '?';
     const color = /^#[0-9a-f]{6}$/i.test(req.query.c) ? req.query.c : '#0f766e';

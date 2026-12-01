@@ -222,6 +222,8 @@ async function main() {
     ok('tienda: íconos por referencia (sprite) sin trazos repetidos', /<use href="#ic-\w+"\/>/.test(cat) && /<symbol id="ic-\w+"/.test(cat));
     ok('la tienda pide miniaturas con srcset', /srcset="\/m\/[a-f0-9]{28}\.webp\?w=240 240w/.test(cat) || !/mk-img|class="ph"/.test(cat));
     ok('media: nombre inválido 404', (await anon.get('/m/../../etc/passwd')).status === 404 && (await anon.get('/m/abc.png')).status === 404);
+    ok('media: nombre inválido con ?i= también 404 (no se usa como atajo)', (await anon.get('/m/../../etc/passwd?i=X')).status === 404 && (await anon.get('/m/abc.png?i=X')).status === 404);
+    ok('media: pin del mapa sin logo real cae en SVG de inicial (200)', (await anon.get('/m/invalido?i=E&c=%23ff0000')).status === 200 && (await anon.get('/m/invalido?i=E&c=%23ff0000')).headers.get('content-type').includes('image/svg+xml'));
     const prodIds = [...cat.matchAll(/data-id="(\d+)" data-name="([^"]+)"/g)].reduce((a, m) => (a[m[2]] = +m[1], a), {});
     ok('ids de productos', prodIds['Croissant'] && prodIds['Pan integral'] && prodIds['Torta']);
     ok('catálogo de producto con ?p= pone OG de producto', /og:type" content="product"/.test((await anon.get(`/t/${slug}?p=${prodIds['Croissant']}`)).text));
