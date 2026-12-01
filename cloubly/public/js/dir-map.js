@@ -10,10 +10,9 @@
   // de Leaflet (una imagen externa que la política de seguridad del sitio no deja cargar).
   function pinIcon(p) {
     var esc = function (s) { return String(s).replace(/</g, '&lt;'); };
-    var logoSrc = p.logo && p.logo.indexOf('/m/') === 0
-      ? p.logo + '?i=' + encodeURIComponent(p.initial) + '&c=' + encodeURIComponent(p.color || '#0f766e')
-      : p.logo;
-    var inner = p.logo ? '<img src="' + esc(logoSrc) + '" alt="">' : '<span>' + esc(p.initial) + '</span>';
+    // Siempre la inicial, nunca la foto: una foto clara o sin contraste se veía como un círculo en blanco
+    // y no hay forma barata de detectarlo del lado del cliente. La inicial siempre se ve.
+    var inner = '<span>' + esc(p.initial) + '</span>';
     return L.divIcon({
       className: 'dir-map-marker',
       html: '<div class="dir-map-marker-badge" style="background:' + esc(p.color || '#0f766e') + '">' + inner + '</div><i style="border-top-color:' + esc(p.color || '#0f766e') + '"></i>',
@@ -27,16 +26,6 @@
     // borde; se anula también desde aquí (no solo en la hoja de estilos) para que nunca tape el círculo de dentro.
     var elNode = m.getElement();
     if (elNode) { elNode.style.background = 'transparent'; elNode.style.border = '0'; }
-    // Si la imagen del logo falla, se cambia por la inicial (sin usar atributos en línea como onerror, que la
-    // política de seguridad del sitio también bloquea).
-    if (p.logo) {
-      var img = elNode && elNode.querySelector('img');
-      if (img) {
-        var swap = function () { if (img.parentNode) img.replaceWith(Object.assign(document.createElement('span'), { textContent: p.initial })); };
-        img.addEventListener('error', swap);
-        if (img.complete && img.naturalWidth === 0) swap();
-      }
-    }
     group.push(m);
   });
   if (group.length > 1) map.fitBounds(L.featureGroup(group).getBounds().pad(0.2));
