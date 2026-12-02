@@ -37,6 +37,29 @@ async function run_() {
     }).catch(() => false);
     if (ok) { run('UPDATE users SET notice_sent=? WHERE id=?', [mark, ...String(u.notice_sent).split(',').filter(Boolean)].slice(0, 6).join(','), u.id); sent++; }
   }
+  sent += await onboardRun_(t, base);
+  return sent;
+}
+// Se registró pero nunca creó su catálogo (quedó en /panel/crear): un solo correo, 24 h después, recordándole
+// que Vitrina sigue ahí para terminar de armarlo.
+async function onboardRun_(t, base) {
+  const rows = all(`SELECT u.id, u.name, u.email, u.notice_sent FROM users u
+    LEFT JOIN shops s ON s.user_id=u.id
+    WHERE u.role='owner' AND u.status='active' AND s.id IS NULL AND u.created_at BETWEEN ? AND ?`, t - 7 * DAY, t - DAY);
+  let sent = 0;
+  for (const u of rows) {
+    if (String(u.notice_sent).split(',').includes('onboard1')) continue;
+    const ok = await mail.send({
+      to: u.email,
+      subject: 'Tu catálogo te está esperando',
+      title: 'Seguimos acá para ayudarte',
+      lines: [`Hola ${u.name.split(' ')[0]},`,
+        'Viste que empezaste a crear tu cuenta pero todavía no armaste tu catálogo. No se perdió nada: podés retomarlo justo donde quedaste cuando quieras.',
+        'Si tuviste algún problema o alguna duda, respondé este correo y te ayudamos.'],
+      button: base ? { text: 'Terminar de crear mi catálogo', url: base + '/panel/crear' } : undefined,
+    }).catch(() => false);
+    if (ok) { run('UPDATE users SET notice_sent=? WHERE id=?', ['onboard1', ...String(u.notice_sent).split(',').filter(Boolean)].slice(0, 6).join(','), u.id); sent++; }
+  }
   return sent;
 }
 const schedule = () => { setTimeout(() => run_().catch((e) => console.error('[Vitrina] Avisos:', e.message)), 60000).unref(); setInterval(() => run_().catch((e) => console.error('[Vitrina] Avisos:', e.message)), 3600000).unref(); };
