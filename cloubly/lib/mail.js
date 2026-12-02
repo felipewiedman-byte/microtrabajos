@@ -35,11 +35,9 @@ async function send({ to, subject, title, lines, button }) {
     return true;
   }
   const s = settings(), brand = /^#[0-9a-f]{6}$/i.test(s.brand_color) ? s.brand_color : '#0f766e';
-  const base = (process.env.BASE_URL || '').replace(/\/$/, '');
-  const logo = s.logo_dark || s.logo_light;
-  const header = logo && base
-    ? `<img src="${esc(base + '/m/' + logo)}" alt="${esc(name)}" style="height:32px;width:auto;max-width:200px;display:block">`
-    : `<b style="color:${brand};font-size:20px">${esc(name)}</b>`;
+  // Sin logo en imagen: las fotos se guardan en .webp, que muchos clientes de correo (Gmail incluido) no
+  // decodifican bien dentro de un correo HTML y se ve como ruido. El nombre en el color de marca es seguro en todos.
+  const header = `<b style="color:${brand};font-size:20px">${esc(name)}</b>`;
   const html = `<div style="font-family:system-ui,Arial,sans-serif;max-width:480px;margin:0 auto"><div style="height:4px;background:${brand}"></div><div style="padding:24px;color:#111827"><div style="margin-bottom:20px">${header}</div><h2 style="margin:0 0 12px">${esc(title)}</h2>${lines.map((l) => `<p style="line-height:1.5">${esc(l)}</p>`).join('')}${button ? `<p style="margin:20px 0"><a href="${esc(button.url)}" style="background:${brand};color:#fff;padding:11px 20px;border-radius:8px;text-decoration:none;display:inline-block">${esc(button.text)}</a></p>` : ''}<p style="color:#6b7280;font-size:12px">— ${esc(name)}</p></div></div>`;
   try {
     await getTransport(c).sendMail({ from: /</.test(c.from) ? c.from : `"${oneLine(name).replace(/["\\]/g, '')}" <${c.from}>`, to: oneLine(to), subject: oneLine(subject).slice(0, 150), text, html });
