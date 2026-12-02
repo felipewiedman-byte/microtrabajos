@@ -570,7 +570,13 @@ r.get('/plan', own, (req, res) => L(res, 'plan', { title: 'Mi plan', tab: 'plan'
 r.post('/plan/pagar', own, async (req, res, next) => {
   try {
     const url = await platpay.startCheckout(req.user, String(req.body.plan), U.int(req.body.months, 1), req.body.provider === 'paypal' ? 'paypal' : 'mp', res.locals.baseUrl);
-    res.redirect(303, url);
+    // Un redirect HTTP normal (303) aquí lo bloquean los navegadores: el CSP "form-action 'self'" también rige
+    // la navegación que resulta de un envío de formulario, incluidos sus redirects, y Mercado Pago/PayPal son
+    // otro origen. Una página propia con meta-refresh es una navegación aparte, no un "redirect de formulario",
+    // así que el CSP no la alcanza.
+    const safeUrl = /^https:\/\//.test(url) ? url.replace(/"/g, '%22') : '';
+    if (!safeUrl) throw new Error('El proveedor de pago no devolvió un enlace https válido');
+    res.type('html').send(`<!doctype html><html lang="es"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${safeUrl}"><title>Redirigiendo…</title><body style="font:16px system-ui;padding:40px;text-align:center">Te estamos llevando a la pasarela de pago…<br><a href="${safeUrl}">Si no pasa nada, hacé clic acá</a></body></html>`);
   } catch (e) { if (!e.expose) { console.error('[Vitrina] Cobro de plan:', e.message); e = U.fail(502, 'No pudimos iniciar el pago. Intenta de nuevo en unos minutos.'); } next(e); }
 });
 // Regreso desde Mercado Pago / PayPal: el pago se verifica contra su API antes de activar el plan.

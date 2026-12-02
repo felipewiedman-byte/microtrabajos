@@ -690,7 +690,7 @@ async function main() {
 
     r = await own1.post('/panel/plan/pagar', { plan: 'pro', months: '3', provider: 'mp' });
     const pref1 = mpState.prefs[mpState.prefs.length - 1], ord1 = dbq('SELECT * FROM plan_orders ORDER BY id DESC LIMIT 1')[0];
-    ok('pagar plan: lleva al cliente a Mercado Pago con el monto correcto (con descuento por 3 meses)', r.status === 303 && r.loc === 'https://mp.test/pay/' + mpState.prefs.length && pref1.items[0].unit_price === 22.8 && pref1.items[0].currency_id === 'USD' && /^vtp-\d+-[a-f0-9]{16}$/.test(pref1.external_reference) && ord1.status === 'pending', JSON.stringify(pref1));
+    ok('pagar plan: lleva al cliente a Mercado Pago con el monto correcto (con descuento por 3 meses)', r.status === 200 && r.text.includes('https://mp.test/pay/' + mpState.prefs.length) && pref1.items[0].unit_price === 22.8 && pref1.items[0].currency_id === 'USD' && /^vtp-\d+-[a-f0-9]{16}$/.test(pref1.external_reference) && ord1.status === 'pending', JSON.stringify(pref1));
     ok('pagar plan: usa TU clave de Mercado Pago, no la de ningún negocio', mpState.auth.includes('Bearer ' + PLATTOKEN));
     mpPay('910001', { external_reference: pref1.external_reference, transaction_amount: 1 }); await own1.get('/panel/plan/gracias?payment_id=910001');
     mpPay('910002', { external_reference: `vtp-${ord1.id}-0000000000000000` }); await own1.get('/panel/plan/gracias?payment_id=910002');
@@ -712,7 +712,7 @@ async function main() {
     const u2 = untilOf();
     r = await own1.post('/panel/plan/pagar', { plan: 'pro', months: '1', provider: 'paypal' });
     const ppOrd = ppState.orders['PPORD1'];
-    ok('PayPal: crea la orden con monto, moneda y referencia y lleva al cliente a aprobar', r.status === 303 && r.loc === 'https://pp.test/approve/PPORD1' && ppOrd.purchase_units[0].amount.value === '8.00' && ppOrd.purchase_units[0].amount.currency_code === 'USD' && /^vtp-\d+-[a-f0-9]{16}$/.test(ppOrd.purchase_units[0].custom_id) && ppState.basic[0] === 'Basic ' + Buffer.from('PPID:PPSECRET').toString('base64'), r.status + ' ' + r.loc + ' ' + r.text.slice(0, 200) + ' ' + JSON.stringify(ppOrd));
+    ok('PayPal: crea la orden con monto, moneda y referencia y lleva al cliente a aprobar', r.status === 200 && r.text.includes('https://pp.test/approve/PPORD1') && ppOrd.purchase_units[0].amount.value === '8.00' && ppOrd.purchase_units[0].amount.currency_code === 'USD' && /^vtp-\d+-[a-f0-9]{16}$/.test(ppOrd.purchase_units[0].custom_id) && ppState.basic[0] === 'Basic ' + Buffer.from('PPID:PPSECRET').toString('base64'), r.status + ' ' + r.text.slice(0, 200) + ' ' + JSON.stringify(ppOrd));
     await own1.get('/panel/plan/paypal?token=PPORD1&PayerID=X');
     ok('PayPal: al volver se captura el pago y el plan se extiende 1 mes de calendario', untilOf().plan_until === addMonths(u2.plan_until, 1) && dbq("SELECT status FROM plan_orders WHERE provider='paypal' ORDER BY id DESC LIMIT 1")[0].status === 'paid');
     await own1.get('/panel/plan/paypal?token=PPORD1');
