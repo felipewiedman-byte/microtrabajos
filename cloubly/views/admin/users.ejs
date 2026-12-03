@@ -5,7 +5,7 @@
 <% rows.forEach((u) => { const pl = S.planOf({ ...u, role: 'owner' }); %>
 <div class="card" style="padding:18px">
   <div class="row between"><div><b><%= u.shop || '(sin catálogo)' %></b> <span class="small muted">· <%= u.name %> · <%= u.email %></span><br>
-    <span class="small muted">Alta <%= ago(u.created_at) %> · <%= u.products %> productos · <%= u.orders %> pedidos<% if (u.sameNet) { %> · <a href="/admin/usuarios?net=<%= u.rf_ip %>" style="color:#b45309">⚠ misma red que <%= u.sameNet %> cuenta<%= u.sameNet === 1 ? '' : 's' %> más</a><% } %></span></div>
+    <span class="small muted">Alta <%= ago(u.created_at) %> · <%= u.products %> productos · <%= u.orders %> pedidos<% if (u.reg_ip) { %> · IP: <%= u.reg_ip %><% if (u.reg_geo) { %> (<%= u.reg_geo %>)<% } %><% } %><% if (u.sameNet) { %> · <a href="/admin/usuarios?net=<%= u.rf_ip %>" style="color:#b45309">⚠ misma red que <%= u.sameNet %> cuenta<%= u.sameNet === 1 ? '' : 's' %> más</a><% } %></span></div>
     <div class="row"><span class="badge <%= pl === 'free' ? 'bad' : 'accent' %>"><%= S.planName(pl) %><%= pl === 'trial' ? ' · hasta ' + new Date(u.trial_until).toLocaleDateString('es') : (pl === 'basic' || pl === 'pro') && u.plan_until ? ' · vence ' + new Date(u.plan_until).toLocaleDateString('es') : '' %></span>
     <% if (u.status !== 'active') { %><span class="badge bad">Suspendido</span><% } %><% if (u.shop_status === 'paused') { %><span class="badge warn">Catálogo pausado</span><% } %></div></div>
   <div class="row mt">

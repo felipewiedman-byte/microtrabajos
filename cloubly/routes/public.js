@@ -21,6 +21,14 @@ const platpay = require('../lib/platpay');
 
 const r = express.Router();
 const ip = (req) => req.ip || 'x';
+// Huella (hash) para detectar cuentas de la misma red + IP real y ubicación aproximada: evidencia si hay que reportar abuso.
+// La geolocalización nunca bloquea el registro: si tarda o falla, la cuenta queda sin ubicación, nada más.
+async function recordReg(id, req) {
+  const raw = ip(req);
+  run('UPDATE users SET rf_ip=?, reg_ip=? WHERE id=?', Ref.ipHash(raw), raw, id);
+  const geo = await require('../lib/geoip').lookup(raw).catch(() => '');
+  if (geo) run('UPDATE users SET reg_geo=? WHERE id=?', geo, id);
+}
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 const DUMMY = bcrypt.hashSync('no-existe', 11);
 const BOT = /bot|crawl|spider|facebookexternalhit|whatsapp|preview|slurp|curl|wget/i;
@@ -174,7 +182,7 @@ r.post('/registro', async (req, res, next) => {
     if (trialDays > 0) trial.mark('email', f.email);
     const refCode = refCookie(req);
     const id = run("INSERT INTO users(name,email,password_hash,trial_until,created_at) VALUES (?,?,?,?,?)", f.name, f.email, await bcrypt.hash(pass, 11), trialDays > 0 ? now() + trialDays * 86400000 : null, now()).lastInsertRowid;
-    run('UPDATE users SET rf_ip=? WHERE id=?', Ref.ipHash(ip(req)), Number(id)); // huella de la red de registro (para detectar invitaciones entre cuentas de una misma persona)
+    await recordReg(Number(id), req);
     if (refCode) { const days = Ref.onSignup(refCode, { id: Number(id), email: f.email }, ip(req)); if (days > 0 && trialDays > 0) run('UPDATE users SET trial_until=trial_until+? WHERE id=?', days * 86400000, Number(id)); res.clearCookie('vt_ref'); }
     await login(req, Number(id));
     res.redirect('/panel/crear');
@@ -222,7 +230,7 @@ r.get('/auth/google/callback', async (req, res, next) => {
       if (trialDays > 0) trial.mark('email', g.email);
       const pass = await bcrypt.hash(require('crypto').randomBytes(24).toString('hex'), 11); // contraseña aleatoria: puede crear una propia con "Recuperar contraseña"
       const id = Number(run('INSERT INTO users(name,email,password_hash,google_sub,trial_until,created_at) VALUES (?,?,?,?,?,?)', U.clean(g.name, 60) || 'Usuario', g.email, pass, g.sub, trialDays > 0 ? now() + trialDays * 86400000 : null, now()).lastInsertRowid);
-      run('UPDATE users SET rf_ip=? WHERE id=?', Ref.ipHash(ip(req)), id);
+      await recordReg(id, req);
       const gref = refCookie(req);
       if (gref) { const days = Ref.onSignup(gref, { id, email: g.email }, ip(req)); if (days > 0 && trialDays > 0) run('UPDATE users SET trial_until=trial_until+? WHERE id=?', days * 86400000, id); res.clearCookie('vt_ref'); }
       u = one('SELECT * FROM users WHERE id=?', id);
