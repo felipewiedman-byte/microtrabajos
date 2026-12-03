@@ -33,7 +33,7 @@
 </div>
 <div class="card"><h3>Últimos registros</h3>
 <% if (!recent.length) { %><p class="muted small">Todavía no hay usuarios.</p><% } %>
-<% recent.forEach((u) => { %><div class="prow"><div class="nm"><b><%= u.shop || u.name %></b><span class="small muted"><%= u.email %> · <%= ago(u.created_at) %></span></div><% if (u.slug) { %><a class="btn btn-sm" href="/t/<%= u.slug %>" target="_blank" rel="noopener">Ver</a><% } %></div><% }) %></div>
+<% recent.forEach((u) => { %><div class="prow"><div class="nm"><b><%= u.shop || '(sin catálogo) ' + u.name %></b><span class="small muted"><%= u.email %> · <%= ago(u.created_at) %></span></div><% if (u.slug) { %><a class="btn btn-sm" href="/t/<%= u.slug %>" target="_blank" rel="noopener">Ver</a><% } else { %><a class="btn btn-sm" href="/admin/usuarios?q=<%= encodeURIComponent(u.email) %>">Ver cuenta</a><% } %></div><% }) %></div>
 <form class="card namecard" method="post" action="/admin/nombre"><input type="hidden" name="_csrf" value="<%= csrf %>">
   <div><h3>Nombre de tu web</h3><p class="small muted">Aparece en el encabezado, el pie, los correos, la pestaña del navegador, los catálogos ("Hecho con…") y todos los textos. Al cambiarlo se reemplaza en todas partes.</p></div>
   <div class="row" style="flex-wrap:nowrap"><input name="site_name" value="<%= settings.site_name %>" maxlength="40" required aria-label="Nombre de tu web"><button class="btn btn-p nowrap" data-confirm="¿Cambiar el nombre en toda la web?">Cambiar nombre</button></div>

@@ -130,6 +130,7 @@ app.use((req, res, next) => {
   req.shop = user ? one('SELECT * FROM shops WHERE user_id=?', user.id) : null;
   const L = res.locals;
   L.user = user; L.shop = req.shop; L.csrf = req.csrfToken; L.settings = settings(); L.path = req.path; L.query = req.query;
+  L.impersonating = req.session.impersonatorId ? (one('SELECT email FROM users WHERE id=?', req.session.impersonatorId) || null) : null;
   L.baseUrl = (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   L.flash = req.session.flash || null; delete req.session.flash;
   L.icon = require('./lib/icons').icon; L.iconRef = require('./lib/icons').ref; L.iconSprite = require('./lib/icons').sprite; L.newOrders = req.shop && req.path.startsWith('/panel') ? one("SELECT COUNT(*) c FROM (SELECT 1 FROM orders WHERE shop_id=? AND status='new' LIMIT 99)", req.shop.id).c : 0;

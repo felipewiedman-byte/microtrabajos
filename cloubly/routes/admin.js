@@ -68,6 +68,12 @@ r.post('/usuarios/:id', (req, res, next) => {
     } else if (a === 'shop') {
       run("UPDATE shops SET status=CASE WHEN status='active' THEN 'paused' ELSE 'active' END WHERE user_id=?", u.id);
       req.flash('ok', 'Estado del catálogo actualizado.');
+    } else if (a === 'impersonate') {
+      if (u.status !== 'active') throw U.fail(400, 'No puedes entrar a una cuenta suspendida.');
+      console.log(`[Vitrina] Admin ${req.user.email} entró como ${u.email} (#${u.id})`);
+      req.session.impersonatorId = req.user.id;
+      req.session.userId = u.id;
+      return res.redirect('/panel');
     }
     res.redirect(U.safeNext(req.body.back || '/admin/usuarios'));
   } catch (e) { next(e); }

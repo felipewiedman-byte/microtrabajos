@@ -163,6 +163,7 @@ r.post('/registro', async (req, res, next) => {
     const bad = (error) => res.status(400).render('auth/register', { title: 'Crear cuenta', form: f, error });
     if (!limiter.take('reg:' + ip(req), Number(process.env.REG_RATE_MAX) || 6, 3600000)) return bad('Demasiados intentos. Prueba de nuevo en una hora.');
     if (f.name.length < 2) return bad('Escribe tu nombre.');
+    if (/https?:\/\/|www\./i.test(f.name)) return bad('Escribe tu nombre, no un enlace.');
     if (!EMAIL.test(f.email)) return bad('Escribe un correo válido.');
     if (pass.length < 8 || Buffer.byteLength(pass) > 72) return bad('La contraseña debe tener entre 8 y 72 caracteres.');
     if (!req.body.terms) return bad('Debes aceptar los términos de uso.');

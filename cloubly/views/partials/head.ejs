@@ -33,6 +33,11 @@
 <% if (layout === 'shop') { %><link rel="stylesheet" href="/static/css/shop.css?v=<%= assetV %>"><% } else { %><style>:root{--brand:<%= settings.brand_color %>;--brand-ink:<%= S.inkOn(settings.brand_color) %>;--brand-soft:color-mix(in srgb,<%= settings.brand_color %> 12%,#fff)}</style><% } %>
 </head>
 <body data-tab="<%= typeof tab !== 'undefined' ? tab : '' %>" data-csrf="<%= layout === 'panel' ? csrf : '' %>" data-panel="<%= layout === 'panel' && shop ? 1 : 0 %>" class="<%= layout === 'shop' ? 'shop' : (layout === 'panel' || layout === 'admin' ? 'app' : '') %>"<% if (layout === 'shop' && shop && shop.theme_eff) { %> data-theme="<%= shop.theme_eff %>"<% } %><% if (layout === 'shop' && shop) { %> style="<%= shop.price_eff ? '--price:' + shop.price_eff + ';' : '' %>--brand:<%= shop.color %>;--brand-ink:<%= S.inkOn(shop.color) %>;--brand-soft:color-mix(in srgb,<%= shop.color %> 16%,var(--card))"<% } %>>
+<% if (layout === 'panel' && locals.impersonating) { %>
+<div style="background:#b45309;color:#fff;text-align:center;padding:8px 12px;font-size:.85rem">Estás viendo como <b><%= shop ? shop.name : user.email %></b> (administrador: <%= impersonating.email %>) ·
+  <form method="post" action="/panel/salir-impersonar" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" style="background:#fff;color:#b45309">Volver a admin</button></form>
+</div>
+<% } %>
 <% if (layout === 'site' && !locals.noTopHeader) { %>
 <header class="top"><div class="wrap">
   <%- include('logo', { variant: 'light' }) %>

@@ -25,6 +25,14 @@ const own = U.requireOwner;
 // Cualquier cambio del negocio invalida su catálogo en caché.
 r.use((req, res, next) => { if (req.method === 'POST' && req.shop) res.on('finish', () => { require('../lib/pagecache').bust(req.shop.id); require('../lib/pagecache').bustKey('sitemap.xml'); require('../lib/ttlcache').bustPrefix(`ag:${req.shop.id}:`); }); next(); });
 const L = (res, view, data = {}) => res.render('panel/' + view, { layout: 'panel', noindex: true, ...data });
+// Volver de "entrar como" al panel de administración (sin exigir negocio: puede que el usuario ayudado no tenga uno todavía).
+r.post('/salir-impersonar', (req, res) => {
+  const backId = req.session.impersonatorId;
+  if (!req.user || !backId) return res.redirect('/panel');
+  delete req.session.impersonatorId;
+  req.session.userId = backId;
+  res.redirect('/admin/usuarios');
+});
 
 // ---------- Crear el negocio ----------
 r.get('/crear', U.requireAuth, (req, res) => req.shop ? res.redirect('/panel') : res.render('panel/create', { title: 'Crea tu catálogo', form: { country: Countries.guess(req), currency: '', tz: '', sector: Tpl.has(String(req.query.sector)) ? req.query.sector : '' }, noindex: true }));
