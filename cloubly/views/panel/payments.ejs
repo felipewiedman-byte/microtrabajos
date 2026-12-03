@@ -6,14 +6,26 @@
 <% if (mpEnabled) { %>
 <div class="card">
   <div class="row between"><div><h3 style="margin:0">Mercado Pago</h3><p class="small muted">El cliente paga en tu catálogo y el dinero va <b>directo a tu cuenta</b>. Tú lo retiras a tu banco o Nequi desde Mercado Pago.</p></div>
-  <% if (connected) { %><span class="badge <%= shop.pay_mp ? 'ok' : 'warn' %>"><%= shop.pay_mp ? 'Activo' : 'Pausado' %></span><% } else { %><span class="badge">Sin conectar</span><% } %></div>
+  <% if (connected || mpOauthConnected) { %><span class="badge <%= shop.pay_mp ? 'ok' : 'warn' %>"><%= shop.pay_mp ? 'Activo' : 'Pausado' %></span><% } else { %><span class="badge">Sin conectar</span><% } %></div>
   <% if (connected) { %>
   <p class="mt small">Clave conectada: <b><%= masked %></b></p>
   <form method="post" action="/panel/pagos" class="row mt"><input type="hidden" name="_csrf" value="<%= csrf %>">
     <button class="btn" name="accion" value="toggle"><%= shop.pay_mp ? 'Pausar cobro en línea' : 'Activar cobro en línea' %></button>
     <button class="btn btn-danger" name="accion" value="disconnect" data-confirm="¿Desconectar tu cuenta de Mercado Pago?">Desconectar</button></form>
+  <% } else if (mpOauthConnected) { %>
+  <p class="mt small">Cuenta conectada con Mercado Pago. Cloubly retiene <b><%= mpFeePct %>%</b> de cada venta; el resto llega directo a tu cuenta.</p>
+  <form method="post" action="/panel/pagos" class="row mt"><input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn" name="accion" value="toggle"><%= shop.pay_mp ? 'Pausar cobro en línea' : 'Activar cobro en línea' %></button>
+    <button class="btn btn-danger" name="accion" value="mp_oauth_disconnect" data-confirm="¿Desconectar tu cuenta de Mercado Pago?">Desconectar</button></form>
   <% } %>
 </div>
+<% if (mpMarketplaceOn && !connected) { %>
+<div class="card">
+  <h3><%= mpOauthConnected ? 'Reconectar mi cuenta' : 'Conectar mi cuenta' %></h3>
+  <p class="small muted">Un clic: autorizás a Cloubly a cobrar en tu catálogo. Cloubly retiene <b><%= mpFeePct %>%</b> de cada venta como comisión de la plataforma; el resto se deposita directo en tu cuenta de Mercado Pago (que a su vez cobra su propia tarifa de procesamiento, aparte de esto).</p>
+  <a class="btn btn-p mt" href="/panel/pagos/mp-conectar"><%- icon('card', 16) %> Conectar con Mercado Pago</a>
+</div>
+<% } else if (!mpMarketplaceOn) { %>
 <div class="card">
   <h3><%= connected ? 'Cambiar la clave' : 'Conectar mi cuenta' %></h3>
   <ol class="small" style="padding-left:20px;line-height:1.9">
@@ -26,6 +38,7 @@
     <button class="btn btn-p">Conectar y verificar</button></form>
   <p class="hint mt">Para probar sin dinero real, usa las credenciales de prueba de una cuenta de vendedor de prueba.</p>
 </div>
+<% } %>
 <div class="card">
   <h3>Avisos automáticos de pago</h3>
   <p class="small muted mb">Para que el pedido pase solo a "Pagado" aunque el cliente cierre la página, registra este enlace en Mercado Pago (Tus integraciones → Webhooks → Pagos):</p>

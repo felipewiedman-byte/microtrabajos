@@ -9,7 +9,7 @@ const Opt = require('./options');
 const I = require('./i18n');
 
 const ownerOf = (shop) => ({ plan: shop.plan, plan_until: shop.plan_until, trial_until: shop.trial_until, role: shop.owner_role });
-const payOn = (shop) => settings().mp_enabled === '1' && !!shop.pay_mp && S.can(ownerOf(shop), 'payments') && !!secrets.get(shop.id, 'mp_token');
+const payOn = (shop) => settings().mp_enabled === '1' && !!shop.pay_mp && S.can(ownerOf(shop), 'payments') && (!!secrets.get(shop.id, 'mp_token') || !!secrets.get(shop.id, 'mp_oauth_token'));
 
 // Cálculo del pedido en el servidor: nunca se confía en los precios que envía el navegador.
 function quote(shop, owner, body) {
@@ -110,14 +110,21 @@ function reopenOrder(order) {
 
 // ---------- Cobro en línea ----------
 const ref = (shop, order) => `vt-${shop.id}-${order.id}`;
+// Token de Mercado Pago del negocio: el conectado por OAuth (con comisión de plataforma) si existe, si no el pegado a mano.
+async function mpToken(shop) {
+  const oauth = await require('./mpconnect').tokenFor(shop.id);
+  return { token: oauth || secrets.get(shop.id, 'mp_token'), fee: oauth ? Math.max(0, Math.min(20, Number(settings().mp_fee_pct) || 0)) : 0 };
+}
 async function startPayment(shop, orderId, baseUrl) {
   const order = one('SELECT * FROM orders WHERE id=? AND shop_id=?', orderId, shop.id);
-  const token = secrets.get(shop.id, 'mp_token');
+  const { token, fee } = await mpToken(shop);
   const https = /^https:/.test(baseUrl), page = `${baseUrl}/t/${shop.slug}/gracias`;
+  const amount = order.total_cents / 100, marketplaceFee = fee ? Math.round(amount * fee) / 100 : 0;
   const pref = await mp.createPreference(token, {
-    items: [{ title: `Pedido ${order.code} · ${shop.name}`.slice(0, 250), quantity: 1, unit_price: order.total_cents / 100, currency_id: shop.currency }],
+    items: [{ title: `Pedido ${order.code} · ${shop.name}`.slice(0, 250), quantity: 1, unit_price: amount, currency_id: shop.currency }],
     external_reference: ref(shop, order), statement_descriptor: shop.name.replace(/[^\w ]/g, '').slice(0, 22) || undefined,
     back_urls: { success: page, pending: page, failure: page },
+    ...(marketplaceFee ? { marketplace_fee: marketplaceFee } : {}),
     ...(https ? { auto_return: 'approved', notification_url: `${baseUrl}/webhooks/mp/${shop.slug}` } : {}),
   });
   if (!pref.init_point) throw new Error('Mercado Pago no devolvió el enlace de pago');
@@ -125,7 +132,7 @@ async function startPayment(shop, orderId, baseUrl) {
 }
 
 // Consulta el pago directamente a Mercado Pago con la clave del negocio (así nadie puede falsificar un aviso) y actualiza el pedido.
-async function syncPayment(shop, paymentId) { return applyPayment(shop, await mp.getPayment(secrets.get(shop.id, 'mp_token'), paymentId)); }
+async function syncPayment(shop, paymentId) { const { token } = await mpToken(shop); return applyPayment(shop, await mp.getPayment(token, paymentId)); }
 function applyPayment(shop, p) {
   const m = /^vt-(\d+)-(\d+)$/.exec(String(p.external_reference || ''));
   if (!m || Number(m[1]) !== shop.id) return null;
@@ -151,7 +158,8 @@ function expirePending() {
 
 // Busca en Mercado Pago los pagos de un pedido con pago pendiente (por si el aviso o el regreso del cliente no llegaron).
 async function reconcileOrder(shop, order) {
-  const r = await mp.searchPayments(secrets.get(shop.id, 'mp_token'), ref(shop, order));
+  const { token } = await mpToken(shop);
+  const r = await mp.searchPayments(token, ref(shop, order));
   for (const p of (r.results || [])) applyPayment(shop, p);
 }
 module.exports = { applyPayment, reconcileOrder, ownerOf, payOn, quote, createOrder, cancelOrder, reopenOrder, startPayment, syncPayment, expirePending, ref };

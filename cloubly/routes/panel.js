@@ -526,7 +526,26 @@ const mpOnly = (req, res, next) => settings().mp_enabled === '1' ? next() : next
 r.get('/pagos', own, (req, res) => {
   const D = require('../lib/deposits'), id = req.shop.id;
   L(res, 'payments', { title: 'Cobro en línea', tab: 'pagos', mpEnabled: settings().mp_enabled === '1', connected: !!secrets.get(id, 'mp_token'), masked: secrets.mask(id, 'mp_token'), hook: `${res.locals.baseUrl}/webhooks/mp/${req.shop.slug}`, https: /^https:/.test(res.locals.baseUrl),
-    ppConnected: !!secrets.get(id, 'pp_secret'), ppMasked: secrets.mask(id, 'pp_id'), ppMode: secrets.get(id, 'pp_mode') === 'live' ? 'live' : 'sandbox', ppCurrencyOk: D.PP_CURRENCIES.has(req.shop.currency) });
+    ppConnected: !!secrets.get(id, 'pp_secret'), ppMasked: secrets.mask(id, 'pp_id'), ppMode: secrets.get(id, 'pp_mode') === 'live' ? 'live' : 'sandbox', ppCurrencyOk: D.PP_CURRENCIES.has(req.shop.currency),
+    mpMarketplaceOn: require('../lib/mpconnect').on(), mpOauthConnected: !!secrets.get(id, 'mp_oauth_token'), mpFeePct: settings().mp_fee_pct });
+});
+// Conectar con Mercado Pago (OAuth): el negocio autoriza, y Cloubly cobra una comisión por venta (marketplace_fee).
+r.get('/pagos/mp-conectar', own, (req, res, next) => {
+  const mpc = require('../lib/mpconnect');
+  if (!mpc.on()) return next(U.fail(404, 'Esta función no está disponible.'));
+  const url = mpc.start(req, res.locals.baseUrl);
+  if (!url) return res.redirect('/panel/pagos');
+  req.session.save(() => res.redirect(url));
+});
+r.get('/pagos/mp-callback', own, async (req, res, next) => {
+  try {
+    const t = await require('../lib/mpconnect').finish(req, res.locals.baseUrl);
+    const id = req.shop.id;
+    secrets.set(id, 'mp_oauth_token', t.access_token); secrets.set(id, 'mp_oauth_refresh', t.refresh_token); secrets.set(id, 'mp_oauth_exp', String(t.expires_at));
+    run('UPDATE shops SET pay_mp=1 WHERE id=?', id);
+    req.flash('ok', 'Cuenta de Mercado Pago conectada. Cloubly retiene su comisión de cada venta y el resto va directo a tu cuenta.');
+  } catch (e) { req.flash('error', e.expose ? e.message : 'No se pudo conectar con Mercado Pago.'); }
+  res.redirect('/panel/pagos');
 });
 r.post('/pagos', own, async (req, res, next) => {
   try {
@@ -563,7 +582,11 @@ r.post('/pagos', own, async (req, res, next) => {
       secrets.set(id, 'mp_token', '');
       run('UPDATE shops SET pay_mp=0 WHERE id=?', id);
       req.flash('ok', 'Cuenta desconectada. Los clientes volverán a pedir por WhatsApp.');
-    } else if (a === 'toggle' && secrets.get(id, 'mp_token')) {
+    } else if (a === 'mp_oauth_disconnect') {
+      secrets.set(id, 'mp_oauth_token', ''); secrets.set(id, 'mp_oauth_refresh', ''); secrets.set(id, 'mp_oauth_exp', '');
+      run('UPDATE shops SET pay_mp=0 WHERE id=?', id);
+      req.flash('ok', 'Cuenta desconectada. Los clientes volverán a pedir por WhatsApp.');
+    } else if (a === 'toggle' && (secrets.get(id, 'mp_token') || secrets.get(id, 'mp_oauth_token'))) {
       run('UPDATE shops SET pay_mp=1-pay_mp WHERE id=?', id);
       req.flash('ok', req.shop.pay_mp ? 'Cobro en línea pausado.' : 'Cobro en línea activado.');
     }
