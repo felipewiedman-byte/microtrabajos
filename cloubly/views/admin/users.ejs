@@ -17,7 +17,8 @@
     <form method="post" action="/admin/usuarios/<%= u.id %>" class="row" style="gap:6px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="/admin/usuarios<%= q ? '?q=' + encodeURIComponent(q) : '' %>">
       <% if (u.slug) { %><button class="btn btn-sm" name="accion" value="shop"><%= u.shop_status === 'paused' ? 'Reactivar catálogo' : 'Pausar catálogo' %></button><a class="btn btn-sm" href="/t/<%= u.slug %>" target="_blank" rel="noopener">Ver</a><% } %>
       <% if (u.status === 'active') { %><button class="btn btn-sm" name="accion" value="impersonate" data-confirm="¿Entrar a la cuenta de <%= u.name %> para ayudarlo? Vas a ver su panel como si fueras él.">Entrar como él</button><% } %>
-      <button class="btn btn-sm btn-danger" name="accion" value="status" <% if (u.status === 'active') { %>data-confirm="¿Suspender esta cuenta? Su catálogo dejará de verse."<% } %>><%= u.status === 'active' ? 'Suspender' : 'Reactivar' %></button></form>
+      <button class="btn btn-sm btn-danger" name="accion" value="status" <% if (u.status === 'active') { %>data-confirm="¿Suspender esta cuenta? Su catálogo dejará de verse."<% } %>><%= u.status === 'active' ? 'Suspender' : 'Reactivar' %></button>
+      <% if (u.status !== 'active') { %><button class="btn btn-sm btn-danger" name="accion" value="delete" data-confirm="¿Eliminar para siempre la cuenta de <%= u.email %>? Se borran su negocio, productos, pedidos e imágenes. Esto NO se puede deshacer.">Eliminar</button><% } %></form>
   </div>
 </div>
 <% }) %>

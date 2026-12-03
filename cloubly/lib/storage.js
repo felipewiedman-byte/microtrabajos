@@ -49,13 +49,16 @@ function expiredAccounts(days) {
   const cut = now() - days * 86400000;
   return all("SELECT id FROM users WHERE role='owner' AND created_at < ? AND (trial_until IS NULL OR trial_until < ?) AND NOT (plan IN ('basic','pro') AND (plan_until IS NULL OR plan_until >= ?))", cut, cut, cut);
 }
+// Borra una cuenta (y su negocio, productos, pedidos... por las claves foráneas en cascada) y sus imágenes.
+// Irreversible: para una sola cuenta puntual (ej. spam), no para la limpieza masiva de abajo.
+function deleteUser(id) {
+  const s = one('SELECT id, logo, cover, seo_image FROM shops WHERE user_id=?', id);
+  if (s) { U.dropImage(s.logo); U.dropImage(s.cover); U.dropImage(s.seo_image); for (const p of all('SELECT image, images FROM products WHERE shop_id=?', s.id)) { U.dropImage(p.image); gal(p).forEach(U.dropImage); } }
+  run('DELETE FROM users WHERE id=?', id);
+}
 function purgeExpired(days) {
   let n = 0;
-  for (const { id } of expiredAccounts(days)) {
-    const s = one('SELECT id, logo, cover, seo_image FROM shops WHERE user_id=?', id);
-    if (s) { U.dropImage(s.logo); U.dropImage(s.cover); U.dropImage(s.seo_image); for (const p of all('SELECT image, images FROM products WHERE shop_id=?', s.id)) { U.dropImage(p.image); gal(p).forEach(U.dropImage); } }
-    run('DELETE FROM users WHERE id=?', id); n++;
-  }
+  for (const { id } of expiredAccounts(days)) { deleteUser(id); n++; }
   return n;
 }
 function schedule() {
@@ -63,4 +66,4 @@ function schedule() {
   setTimeout(go, 5 * 60 * 1000).unref();
   setInterval(go, Number(process.env.ORPHAN_SWEEP_MS) || 24 * 3600 * 1000).unref();
 }
-module.exports = { usedBytes, perShop, totalBytes, disk, cleanOrphans, expiredAccounts, purgeExpired, schedule };
+module.exports = { usedBytes, perShop, totalBytes, disk, cleanOrphans, expiredAccounts, purgeExpired, deleteUser, schedule };

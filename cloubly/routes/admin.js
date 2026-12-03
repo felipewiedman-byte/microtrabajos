@@ -69,6 +69,12 @@ r.post('/usuarios/:id', (req, res, next) => {
     } else if (a === 'shop') {
       run("UPDATE shops SET status=CASE WHEN status='active' THEN 'paused' ELSE 'active' END WHERE user_id=?", u.id);
       req.flash('ok', 'Estado del catálogo actualizado.');
+    } else if (a === 'delete') {
+      if (u.status === 'active') throw U.fail(400, 'Suspende la cuenta primero, antes de eliminarla.');
+      console.log(`[Vitrina] Admin ${req.user.email} eliminó la cuenta ${u.email} (#${u.id})`);
+      storage.deleteUser(u.id);
+      req.flash('ok', 'Cuenta eliminada.');
+      return res.redirect(U.safeNext(req.body.back || '/admin/usuarios'));
     } else if (a === 'impersonate') {
       if (u.status !== 'active') throw U.fail(400, 'No puedes entrar a una cuenta suspendida.');
       console.log(`[Vitrina] Admin ${req.user.email} entró como ${u.email} (#${u.id})`);
