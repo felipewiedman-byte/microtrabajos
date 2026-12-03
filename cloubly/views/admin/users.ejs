@@ -1,10 +1,11 @@
 <%- include('../partials/head') %>
 <div class="page-h"><h1>Negocios</h1><form method="get" class="row" style="flex:1;max-width:420px;flex-wrap:nowrap"><input name="q" value="<%= q %>" placeholder="Buscar nombre, correo o negocio" aria-label="Buscar"><button class="btn">Buscar</button></form></div>
+<% if (net) { %><p class="small muted">Mostrando cuentas que se registraron desde la misma red (misma huella de IP) · <a href="/admin/usuarios">Quitar filtro</a></p><% } %>
 <% if (!rows.length) { %><div class="card empty"><h3>Sin resultados</h3></div><% } %>
 <% rows.forEach((u) => { const pl = S.planOf({ ...u, role: 'owner' }); %>
 <div class="card" style="padding:18px">
   <div class="row between"><div><b><%= u.shop || '(sin catálogo)' %></b> <span class="small muted">· <%= u.name %> · <%= u.email %></span><br>
-    <span class="small muted">Alta <%= ago(u.created_at) %> · <%= u.products %> productos · <%= u.orders %> pedidos</span></div>
+    <span class="small muted">Alta <%= ago(u.created_at) %> · <%= u.products %> productos · <%= u.orders %> pedidos<% if (u.sameNet) { %> · <a href="/admin/usuarios?net=<%= u.rf_ip %>" style="color:#b45309">⚠ misma red que <%= u.sameNet %> cuenta<%= u.sameNet === 1 ? '' : 's' %> más</a><% } %></span></div>
     <div class="row"><span class="badge <%= pl === 'free' ? 'bad' : 'accent' %>"><%= S.planName(pl) %><%= pl === 'trial' ? ' · hasta ' + new Date(u.trial_until).toLocaleDateString('es') : (pl === 'basic' || pl === 'pro') && u.plan_until ? ' · vence ' + new Date(u.plan_until).toLocaleDateString('es') : '' %></span>
     <% if (u.status !== 'active') { %><span class="badge bad">Suspendido</span><% } %><% if (u.shop_status === 'paused') { %><span class="badge warn">Catálogo pausado</span><% } %></div></div>
   <div class="row mt">
@@ -20,5 +21,6 @@
   </div>
 </div>
 <% }) %>
-<% if (pages > 1) { %><div class="pager"><% if (page > 1) { %><a class="btn btn-sm" href="?page=<%= page - 1 %><%= q ? '&q=' + encodeURIComponent(q) : '' %>">← Anterior</a><% } %><span class="small muted">Página <%= page %> de <%= pages %></span><% if (page < pages) { %><a class="btn btn-sm" href="?page=<%= page + 1 %><%= q ? '&q=' + encodeURIComponent(q) : '' %>">Siguiente →</a><% } %></div><% } %>
+<% const qs = net ? '&net=' + net : (q ? '&q=' + encodeURIComponent(q) : ''); %>
+<% if (pages > 1) { %><div class="pager"><% if (page > 1) { %><a class="btn btn-sm" href="?page=<%= page - 1 %><%= qs %>">← Anterior</a><% } %><span class="small muted">Página <%= page %> de <%= pages %></span><% if (page < pages) { %><a class="btn btn-sm" href="?page=<%= page + 1 %><%= qs %>">Siguiente →</a><% } %></div><% } %>
 <%- include('../partials/foot') %>

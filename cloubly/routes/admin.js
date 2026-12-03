@@ -40,14 +40,15 @@ r.get('/', (req, res) => {
 });
 
 r.get('/usuarios', (req, res) => {
-  const q = U.clean(req.query.q, 60), page = Math.max(1, U.int(req.query.page, 1)), per = 30;
+  const q = U.clean(req.query.q, 60), net = /^[a-f0-9]{24}$/.test(req.query.net || '') ? req.query.net : '', page = Math.max(1, U.int(req.query.page, 1)), per = 30;
   const like = '%' + q.replace(/[\\%_]/g, '\\$&') + '%';
-  const where = q ? "WHERE u.role='owner' AND (u.name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR s.name LIKE ? ESCAPE '\\')" : "WHERE u.role='owner'";
-  const args = q ? [like, like, like] : [];
+  const where = net ? "WHERE u.role='owner' AND u.rf_ip=?" : q ? "WHERE u.role='owner' AND (u.name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR s.name LIKE ? ESCAPE '\\')" : "WHERE u.role='owner'";
+  const args = net ? [net] : q ? [like, like, like] : [];
   const total = one(`SELECT COUNT(*) c FROM users u LEFT JOIN shops s ON s.user_id=u.id ${where}`, ...args).c;
-  const rows = all(`SELECT u.*, s.name AS shop, s.slug, s.status AS shop_status, (SELECT COUNT(*) FROM products p WHERE p.shop_id=s.id) products, (SELECT COUNT(*) FROM orders o WHERE o.shop_id=s.id) orders
+  const rows = all(`SELECT u.*, s.name AS shop, s.slug, s.status AS shop_status, (SELECT COUNT(*) FROM products p WHERE p.shop_id=s.id) products, (SELECT COUNT(*) FROM orders o WHERE o.shop_id=s.id) orders,
+    (SELECT COUNT(*) FROM users o2 WHERE o2.rf_ip=u.rf_ip AND o2.rf_ip<>'' AND o2.id<>u.id) sameNet
     FROM users u LEFT JOIN shops s ON s.user_id=u.id ${where} ORDER BY u.id DESC LIMIT ? OFFSET ?`, ...args, per, (page - 1) * per);
-  V(res, 'users', { title: 'Usuarios', rows, q, page, pages: Math.max(1, Math.ceil(total / per)), tab: 'usuarios' });
+  V(res, 'users', { title: 'Usuarios', rows, q, net, page, pages: Math.max(1, Math.ceil(total / per)), tab: 'usuarios' });
 });
 r.post('/usuarios/:id', (req, res, next) => {
   try {
