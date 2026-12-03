@@ -120,6 +120,7 @@ async function startPayment(shop, orderId, baseUrl) {
   const { token, fee } = await mpToken(shop);
   const https = /^https:/.test(baseUrl), page = `${baseUrl}/t/${shop.slug}/gracias`;
   const amount = order.total_cents / 100, marketplaceFee = fee ? Math.round(amount * fee) / 100 : 0;
+  if (marketplaceFee) run('UPDATE orders SET mp_fee_cents=? WHERE id=?', Math.round(marketplaceFee * 100), order.id);
   const pref = await mp.createPreference(token, {
     items: [{ title: `Pedido ${order.code} · ${shop.name}`.slice(0, 250), quantity: 1, unit_price: amount, currency_id: shop.currency }],
     external_reference: ref(shop, order), statement_descriptor: shop.name.replace(/[^\w ]/g, '').slice(0, 22) || undefined,
@@ -162,4 +163,8 @@ async function reconcileOrder(shop, order) {
   const r = await mp.searchPayments(token, ref(shop, order));
   for (const p of (r.results || [])) applyPayment(shop, p);
 }
-module.exports = { applyPayment, reconcileOrder, ownerOf, payOn, quote, createOrder, cancelOrder, reopenOrder, startPayment, syncPayment, expirePending, ref };
+// Comisión de plataforma cobrada, agrupada por moneda (cada negocio puede tener la suya).
+const feeRevenue = () => all(`SELECT s.currency, SUM(o.mp_fee_cents) cents, COUNT(*) n FROM orders o JOIN shops s ON s.id=o.shop_id
+  WHERE o.mp_fee_cents>0 AND o.pay_status='paid' GROUP BY s.currency`);
+
+module.exports = { applyPayment, reconcileOrder, ownerOf, payOn, quote, createOrder, cancelOrder, reopenOrder, startPayment, syncPayment, expirePending, ref, feeRevenue };

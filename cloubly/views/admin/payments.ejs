@@ -25,6 +25,7 @@
   <div class="field" style="max-width:160px"><label>Tu comisión (%)</label><input name="mp_fee_pct" type="number" min="0" max="20" step="0.5" value="<%= settings.mp_fee_pct %>"></div>
   <p class="hint">mercadopago.com.co/developers/panel/app/<%= settings.mp_marketplace_id || '…' %>/credentials → Client ID y Client Secret (no el Access Token de arriba).</p>
   <% if (masks.mpSecret) { %><label class="check"><input type="checkbox" name="remove_mp_marketplace" value="1"> Borrar las credenciales guardadas</label><% } %>
+  <% if (feeRev.length) { %><p class="small mt">Comisión cobrada: <% feeRev.forEach((f, i) => { %><b><%= money(f.cents, f.currency) %></b><%= f.n === 1 ? ' (1 venta)' : ' (' + f.n + ' ventas)' %><%= i < feeRev.length - 1 ? ' · ' : '' %><% }) %></p><% } else { %><p class="small muted mt">Todavía no se cobró ninguna comisión.</p><% } %>
 </div>
 <button class="btn btn-p btn-lg">Guardar</button>
 </form>

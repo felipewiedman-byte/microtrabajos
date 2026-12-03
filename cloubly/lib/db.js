@@ -151,6 +151,8 @@ for (const sql of [
   'ALTER TABLE shops ADD COLUMN lat REAL', 'ALTER TABLE shops ADD COLUMN lng REAL',
   // IP real del registro (no solo su huella hasheada) y ubicación aproximada: evidencia si hay que reportar abuso.
   "ALTER TABLE users ADD COLUMN reg_ip TEXT NOT NULL DEFAULT ''", "ALTER TABLE users ADD COLUMN reg_geo TEXT NOT NULL DEFAULT ''",
+  // Comisión de plataforma (marketplace_fee) cobrada en ese pedido, guardada al crear el cobro: para reportarla después.
+  'ALTER TABLE orders ADD COLUMN mp_fee_cents INTEGER NOT NULL DEFAULT 0',
 ]) { try { db.exec(sql); } catch { /* la columna ya existe */ } }
 // Migración única: a los negocios que ya existían se les asigna el país según su zona horaria (para el prefijo del teléfono y el formato).
 try {

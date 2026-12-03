@@ -420,7 +420,7 @@ r.post('/paginas/:slug/restaurar', (req, res, next) => {
 });
 
 // ---------- Pagos de la plataforma (tus claves de Mercado Pago y PayPal) ----------
-r.get('/pagos', (req, res) => V(res, 'payments', { title: 'Pagos', tab: 'pagos', masks: { mp: secrets.appGet('plat_mp_token') ? '••••••••' + secrets.appGet('plat_mp_token').slice(-4) : '', ppid: secrets.appGet('plat_pp_id') ? '••••' + secrets.appGet('plat_pp_id').slice(-4) : '', pps: secrets.appGet('plat_pp_secret') ? '••••••••' : '', mpSecret: secrets.appGet('mp_marketplace_secret') ? '••••••••' : '' }, pv: platpay.providers(), orders: platpay.recent(25), rev: platpay.revenue(), base: res.locals.baseUrl }));
+r.get('/pagos', (req, res) => V(res, 'payments', { title: 'Pagos', tab: 'pagos', masks: { mp: secrets.appGet('plat_mp_token') ? '••••••••' + secrets.appGet('plat_mp_token').slice(-4) : '', ppid: secrets.appGet('plat_pp_id') ? '••••' + secrets.appGet('plat_pp_id').slice(-4) : '', pps: secrets.appGet('plat_pp_secret') ? '••••••••' : '', mpSecret: secrets.appGet('mp_marketplace_secret') ? '••••••••' : '' }, pv: platpay.providers(), orders: platpay.recent(25), rev: platpay.revenue(), feeRev: require('../lib/orders').feeRevenue(), base: res.locals.baseUrl }));
 r.post('/pagos', async (req, res, next) => {
   try {
     const b = req.body, a = b.accion;
