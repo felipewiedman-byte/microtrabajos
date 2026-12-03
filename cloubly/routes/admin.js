@@ -420,7 +420,7 @@ r.post('/paginas/:slug/restaurar', (req, res, next) => {
 });
 
 // ---------- Pagos de la plataforma (tus claves de Mercado Pago y PayPal) ----------
-r.get('/pagos', (req, res) => V(res, 'payments', { title: 'Pagos', tab: 'pagos', masks: { mp: secrets.appGet('plat_mp_token') ? '••••••••' + secrets.appGet('plat_mp_token').slice(-4) : '', ppid: secrets.appGet('plat_pp_id') ? '••••' + secrets.appGet('plat_pp_id').slice(-4) : '', pps: secrets.appGet('plat_pp_secret') ? '••••••••' : '' }, pv: platpay.providers(), orders: platpay.recent(25), rev: platpay.revenue(), base: res.locals.baseUrl }));
+r.get('/pagos', (req, res) => V(res, 'payments', { title: 'Pagos', tab: 'pagos', masks: { mp: secrets.appGet('plat_mp_token') ? '••••••••' + secrets.appGet('plat_mp_token').slice(-4) : '', ppid: secrets.appGet('plat_pp_id') ? '••••' + secrets.appGet('plat_pp_id').slice(-4) : '', pps: secrets.appGet('plat_pp_secret') ? '••••••••' : '', mpSecret: secrets.appGet('mp_marketplace_secret') ? '••••••••' : '' }, pv: platpay.providers(), orders: platpay.recent(25), rev: platpay.revenue(), base: res.locals.baseUrl }));
 r.post('/pagos', async (req, res, next) => {
   try {
     const b = req.body, a = b.accion;
@@ -431,6 +431,13 @@ r.post('/pagos', async (req, res, next) => {
       for (const k of ['remove_mp', 'remove_pp']) if (b[k]) { if (k === 'remove_mp') secrets.appSet('plat_mp_token', ''); else { secrets.appSet('plat_pp_id', ''); secrets.appSet('plat_pp_secret', ''); } }
       setSetting('plat_pp_mode', b.pp_mode === 'live' ? 'live' : 'sandbox');
       setSetting('plat_mp_on', b.mp_on ? '1' : '0'); setSetting('plat_pp_on', b.pp_on ? '1' : '0'); setSetting('mp_enabled', b.mp_enabled ? '1' : '0');
+      // Mercado Pago para plataformas: cada negocio conecta SU cuenta (OAuth) y Cloubly recibe una comisión por venta.
+      if (U.clean(b.mp_marketplace_id, 100)) setSetting('mp_marketplace_id', U.clean(b.mp_marketplace_id, 100));
+      if (U.clean(b.mp_marketplace_secret, 300)) secrets.appSet('mp_marketplace_secret', U.clean(b.mp_marketplace_secret, 300));
+      if (b.remove_mp_marketplace) { setSetting('mp_marketplace_id', ''); secrets.appSet('mp_marketplace_secret', ''); }
+      const fee = Math.max(0, Math.min(20, Number(b.mp_fee_pct) || 0));
+      setSetting('mp_fee_pct', String(fee));
+      setSetting('mp_marketplace_on', b.mp_marketplace_on ? '1' : '0');
       req.flash('ok', 'Pagos guardados.');
     } else if (a === 'test_mp') {
       try { const w = await mp.whoami(secrets.appGet('plat_mp_token')); req.flash('ok', `Mercado Pago conectado${w && w.nickname ? ': ' + w.nickname : ''}.`); } catch { req.flash('error', 'Mercado Pago no aceptó el Access Token.'); }

@@ -219,6 +219,8 @@ const DEFAULTS = {
   // SEO y redes (Admin → Sitio web → SEO y redes)
   seo_title: '', seo_keywords: '', seo_image: '', google_verify: '', bing_verify: '',
   mp_enabled: '0', plat_mp_on: '0', plat_pp_on: '0', plat_pp_mode: 'sandbox',
+  // Mercado Pago para plataformas: cada negocio conecta SU cuenta (OAuth) y Cloubly recibe una comisión por venta.
+  mp_marketplace_on: '0', mp_marketplace_id: '', mp_fee_pct: '3',
 };
 let cache = null, cacheAt = 0;
 function settings() {
