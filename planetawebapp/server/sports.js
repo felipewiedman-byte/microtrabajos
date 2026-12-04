@@ -859,7 +859,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
   const OTHER_SP = "('baloncesto', 'beisbol', 'hockey', 'nfl')"
   const fxOther = r => ({ sport: r.sport, info: r.info || '', fixture: { id: OTHER_BASE - r.id, timestamp: Math.floor(r.kickoff / 1000), status: { short: r.status === 'LIVE' ? 'LIVE' : 'NS', elapsed: null }, venue: { name: r.venue || '', city: r.city || '' } },
     league: { name: r.league || '', country: r.country || '', slug: r.slug || '', top: true }, teams: { home: { name: r.home, logo: r.hl || '' }, away: { name: r.away, logo: r.al || '' } }, goals: { home: r.gh, away: r.ga }, events: [] })
-  let otherBusy = false
+  let otherBusy = false, lastOther = ''
   async function mirrorOther() {
     if (otherBusy || S().otherSportsOnMap === false) return 0
     otherBusy = true; let n = 0
@@ -869,7 +869,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
       const want = new Set(live.map(r => OTHER_BASE - r.id)); let changed = 0
       for (const x of db.prepare('SELECT id FROM sport_fixtures WHERE id <= ?').all(OTHER_BASE)) if (!want.has(x.id)) { dropFixture(x.id); changed++ }   // terminó, se aplazó o ya no está cerca
       for (const r of live) { try { if (await upsert(fxOther(r))) n++ } catch (e) { console.error('[otros deportes]', e.message) } }
-      if (n || changed) { broadcast({ type: 'post' }); console.log(`[otros deportes] ${live.length} en vivo/próximos, ${n} en el mapa, ${changed} quitados`) }
+      if (n || changed) { broadcast({ type: 'post' }); const sig = live.length + '/' + n + '/' + changed; if (sig !== lastOther) { lastOther = sig; console.log(`[otros deportes] ${live.length} en vivo/próximos, ${n} en el mapa, ${changed} quitados`) } }
     } catch (e) { console.error('[otros deportes]', e.message) } finally { otherBusy = false }
     return n
   }
