@@ -364,3 +364,16 @@ body:has(#l-cla:checked) label[for=l-cla],body:has(#l-res:checked) label[for=l-r
 .inx .rw .tm{display:flex;align-items:center;gap:6px;min-width:0}.inx .rw .tm.h{justify-content:flex-end;text-align:right}.inx .rw .tm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inx .rw .sc{text-align:center}.inx details[open]>.dt,.inx details .dt{background:#0f2547;color:#e8eef9;padding:10px 12px}
 .inx .side .lg,.inx .side .box{overflow:hidden}.inx .side table.tb td,.inx .side table.tb th{padding:5px 6px}.inx .side .gl,.inx .side td:nth-child(3){max-width:90px;overflow:hidden;text-overflow:ellipsis}
+/* sin cajas desiguales ni huecos */
+.inx .kp{grid-template-columns:repeat(8,minmax(0,1fr))!important;grid-auto-rows:1fr!important;align-items:stretch!important}
+.inx .kp div{min-height:58px;display:flex!important;flex-direction:column;justify-content:center}.inx .kp b{font-size:16px;line-height:1.1}.inx .kp span{font-size:9.5px;line-height:1.2}
+.inx .g3,.inx .g2{align-items:stretch!important}.inx .g3>main,.inx .g2>main{display:flex;flex-direction:column}.inx .g3>main>.pn,.inx .g2>main>.box:last-child{flex:1}
+.inx .side{display:flex;flex-direction:column}.inx .side>.box:last-child,.inx .side>.lg:last-child{flex:1}
+
+.mn:has(.inx){display:flex;flex-direction:column}.inx{flex:1;min-height:0}.inx .g3,.inx .g2{flex:1;min-height:0}.inx .g3>main>.pn>.lg:only-child,.inx .g3>main>.pn>.lgx:only-child{min-height:100%}
+.inx .g3>main>.pn{display:none}.inx .g3>main>.pn{flex:1}
+body:has(#l-cla:checked) #q-cla,body:has(#l-res:checked) #q-res,body:has(#l-nxt:checked) #q-nxt,body:has(#l-gol:checked) #q-gol,body:has(#l-tar:checked) #q-tar,body:has(#l-equ:checked) #q-equ{display:flex!important;flex-direction:column}
+.inx .pn>*{flex:none}.inx .pn>.lg:only-child{flex:1}
+.inx .sub{flex:none}
+.inx{flex:1 0 auto!important;min-height:0}.inx .g3,.inx .g2{flex:1 0 auto!important}.inx .g3>main>.pn{flex:1 0 auto!important}
+.inx .gr{overflow:visible}.inx .lg{overflow:visible}
