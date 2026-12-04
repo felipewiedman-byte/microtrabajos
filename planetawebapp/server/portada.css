@@ -472,3 +472,8 @@ table{display:block;overflow-x:auto;max-width:100%}
 body:has(.rf-mm:not(.nl)){height:auto!important;min-height:100vh!important;overflow:visible auto!important;grid-template-rows:52px auto 44px!important}
 body:has(.rf-mm:not(.nl)) .w{height:auto!important;min-height:0}
 body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
+
+/* Clasificaciones: pestañas en una sola línea (deslizan solas) y tabla completa con scroll */
+.cd.wt .pl{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding:6px 10px!important;gap:4px!important}.cd.wt .pl::-webkit-scrollbar{display:none}
+.cd.wt .pl b{flex:none;white-space:nowrap;padding:3px 9px!important;font-size:10.5px!important;line-height:1.3;height:auto!important;min-height:0!important}
+.cd.wt .stw{max-height:236px;overflow-y:auto;scrollbar-width:thin}.cd.wt .stw thead th{position:sticky;top:0;background:#eef2f9;z-index:1}
