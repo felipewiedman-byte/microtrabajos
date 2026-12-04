@@ -488,3 +488,7 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 .cd.wt .stw th:nth-child(1),.cd.wt .stw td:nth-child(1){width:26px}
 .cd.wt .stw th:nth-child(n+3),.cd.wt .stw td:nth-child(n+3){width:34px}
 .cd.wt .stw td:nth-child(2){overflow:hidden}.cd.wt .stw .tnn{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Fila inferior del inicio: se estira hasta el pie, sin hueco vacío */
+@media(min-width:1181px){.refx .rf-main>.rf-r3:not(.rf-r3b){flex:1 1 auto!important}.refx .rf-r3:not(.rf-r3b) .rf-bx{display:flex;flex-direction:column}}
+@media(min-width:1181px){.mn>#rf-box{flex:1 1 auto;align-items:stretch}}
