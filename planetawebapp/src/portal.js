@@ -71,6 +71,14 @@ $('.bar2 a.on')?.scrollIntoView({ inline: 'center', block: 'nearest' })
 
 // slider de los partidos en vivo
 // el clic se atiende desde el documento: así las flechas siguen funcionando cuando la portada se actualiza sola y cambia los botones
+// tiras de partidos: avanzan solas cada pocos segundos (se detienen con el mouse encima)
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => {
+  $$('.v2hub .lw .lcs').forEach(r => {
+    if (r.matches(':hover') || r.scrollWidth <= r.clientWidth + 8) return
+    const end = r.scrollLeft + r.clientWidth >= r.scrollWidth - 4
+    r.scrollTo({ left: end ? 0 : r.scrollLeft + r.clientWidth * 0.6, behavior: 'smooth' })
+  })
+}, 4500)
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-slide]'); if (!b) return; const r = $('.lcs', b.parentElement); r?.scrollBy({ left: +b.dataset.slide * r.clientWidth * 0.8, behavior: 'smooth' }) })
 
 // tarjeta del partido para la vista previa del enlace (WhatsApp, Facebook, X…): este navegador la dibuja y el servidor la guarda

@@ -875,28 +875,28 @@ details.lg>summary .lvc{white-space:nowrap}
   const encU = s => encodeURIComponent(s).replace(/__ORIGIN__/g, '__ORIGIN_ENC__')
   const KW_BASE = ['resultados de fútbol', 'marcadores en vivo', 'partidos de hoy', 'tabla de posiciones', 'goleadores', 'ligas de fútbol', 'estadísticas de fútbol', 'fútbol en vivo', 'resultados en vivo', 'calendario de partidos']
   // rediseño: paleta oscura de la referencia, menú izquierdo con íconos planos y banner. Solo estilo y marco: el contenido de cada página no cambia. Se apaga con designOld: true
-  const V2CSS = `html:root,html:root[data-theme]{color-scheme:dark;--bg:#050c14;--sf:#0a1624;--tx:#eaf1f9;--mu:#8da0b8;--ln:#16283d;--lk:#1fe07a;--soft:#0e1d2f;--sel:#1fe07a;--selx:#04200f;--hl:rgba(255,255,255,.07);--sh:none;--ac:#1fe07a;--win:#1fe07a;--r:12px}
-.top{background:#050c14;border-bottom:1px solid #16283d;box-shadow:none}.top .w{max-width:none;padding:0 18px;height:54px}
+  const V2CSS = `html:root,html:root[data-theme]{color-scheme:dark;--bg:#050c14;--sf:#0a1624;--tx:#eaf1f9;--mu:#8da0b8;--ln:#ffffff0d;--lk:#1fe07a;--soft:#0e1d2f;--sel:#1fe07a;--selx:#04200f;--hl:rgba(255,255,255,.07);--sh:none;--ac:#1fe07a;--win:#1fe07a;--r:12px}
+.top{background:#050c14;border-bottom:1px solid #ffffff12;box-shadow:none}.top .w{max-width:none;padding:0 18px;height:54px}
 .sptd a,.tlk{color:#c7d3e2;font-weight:600}.sptd a.on,.tlk.on{color:#1fe07a}
 .v2g{display:grid;grid-template-columns:168px minmax(0,1fr);align-items:stretch}.v2g>.w{max-width:none;width:100%;box-sizing:border-box;padding:0 12px}
-.v2s{min-height:calc(100vh - 54px);background:#07101b;border-right:1px solid #16283d;padding:10px 8px;box-sizing:border-box}
+.v2s{min-height:calc(100vh - 54px);background:#07101b;border-right:1px solid #ffffff12;padding:10px 8px;box-sizing:border-box}
 .v2h{display:flex;align-items:center;gap:8px;font-weight:800;color:#1fe07a;padding:8px;background:#0a2a1d;border-radius:8px;margin:0 0 6px}.v2h.g{color:#ffc83d;background:#2a2208;margin-top:12px}
 .v2s a{display:flex;align-items:center;gap:8px;padding:7px 8px;color:#c7d3e2;font-weight:600;border-radius:6px}.v2s a:hover,.v2s a.on{background:#0e2a3a;color:#fff}.v2s svg{flex:none;color:#8da0b8}.v2s a.on svg{color:#1fe07a}
 .v2s .mas{color:#1fe07a}.v2s .am{color:#ffc83d}.v2p{margin-top:14px;border:1px solid #6b5416;border-radius:10px;background:linear-gradient(160deg,#2a2208,#0a1624);text-align:center;padding:12px 6px}.v2p svg{color:#ffc83d}.v2p b{display:block;font-size:12px;margin:6px 0 8px}.v2p a{display:inline-block;background:#1fe07a;color:#04200f;font-weight:800;border-radius:8px;padding:7px 14px;font-size:12px}
 .v2hero{height:112px;margin:0 -12px 10px;background:radial-gradient(ellipse at 78% 40%,#e9f3ff 0,#9ec6e8 6%,#1f6a55 22%,#0b2f3a 52%,#050c14),repeating-linear-gradient(90deg,#0a3a2c 0 40px,#0c4331 40px 80px);display:flex;align-items:center;padding:0 22px;position:relative;overflow:hidden}
 .v2hero i{font-weight:900;font-size:34px;letter-spacing:-1px;display:block}.v2hero h1{font-size:19px;font-weight:900;line-height:1.1;margin:2px 0 0;max-width:300px}.v2hero svg{width:96px;height:96px;position:absolute;right:12%;top:50%;transform:translateY(-50%);color:#e9f3ff;opacity:.9}
-.lg,.box,.rp,.note{border-radius:12px;border:1px solid #16283d}footer{display:none}
+.lg,.box,.rp,.note{border-radius:12px;border:1px solid #ffffff12}footer{display:none}
 .v2hub>.w{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-content:start}:where(.v2hub>.w>*,.v2hub .g2>main>*,.v2hub .g2>aside>*){grid-column:span 12;order:20;min-width:0}
 .v2hub .g2,.v2hub .g2>main,.v2hub .g2>aside{display:contents}
-.v2hub .v2hero{order:0;margin:0 -12px}.v2hub .hrow{order:1}.v2hub #live-wrap{order:3}.v2hub .bar2{order:4}.v2hub [data-spchips]{order:5}.v2hub .lp{order:6;margin:0;width:100%;max-width:none;box-sizing:border-box;padding:10px 12px 8px;border:1px solid #16283d;border-radius:12px;background:linear-gradient(180deg,#0a2a3c,#07121e)}.v2hub .lp-g{grid-template-columns:200px minmax(0,1fr) 200px}.v2hub .lp-f svg{max-height:330px;margin:0 auto}.v2hub .lp-x{max-height:330px;overflow:hidden}
-.v2hub .v2tabs{order:7;display:flex;gap:20px;border-bottom:1px solid #16283d;padding:0 6px;overflow-x:auto}.v2tabs a{padding:9px 0;color:#8da0b8;font-weight:700;white-space:nowrap}.v2tabs a.on{color:#1fe07a;border-bottom:2px solid #1fe07a}
+.v2hub .v2hero{order:0;margin:0 -12px}.v2hub .hrow{order:1}.v2hub #live-wrap{order:3}.v2hub .bar2{order:4}.v2hub [data-spchips]{order:5}.v2hub .lp{order:6;margin:0;width:100%;max-width:none;box-sizing:border-box;padding:10px 12px 8px;border:1px solid #ffffff12;border-radius:12px;background:linear-gradient(180deg,#0a2a3c,#07121e)}.v2hub .lp-g{grid-template-columns:200px minmax(0,1fr) 200px}.v2hub .lp-f svg{max-height:330px;margin:0 auto}.v2hub .lp-x{max-height:330px;overflow:hidden}
+.v2hub .v2tabs{order:7;display:flex;gap:20px;border-bottom:1px solid #ffffff12;padding:0 6px;overflow-x:auto}.v2tabs a{padding:9px 0;color:#8da0b8;font-weight:700;white-space:nowrap}.v2tabs a.on{color:#1fe07a;border-bottom:2px solid #1fe07a}
 .v2hub .v2lv{order:8;grid-column:span 6;overflow-x:auto}.v2hub .v2res,.v2hub .v2cl,.v2hub .v2sc{align-self:start}.v2hub .v2nx{order:8;grid-column:span 6;overflow-x:auto;align-self:start}
 .v2hub .v2cl{order:9;grid-column:span 6}.v2hub .v2sc{order:9;grid-column:span 5}
 .v2hub .mbig{order:10}.v2hub .v2res{order:9;grid-column:span 6}.v2hub .lgt{order:11;grid-column:span 12}
 .v2hub .g2>aside>.box:not(.v2cl):not(.v2res):not(.v2sc){order:30}
 .v2hub .v2hero+*{margin-top:0}
 @media(max-width:1000px){.v2hub>.w{display:block}.v2hub .g2,.v2hub .g2>main,.v2hub .g2>aside{display:block}}
-.cv2{display:flex;flex-direction:column;gap:5px;flex:0 0 232px;padding:10px 12px;background:#0b2418 center/cover;border:1px solid #16283d;border-radius:12px;text-align:left;align-items:stretch}
+.cv2{display:flex;flex-direction:column;gap:5px;flex:0 0 232px;padding:10px 12px;background:#0b2418 center/cover;border:1px solid #ffffff12;border-radius:12px;text-align:left;align-items:stretch}
 .cv2:hover{border-color:#1fe07a}.cv-h{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#8da0b8;gap:6px}.cv-h em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cv-live{color:#1fe07a;font-size:11px}
 .cv-r{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}.cv-t{display:flex;align-items:center;gap:8px;min-width:0}.cv-t img,.cv-t .cr{width:22px;height:22px;flex:none}.cv-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.cv-s{font-size:16px}.cv-r.gana .cv-s{color:#fff}.cv-r:not(.gana) .cv-s{color:#c7d3e2}
 .cv-f{font-size:11px;font-weight:800;color:#8da0b8;display:flex;align-items:center;gap:5px}.cv-f.lv{color:#1fe07a}.cv-f i{width:7px;height:7px;border-radius:50%;background:#1fe07a;display:inline-block}.cv-f.nx{color:#c7d3e2}
@@ -904,16 +904,16 @@ details.lg>summary .lvc{white-space:nowrap}
 .hrow h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.hrow{padding:2px 4px}.hrow .sub{font-size:14px;font-weight:700;color:#eaf1f9}
 .chips[data-spchips] .chip{display:inline-flex;align-items:center;justify-content:center;gap:7px}.chips[data-spchips] .chip svg{flex:none}.v2hub .v2nx .mx,.v2hub .v2nx .gr{min-width:0}.v2hub .v2nx{overflow:hidden}.chips[data-spchips] .chip[data-sp=futbol] svg{color:#1fe07a}.chips[data-spchips] .chip[data-sp=baloncesto] svg{color:#f59e0b}.chips[data-spchips] .chip[data-sp=beisbol] svg{color:#60a5fa}.chips[data-spchips] .chip[data-sp=hockey] svg{color:#22d3ee}.chips[data-spchips] .chip[data-sp=nfl] svg{color:#d97706}.chips[data-spchips] .chip[data-sp=tenis] svg{color:#a3e635}.chips[data-spchips] .chip[data-sp=mma] svg{color:#ef4444}
 .v2hub .lcs{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:10px;overflow-x:auto;scrollbar-width:none;padding:0}.v2hub .lcs::-webkit-scrollbar{display:none}.v2hub .lcs>.lc{width:auto!important;flex:none!important;min-width:0}
-.v2hub .lw{position:relative}.v2hub .sl{width:26px;height:26px;border-radius:50%;background:#0a1624e6;border:1px solid #16283d;color:#fff;z-index:2}.v2hub .sl.l{left:-8px}.v2hub .sl.r{right:-8px}
+.v2hub .lw{position:relative}.v2hub .sl{width:26px;height:26px;border-radius:50%;background:#0a1624e6;border:1px solid #ffffff12;color:#fff;z-index:2}.v2hub .sl.l{left:-8px}.v2hub .sl.r{right:-8px}
 .v2hub .livebox{margin:0}.v2hub .livebox h2{margin:0 0 8px}.v2hub .bk,.v2hub .lgt,.v2hub .mbig{margin:0}
 .v2hub .v2cl,.v2hub .v2res,.v2hub .v2nx,.v2hub .v2lv{align-self:stretch!important}.v2hub .v2cl,.v2hub .v2res{margin:0}.v2hub .v2cl .rp,.v2hub .v2res .kp2{height:auto}
 .v2hub>.w{gap:10px}.v2hub .v2hero{margin-bottom:0}.v2hub .hrow{margin:0}.v2hub .bar2{margin:0}.v2hub .chips[data-spchips]{margin:0}
 .v2hub .lg.flat,.v2hub .lg{margin:0}
 .v2hub .v2lv,.v2hub .v2nx{display:flex;flex-direction:column}.v2hub .v2lv>.lg,.v2hub .v2nx>.lg{flex:1;margin:0}.v2hub .v2lv .lg.flat,.v2hub .v2nx .lg.flat{flex:1}
 .v2hub .v2cl,.v2hub .v2res{display:flex;flex-direction:column}.v2hub .v2cl>.rp{flex:1}.v2hub .v2res>.kp2{flex:1;align-content:start}
-.chips[data-spchips]{background:#0a1624;border:1px solid #16283d;border-radius:10px;padding:6px;gap:4px;display:flex;overflow-x:auto}.chips[data-spchips] .chip{flex:1;justify-content:center;background:transparent;border-radius:7px;font-weight:700;color:#c7d3e2;white-space:nowrap}.chips[data-spchips] .chip.on{background:#0e2a3a;color:#fff;box-shadow:inset 0 -2px #1fe07a}.chips[data-spchips] .chip::before{display:none}
-.lc{border:1px solid #16283d;border-radius:12px}.hrow h1{font-size:15px;font-weight:800}
-.v2f{margin-top:18px;border-top:2px solid #1fe07a;background:#050c14;padding:20px 24px;display:grid;grid-template-columns:1.3fr repeat(4,1fr) 1fr;gap:20px;font-size:12px;color:#8da0b8}.v2f h6{color:#fff;font-size:12px;margin:0 0 6px}.v2f a{display:block;padding:2px 0}.v2f .lg1{font-weight:900;font-style:italic;font-size:26px;color:#fff;display:block}.v2f .soc{display:inline-block;width:26px;height:26px;border-radius:50%;background:#12253a;margin-right:8px}.v2c{border-top:1px solid #16283d;padding:8px 24px;display:flex;justify-content:space-between;color:#8da0b8;font-size:11px;background:#050c14}
+.chips[data-spchips]{background:#0a1624;border:1px solid #ffffff12;border-radius:10px;padding:6px;gap:4px;display:flex;overflow-x:auto}.chips[data-spchips] .chip{flex:1;justify-content:center;background:transparent;border-radius:7px;font-weight:700;color:#c7d3e2;white-space:nowrap}.chips[data-spchips] .chip.on{background:#0e2a3a;color:#fff;box-shadow:inset 0 -2px #1fe07a}.chips[data-spchips] .chip::before{display:none}
+.lc{border:1px solid #ffffff12;border-radius:12px}.hrow h1{font-size:15px;font-weight:800}
+.v2f{margin-top:18px;border-top:2px solid #1fe07a;background:#050c14;padding:20px 24px;display:grid;grid-template-columns:1.3fr repeat(4,1fr) 1fr;gap:20px;font-size:12px;color:#8da0b8}.v2f h6{color:#fff;font-size:12px;margin:0 0 6px}.v2f a{display:block;padding:2px 0}.v2f .lg1{font-weight:900;font-style:italic;font-size:26px;color:#fff;display:block}.v2f .soc{display:inline-block;width:26px;height:26px;border-radius:50%;background:#12253a;margin-right:8px}.v2c{border-top:1px solid #ffffff12;padding:8px 24px;display:flex;justify-content:space-between;color:#8da0b8;font-size:11px;background:#050c14}
 @media(max-width:1000px){.v2f{grid-template-columns:1fr 1fr}}
 @media(max-width:1000px){.v2g{grid-template-columns:minmax(0,1fr);overflow-x:hidden}.v2g>.w{min-width:0}.v2s{display:none}.v2hero{margin:0 -12px 10px}}
 .v2hero.med{background-color:#050c14}.v2hero .hv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}.v2hero.med:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#050c14d9,#050c1466 60%,#050c1499);z-index:1}.v2hero .ht{position:relative;z-index:2}
@@ -924,9 +924,41 @@ html:root{--r:5px}
 body:has(#rt-t:checked) label[for=rt-t],body:has(#rt-g:checked) label[for=rt-g],body:has(#rt-p:checked) label[for=rt-p],body:has(#pr-w:checked) label[for=pr-w],body:has(#pr-a:checked) label[for=pr-a],body:has(#pr-m:checked) label[for=pr-m]{border-bottom-color:transparent!important;color:#1fe07a!important;background:#0e2a3a!important}
 .sph:before{display:none!important}.sph{margin-left:2px}
 .chips[data-spchips] .chip.on,.chip.on{box-shadow:none!important}.v2tabs a.on{border-bottom:0!important;background:#0e2a3a;padding:9px 12px;border-radius:5px}.v2tabs a{padding:9px 12px;border-radius:5px}
-.v2f,footer{border-top:1px solid #16283d!important}
+.v2f,footer{border-top:1px solid #ffffff12!important}
 .lg,.box,.rp,.note,.lc,.mcard,.cv2,.lp,.chips[data-spchips],.motd,.lgt-i,.lg-banner,.v2p,.v2h,.v2s a,.chip,.livebox .lc,.v2hub .lp,.shr a,.srch,.ib,.btn,.f-lbl,.grp label,.bar2 .grp,.dn a,.v2hub .sl,.pg button,.pg .tg,.mx,.lg-it,.lg-f,.lg-pay,.v2hero,.spons,.kp2>div{border-radius:5px!important}
-.v2hub .lp{border-radius:5px!important}.v2s a{border-radius:4px!important}`
+.v2hub .lp{border-radius:5px!important}.v2s a{border-radius:4px!important}
+/* vidrio, menos contornos, sliders animados */
+body{background:radial-gradient(900px 520px at 12% -6%,#12506a55,transparent 62%),radial-gradient(800px 520px at 92% 8%,#1fe07a1c,transparent 62%),radial-gradient(1000px 700px at 50% 115%,#2a3f8a44,transparent 60%),#050c14;background-attachment:fixed}
+.lg,.box,.rp,.note,.chips[data-spchips],.kp2>div,.v2tabs,.v2s,.top,.lp,.v2p{background:#ffffff0a!important;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border:1px solid #ffffff12!important;box-shadow:0 10px 30px #00000055,inset 0 1px 0 #ffffff14!important}
+.top{background:#050c14b3!important;border-width:0 0 1px!important;border-radius:0!important}.v2s{border-width:0 1px 0 0!important;border-radius:0!important;box-shadow:none!important}
+.v2hub .lp{background:linear-gradient(180deg,#0a2a3c99,#07121e99)!important}
+.box h4,details.lg>summary,.lg>h3,.box .tabs{background:#ffffff08!important}
+.tb td,.box>a,.tl li,.kp2>div,.sb,.sbl,.mx,.ms,.rp>a,.rules>div{border-top-color:#ffffff0a!important}.kp2>div{border:1px solid #ffffff12!important}
+.tb td.rk{border-left-color:transparent!important}
+.v2hub .v2tabs{border:0!important;display:inline-flex;justify-self:start;gap:4px;padding:6px!important;border-radius:8px!important}.v2hub .v2tabs a{padding:8px 14px!important}.v2hub .v2tabs a.on{background:#1fe07a24!important;color:#1fe07a}
+.box .tabs{padding:8px 8px 6px!important;gap:4px!important;border-bottom:0!important}.box .tabs label{padding:7px 13px!important;border-radius:6px!important;border:0!important}
+/* Ligas de hoy: slider que se mueve solo */
+.lgt-m{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.lgt-m .lgt-g{display:flex;width:max-content;gap:0;animation:lgtm var(--d,40s) linear infinite}
+.lgt-m:hover .lgt-g{animation-play-state:paused}
+.lgt-m .lgt-i{flex:0 0 190px;margin-right:12px;border:1px solid #ffffff14;transition:transform .25s,box-shadow .25s}
+.lgt-m .lgt-i:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 12px 26px #0009,0 0 0 1px #ffffff2a}
+.lgt-m .lgt-lo{transition:transform .35s}.lgt-m .lgt-i:hover .lgt-lo{transform:rotate(-8deg) scale(1.1)}
+@keyframes lgtm{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.lgt-m .lgt-g{animation:none}.lgt-m{overflow-x:auto}}
+/* tiras de partidos: tarjetas con deslizamiento suave */
+.v2hub .lcs{scroll-snap-type:x mandatory;scroll-behavior:smooth}.v2hub .lcs>.lc{scroll-snap-align:start;transition:transform .25s,box-shadow .25s}.v2hub .lcs>.lc:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0008}
+.cv-live,.livebox h2 i{animation:pulso 1.4s ease-in-out infinite}@keyframes pulso{50%{opacity:.35}}
+/* Resumen del dia */
+.kp2.kpx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;grid-auto-rows:1fr}
+.kpx>div{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:14px 14px 12px!important;border-radius:8px!important;overflow:hidden;background:linear-gradient(145deg,color-mix(in srgb,var(--c) 22%,transparent),#ffffff06 70%)!important;transition:transform .25s}
+.kpx>div:hover{transform:translateY(-3px)}
+.kpx>div i{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 28%,transparent);color:var(--c);margin-bottom:8px}
+.kpx>div b{font-size:26px;line-height:1;font-weight:900;letter-spacing:-.5px}
+.kpx>div span{font-size:10.5px;color:#aebccd;text-transform:uppercase;letter-spacing:.6px}
+.kpx>div:after{content:'';position:absolute;right:-18px;top:-18px;width:70px;height:70px;border-radius:50%;background:var(--c);opacity:.12;filter:blur(2px)}
+@media(max-width:600px){.kp2.kpx{grid-template-columns:1fr 1fr}}
+`
   const v2side = () => {
     const ic = require('./preview').ic, st = S()
     const sp = [['futbol', 'Fútbol'], ['baloncesto', 'Baloncesto'], ['beisbol', 'Béisbol'], ['hockey', 'Hockey'], ['nfl', 'Fútbol Americano'], ['tenis', 'Tenis'], ['mma', 'MMA']]
@@ -1194,7 +1226,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
       const tile = g => { const sp = g.rows[0].sport || 'futbol', c = (SPN[sp] || SPN.futbol)[1], lv = g.rows.filter(isLive).length, logo = g.slug && LOGOS.get(g.slug) && img(LOGOS.get(g.slug))
         const bg = sp === 'futbol' ? `linear-gradient(180deg,#05080dd9,#05080da6 45%,#05080df0),url('${STADIUM_BG}')` : `linear-gradient(180deg,#0b0f15e6,#0b0f15f5),radial-gradient(circle at 50% 0,${c},transparent 75%)`
         return `<a href="${g.slug ? '/liga/' + esc(g.slug) : '#lista'}" class="lgt-i" style="background-image:${bg}"><span class="lgt-lo">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy">` : `<b>${esc(String(g.league).slice(0, 2).toUpperCase())}</b>`}</span><b class="lgt-n">${esc(g.league)}</b><small>${g.rows.length} partido${g.rows.length === 1 ? '' : 's'}${lv ? ` · <em>● ${lv} en vivo</em>` : ''}</small></a>` }
-      return `<section class="lgt"><h2>Ligas de hoy</h2><div class="lgt-g">${gs2.map(tile).join('')}</div></section>` })()
+      const tl = gs2.map(tile).join(''); return st.designOld === true ? `<section class="lgt"><h2>Ligas de hoy</h2><div class="lgt-g">${tl}</div></section>` : `<section class="lgt"><h2>Ligas de hoy</h2><div class="lgt-m"><div class="lgt-g" style="--d:${Math.max(24, gs2.length * 7)}s">${tl}<span class="lgt-dup" aria-hidden="true" style="display:contents">${tl.replace(/<a /g, '<a tabindex="-1" ')}</span></div></div></section>` })()
     const hubMain = allRows.length ? spChips + bucket('live', 'En juego ahora', allRows.filter(isLive)) + featBox + bucket('fin', 'Terminados hoy', allRows.filter(isDone), true) + motdBox + bucket('nx', 'Por jugar hoy', allRows.filter(r => !isLive(r) && !isDone(r))) + lgTiles + nextDays.map((x, i) => x.rows.length ? bucket('nx', i ? 'Pasado mañana · ' + longDay(x.d) : 'Mañana · ' + longDay(x.d), x.rows) + `<a class="more2" href="/partidos/${x.d}">Ver todos los partidos de ${i ? 'pasado mañana' : 'mañana'} ›</a>` : '').join('') : '<div class="lg"><div class="empty">Todavía no hay partidos guardados para este día.</div></div>'
     const body = `<div class="hrow"><h1>${hub ? 'Resultados deportivos de hoy' : isToday ? 'Resultados de fútbol de hoy' : 'Resultados del ' + esc(longDay(day))}</h1><span class="sub">${esc(longDay(day))} · ${S().designOld === true ? '' : 'Total: '}${allRows.length} partido${allRows.length === 1 ? '' : 's'}</span></div>
 ${hub ? lpHub : ''}${hub && mainM && st.designOld !== true ? `<nav class="v2tabs" aria-label="Detalle del partido principal"><a class="on" href="${esc(matchUrl(mainM))}">Resumen</a><a href="${esc(matchUrl(mainM))}">Estadísticas</a><a href="${esc(matchUrl(mainM))}">Alineaciones</a><a href="${esc(matchUrl(mainM))}">Eventos</a>${mainM.slug ? `<a href="/liga/${esc(mainM.slug)}">Clasificación</a>` : ''}</nav>` : ''}<div id="live-wrap">${live.length ? `<section class="livebox"><h2><i></i>En vivo ahora · ${live.length}<a class="more" href="#lista">Ver todos ↓</a></h2><div class="lw"><button class="sl l" type="button" data-slide="-1" aria-label="Anteriores">‹</button><div class="lcs">${live.slice(0, 30).map(r => liveCard2(r)).join('')}</div><button class="sl r" type="button" data-slide="1" aria-label="Siguientes">›</button></div></section>` : ''}
@@ -1208,7 +1240,7 @@ ${hub && recent.length ? `<section class="livebox res"><h2>Últimos resultados �
 <div class="rp" id="rp-t">${feat ? `<div class="rh">${esc(feat.name)}</div>${stTable(feat.slug, feat.t, { mini: true }).replace(/^<div class="lg lgx">/, '<div class="lgx">')}<a href="/liga/${esc(feat.slug)}">Tabla completa ›</a>` : '<div class="empty">Sin tabla disponible hoy.</div>'}</div>
 <div class="rp" id="rp-g">${feat ? `<div class="rh">${esc(feat.name)}</div>${scorersBox(feat.sc, 8)}<a href="/liga/${esc(feat.slug)}">Ver todos ›</a>` : '<div class="empty">Sin goleadores todavía.</div>'}</div>
 <div class="rp" id="rp-p">${upc.length ? upc.map(x => `<a href="${esc(matchUrl(x))}"><span>${esc(tn(x.home))} – ${esc(tn(x.away))}</span><small>${esc(hhmm(x.kickoff))}</small></a>`).join('') : '<div class="empty">No hay más partidos por jugar hoy.</div>'}</div></div>
-${rows.length ? `<div class="box v2res"><h4>Resumen del día</h4><div class="kp2"><div><b>${rows.length}</b><span>Partidos</span></div><div><b>${goalsDay}</b><span>Goles</span></div><div><b>${withScore.length ? (goalsDay / withScore.length).toFixed(2) : '–'}</b><span>Goles por partido</span></div><div><b>${yel}</b><span>Amarillas</span></div><div><b>${red}</b><span>Rojas</span></div><div><b>${nLive}</b><span>En vivo</span></div></div></div>` : ''}
+${rows.length ? `<div class="box v2res"><h4>Resumen del día</h4><div class="kp2 kpx"><div style="--c:#38bdf8"><i>${require('./preview').ic('calendario',16)}</i><b>${rows.length}</b><span>Partidos</span></div><div style="--c:#1fe07a"><i>${require('./preview').ic('futbol',16)}</i><b>${goalsDay}</b><span>Goles</span></div><div style="--c:#a78bfa"><i>${require('./preview').ic('trofeo',16)}</i><b>${withScore.length ? (goalsDay / withScore.length).toFixed(2) : '–'}</b><span>Goles por partido</span></div><div style="--c:#fbbf24"><i>${require('./preview').ic('tarjeta',16)}</i><b>${yel}</b><span>Amarillas</span></div><div style="--c:#f87171"><i>${require('./preview').ic('tarjeta',16)}</i><b>${red}</b><span>Rojas</span></div><div style="--c:#fb7185"><i>${require('./preview').ic('vivo',16)}</i><b>${nLive}</b><span>En vivo</span></div></div></div>` : ''}
 ${scDay.length ? `<div class="box v2sc"><h4>Goleadores de hoy</h4>${scorersBox(scDay, 8)}</div>` : ''}
 ${extra.map(x => `<div class="box"><h4>Clasificación · ${esc(x.name)}</h4>${stTable(x.slug, x.t, { mini: true }).replace(/^<div class="lg lgx">/, '<div class="lgx">')}${x.calc ? '<div class="sub" style="padding:6px 12px">Calculada con los partidos guardados.</div>' : ''}<a href="/liga/${esc(x.slug)}">Tabla completa <small>›</small></a></div>`).join('')}
 ${gs.length > 1 ? `<div class="box"><h4>Ligas con partidos hoy</h4>${gs.slice(0, 14).map(g => `<a href="${g.slug ? '/liga/' + esc(g.slug) : '#'}"><span>${esc(g.league)}</span><small>${g.rows.length}</small></a>`).join('')}</div>` : ''}
