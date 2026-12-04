@@ -499,6 +499,8 @@ function fillBets() {
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-go]'); if (!b) return; e.preventDefault(); e.stopPropagation()
   const mid = b.closest('[data-bet]')?.dataset.bet || ''; window.open('/ir/apuesta/' + encodeURIComponent(b.dataset.go) + (mid ? '?m=' + encodeURIComponent(mid) : ''), '_blank', 'noopener') }, true)
 fillBets()
+// partido de otro deporte en vivo: escenario animado propio de la página del partido
+{ const s = $('.sp-stage.sp-m'); if (s && hasStage(s.dataset.sp)) startStage($('canvas', s), s.dataset.sp) }
 
 // ---- cancha en vivo: animación ILUSTRATIVA en perspectiva (camisetas con los colores del escudo, nombres y formación reales si hay alineación) ----
 // Jugadas variadas (toques, ataque por banda y centro, córner, saque de banda, tiro atajado o desviado, saque de arco), un paso cada 2,4 s.
