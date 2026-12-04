@@ -21,6 +21,13 @@
           ? { text: `Tu mayor gasto este mes es "${stats.topCategories[0].category}" con $${stats.topCategories[0].total.toLocaleString('es-CO')}. Vale la pena revisarlo.`, cta: 'Ver finanzas', href: '/finanzas' }
           : { text: 'Aún no tienes suficientes datos para un insight. Agrega tareas, eventos y gastos y vuelve a entrar.', cta: 'Ir a tareas', href: '/tareas' };
       const incomePct = (stats.income + stats.expense) ? Math.round((stats.income / (stats.income + stats.expense)) * 100) : 0;
+      function pill(pct) {
+        if (pct === null || pct === undefined) return '';
+        const up = pct >= 0;
+        const color = up ? '#1a9f5c' : '#d8392c';
+        const bg = up ? 'rgba(26,159,92,0.1)' : 'rgba(216,57,44,0.1)';
+        return `<span class="badge" style="color:${color};background:${bg}">${up ? '↗' : '↘'} ${Math.abs(pct)}%</span>`;
+      }
     %>
 
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
@@ -29,10 +36,11 @@
           <span style="width:34px;height:34px;border-radius:50%;background:#1c1f2e;display:flex;align-items:center;justify-content:center">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/></svg>
           </span>
+          <%- pill(stats.balanceChangePct) %>
         </div>
         <p style="margin:0;color:#6b7086;font-size:12px">Balance del mes</p>
-        <p style="margin:4px 0 0;font-size:26px;font-weight:800;color:<%= stats.balance >= 0 ? '#1a9f5c' : '#d8392c' %>">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
-        <p style="margin:6px 0 0;font-size:11.5px;color:#6b7086"><%= stats.balance >= 0 ? 'Balance positivo este mes' : 'Balance negativo este mes' %></p>
+        <p style="margin:4px 0 0;font-size:28px;font-weight:800;color:<%= stats.balance >= 0 ? '#1a9f5c' : '#d8392c' %>">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
+        <p style="margin:6px 0 0;font-size:11.5px;color:#6b7086"><%= stats.balanceChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       </div>
 
       <div class="card" style="padding:18px">
@@ -40,10 +48,11 @@
           <span style="width:34px;height:34px;border-radius:50%;background:#1c1f2e;display:flex;align-items:center;justify-content:center">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 13h6" stroke="#fff" stroke-width="1.7"/></svg>
           </span>
+          <%- pill(stats.incomeChangePct) %>
         </div>
         <p style="margin:0;color:#6b7086;font-size:12px">Ingresos del mes</p>
-        <p style="margin:4px 0 0;font-size:26px;font-weight:800">$<%= stats.income.toLocaleString('es-CO') %></p>
-        <p style="margin:6px 0 0;font-size:11.5px;color:#1a9f5c">↑ Entradas registradas este mes</p>
+        <p style="margin:4px 0 0;font-size:28px;font-weight:800">$<%= stats.income.toLocaleString('es-CO') %></p>
+        <p style="margin:6px 0 0;font-size:11.5px;color:#6b7086"><%= stats.incomeChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       </div>
 
       <div class="card" style="padding:18px">
@@ -51,10 +60,11 @@
           <span style="width:34px;height:34px;border-radius:50%;background:#1c1f2e;display:flex;align-items:center;justify-content:center">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
+          <%- pill(stats.expenseChangePct) %>
         </div>
         <p style="margin:0;color:#6b7086;font-size:12px">Gastos del mes</p>
-        <p style="margin:4px 0 0;font-size:26px;font-weight:800">$<%= stats.expense.toLocaleString('es-CO') %></p>
-        <p style="margin:6px 0 0;font-size:11.5px;color:#d8392c">↓ Salidas registradas este mes</p>
+        <p style="margin:4px 0 0;font-size:28px;font-weight:800">$<%= stats.expense.toLocaleString('es-CO') %></p>
+        <p style="margin:6px 0 0;font-size:11.5px;color:#6b7086"><%= stats.expenseChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       </div>
 
       <div class="card" style="padding:18px">
@@ -64,7 +74,7 @@
           </span>
         </div>
         <p style="margin:0;color:#6b7086;font-size:12px">Tareas pendientes</p>
-        <p style="margin:4px 0 0;font-size:26px;font-weight:800"><%= stats.pendingTasks.length %></p>
+        <p style="margin:4px 0 0;font-size:28px;font-weight:800"><%= stats.pendingTasks.length %></p>
         <p style="margin:6px 0 0;font-size:11.5px;color:#6b7086"><%= stats.doneThisWeekCount %> completadas esta semana</p>
       </div>
     </div>

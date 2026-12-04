@@ -11,8 +11,15 @@ function startOfWeekKey() {
   return d.toISOString().slice(0, 10);
 }
 
-function monthKey() {
-  return new Date().toISOString().slice(0, 7);
+function monthKey(offset = 0) {
+  const d = new Date();
+  d.setMonth(d.getMonth() + offset);
+  return d.toISOString().slice(0, 7);
+}
+
+function pctChange(current, previous) {
+  if (!previous) return null;
+  return Math.round(((current - previous) / previous) * 100);
 }
 
 async function computeDashboard(userId) {
@@ -38,6 +45,16 @@ async function computeDashboard(userId) {
   const expense = monthTx.filter((t) => t.type === 'gasto').reduce((s, t) => s + Number(t.amount), 0);
   const balance = income - expense;
 
+  const prevMonth = monthKey(-1);
+  const prevMonthTx = transactions.filter((t) => t.tx_date.slice(0, 7) === prevMonth);
+  const prevIncome = prevMonthTx.filter((t) => t.type === 'ingreso').reduce((s, t) => s + Number(t.amount), 0);
+  const prevExpense = prevMonthTx.filter((t) => t.type === 'gasto').reduce((s, t) => s + Number(t.amount), 0);
+  const prevBalance = prevIncome - prevExpense;
+
+  const balanceChangePct = pctChange(balance, prevBalance);
+  const incomeChangePct = pctChange(income, prevIncome);
+  const expenseChangePct = pctChange(expense, prevExpense);
+
   const expenseByCategory = {};
   for (const t of monthTx) {
     if (t.type !== 'gasto') continue;
@@ -59,6 +76,9 @@ async function computeDashboard(userId) {
     income,
     expense,
     balance,
+    balanceChangePct,
+    incomeChangePct,
+    expenseChangePct,
     topCategories,
   };
 }
