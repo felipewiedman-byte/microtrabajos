@@ -896,7 +896,7 @@ details.lg>summary .lvc{white-space:nowrap}
 .v2hub .g2>aside>.box:not(.v2cl):not(.v2res):not(.v2sc){order:30}
 .v2hub .v2hero+*{margin-top:0}
 @media(max-width:1000px){.v2hub>.w{display:block}.v2hub .g2,.v2hub .g2>main,.v2hub .g2>aside{display:block}}
-.cv2{display:flex;flex-direction:column;gap:5px;flex:0 0 232px;padding:10px 12px;background:#0a1624;border:1px solid #16283d;border-radius:12px;background-image:none!important;text-align:left;align-items:stretch}
+.cv2{display:flex;flex-direction:column;gap:5px;flex:0 0 232px;padding:10px 12px;background:#0b2418 center/cover;border:1px solid #16283d;border-radius:12px;text-align:left;align-items:stretch}
 .cv2:hover{border-color:#1fe07a}.cv-h{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#8da0b8;gap:6px}.cv-h em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cv-live{color:#1fe07a;font-size:11px}
 .cv-r{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}.cv-t{display:flex;align-items:center;gap:8px;min-width:0}.cv-t img,.cv-t .cr{width:22px;height:22px;flex:none}.cv-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.cv-s{font-size:16px}.cv-r.gana .cv-s{color:#fff}.cv-r:not(.gana) .cv-s{color:#c7d3e2}
 .cv-f{font-size:11px;font-weight:800;color:#8da0b8;display:flex;align-items:center;gap:5px}.cv-f.lv{color:#1fe07a}.cv-f i{width:7px;height:7px;border-radius:50%;background:#1fe07a;display:inline-block}.cv-f.nx{color:#c7d3e2}
@@ -1074,7 +1074,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
     const lv = isLive(r), dn = isDone(r), hw = dn && r.gh > r.ga, aw = dn && r.ga > r.gh, show = (lv || dn) && r.gh != null
     const st = lv ? `<span class="cv-f lv"><i></i>${r.status === 'HT' ? 'Entretiempo' : 'EN VIVO'} · ${esc(stLabel(r))}</span>` : dn ? '<span class="cv-f">FINAL</span>' : `<span class="cv-f nx">${esc(stLabel(r))}</span>`
     const row = (u, nm, g, w) => `<span class="cv-r${w ? ' gana' : ''}"><span class="cv-t">${logoOf(u, nm)}<b>${esc(tn(nm))}</b></span><b class="cv-s">${show ? g : ''}</b></span>`
-    return `<a class="lc cv2 ${lv ? 'lv' : dn ? 'fin fn' : 'nx'}" href="${esc(matchUrl(r))}"><span class="cv-h"><em>${esc(lgName(r))}</em>${lv ? '<b class="cv-live">EN VIVO</b>' : ''}</span>${row(r.hl, r.home, r.gh, hw)}${row(r.al, r.away, r.ga, aw)}${st}</a>`
+    return `<a class="lc cv2 ${lv ? 'lv' : dn ? 'fin fn' : 'nx'}" href="${esc(matchUrl(r))}" style="background-image:linear-gradient(180deg,#05080dd9,#05080da6 45%,#05080def),url('${STADIUM_BG}')"><span class="cv-h"><em>${esc(lgName(r))}</em>${lv ? '<b class="cv-live">EN VIVO</b>' : ''}</span>${row(r.hl, r.home, r.gh, hw)}${row(r.al, r.away, r.ga, aw)}${st}</a>`
   }
   const liveCard2 = r => S().designOld === true ? liveCard(r) : cardV2(r)
   // columna izquierda: competiciones (principales y por región)
