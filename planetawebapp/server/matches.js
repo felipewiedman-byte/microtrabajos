@@ -1221,6 +1221,18 @@ body:has(.refx)::before{content:'';position:fixed;inset:0;z-index:-1;pointer-eve
 .refx .rf-bot .rf-lgg a{max-height:none!important;min-height:64px!important;flex:none}
 .refx .rf-bot .rf-ch{height:140px}
 .refx .rf-bot .rf-sb{padding:3px 0}
+
+/* pantallas medianas: todo cabe sin scroll horizontal ni huecos */
+.refx .rf-chips button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.refx .rf-wl{overflow:hidden}.refx .rf-wc{min-width:0!important}.refx .rf-wc .r3{font-size:11px}.refx .rf-wc .r3>span{overflow:hidden;text-align:center}
+@media (max-width:1700px){
+.refx .rf-chips{gap:5px}.refx .rf-chips button{padding:9px 4px;font-size:12px;gap:5px}
+.refx .rf-wc{padding:8px 5px}
+.refx .rf-side .rf-gp:nth-child(n+6){display:none}.refx .rf-wl .rf-wc:nth-child(n+6){display:none}.refx .rf-wc .r3>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+}
+@media (max-width:1250px){.refx .rf-wl .rf-wc:nth-child(n+5){display:none}.refx .rf-chips button::before{display:none}.refx .rf-wc .r3 b{font-size:17px}}
+
+.refx .rf-wc .r3>span{white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere;line-height:1.1;text-align:center}
 `
   const v2hero = nm => {
     const st = S(), im = /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(png|jpg|webp)$|\/media\/)[^\s"'<>]*$/.test(st.heroImage || '') ? st.heroImage : '', vd = /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(mp4|webm|mov)$)[^\s"'<>]*$/.test(st.heroVideo || '') ? st.heroVideo : ''
