@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><title>Iniciar sesión — WATCHTOWER</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px">
+  <div class="card" style="width:100%;max-width:400px;padding:36px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:28px;justify-content:center">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="9" fill="url(#g)"/><circle cx="16" cy="16" r="8" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="2" fill="#fff"/><defs><linearGradient id="g" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#818cff"/><stop offset="1" stop-color="#3b46c4"/></linearGradient></defs></svg>
+      <span style="font-weight:800;font-size:17px">WATCHTOWER</span>
+    </div>
+    <h1 style="margin:0 0 20px;font-size:19px;font-weight:700;text-align:center">Iniciar sesión</h1>
+    <% if (error) { %><div class="flash err" style="margin-bottom:16px"><%= error %></div><% } %>
+    <form method="post" action="/login" style="display:flex;flex-direction:column;gap:12px">
+      <input type="email" name="email" placeholder="correo@ejemplo.com" required>
+      <input type="password" name="password" placeholder="Contraseña" required>
+      <button class="btn-primary" type="submit" style="justify-content:center;margin-top:6px">Entrar</button>
+    </form>
+    <p style="text-align:center;margin-top:18px;font-size:13px;color:#6b7086">¿No tienes cuenta? <a href="/register">Crear cuenta gratis</a></p>
+  </div>
+</body>
+</html>

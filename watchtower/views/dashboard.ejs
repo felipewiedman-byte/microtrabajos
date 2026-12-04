@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><title>Dashboard — WATCHTOWER</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div style="width:100%;display:flex;min-height:100vh">
+  <%- include('partials/sidebar', { active: 'dashboard' }) %>
+  <main style="flex:1;min-width:0;padding:22px 30px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+      <div>
+        <h1 style="margin:0;font-size:21px;font-weight:800">Dashboard</h1>
+        <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px">Datos en vivo de tu cuenta — <%= stats.totalSources %> fuentes registradas</p>
+      </div>
+      <a class="btn-primary" href="/radar">+ Nuevo seguimiento</a>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">
+      <div class="card" style="padding:18px"><p class="statlabel">FUENTES VIGILADAS</p><p style="margin:8px 0 0;font-size:26px;font-weight:800"><%= stats.totalSources %></p></div>
+      <div class="card" style="padding:18px"><p class="statlabel">CAMBIOS HOY</p><p style="margin:8px 0 0;font-size:26px;font-weight:800;color:#5fe3a3"><%= stats.changesToday %></p></div>
+      <div class="card" style="padding:18px"><p class="statlabel">ALERTAS SIN LEER</p><p style="margin:8px 0 0;font-size:26px;font-weight:800;color:#f5b94a"><%= stats.pendingAlerts %></p></div>
+      <div class="card" style="padding:18px"><p class="statlabel">CON ERROR</p><p style="margin:8px 0 0;font-size:26px;font-weight:800;color:#f5564a"><%= stats.error %></p></div>
+    </div>
+
+    <div class="card" style="padding:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0;font-size:14px;font-weight:700">Últimas novedades</h3>
+        <a href="/alertia" style="font-size:12.5px">Ver todas →</a>
+      </div>
+      <% if (!recentEvents.length) { %>
+        <p style="color:#6b7086;font-size:13px;padding:20px 0">Todavía no hay novedades. Añade una fuente en <a href="/radar">Mi Radar</a> para empezar a vigilar.</p>
+      <% } %>
+      <% recentEvents.forEach(function(e) {
+           const source = stats.sources.find(s => s.id === e.sourceId);
+           const isErr = e.type === 'error';
+      %>
+        <div style="display:flex;align-items:center;gap:14px;padding:12px 6px;border-bottom:1px solid rgba(255,255,255,0.05)">
+          <span class="tag" style="background:<%= isErr ? 'rgba(245,86,74,0.14)' : 'rgba(95,227,163,0.12)' %>;color:<%= isErr ? '#f5564a' : '#5fe3a3' %>"><%= isErr ? 'ERROR' : 'CAMBIO' %></span>
+          <div style="flex:1">
+            <p style="margin:0;font-size:13.5px;font-weight:600"><%= e.message %></p>
+            <p style="margin:2px 0 0;font-size:11.5px;color:#6b7086"><%= source ? source.name : 'Fuente eliminada' %> · <%= new Date(e.createdAt).toLocaleString('es-CO') %></p>
+          </div>
+        </div>
+      <% }); %>
+    </div>
+  </main>
+</div>
+</body>
+</html>

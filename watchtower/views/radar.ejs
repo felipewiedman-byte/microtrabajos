@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><title>Mi Radar — WATCHTOWER</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div style="width:100%;display:flex;min-height:100vh">
+  <%- include('partials/sidebar', { active: 'radar' }) %>
+  <main style="flex:1;min-width:0;padding:22px 30px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+      <div>
+        <h1 style="margin:0;font-size:21px;font-weight:800">Mi Radar</h1>
+        <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px"><%= stats.totalSources %> fuentes · <%= stats.error %> con error · comprobación automática cada minuto</p>
+      </div>
+      <button class="btn-primary" onclick="document.getElementById('addForm').style.display='flex'; this.style.display='none'">+ Añadir fuente</button>
+    </div>
+
+    <% if (flash) { %><div class="flash"><%= flash %></div><% } %>
+    <% if (flashError) { %><div class="flash err"><%= flashError %></div><% } %>
+
+    <form id="addForm" method="post" action="/radar" class="card" style="display:none;padding:20px;flex-wrap:wrap;gap:12px;align-items:flex-end">
+      <div style="display:flex;flex-direction:column;gap:5px;flex:1;min-width:180px">
+        <label style="font-size:11.5px;color:#9aa0b4">Nombre</label>
+        <input type="text" name="name" placeholder="Ej. TiendaTech — Portátiles" required>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;flex:2;min-width:240px">
+        <label style="font-size:11.5px;color:#9aa0b4">URL a vigilar</label>
+        <input type="text" name="url" placeholder="https://ejemplo.com/producto" required>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;min-width:160px">
+        <label style="font-size:11.5px;color:#9aa0b4">Qué vigilar</label>
+        <select name="type">
+          <option value="page">Página completa (hash)</option>
+          <option value="price">Precio (detecta $)</option>
+          <option value="title">Título / texto</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;min-width:140px">
+        <label style="font-size:11.5px;color:#9aa0b4">Frecuencia (min)</label>
+        <input type="number" name="frequencyMinutes" value="60" min="5">
+      </div>
+      <button class="btn-primary" type="submit">Guardar</button>
+    </form>
+
+    <div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center">
+      <a class="btn-ghost <%= filter==='all'?'active':'' %>" href="/radar?filter=all">Todas (<%= stats.totalSources %>)</a>
+      <a class="btn-ghost <%= filter==='active'?'active':'' %>" href="/radar?filter=active">Activas (<%= stats.active %>)</a>
+      <a class="btn-ghost <%= filter==='paused'?'active':'' %>" href="/radar?filter=paused">Pausadas (<%= stats.paused %>)</a>
+      <a class="btn-ghost <%= filter==='error'?'active':'' %>" href="/radar?filter=error">Con error (<%= stats.error %>)</a>
+    </div>
+
+    <div class="card" style="overflow:auto">
+      <table>
+        <thead><tr><th>Fuente</th><th>Tipo</th><th>Último valor</th><th>Frecuencia</th><th>Última comprobación</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+        <% if (!sources.length) { %>
+          <tr><td colspan="7" style="color:#6b7086;text-align:center;padding:30px">No hay fuentes en este filtro todavía.</td></tr>
+        <% } %>
+        <% sources.forEach(function(s) {
+             const initials = s.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+             const statusColor = s.status==='active' ? '#5fe3a3' : s.status==='paused' ? '#f5b94a' : '#f5564a';
+             const statusBg = s.status==='active' ? 'rgba(95,227,163,0.12)' : s.status==='paused' ? 'rgba(245,185,74,0.14)' : 'rgba(245,86,74,0.14)';
+             const statusLabel = s.status==='active' ? 'Activo' : s.status==='paused' ? 'Pausado' : 'Error';
+        %>
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px">
+                <div class="favicon" style="background:rgba(113,126,255,0.16);color:#93b1ff"><%= initials %></div>
+                <div>
+                  <strong><%= s.name %></strong><br>
+                  <a href="<%= s.url %>" target="_blank" rel="noopener" style="color:#6b7086;font-size:11.5px"><%= s.url.replace(/^https?:\/\//,'').slice(0,42) %></a>
+                </div>
+              </div>
+            </td>
+            <td style="color:#9aa0b4"><%= s.type==='price' ? 'Precio' : s.type==='title' ? 'Texto' : 'Página completa' %></td>
+            <td style="color:#9aa0b4"><%= s.lastLabel || (s.lastCheckedAt ? '—' : 'Sin comprobar aún') %></td>
+            <td style="color:#9aa0b4"><%= s.frequencyMinutes %> min</td>
+            <td style="color:#9aa0b4"><%= s.lastCheckedAt ? new Date(s.lastCheckedAt).toLocaleString('es-CO') : 'Nunca' %></td>
+            <td><span class="status" style="background:<%= statusBg %>;color:<%= statusColor %>"><span class="dot" style="background:<%= statusColor %>"></span><%= statusLabel %></span></td>
+            <td style="white-space:nowrap">
+              <form method="post" action="/radar/<%= s.id %>/check-now" style="display:inline">
+                <button class="btn-ghost" style="padding:5px 9px;font-size:11px">Revisar</button>
+              </form>
+              <% if (s.status === 'paused') { %>
+                <form method="post" action="/radar/<%= s.id %>/resume" style="display:inline">
+                  <button class="btn-ghost" style="padding:5px 9px;font-size:11px">Reactivar</button>
+                </form>
+              <% } else { %>
+                <form method="post" action="/radar/<%= s.id %>/pause" style="display:inline">
+                  <button class="btn-ghost" style="padding:5px 9px;font-size:11px">Pausar</button>
+                </form>
+              <% } %>
+              <form method="post" action="/radar/<%= s.id %>/delete" style="display:inline" onsubmit="return confirm('¿Eliminar esta fuente?')">
+                <button class="btn-danger" style="padding:5px 9px;font-size:11px">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</body>
+</html>
