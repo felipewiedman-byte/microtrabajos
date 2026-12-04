@@ -66,6 +66,10 @@
    "Planes y precios"
   ],
   [
+   "ligas",
+   "Ligas de pronósticos"
+  ],
+  [
    "admin",
    "Panel de administración"
   ]
@@ -114,6 +118,10 @@
   [
    "planes",
    "Planes y precios"
+  ],
+  [
+   "ligas",
+   "Ligas de pronósticos"
   ],
   [
    "admin",

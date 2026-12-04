@@ -73,7 +73,7 @@ export default function Ligas({ user, onAuth }) {
           <input className="field" style={{ margin: '6px 0' }} placeholder="Nombre (ej. Los parceros)" value={name} maxLength={40} onChange={e => setName(e.target.value)} />
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <select className="field" value={period} onChange={e => setPeriod(e.target.value)}><option value="week">Hasta el domingo</option><option value="month">30 días</option></select>
-            {cfg.paid && <input className="field" type="number" min="0" style={{ width: 150 }} placeholder={`Entrada (0 = gratis)`} value={fee || ''} onChange={e => setFee(e.target.value)} />}
+            {cfg.paid && <input className="field" type="number" min="0" style={{ width: 190 }} placeholder="Entrada (0 = gratis)" value={fee || ''} onChange={e => setFee(e.target.value)} />}
             <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={duel} onChange={e => setDuel(e.target.checked)} /> Duelo 1 contra 1</label>
             <button className="btn grow" disabled={busy || name.trim().length < 3} onClick={create}><Plus size={14} /> Crear</button></div>
           {cfg.paid && <small className="meta" style={{ display: 'block', marginTop: 6 }}>Con entrada: de {n.format(cfg.min)} a {n.format(cfg.max)} {cfg.currency}. El ganador se lleva el bote menos {cfg.commission}% de la casa.</small>}</div>
