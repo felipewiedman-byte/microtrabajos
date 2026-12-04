@@ -27,7 +27,7 @@ export default function Admin({ user, onClose, onSettings, flash }) {
   const site = useSite(), isAdmin = user.role === 'admin'
   const tabs = [['resumen', 'Resumen', LayoutDashboard], ...(isAdmin ? [['marca', 'Nombre y logos', ImageIcon], ['apariencia', 'Colores', Palette], ['textos', 'Textos', Type]] : []),
     ['publicaciones', 'Publicaciones', FileText], ...(isAdmin ? [['usuarios', 'Usuarios', Users], ['negocios', 'Negocios', Store]] : []), ['reportes', 'Reportes', Flag], ['salas', 'Salas de ciudad', MessagesSquare],
-    ['cuenta', 'Mi cuenta', UserCog], ...(isAdmin ? [['emisoras', 'Emisoras', Radio], ['deportes', 'Partidos automáticos', Trophy], ['tv', 'Canales de TV', Tv], ['apuestas', 'Apuestas (afiliados)', Dices], ['extras', 'Más contenido (sismos, eventos)', Film], ['fiestas', 'Fiestas y festivos', PartyPopper], ['ventanas', 'Ventanas y reto', Video], ['tipografia', 'Tamaños y colores de texto', Type], ['contenido', 'Contenido', ListIcon], ['seo', 'SEO y redes', SearchCheck], ['diseno', 'Diseño: celular y computador', ListIcon], ['rendimiento', 'Rendimiento y errores', Activity], ['config', 'Configuración', Settings], ['integraciones', 'Pagos y Google', KeyRound]] : [])]
+    ['cuenta', 'Mi cuenta', UserCog], ...(isAdmin ? [['emisoras', 'Emisoras', Radio], ['deportes', 'Partidos automáticos', Trophy], ['tv', 'Canales de TV', Tv], ['apuestas', 'Apuestas (afiliados)', Dices], ['ligas', 'Ligas de pronósticos', Trophy], ['extras', 'Más contenido (sismos, eventos)', Film], ['fiestas', 'Fiestas y festivos', PartyPopper], ['ventanas', 'Ventanas y reto', Video], ['tipografia', 'Tamaños y colores de texto', Type], ['contenido', 'Contenido', ListIcon], ['seo', 'SEO y redes', SearchCheck], ['diseno', 'Diseño: celular y computador', ListIcon], ['rendimiento', 'Rendimiento y errores', Activity], ['config', 'Configuración', Settings], ['integraciones', 'Pagos y Google', KeyRound]] : [])]
   const [tab, setTab] = useState('resumen')
   const [draft, setDraft] = useState(site)
   useEffect(() => { setDraft(site) }, [site])
@@ -53,6 +53,7 @@ export default function Admin({ user, onClose, onSettings, flash }) {
       {tab === 'emisoras' && <StationsTab flash={flash} />}
       {tab === 'deportes' && <SportsTab flash={flash} draft={draft} setDraft={setDraft} save={save} />}
       {tab === 'tv' && <TvTab flash={flash} draft={draft} setDraft={setDraft} save={save} />}
+      {tab === 'ligas' && <LigasTab draft={draft} setDraft={setDraft} save={save} />}
       {tab === 'apuestas' && <BetsTab draft={draft} setDraft={setDraft} save={save} />}
       {tab === 'extras' && <ExtrasTab flash={flash} draft={draft} setDraft={setDraft} save={save} />}
       {tab === 'fiestas' && <FestTab flash={flash} draft={draft} setDraft={setDraft} save={save} />}
@@ -786,6 +787,34 @@ function VenuesBox({ flash }) {
 // canales de televisión en vivo (YouTube): se pega un enlace y la web detecta sola el canal, su nombre, su logo y si se puede mostrar
 // Apuestas (afiliados): tus enlaces por casa y por país. Apagado por defecto. El botón sale solo en partidos en vivo o por jugar,
 // solo a personas de los países que pongas, siempre con «+18 · Juega con responsabilidad». Los clics se cuentan aquí.
+// Ligas de pronósticos: todo apagado por defecto. Con entrada = dinero real: revisa la ley de tu país antes de activarlo.
+function LigasTab({ draft, setDraft, save }) {
+  const [d, setD] = useState(null), [err, setErr] = useState('')
+  const load = () => req('GET', '/api/admin/ligas').then(setD).catch(e => setErr(e.message))
+  useEffect(() => { load() }, [])
+  const n = new Intl.NumberFormat('es-CO'), set = (k, v) => setDraft({ ...draft, [k]: v }), date = t => new Date(t).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+  const out = () => save({ leaguesOn: draft.leaguesOn === true, leaguesPaid: draft.leaguesPaid === true, leagueCommission: draft.leagueCommission, leagueMinFee: draft.leagueMinFee, leagueMaxFee: draft.leagueMaxFee, leagueCountries: draft.leagueCountries })
+  const mark = async (id, paid) => { try { await req('POST', '/api/admin/ligas/prize/' + id, { paid }); load() } catch (e) { setErr(e.message) } }
+  const pend = (d?.prizes || []).filter(p => !p.paid)
+  return <Section title="Ligas de pronósticos" sub="Los usuarios crean ligas entre amigos y compiten con los pronósticos de siempre. Gana quien más puntos suma. Con entrada, el bote son las entradas menos tu comisión. El premio NO se envía solo: aquí ves a quién pagarle y lo marcas cuando lo hagas." actions={<button className="btn" onClick={out}>Guardar</button>}>
+    <label className="toggle"><span><b>Activar ligas (gratis)</b><br /><small className="meta">Las ligas sin dinero, para jugar con amigos.</small></span><input type="checkbox" checked={draft.leaguesOn === true} onChange={e => set('leaguesOn', e.target.checked)} /></label>
+    <label className="toggle"><span><b>Permitir ligas con entrada de pago</b><br /><small className="meta">Dinero real. En algunos países se considera apuesta: asesórate antes de activarlo. Necesita pasarelas de pago activas.</small></span><input type="checkbox" checked={draft.leaguesPaid === true} onChange={e => set('leaguesPaid', e.target.checked)} /></label>
+    <div className="row" style={{ gap: 8, flexWrap: 'wrap', margin: '8px 0' }}>
+      <Field label="Tu comisión (%)" hint="De 0 a 50"><input className="field" type="number" min="0" max="50" value={draft.leagueCommission ?? 15} onChange={e => set('leagueCommission', +e.target.value)} /></Field>
+      <Field label="Entrada mínima"><input className="field" type="number" min="1000" value={draft.leagueMinFee ?? 5000} onChange={e => set('leagueMinFee', +e.target.value)} /></Field>
+      <Field label="Entrada máxima"><input className="field" type="number" min="1000" value={draft.leagueMaxFee ?? 100000} onChange={e => set('leagueMaxFee', +e.target.value)} /></Field>
+      <Field label="Países donde se permite la entrada de pago" hint="Como aparece en el perfil: Colombia, México… o ALL para todos"><input className="field" value={draft.leagueCountries ?? 'ALL'} onChange={e => set('leagueCountries', e.target.value)} /></Field>
+    </div>
+    {err && <div className="banner">{err}</div>}
+    <h3 style={{ marginTop: 16 }}>Premios por pagar ({pend.length})</h3>
+    {!d ? <div className="empty">Cargando…</div> : !d.prizes.length ? <p className="meta" style={{ display: 'block' }}>Todavía no hay premios.</p> : d.prizes.map(p => <div key={p.id} className="row" style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center', margin: '6px 0' }}>
+      <b>{n.format(p.amount)}</b><span>{p.kind === 'reembolso' ? 'Reembolso' : 'Premio'} · {p.name} (@{p.handle}) · {p.email || 'sin correo'}</span><span className="meta">{p.league_name}{p.note ? ' · ' + p.note : ''}</span>
+      <span className="grow" /><button className={'btn sm' + (p.paid ? ' ghost' : '')} onClick={() => mark(p.id, !p.paid)}>{p.paid ? 'Pagado ✓ (deshacer)' : 'Marcar como pagado'}</button></div>)}
+    <h3 style={{ marginTop: 16 }}>Ligas</h3>
+    {(d?.leagues || []).map(l => <div key={l.id} className="row" style={{ gap: 10, flexWrap: 'wrap', margin: '4px 0' }}><b>{l.name}</b><span className="meta">{l.fee ? n.format(l.fee) : 'gratis'} · {l.members} jugadores{l.fee ? `, ${l.payers} pagaron · tu comisión ${n.format(l.cut)}` : ''} · {l.status === 'open' ? 'termina ' + date(l.ends) : l.status === 'void' ? 'anulada' : 'terminada'}</span></div>)}
+  </Section>
+}
+
 function BetsTab({ draft, setDraft, save }) {
   const list = draft.bets || [], set = (i, k, v) => setDraft({ ...draft, bets: list.map((h, j) => j === i ? { ...h, [k]: v } : h) })
   const [clicks, setClicks] = useState(null)

@@ -330,7 +330,7 @@ function startSession(res, userId, extra) {
   db.prepare('INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)').run(token, userId, now())
   return { 'Set-Cookie': `planeta_s=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 90}${res.req?.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`, ...extra }
 }
-let TV = null, tilesCount = null, stCache = null, camsCache = null, SPORTS = null, WDEV = null, EXTRAS = null, FEST = null, SITES = null
+let TV = null, tilesCount = null, stCache = null, camsCache = null, SPORTS = null, LIGAS = null, WDEV = null, EXTRAS = null, FEST = null, SITES = null
 // fecha del reto del día en la zona horaria elegida en el panel
 const dayKey = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: S().dailyTZ || 'America/Bogota' }) } catch { return new Date().toISOString().slice(0, 10) } }
 // YouTube: video en vivo (watch, live, youtu.be, embed, shorts) o canal (su transmisión en vivo actual)
@@ -875,16 +875,17 @@ async function api(req, res, url) {
   }
   if (p === '/api/pay' && method === 'POST') {
     need(); if (limited('payc:' + me.id, 20, 3600e3)) return send(res, 429, { error: 'Demasiados intentos de pago seguidos. Espera un rato y vuelve a intentarlo.' })
-    const b = await readBody(req), st = S(), item = b.item === 'radio' ? 'radio' : b.item === 'biz' ? 'biz' : b.item === 'evento' ? 'evento' : b.item === 'plus' && st.plusOn === true ? 'plus' : b.item === 'post' && st.postOn !== false ? 'post' : null, provider = String(b.provider || '')
+    const b = await readBody(req), st = S(), item = b.item === 'radio' ? 'radio' : b.item === 'biz' ? 'biz' : b.item === 'evento' ? 'evento' : b.item === 'plus' && st.plusOn === true ? 'plus' : b.item === 'post' && st.postOn !== false ? 'post' : b.item === 'liga' && LIGAS ? 'liga' : null, provider = String(b.provider || '')
     if (!item) return send(res, 400, { error: 'Servicio no válido.' })
     if (!PAY.available().includes(provider)) return send(res, 400, { error: 'Ese medio de pago no está activo.' })
-    let title, target
+    let title, target, ligaRow = null
     if (item === 'radio') { const x = db.prepare('SELECT id, name FROM stations WHERE id = ? AND owner_id = ?').get(+b.targetId, me.id); if (!x) return send(res, 404, { error: 'Esa emisora no es tuya.' }); target = x.id; title = `Emisora "${x.name}" en ${st.name} · 1 mes` }
     else if (item === 'evento') { const x = db.prepare('SELECT id, title, cat FROM posts WHERE id = ? AND user_id = ?').get(+b.targetId, me.id); if (!x) return send(res, 404, { error: 'Esa publicación no es tuya.' }); if (x.cat !== 'eventos') return send(res, 400, { error: 'Solo se pueden promocionar publicaciones de la categoría Eventos.' }); target = x.id; title = `Evento "${String(x.title).slice(0, 60)}" promocionado en ${st.name} · ${+st.planEvento?.days || 7} días` }
+    else if (item === 'liga') { const o = LIGAS.payable(me, b.targetId); if (o.error) return send(res, 400, { error: o.error }); ligaRow = o.league; target = ligaRow.id; title = `Entrada a la liga "${String(ligaRow.name).slice(0, 50)}" en ${st.name}` }
     else if (item === 'post') { const x = db.prepare('SELECT id, title FROM posts WHERE id = ? AND user_id = ?').get(+b.targetId, me.id); if (!x) return send(res, 404, { error: 'Esa publicación no es tuya.' }); target = x.id; title = `Publicación patrocinada "${String(x.title).slice(0, 60)}" en ${st.name} · ${+st.planPost?.days || 7} días` }
     else if (item === 'plus') { target = me.id; title = `PLANETA+ en ${st.name} · ${+st.planPlus?.days || 30} días` }
     else { if (!me.biz) return send(res, 400, { error: 'Primero activa "Es un negocio" en tu perfil.' }); target = me.id; title = `Negocio destacado "${me.biz_name || me.name}" en ${st.name} · 1 mes` }
-    const amount = +(item === 'radio' ? st.radioAmount : item === 'evento' ? st.eventAmount : item === 'plus' ? st.plusAmount : item === 'post' ? st.postAmount : st.bizAmount), usd = +(item === 'radio' ? st.radioUSD : item === 'evento' ? st.eventUSD : item === 'plus' ? st.plusUSD : item === 'post' ? st.postUSD : st.bizUSD), currency = provider === 'paypal' ? 'USD' : String(st.currency || 'COP').toUpperCase()
+    const amount = +(ligaRow ? ligaRow.fee : item === 'radio' ? st.radioAmount : item === 'evento' ? st.eventAmount : item === 'plus' ? st.plusAmount : item === 'post' ? st.postAmount : st.bizAmount), usd = +(ligaRow ? Math.max(0.5, Math.round(ligaRow.fee * (+st.bizUSD || 0) / (+st.bizAmount || 1) * 100) / 100) : item === 'radio' ? st.radioUSD : item === 'evento' ? st.eventUSD : item === 'plus' ? st.plusUSD : item === 'post' ? st.postUSD : st.bizUSD), currency = provider === 'paypal' ? 'USD' : String(st.currency || 'COP').toUpperCase()
     if (!(amount > 0) || (provider === 'paypal' && !(usd > 0))) return send(res, 400, { error: 'El precio aún no está configurado.' })
     const ref = 'PL' + Date.now().toString(36) + crypto.randomBytes(5).toString('hex')
     const origin = (req.headers['x-forwarded-proto'] || 'http') + '://' + (req.headers['x-forwarded-host'] || req.headers.host)
@@ -923,6 +924,8 @@ async function api(req, res, url) {
   if (p.startsWith('/api/admin/')) {
     if (!me || (me.role !== 'admin' && me.role !== 'mod')) return send(res, 403, { error: 'No tienes permiso para entrar al panel.' })
     const adminOnly = () => { if (me.role !== 'admin') throw Object.assign(new Error('Solo el administrador puede hacer esto.'), { code: 403 }) }
+    if (p === '/api/admin/ligas' && method === 'GET') { adminOnly(); return send(res, 200, LIGAS ? LIGAS.adminList() : { prizes: [], leagues: [] }) }
+    if ((m = /^\/api\/admin\/ligas\/prize\/(\d+)$/.exec(p)) && method === 'POST') { adminOnly(); const b = await readBody(req); return LIGAS && LIGAS.markPaid(m[1], !!b.paid) ? send(res, 200, { ok: true }) : send(res, 404, { error: 'No existe ese premio.' }) }
     if (p === '/api/admin/bets/clicks' && method === 'GET') { adminOnly(); return send(res, 200, { rows: db.prepare('SELECT house, SUM(n) AS n, SUM(CASE WHEN day >= ? THEN n ELSE 0 END) AS week FROM bet_clicks WHERE day >= ? GROUP BY house ORDER BY n DESC').all(new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10), new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10)) }) }
     if (p === '/api/admin/health' && method === 'GET') return send(res, 200, await healthReport())
     if (p === '/api/admin/health/errors' && method === 'DELETE') { adminOnly(); ERRS.length = 0; return send(res, 200, { ok: true }) }
@@ -1091,6 +1094,14 @@ async function api(req, res, url) {
     }
     if (p === '/api/pred/picks' && method === 'GET' && PR) { if (!me) return send(res, 200, {}); const ids = String(url.searchParams.get('ids') || '').split(',').map(Number).filter(n => Number.isInteger(n)).slice(0, 120); return send(res, 200, PR.picks(me.id, ids)) }
     if (p === '/api/pred/me' && method === 'GET' && PR) return me ? send(res, 200, PR.mine(me.id)) : send(res, 401, { error: 'Entra a tu cuenta.' })
+  }
+  // ---------- ligas de pronósticos ----------
+  if (p.startsWith('/api/ligas') && LIGAS) {
+    const cf = LIGAS.cfg()
+    if (p === '/api/ligas' && method === 'GET') { need(); return send(res, 200, { on: cf.on, paid: cf.paid && PAY.available().length > 0, min: cf.min, max: cf.max, commission: cf.commission, currency: cf.currency, leagues: cf.on ? LIGAS.mine(me.id) : [] }) }
+    if (p === '/api/ligas' && method === 'POST') { need(); if (limited('lgc:' + me.id, 10, 3600e3)) return send(res, 429, { error: 'Demasiadas ligas seguidas. Espera un rato.' }); const o = LIGAS.create(me, await readBody(req)); return o.ok ? send(res, 200, o) : send(res, o.code, { error: o.error }) }
+    if (p === '/api/ligas/join' && method === 'POST') { need(); if (limited('lgj:' + me.id, 30, 3600e3)) return send(res, 429, { error: 'Demasiados intentos. Espera un rato.' }); const o = LIGAS.join(me, (await readBody(req)).code); return o.ok ? send(res, 200, o) : send(res, o.code, { error: o.error }) }
+    if ((m = /^\/api\/ligas\/(\d+)$/.exec(p)) && method === 'GET') { need(); const l = LIGAS.one(m[1], me.id); return l ? send(res, 200, l) : send(res, 404, { error: 'Esa liga no existe o no eres parte de ella.' }) }
   }
   if (p === '/api/me' && method === 'GET') return send(res, 200, { user: me ? { ...publicUser(me), email: db.prepare('SELECT email FROM users WHERE id = ?').get(me.id)?.email || '' } : null, videoMaxSeconds: videoMax(), storage: r2 ? 'r2' : 'local' })
 
@@ -1754,12 +1765,13 @@ function applyPayment(pay) {
   const st = S(), month = (+(pay.item === 'radio' ? st.planRadio : pay.item === 'evento' ? st.planEvento : pay.item === 'plus' ? st.planPlus : pay.item === 'post' ? st.planPost : st.planBiz)?.days || 30) * 864e5
   if (pay.item === 'radio') { const st = db.prepare('SELECT paid_until FROM stations WHERE id = ?').get(pay.target_id); if (st) db.prepare('UPDATE stations SET paid_until = ? WHERE id = ?').run(Math.max(now(), st.paid_until || 0) + month, pay.target_id); stCache = null; broadcast({ type: 'stations' }) }
   else if (pay.item === 'plus') { const u = db.prepare('SELECT plus_until FROM users WHERE id = ?').get(pay.target_id); if (u) db.prepare('UPDATE users SET plus_until = ? WHERE id = ?').run(Math.max(now(), u.plus_until || 0) + month, pay.target_id) }
+  else if (pay.item === 'liga') { if (LIGAS) LIGAS.paidEntry(pay.user_id, pay.target_id) }
   else if (pay.item === 'evento' || pay.item === 'post') { const x = db.prepare('SELECT promo_until FROM posts WHERE id = ?').get(pay.target_id); if (x) { const hasta = Math.max(now(), x.promo_until || 0) + month; db.prepare('UPDATE posts SET promo_until = ?, expires_at = CASE WHEN expires_at IS NULL THEN NULL ELSE MAX(expires_at, ?) END WHERE id = ?').run(hasta, hasta, pay.target_id) } }
   else { const u = db.prepare('SELECT featured_until, biz_until FROM users WHERE id = ?').get(pay.target_id); if (u) { db.prepare('UPDATE users SET featured_until = ?, biz_until = ?, biz_flag = 0 WHERE id = ?').run(Math.max(now(), u.featured_until || 0) + month, Math.min(BIZ_FOREVER, Math.max(now(), u.biz_until || 0) + month), pay.target_id); placesCache.clear(); bizListCache = null } broadcast({ type: 'post' }) }
   db.exec('COMMIT')
   } catch (e) { try { db.exec('ROLLBACK') } catch { /* nada */ } console.error('Pago aprobado pero NO se pudo activar (se reintenta):', pay.ref, e.message); return }
   console.log('Pago aprobado:', pay.ref, pay.item, pay.amount, pay.currency, pay.provider)
-  try { notify(pay.user_id, 'bizexp', null, pay.item === 'evento' || pay.item === 'post' ? pay.target_id : null, pay.item === 'radio' ? 'Pago aprobado. Tu emisora ya está activa.' : pay.item === 'evento' ? 'Pago aprobado. Tu evento ya está promocionado.' : pay.item === 'post' ? 'Pago aprobado. Tu publicación ya está patrocinada.' : pay.item === 'plus' ? 'Pago aprobado. ¡Ya tienes PLANETA+!' : 'Pago aprobado. Tu negocio ya está destacado.') } catch { /* el aviso es un extra */ }
+  try { notify(pay.user_id, 'bizexp', null, pay.item === 'evento' || pay.item === 'post' ? pay.target_id : null, pay.item === 'radio' ? 'Pago aprobado. Tu emisora ya está activa.' : pay.item === 'evento' ? 'Pago aprobado. Tu evento ya está promocionado.' : pay.item === 'liga' ? 'Pago aprobado. ¡Ya estás dentro de la liga!' : pay.item === 'post' ? 'Pago aprobado. Tu publicación ya está patrocinada.' : pay.item === 'plus' ? 'Pago aprobado. ¡Ya tienes PLANETA+!' : 'Pago aprobado. Tu negocio ya está destacado.') } catch { /* el aviso es un extra */ }
 }
 // por si alguien paga y no vuelve a la web: cada 2 min se revisan los pagos recientes (últimas 3 h) y, rotando, todos los pendientes de los últimos 7 días
 // (los pagos en efectivo tardan días; y si hay muchos cobros abandonados, un pago real nunca queda sin revisar)
@@ -1835,6 +1847,7 @@ function cleanCards() { try {
 setTimeout(cleanCards, 120e3).unref(); setInterval(cleanCards, 36e5).unref()
 
 SPORTS = require('./sports')({ db, S, UPLOADS, R2, r2, save: ADMIN.saveSettings, secret: ADMIN.secret, WORLD, broadcast: (ev, to) => { broadcast(ev, to); if (ev && ev.type === 'goal' && ev.map !== false) PUSH.goal(ev); if (ev && (ev.type === 'goal' || ev.type === 'matchev')) PUSH.team(ev) }, now })
+{ const PRED = SPORTS?.ARCH?.PRED; if (PRED) LIGAS = require('./ligas')({ db, S, now, notify, PR: PRED, hasPay: () => PAY.available().length > 0 }) }
 WDEV = require('./wdevents')({ db, S, now, publicUrl, R2, r2 })
 TV = require('./tv')({ db, now, putImage: putExternalImage, secret: ADMIN.secret })
 EXTRAS = require('./extras')({ db, S, broadcast, now })
