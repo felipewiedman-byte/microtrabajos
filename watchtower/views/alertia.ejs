@@ -8,23 +8,43 @@
 <div style="width:100%;display:flex;min-height:100vh">
   <%- include('partials/sidebar', { active: 'alertia' }) %>
   <main style="flex:1;min-width:0;padding:22px 30px;display:flex;flex-direction:column;gap:16px">
-    <div>
-      <h1 style="margin:0;font-size:21px;font-weight:800">Alertia</h1>
-      <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px"><%= stats.pendingAlerts %> alertas sin leer de <%= events.length %> en total</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+      <div>
+        <h1 style="margin:0;font-size:21px;font-weight:800">Alertia</h1>
+        <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px"><%= stats.pendingAlerts %> alertas sin leer de <%= events.length %> en total</p>
+      </div>
+      <% if (stats.pendingAlerts > 0) { %>
+        <span class="status" style="background:rgba(245,185,74,0.14);color:#f5b94a"><span class="dot" style="background:#f5b94a"></span><%= stats.pendingAlerts %> pendientes</span>
+      <% } %>
     </div>
 
     <div class="card" style="overflow:hidden">
       <% if (!events.length) { %>
-        <p style="color:#6b7086;font-size:13px;padding:30px;text-align:center">Aún no se ha generado ninguna alerta. En cuanto detectemos un cambio en tus fuentes, aparecerá aquí.</p>
+        <div style="padding:50px 30px;text-align:center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" style="opacity:.35;margin-bottom:10px"><path d="M12 3l8 3.6v6.4c0 5-3.3 8-8 9.8-4.7-1.8-8-4.8-8-9.8V6.6L12 3z" stroke="currentColor" stroke-width="1.5"/></svg>
+          <p style="color:#6b7086;font-size:13px;margin:0">Aún no se ha generado ninguna alerta. En cuanto detectemos un cambio en tus fuentes, aparecerá aquí.</p>
+        </div>
       <% } %>
       <% events.forEach(function(e) {
            const source = sourceById[e.source_id];
            const isErr = e.type === 'error';
+           const iconBg = isErr ? 'rgba(245,86,74,0.14)' : 'rgba(95,227,163,0.14)';
+           const iconColor = isErr ? '#f5564a' : '#5fe3a3';
       %>
-        <div style="display:flex;align-items:flex-start;gap:14px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.05);<%= e.is_read ? 'opacity:.55' : '' %>">
-          <span class="tag" style="background:<%= isErr ? 'rgba(245,86,74,0.14)' : 'rgba(95,227,163,0.12)' %>;color:<%= isErr ? '#f5564a' : '#5fe3a3' %>;margin-top:2px"><%= isErr ? 'ERROR' : 'CAMBIO' %></span>
-          <div style="flex:1">
-            <p style="margin:0;font-size:13.5px;font-weight:600"><%= e.message %></p>
+        <div style="display:flex;align-items:flex-start;gap:14px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.05);<%= e.is_read ? 'opacity:.5' : '' %>">
+          <div style="width:34px;height:34px;border-radius:10px;background:<%= iconBg %>;display:flex;align-items:center;justify-content:center;flex:0 0 auto">
+            <% if (isErr) { %>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 9v4M12 17h.01" stroke="<%= iconColor %>" stroke-width="2" stroke-linecap="round"/><path d="M10.3 3.9L2.5 17.5c-.5.9.1 2 1.1 2h16.8c1 0 1.6-1.1 1.1-2L13.7 3.9c-.5-.9-1.9-.9-2.4 0z" stroke="<%= iconColor %>" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            <% } else { %>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 16l5-5 4 4 7-8" stroke="<%= iconColor %>" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <% } %>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="tag" style="background:<%= iconBg %>;color:<%= iconColor %>"><%= isErr ? 'ERROR' : 'CAMBIO' %></span>
+              <% if (!e.is_read) { %><span class="dot" style="background:#93b1ff"></span><% } %>
+            </div>
+            <p style="margin:6px 0 0;font-size:13.5px;font-weight:600"><%= e.message %></p>
             <p style="margin:4px 0 0;font-size:11.5px;color:#6b7086"><%= source ? source.name : 'Fuente eliminada' %> · <%= new Date(e.created_at).toLocaleString('es-CO') %></p>
           </div>
           <% if (!e.is_read) { %>
