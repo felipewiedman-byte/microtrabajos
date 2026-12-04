@@ -477,3 +477,9 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 .cd.wt .pl{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding:6px 10px!important;gap:4px!important}.cd.wt .pl::-webkit-scrollbar{display:none}
 .cd.wt .pl b{flex:none;white-space:nowrap;padding:3px 9px!important;font-size:10.5px!important;line-height:1.3;height:auto!important;min-height:0!important}
 .cd.wt .stw{max-height:236px;overflow-y:auto;scrollbar-width:thin}.cd.wt .stw thead th{position:sticky;top:0;background:#eef2f9;z-index:1}
+
+/* Clasificaciones: sin scroll horizontal (las pestañas se reparten el ancho); barra vertical muy sutil */
+.cd.wt .pl{overflow:hidden!important}
+.cd.wt .pl b{flex:1 1 0!important;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:center;padding:3px 4px!important;font-size:10px!important}
+.cd.wt .stw{scrollbar-width:thin;scrollbar-color:#14325f33 transparent}
+.cd.wt .stw::-webkit-scrollbar{width:4px}.cd.wt .stw::-webkit-scrollbar-track{background:transparent}.cd.wt .stw::-webkit-scrollbar-thumb{background:#14325f33;border-radius:4px}
