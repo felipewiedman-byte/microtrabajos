@@ -216,9 +216,9 @@ a.rw{color:#0b1b33}.rw .pbc{font-size:8px}
 .sdr{overflow-y:auto;scrollbar-width:none}.sdr::-webkit-scrollbar{display:none}.sdr .cd{flex:none!important}
 .trk.st{width:auto}
 
-.rf-mm{min-height:370px!important}.rf-ll{overflow:hidden}.rf-ll p{flex:none}
-@media(max-height:900px){.bn{min-height:540px!important}.w{flex:none!important;height:auto!important}.sd,.sdr{min-height:0}}
-@media(max-height:900px){html,body{height:auto!important;min-height:100vh!important;overflow:visible auto!important}}
+.rf-mm{min-height:250px!important}.rf-ll{overflow:hidden}.rf-ll p{flex:none}
+@media(max-height:820px){.bn{min-height:540px!important}.w{flex:none!important;height:auto!important}.sd,.sdr{min-height:0}}
+@media(max-height:820px){html,body{height:auto!important;min-height:100vh!important;overflow:visible auto!important}}
 html{background:#061a3a}body{background-color:#061a3a}
 .rf-bet{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:2px 12px 6px}.rf-bet .bet-go{height:24px;font-size:11px}.rf-bet .bet-18{font-size:9.5px;color:#8fb0de}.b2b+.rf-bet{margin-top:-2px}
 :root{--sf:#ffffff14;--mu:#9fb3d1;--tx:#fff}
@@ -297,3 +297,5 @@ body:has(.lpw){height:auto!important;min-height:100vh!important;overflow:visible
 .bn.lpw .lp-tm img,.bn.lpw .lp-tm .ph,.bn.lpw .lp-tm .lo{width:44px;height:44px}
 .bn.lpw .lp-top{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}
 .bn.lpw .lp-sc b{font-size:38px}
+.lgi{height:30px;width:auto;display:block}.ft .lgi{height:24px}
+.rf-tl{flex:none!important;min-height:38px}.rf-st3,.b2tabs,.b2h{flex:none}
