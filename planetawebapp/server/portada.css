@@ -459,14 +459,3 @@ table{display:block;overflow-x:auto;max-width:100%}
 .cdi{display:inline-block;width:9px;height:13px;border-radius:2px;margin-right:6px;vertical-align:-2px;background:#facc15;box-shadow:0 0 6px #facc1566}.cdi.r{background:#ef4444;box-shadow:0 0 6px #ef444466}
 #pb-list{flex:0 1 auto!important;min-height:90px!important;overflow-y:auto!important;display:block}#pb-list .rw{min-height:34px}
 .mn:has(#pb-list) .bn{flex:0 1 auto;max-height:300px;overflow:hidden}
-/* escritorio con alineaciones: la cancha ocupa TODO el ancho (sin hueco arriba) y las dos alineaciones van debajo, lado a lado */
-@media(min-width:1001px){
-.bn{height:auto!important;max-height:none!important;overflow:visible!important;flex:none!important}
-.rf-mm:not(.nl){display:grid!important;grid-template-columns:1fr 1fr;gap:8px;flex:none!important;height:auto!important;min-height:0!important}
-.rf-mm:not(.nl)>.rf-pc{grid-column:1/-1;grid-row:1;height:auto!important;aspect-ratio:1000/367!important;min-height:0!important;position:relative;overflow:hidden;flex:none!important}
-.rf-mm:not(.nl)>.rf-pc .lp{position:absolute;inset:0;height:100%!important}
-.rf-mm:not(.nl)>.rf-ll{display:flex!important;grid-row:2;height:auto!important;min-height:0!important;contain:none!important;overflow:visible!important}
-.rf-mm:not(.nl)>.rf-ll:first-child{grid-column:1}.rf-mm:not(.nl)>.rf-ll:last-child{grid-column:2}
-.rf-mm:not(.nl)>.rf-ll ul{flex:none!important;gap:5px;justify-content:flex-start}
-}
-@media(min-width:1001px){body:has(.rf-mm:not(.nl)){height:auto!important;min-height:100vh!important;overflow:visible auto!important;grid-template-rows:52px auto 44px!important}body:has(.rf-mm:not(.nl)) .w{height:auto!important;min-height:0}body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
