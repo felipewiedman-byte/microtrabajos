@@ -3,7 +3,7 @@
 // de los resultados del mapa, el primero que es un estadio o campo deportivo
 const stadiumHit = r => (Array.isArray(r) ? r : []).find(h => /^(stadium|sports_centre|pitch|track)$/i.test(h?.kind || '') || /stadium/i.test(h?.name || '') && /^(leisure|building)$/i.test(h?.cat || '')) || null
 // resultado del mapa cuyo nombre contiene las palabras DISTINTIVAS del estadio, de tipo lugar (no calle) y cerca de la ciudad: «Atanasio Girardot» = «Estadio Atanasio Girardot»
-const GENERIC = /^(stadium|stadion|stade|stadio|estadio|estadi|estadium|estadio|arena|municipal|national|nacional|de|del|la|el|los|las|di|du|des|the|fc|cf|cd|sc|park|ground|sports|sport|center|centre|campo|complex|complejo|ciudad|deportiva|football|futbol)$/
+const { GENERIC, km, osmPick, finders } = require('./venues')
 const nameHit = (res, name, near, kmFn) => {
   const tok = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
   const want = tok(String(name).split(',')[0]).filter(w => !GENERIC.test(w) && w.length >= 3); if (!want.length || !near) return null
@@ -83,7 +83,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
     return u.id
   }
   // ---- ubicación de estadios: fuente fiable primero (Wikidata, con coordenadas oficiales), mapa después, ciudad como último recurso (aproximada y marcada) ----
-  const km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lon - a.lon), h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)) }
+  const FIND = finders({ isCountry: n => isCountry(n) })
   async function wikidataVenue(name, near, city) {
     const base = process.env.WIKIDATA_URL || 'https://www.wikidata.org/w/api.php'
     const get = async params => { const r = await fetch(base + '?' + new URLSearchParams({ format: 'json', ...params }), { headers: { 'User-Agent': 'WorbitaBot/1.0 (consulta de estadios)' }, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error('wikidata ' + r.status); return r.json() }
@@ -108,12 +108,12 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
   // ---- estadios y canchas CON NOMBRE alrededor de la ciudad (OpenStreetMap / Overpass): 1 consulta por ciudad, guardada 30 días ----
   db.exec('CREATE TABLE IF NOT EXISTS sport_osm (key TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER NOT NULL)')
   let osmChain = Promise.resolve()
-  const OVERPASS = process.env.OVERPASS_URL ? [process.env.OVERPASS_URL] : ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
+  const OVERPASS = process.env.OVERPASS_URL ? [process.env.OVERPASS_URL] : ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
   let opBest = 0, opWarn = 0
   async function overpass(q) {
     let last = null
     for (let k = 0; k < OVERPASS.length; k++) { const i = (opBest + k) % OVERPASS.length
-      try { const r = await fetch(OVERPASS[i], { method: 'POST', headers: { 'User-Agent': 'WorbitaBot/1.0 (ubicación de estadios)', 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(60000) })
+      try { const r = await fetch(OVERPASS[i], { method: 'POST', headers: { 'User-Agent': 'WorbitaBot/1.0 (ubicación de estadios)', 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(25000) })
         if (r.ok) { opBest = i; return await r.json() } last = new Error('overpass ' + r.status + ' en ' + new URL(OVERPASS[i]).host) } catch (e) { last = e }
     }
     if (now() - opWarn > 3600e3) { opWarn = now(); console.warn('[estadios] ningún servidor de Overpass respondió:', last?.message) }   // como mucho un aviso por hora
@@ -123,7 +123,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
     const key = (+lat).toFixed(2) + ',' + (+lon).toFixed(2) + ',' + radius, c = db.prepare('SELECT data, at FROM sport_osm WHERE key = ?').get(key)
     if (c && now() - c.at < 30 * 864e5) { try { return Promise.resolve(JSON.parse(c.data)) } catch { /* se vuelve a pedir */ } }
     const run = osmChain.catch(() => {}).then(async () => {
-      const q = `[out:json][timeout:40];(nwr["leisure"~"^(stadium|sports_centre|pitch|track|sports_hall)$"]["name"](around:${radius},${(+lat).toFixed(5)},${(+lon).toFixed(5)});nwr["building"="stadium"]["name"](around:${radius},${(+lat).toFixed(5)},${(+lon).toFixed(5)}););out center tags 3000;`
+      const q = `[out:json][timeout:25];(nwr["leisure"~"^(stadium|sports_centre|pitch|track|sports_hall)$"]["name"](around:${radius},${(+lat).toFixed(5)},${(+lon).toFixed(5)});nwr["building"="stadium"]["name"](around:${radius},${(+lat).toFixed(5)},${(+lon).toFixed(5)}););out center tags 3000;`
       const d = await overpass(q), out = []
       for (const e of d.elements || []) { const t = e.tags || {}, la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon; if (la == null) continue
         out.push([[t.name, t.alt_name, t.old_name, t.official_name, t.short_name, t['name:en'], t['name:es']].filter(Boolean).join('|'), t.leisure || t.building || '', +(+la).toFixed(6), +(+lo).toFixed(6)]) }
@@ -131,30 +131,9 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
       return out })
     osmChain = run.catch(() => {}); return run
   }
-  // palabras: «U-M» = «um»; las genéricas no cuentan y las «débiles» (soccer, field…) solo desempatan
-  const WEAK = /^(soccer|field|fields|university|college|memorial|athletic|athletics|community|high|school|complex|stadium|centre|center|sports|sport|football|futbol|baseball|softball|pitch|park|ground|grounds)$/
-  const vTok = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\b([a-z])[-.&]([a-z])\b/g, '$1$2').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
-  function osmPick(name, list, near) {
-    // «Maloney Field at Laird Q. Cagan Stadium»: se prueba el nombre completo y cada parte
-    const variants = [name, ...String(name).split(/\s+(?:at|@|-|–|en)\s+|,/i)].map(x => x.trim()).filter(Boolean)
-    let best = null, bestS = 0
-    for (const [names, type, lat, lon] of list || []) {
-      const cands = String(names).split('|').map(vTok)
-      for (const v of variants) {
-        const all = vTok(v).filter(w => !GENERIC.test(w) || WEAK.test(w)), strong = all.filter(w => !WEAK.test(w) && (w.length >= 3 || /^[a-z]{2}$/.test(w))), weak = [...all.filter(w => WEAK.test(w)), ...vTok(v).filter(w => /^\d+$/.test(w))]
-        if (!strong.length) continue
-        for (const c of cands) { const have = new Set(c)
-          const sm = strong.filter(w => have.has(w)).length; if (!sm) continue
-          const ratio = sm / strong.length; if (ratio < 0.5) continue
-          const sc = ratio + 0.15 * weak.filter(w => have.has(w)).length + (type === 'stadium' ? 0.1 : 0) - (near ? Math.min(km({ lat, lon }, near), 30) / 300 : 0)
-          if (sc > bestS) { bestS = sc; best = { lat, lon } } }
-      }
-    }
-    return best
-  }
   async function venueOf(f) {
     const v = f.fixture.venue || {}, name = v.name || '', city = v.city || ''
-    const key = norm(name + '|' + city); if (!key.replace(/ /g, '')) return null
+    const key = venueKey(f); if (!key.replace(/ /g, '')) return null
     const c = db.prepare('SELECT * FROM sport_venues WHERE key = ?').get(key)
     // estadio ya guardado pero sin ciudad: se completa una vez con sus coordenadas
     if (c && c.lat != null && !c.city) { try { const g = await WORLD.reverse(c.lat, c.lon); if (g?.city) { c.city = g.city; c.country = g.country || c.country; db.prepare('UPDATE sport_venues SET city = ?, country = ? WHERE key = ?').run(c.city, c.country, key) } } catch { /* nada */ } }
@@ -169,6 +148,10 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
       return cityPt }
     // 1) Wikidata
     if (name.trim()) { try { const w = await wikidataVenue(name, (await cityPoint()) || null, city); if (w) { hit = w; how = 'wikidata' } } catch { failed = true } }
+    // 1b) Wikipedia: coordenadas del artículo del estadio (busca por texto, tolera nombres distintos)
+    if (!hit && name.trim()) { try { const cp = await cityPoint(), h = await FIND.wikipediaVenue(name, { near: cp && !cp.wide ? cp : null, city }); if (h) { hit = h; how = 'wikipedia' } } catch { failed = true } }
+    // 1c) estadio local del equipo (Wikidata): con el nombre del proveedor debe coincidir o quedar cerca de la ciudad; sin nombre, el estadio del equipo local
+    if (!hit && f.teams?.home?.name) { try { const cp = await cityPoint(), h = await FIND.teamHomeVenue(f.teams.home.name, { near: cp && !cp.wide ? cp : null, venueName: name.trim() }); if (h) { hit = h; how = 'equipo' } } catch { failed = true } }
     // 2) estadios y canchas con nombre alrededor de la ciudad (OpenStreetMap)
     if (!hit && name.trim()) { const cp = await cityPoint(); if (cp) { try { const h = osmPick(name, await osmNear(cp.lat, cp.lon, cp.wide ? 50000 : 20000), cp.wide ? null : cp); if (h) { hit = { ...h, city: cp.city, country: cp.country }; how = 'osm' } } catch { failed = true } } }
     // 3) el mapa, solo si lo reconoce como estadio y queda cerca de la ciudad (nunca una calle o un cerro con nombre parecido)
@@ -182,6 +165,8 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
         const h = osmPick(name, res.map(r => [String(r.name || '').split(',')[0], r.kind || '', +r.lat, +r.lon]), cp); if (h) { hit = { ...h, city: cp.city, country: cp.country }; how = 'mapa'; break } } catch { failed = true } } } }
     // 3) la ciudad (aproximada): queda marcada para corregirla desde el panel
     if (!hit) { const cp = await cityPoint(); if (cp) { hit = cp; how = 'ciudad' } }
+    // sin ciudad: el país del equipo local o de la liga (aproximado); se corrige solo cuando aparezca el estadio
+    if (!hit) { const q = country || (isCountry(f.teams?.home?.name) ? f.teams.home.name : '') || (CONT.test(lc) ? '' : lc); if (q) { try { const r = await WORLD.search(q); if (r && r[0]) { hit = { lat: +r[0].lat, lon: +r[0].lon, city: '', country: r[0].country || q }; how = 'ciudad' } } catch { failed = true } } }
     if (!hit && failed) return null
     const row = hit ? { lat: +hit.lat, lon: +hit.lon, city: hit.city || city, country: hit.country || f.league?.country || '' } : null
     // sin ciudad: se pregunta al mapa en qué ciudad están esas coordenadas (así nunca queda «Estadio» ni «Europe»)
@@ -190,7 +175,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
     return row
   }
   // ---- corrección desde el panel ----
-  const venueKey = f => { const v = f.fixture?.venue || {}; return norm((v.name || '') + '|' + (v.city || '')) }
+  const venueKey = f => { const v = f.fixture?.venue || {}; return norm((v.name || '') + '|' + (v.city || '')) || (f.teams?.home?.name ? 'eq ' + norm(f.teams.home.name) : '') }   // sin estadio ni ciudad: el equipo local
   function moveVenuePosts(key, lat, lon, city, country) {
     let n = 0
     for (const r of db.prepare('SELECT post_id, data FROM sport_fixtures').all()) { try { if (r.post_id && venueKey(JSON.parse(r.data)) === key) { db.prepare('UPDATE posts SET lat = ?, lon = ?, city = COALESCE(?, city), country = COALESCE(?, country) WHERE id = ?').run(lat, lon, city ? String(city).slice(0, 80) : null, country ? String(country).slice(0, 60) : null, r.post_id); n++ } } catch { /* partido ilegible */ } }
@@ -621,7 +606,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
       const vk = venueKey(f); if (vk.replace(/\|/g, '').trim() && have.some(h => venueKey(h.f) === vk && Math.abs(h.f.fixture.timestamp * 1000 - ko) < 3 * 3600e3)) { c.duplicados++; continue }
       if (JUNK_VENUE.test(f.fixture.venue.name || '')) f.fixture.venue.name = ''
       // ESPN a veces no trae el estadio: en CLUBES se busca el del equipo local; en selecciones y juveniles no se inventa (queda sin ubicar)
-      if (!f.fixture.venue.name) { if (isCountry(f.teams.home.name) || /\bU\d{2}\b/i.test(f.teams.home.name + ' ' + f.teams.away.name)) { c.sinUbicar++; continue } f.fixture.venue.name = f.teams.home.name + ' stadium' }
+      if (!f.fixture.venue.name && !(isCountry(f.teams.home.name) || /\bU\d{2}\b/i.test(f.teams.home.name + ' ' + f.teams.away.name))) f.fixture.venue.name = f.teams.home.name + ' stadium'   // selecciones y juveniles sin estadio: se ubican por el estadio del equipo o el país (aproximado hasta que el proveedor lo informe)
       f.teams.home.logo = await espnLogo(f.teams.home); f.teams.away.logo = await espnLogo(f.teams.away)
       try { if (await upsert(f)) { n++; have.push({ id: f.fixture.id, f }) } else c.sinUbicar++ } catch (er) { c.errores++; console.error('[ESPN] no se pudo publicar un partido:', er.message) }
       if (n >= 150) break   // el resto entra en la siguiente vuelta (cada 15 min): los estadios nuevos se ubican de a poco
@@ -866,7 +851,19 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
     for (const v of db.prepare("SELECT key FROM sport_venues WHERE how = 'ciudad' OR lat IS NULL LIMIT 60").all()) { try { await research(v.key) } catch { /* se intenta mañana */ } await new Promise(k => setTimeout(k, 1200)) }
     state.lastSync = 0; metaSet('lastSync', 0)
   }
+  // los aproximados con partido en vivo o en las próximas 24 h se reintentan cada 15 min (máx. 8 por vuelta, cada uno como mucho cada 30 min): un partido importante no espera a mañana
+  const triedAt = new Map()
+  async function retryUrgent() {
+    const t = now(), want = new Set()
+    for (const r of db.prepare('SELECT data FROM sport_fixtures WHERE kickoff BETWEEN ? AND ?').all(t - 4 * 3600e3, t + 24 * 3600e3)) { try { want.add(venueKey(JSON.parse(r.data))) } catch { /* partido ilegible */ } }
+    const rows = db.prepare("SELECT key FROM sport_venues WHERE how = 'ciudad' OR lat IS NULL OR key LIKE 'eq %'").all().filter(v => want.has(v.key) && !(triedAt.get(v.key) > t - 30 * 60e3)).slice(0, 8)
+    let n = 0
+    for (const v of rows) { triedAt.set(v.key, t); try { const r = await research(v.key); if (r?.moved) n++ } catch { /* se intenta en la próxima vuelta */ } await new Promise(k => setTimeout(k, 1200)) }
+    if (n) broadcast({ type: 'post' })
+    if (triedAt.size > 500) for (const [k, v] of triedAt) if (v < t - 36e5) triedAt.delete(k)
+  }
   setTimeout(() => retryVenues().catch(e => console.error('estadios:', e.message)), 45e3).unref(); setInterval(() => retryVenues().catch(() => {}), 6 * 3600e3).unref()
+  setTimeout(() => retryUrgent().catch(() => {}), 90e3).unref(); setInterval(() => retryUrgent().catch(() => {}), 15 * 60e3).unref()
   setTimeout(() => migrate().catch(e => console.error('arreglo automático:', e.message)), 15e3).unref()
   // UNA sola vez: los estadios ubicados con la búsqueda anterior (ciudad sin estado/país) se vuelven a buscar y sus partidos se mueven.
   // Los corregidos a mano y los de Wikidata se respetan. Espera 20 min para que ESPN haya completado el estado y país de sus partidos.
