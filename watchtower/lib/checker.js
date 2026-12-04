@@ -59,15 +59,36 @@ function extractTitle(html) {
   return m ? m[1].trim() : null;
 }
 
-// Picks the first plausible price in the text (e.g. $689.00, $1,249, 19.99 USD).
+// Normalizes a numeric string that may use '.' or ',' as the thousands
+// separator, the decimal separator, or both (e.g. "1.500.000", "1,249.99",
+// "1.249,99"). Convention: a separator followed by exactly 3 digits with
+// no other separator after it is treated as a thousands separator.
+function normalizeNumberString(raw) {
+  const hasDot = raw.includes('.');
+  const hasComma = raw.includes(',');
+  if (hasDot && hasComma) {
+    const lastDot = raw.lastIndexOf('.');
+    const lastComma = raw.lastIndexOf(',');
+    return lastComma > lastDot
+      ? raw.replace(/\./g, '').replace(',', '.')
+      : raw.replace(/,/g, '');
+  }
+  if (hasDot || hasComma) {
+    const sep = hasDot ? '.' : ',';
+    const parts = raw.split(sep);
+    const last = parts[parts.length - 1];
+    const isThousands = parts.length > 2 || last.length === 3;
+    return isThousands ? parts.join('') : parts.join('.');
+  }
+  return raw;
+}
+
+// Picks the first plausible price in the text (e.g. $689.00, $1,249.99, $1.500.000).
 function extractPrice(text) {
   const matches = text.match(/\$\s?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?/g);
   if (!matches || !matches.length) return null;
   const raw = matches[0].replace(/[^\d.,]/g, '');
-  const normalized = raw.includes(',') && raw.includes('.')
-    ? raw.replace(/,/g, '')
-    : raw.replace(',', '.');
-  const value = parseFloat(normalized);
+  const value = parseFloat(normalizeNumberString(raw));
   return Number.isFinite(value) ? value : null;
 }
 
@@ -82,7 +103,11 @@ async function fetchPage(url) {
     const res = await fetch(url, {
       signal: controller.signal,
       redirect: 'follow',
-      headers: { 'User-Agent': 'WatchtowerBot/0.1 (+monitoring)' },
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
+      },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.text();
