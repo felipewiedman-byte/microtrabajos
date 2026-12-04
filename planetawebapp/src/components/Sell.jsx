@@ -14,7 +14,7 @@ function PayButtons({ opts, item, targetId, label }) {
   const [busy, setBusy] = useState(''), [err, setErr] = useState('')
   const go = async prov => { setErr(''); setBusy(prov); try { const d = await req('POST', '/api/pay', { item, targetId, provider: prov }); if (!d.url) throw new Error('La pasarela no devolvió el enlace de pago.'); location.href = d.url } catch (e) { setErr(e.message); setBusy('') } }
   if (!opts.providers.length) return <div className="banner">Los pagos en línea aún no están activos. Vuelve pronto.</div>
-  const n = new Intl.NumberFormat('es-CO'), price = item === 'radio' ? opts.radio : item === 'plus' ? (opts.plus || {}) : item === 'evento' ? (opts.evento || {}) : opts.biz
+  const n = new Intl.NumberFormat('es-CO'), price = item === 'radio' ? opts.radio : item === 'plus' ? (opts.plus || {}) : item === 'post' ? (opts.post || {}) : item === 'evento' ? (opts.evento || {}) : opts.biz
   return <div className="sell-pay">
     <div className="meta" style={{ display: 'block' }}>{label}</div>
     {opts.providers.map(p => <button key={p} type="button" className={'btn block' + (p === opts.providers[0] ? '' : ' ghost')} disabled={!!busy} onClick={() => go(p)}>
@@ -30,6 +30,18 @@ function PlusSell({ opts, user }) {
     <div className="row"><Star size={18} color="#b48cff" /><div className="grow"><b>{site.planPlus?.name || 'PLANETA+'}</b><div className="meta">{on ? <span style={{ color: '#b48cff' }}>Activo hasta el {until(user.plusUntil)}</span> : 'Sin activar'}</div></div></div>
     <ul className="sell-list">{(site.planPlus?.perks || []).map((x, i) => <li key={i}>{x}</li>)}<li>{site.planPlus?.days || 30} días; renuevas cuando quieras</li></ul>
     <PayButtons opts={opts} item="plus" label={on ? 'Renovar un mes más:' : 'Activa PLANETA+:'} />
+  </div>
+}
+
+function PostSell({ opts }) {
+  const site = useSite(), [list, setList] = useState(null), [err, setErr] = useState('')
+  useEffect(() => { req('GET', '/api/posts?filter=mine&limit=100').then(d => setList(d.posts || [])).catch(e => setErr(e.message)) }, [])
+  if (!list) return <div className="empty">{err || 'Cargando…'}</div>
+  if (!list.length) return <div className="sell-item"><p className="meta" style={{ display: 'block' }}>Primero publica algo (oferta, lanzamiento, aviso). Después vuelve aquí para patrocinarlo.</p></div>
+  return <div className="sell-list-wrap">
+    <ul className="sell-list">{(site.planPost?.perks || []).map((x, i) => <li key={i}>{x}</li>)}<li>{site.planPost?.days || 7} días por publicación</li></ul>
+    {list.map(p => { const on = +p.promo_until > Date.now(); return <div key={p.id} className="sell-item"><b>{p.title}</b>{on && <div className="meta" style={{ display: 'block' }}>Patrocinada hasta el {until(p.promo_until)}</div>}
+      <PayButtons opts={opts} item="post" targetId={p.id} label={on ? 'Extender el patrocinio:' : `Patrocina esta publicación por ${priceTxt(site, 'post')}:`} /></div> })}
   </div>
 }
 
@@ -60,6 +72,11 @@ export default function Sell({ kind, user, onClose, onAuth, onProfile, onKind })
   const site = useSite(), [opts, setOpts] = useState(null)
   useEffect(() => { req('GET', '/api/pay/options').then(setOpts).catch(() => setOpts({ providers: [], radio: {}, biz: {} })) }, [])
   const evento = kind === 'evento' || kind === 'radio'
+  if (kind === 'post') return <div className="sheet-bg" onClick={onClose}><div className="auth sell" onClick={e => e.stopPropagation()}>
+    <div className="row"><h2 className="grow" style={{ margin: 0 }}>Patrocina una publicación</h2><button className="icon" onClick={onClose} aria-label="Cerrar"><X size={16} /></button></div>
+    {!user ? <div className="sell-item"><p className="meta" style={{ display: 'block' }}>Crea tu cuenta gratis o entra para continuar.</p><div className="row"><button className="btn" onClick={() => onAuth('register')}>Crear cuenta</button><button className="btn ghost" onClick={() => onAuth('login')}>Entrar</button></div></div>
+      : !opts ? <div className="empty">Cargando…</div> : <PostSell opts={opts} />}
+  </div></div>
   if (kind === 'plus') return <div className="sheet-bg" onClick={onClose}><div className="auth sell" onClick={e => e.stopPropagation()}>
     <div className="row"><h2 className="grow" style={{ margin: 0 }}>PLANETA+</h2><button className="icon" onClick={onClose} aria-label="Cerrar"><X size={16} /></button></div>
     {!user ? <div className="sell-item"><p className="meta" style={{ display: 'block' }}>Crea tu cuenta gratis o entra para continuar.</p><div className="row"><button className="btn" onClick={() => onAuth('register')}>Crear cuenta</button><button className="btn ghost" onClick={() => onAuth('login')}>Entrar</button></div></div>
@@ -68,6 +85,9 @@ export default function Sell({ kind, user, onClose, onAuth, onProfile, onKind })
   if (kind === 'planes') return <div className="sheet-bg" onClick={onClose}><div className="auth sell" onClick={e => e.stopPropagation()}>
     <div className="row"><h2 className="grow" style={{ margin: 0 }}>Planes</h2><button className="icon" onClick={onClose} aria-label="Cerrar"><X size={16} /></button></div>
     <p className="meta" style={{ display: 'block', margin: '4px 0 12px' }}>Pagas en línea con {opts?.providers?.length ? opts.providers.map(p => PROV[p]).join(', ') : 'Mercado Pago o PayPal'} y se activa al instante.</p>
+    <div className="plan"><div className="row"><Megaphone size={18} color="#4cc9a0" /><b className="grow">{site.planPost?.name || 'Publicación patrocinada'}</b><span className="plan-p">{priceTxt(site, 'post')}</span></div>
+      <ul className="sell-list">{(site.planPost?.perks || []).map((x, i) => <li key={i}>{x}</li>)}<li>{site.planPost?.days || 7} días por publicación</li></ul>
+      <button className="btn block" onClick={() => onKind('post')}>Patrocinar una publicación</button></div>
     {opts?.plus?.on !== false && <div className="plan"><div className="row"><Star size={18} color="#b48cff" /><b className="grow">{site.planPlus?.name || 'PLANETA+'}</b><span className="plan-p">{priceTxt(site, 'plus')}</span></div>
       <ul className="sell-list">{(site.planPlus?.perks || []).map((x, i) => <li key={i}>{x}</li>)}<li>{site.planPlus?.days || 30} días</li></ul>
       <button className="btn block" onClick={() => onKind('plus')}>Activar PLANETA+</button></div>}

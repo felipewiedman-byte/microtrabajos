@@ -862,7 +862,7 @@ async function api(req, res, url) {
   }
   // ---------- ventas: emisoras y negocios pagan solos ----------
   if (p === '/api/pay/options' && method === 'GET') {
-    const st = S(); return send(res, 200, { providers: PAY.available(), currency: st.currency, radio: { amount: +st.radioAmount, usd: +st.radioUSD }, evento: { amount: +st.eventAmount, usd: +st.eventUSD }, plus: { on: st.plusOn !== false, amount: +st.plusAmount, usd: +st.plusUSD }, biz: { amount: +st.bizAmount, usd: +st.bizUSD } })
+    const st = S(); return send(res, 200, { providers: PAY.available(), currency: st.currency, radio: { amount: +st.radioAmount, usd: +st.radioUSD }, evento: { amount: +st.eventAmount, usd: +st.eventUSD }, post: { amount: +st.postAmount, usd: +st.postUSD }, packs: st.bizPacks || [], plus: { on: st.plusOn !== false, amount: +st.plusAmount, usd: +st.plusUSD }, biz: { amount: +st.bizAmount, usd: +st.bizUSD } })
   }
   if (p === '/api/my/stations' && method === 'GET') { need(); return send(res, 200, { stations: db.prepare('SELECT id, name, city, country, lat, lon, genre, stream, logo, website, paid_until FROM stations WHERE owner_id = ? ORDER BY id DESC').all(me.id) }) }
   if ((p === '/api/my/stations' && method === 'POST') || ((m = /^\/api\/my\/stations\/(\d+)$/.exec(p)) && method === 'PUT')) {
@@ -875,15 +875,16 @@ async function api(req, res, url) {
   }
   if (p === '/api/pay' && method === 'POST') {
     need(); if (limited('payc:' + me.id, 20, 3600e3)) return send(res, 429, { error: 'Demasiados intentos de pago seguidos. Espera un rato y vuelve a intentarlo.' })
-    const b = await readBody(req), st = S(), item = b.item === 'radio' ? 'radio' : b.item === 'biz' ? 'biz' : b.item === 'evento' ? 'evento' : b.item === 'plus' && st.plusOn !== false ? 'plus' : null, provider = String(b.provider || '')
+    const b = await readBody(req), st = S(), item = b.item === 'radio' ? 'radio' : b.item === 'biz' ? 'biz' : b.item === 'evento' ? 'evento' : b.item === 'plus' && st.plusOn !== false ? 'plus' : b.item === 'post' ? 'post' : null, provider = String(b.provider || '')
     if (!item) return send(res, 400, { error: 'Servicio no válido.' })
     if (!PAY.available().includes(provider)) return send(res, 400, { error: 'Ese medio de pago no está activo.' })
     let title, target
     if (item === 'radio') { const x = db.prepare('SELECT id, name FROM stations WHERE id = ? AND owner_id = ?').get(+b.targetId, me.id); if (!x) return send(res, 404, { error: 'Esa emisora no es tuya.' }); target = x.id; title = `Emisora "${x.name}" en ${st.name} · 1 mes` }
     else if (item === 'evento') { const x = db.prepare('SELECT id, title, cat FROM posts WHERE id = ? AND user_id = ?').get(+b.targetId, me.id); if (!x) return send(res, 404, { error: 'Esa publicación no es tuya.' }); if (x.cat !== 'eventos') return send(res, 400, { error: 'Solo se pueden promocionar publicaciones de la categoría Eventos.' }); target = x.id; title = `Evento "${String(x.title).slice(0, 60)}" promocionado en ${st.name} · ${+st.planEvento?.days || 7} días` }
+    else if (item === 'post') { const x = db.prepare('SELECT id, title FROM posts WHERE id = ? AND user_id = ?').get(+b.targetId, me.id); if (!x) return send(res, 404, { error: 'Esa publicación no es tuya.' }); target = x.id; title = `Publicación patrocinada "${String(x.title).slice(0, 60)}" en ${st.name} · ${+st.planPost?.days || 7} días` }
     else if (item === 'plus') { target = me.id; title = `PLANETA+ en ${st.name} · ${+st.planPlus?.days || 30} días` }
     else { if (!me.biz) return send(res, 400, { error: 'Primero activa "Es un negocio" en tu perfil.' }); target = me.id; title = `Negocio destacado "${me.biz_name || me.name}" en ${st.name} · 1 mes` }
-    const amount = +(item === 'radio' ? st.radioAmount : item === 'evento' ? st.eventAmount : item === 'plus' ? st.plusAmount : st.bizAmount), usd = +(item === 'radio' ? st.radioUSD : item === 'evento' ? st.eventUSD : item === 'plus' ? st.plusUSD : st.bizUSD), currency = provider === 'paypal' ? 'USD' : String(st.currency || 'COP').toUpperCase()
+    const amount = +(item === 'radio' ? st.radioAmount : item === 'evento' ? st.eventAmount : item === 'plus' ? st.plusAmount : item === 'post' ? st.postAmount : st.bizAmount), usd = +(item === 'radio' ? st.radioUSD : item === 'evento' ? st.eventUSD : item === 'plus' ? st.plusUSD : item === 'post' ? st.postUSD : st.bizUSD), currency = provider === 'paypal' ? 'USD' : String(st.currency || 'COP').toUpperCase()
     if (!(amount > 0) || (provider === 'paypal' && !(usd > 0))) return send(res, 400, { error: 'El precio aún no está configurado.' })
     const ref = 'PL' + Date.now().toString(36) + crypto.randomBytes(5).toString('hex')
     const origin = (req.headers['x-forwarded-proto'] || 'http') + '://' + (req.headers['x-forwarded-host'] || req.headers.host)
@@ -1750,15 +1751,15 @@ function applyPayment(pay) {
   try {
   const ok = db.prepare("UPDATE payments SET status = 'paid', paid_at = ? WHERE id = ? AND status != 'paid'").run(now(), pay.id).changes
   if (!ok) { db.exec('ROLLBACK'); return }
-  const st = S(), month = (+(pay.item === 'radio' ? st.planRadio : pay.item === 'evento' ? st.planEvento : pay.item === 'plus' ? st.planPlus : st.planBiz)?.days || 30) * 864e5
+  const st = S(), month = (+(pay.item === 'radio' ? st.planRadio : pay.item === 'evento' ? st.planEvento : pay.item === 'plus' ? st.planPlus : pay.item === 'post' ? st.planPost : st.planBiz)?.days || 30) * 864e5
   if (pay.item === 'radio') { const st = db.prepare('SELECT paid_until FROM stations WHERE id = ?').get(pay.target_id); if (st) db.prepare('UPDATE stations SET paid_until = ? WHERE id = ?').run(Math.max(now(), st.paid_until || 0) + month, pay.target_id); stCache = null; broadcast({ type: 'stations' }) }
   else if (pay.item === 'plus') { const u = db.prepare('SELECT plus_until FROM users WHERE id = ?').get(pay.target_id); if (u) db.prepare('UPDATE users SET plus_until = ? WHERE id = ?').run(Math.max(now(), u.plus_until || 0) + month, pay.target_id) }
-  else if (pay.item === 'evento') { const x = db.prepare('SELECT promo_until FROM posts WHERE id = ?').get(pay.target_id); if (x) { const hasta = Math.max(now(), x.promo_until || 0) + month; db.prepare('UPDATE posts SET promo_until = ?, expires_at = CASE WHEN expires_at IS NULL THEN NULL ELSE MAX(expires_at, ?) END WHERE id = ?').run(hasta, hasta, pay.target_id) } }
+  else if (pay.item === 'evento' || pay.item === 'post') { const x = db.prepare('SELECT promo_until FROM posts WHERE id = ?').get(pay.target_id); if (x) { const hasta = Math.max(now(), x.promo_until || 0) + month; db.prepare('UPDATE posts SET promo_until = ?, expires_at = CASE WHEN expires_at IS NULL THEN NULL ELSE MAX(expires_at, ?) END WHERE id = ?').run(hasta, hasta, pay.target_id) } }
   else { const u = db.prepare('SELECT featured_until, biz_until FROM users WHERE id = ?').get(pay.target_id); if (u) { db.prepare('UPDATE users SET featured_until = ?, biz_until = ?, biz_flag = 0 WHERE id = ?').run(Math.max(now(), u.featured_until || 0) + month, Math.min(BIZ_FOREVER, Math.max(now(), u.biz_until || 0) + month), pay.target_id); placesCache.clear(); bizListCache = null } broadcast({ type: 'post' }) }
   db.exec('COMMIT')
   } catch (e) { try { db.exec('ROLLBACK') } catch { /* nada */ } console.error('Pago aprobado pero NO se pudo activar (se reintenta):', pay.ref, e.message); return }
   console.log('Pago aprobado:', pay.ref, pay.item, pay.amount, pay.currency, pay.provider)
-  try { notify(pay.user_id, 'bizexp', null, pay.item === 'evento' ? pay.target_id : null, pay.item === 'radio' ? 'Pago aprobado. Tu emisora ya está activa.' : pay.item === 'evento' ? 'Pago aprobado. Tu evento ya está promocionado.' : pay.item === 'plus' ? 'Pago aprobado. ¡Ya tienes PLANETA+!' : 'Pago aprobado. Tu negocio ya está destacado.') } catch { /* el aviso es un extra */ }
+  try { notify(pay.user_id, 'bizexp', null, pay.item === 'evento' || pay.item === 'post' ? pay.target_id : null, pay.item === 'radio' ? 'Pago aprobado. Tu emisora ya está activa.' : pay.item === 'evento' ? 'Pago aprobado. Tu evento ya está promocionado.' : pay.item === 'post' ? 'Pago aprobado. Tu publicación ya está patrocinada.' : pay.item === 'plus' ? 'Pago aprobado. ¡Ya tienes PLANETA+!' : 'Pago aprobado. Tu negocio ya está destacado.') } catch { /* el aviso es un extra */ }
 }
 // por si alguien paga y no vuelve a la web: cada 2 min se revisan los pagos recientes (últimas 3 h) y, rotando, todos los pendientes de los últimos 7 días
 // (los pagos en efectivo tardan días; y si hay muchos cobros abandonados, un pago real nunca queda sin revisar)
