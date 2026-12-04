@@ -308,3 +308,4 @@ body:has(.lpw){height:auto!important;min-height:100vh!important;overflow:visible
 @media(max-width:1500px){.b2h .t{font-size:22px!important}}
 @media(max-width:1500px){.b2h .pbc{--s:56px!important}.b2h .t i.cr{width:56px!important;height:56px!important;font-size:18px}.b2h .t{font-size:20px!important;gap:10px!important}.b2h .t small{font-size:11px!important}.b2h .sc2{font-size:24px!important}.rf-pc{aspect-ratio:2.15/1}.rf-tl{min-height:30px!important}}
 @media(max-width:1500px) and (min-height:821px){.rf-mm{flex:1 1 auto!important;min-height:250px!important}.rf-pc{aspect-ratio:auto!important}.rf-pc .lp svg{height:100%;width:100%}.rf-st3{margin-top:0}}
+@media(max-height:820px){.bn,.mn{flex:none!important}.mn{align-self:start}.bn{height:auto!important}}
