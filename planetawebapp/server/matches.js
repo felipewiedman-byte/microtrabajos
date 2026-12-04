@@ -892,8 +892,8 @@ details.lg>summary .lvc{white-space:nowrap}
 .v2hub .v2hero{order:0;margin:0 -12px}.v2hub .hrow{order:1}.v2hub #live-wrap{order:3}.v2hub .bar2{order:4}.v2hub [data-spchips]{order:5}.v2hub .lp{order:6;margin:0;width:100%;max-width:none;box-sizing:border-box;padding:10px 12px 8px;border:1px solid #ffffff12;border-radius:12px;background:linear-gradient(180deg,#0a2a3c,#07121e)}.v2hub .lp-g{grid-template-columns:200px minmax(0,1fr) 200px}.v2hub .lp-f svg{max-height:none;margin:0}.v2hub .lp-x{max-height:330px;overflow:hidden}
 .v2hub .v2tabs{order:7;display:flex;gap:20px;border-bottom:1px solid #ffffff12;padding:0 6px;overflow-x:auto}.v2tabs a{padding:9px 0;color:#8da0b8;font-weight:700;white-space:nowrap}.v2tabs a.on{color:#1fe07a;border-bottom:2px solid #1fe07a}
 .v2hub .v2lv{order:8;grid-column:span 6;overflow-x:auto}.v2hub .v2nx{order:8;grid-column:span 6;overflow-x:auto;align-self:start}
-.v2hub .v2cl{order:9;grid-column:1/span 4}.v2hub .v2sc{order:9;grid-column:5/span 4}
-.v2hub .mbig{order:10}.v2hub .v2res{order:9;grid-column:9/span 4}.v2hub .lgt{order:11;grid-column:span 12}
+.v2hub .v2cl{order:9;grid-column:span 4}.v2hub .v2sc{order:9;grid-column:span 4}
+.v2hub .mbig{order:10}.v2hub .v2res{order:9;grid-column:span 4}.v2hub .lgt{order:11;grid-column:span 12}
 .v2hub .g2>aside>.box:not(.v2cl):not(.v2res):not(.v2sc){order:30}
 .v2hub .v2hero+*{margin-top:0}
 @media(max-width:1000px){.v2hub>.w{display:block}.v2hub .g2,.v2hub .g2>main,.v2hub .g2>aside{display:block}}
@@ -939,6 +939,20 @@ body:has(#rt-t:checked) label[for=rt-t],body:has(#rt-g:checked) label[for=rt-g],
 .sp-hd{text-align:center;font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:#cfd8e6;margin-bottom:6px}.sp-hd a{color:#1fe07a;margin-left:8px}
 .sp-cv{display:block;width:100%;aspect-ratio:1000/524;border-radius:8px;margin-top:8px}.sp-note{text-align:center;font-size:11px;color:#8da0b8;margin-top:6px}
 body.has-stage .lp{display:none!important}
+/* filas de las cajas de media pantalla: equipos con logos grandes, sin columnas en 0 */
+.v2hub:not(:has(.v2lv)) .v2nx{grid-column:span 12}
+.v2hub:not(:has(.v2nx)) .v2lv{grid-column:span 12}
+.v2hub .v2nx .rw.hubr,.v2hub .v2lv .rw.hubr{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr) 20px;row-gap:6px;padding:9px 12px}
+.v2hub .v2nx .rw.hubr .tl2,.v2hub .v2lv .rw.hubr .tl2{grid-column:1/-1;grid-row:1;flex-direction:row;align-items:center;gap:8px}
+.v2hub .v2nx .rw.hubr .tm.h,.v2hub .v2lv .rw.hubr .tm.h{grid-column:1;grid-row:2}.v2hub .v2nx .rw.hubr .sc,.v2hub .v2lv .rw.hubr .sc{grid-column:2;grid-row:2}
+.v2hub .v2nx .rw.hubr .tm.a,.v2hub .v2lv .rw.hubr .tm.a{grid-column:3;grid-row:2}.v2hub .v2nx .rw.hubr .chev,.v2hub .v2lv .rw.hubr .chev{grid-column:4;grid-row:2}
+.v2hub .v2nx .rw.hubr .e1,.v2hub .v2nx .rw.hubr .e2,.v2hub .v2lv .rw.hubr .e1,.v2hub .v2lv .rw.hubr .e2{display:none}
+.v2hub .v2nx .rw.hubr .qp,.v2hub .v2lv .rw.hubr .qp{grid-column:1/-1;grid-row:3;display:flex;gap:6px;align-items:center}
+.v2hub .v2nx .rw.hubr .qp em,.v2hub .v2lv .rw.hubr .qp em{flex:none;font-size:10px;min-width:40px}
+.v2hub .v2nx .rw.hubr .qp button,.v2hub .v2lv .rw.hubr .qp button{flex:1;grid-column:auto;grid-row:auto;height:30px;white-space:nowrap}
+/* logos de equipos mas grandes en todas las filas */
+.v2g .rw .tm img,.v2g .rw .tm .lo{width:28px;height:28px}.v2g .rw .tm .lo.ini{font-size:10px}.v2g .rw .tm>span:not(.lo){font-size:14px;font-weight:700}
+.v2g .cv-t img,.v2g .cv-t .cr{width:28px;height:28px}
 /* alineaciones en vidrio */
 .v2hub .lp-x{background:#ffffff0c;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border:1px solid #ffffff14;box-shadow:0 10px 30px #00000055,inset 0 1px 0 #ffffff14;border-radius:8px}
 .v2hub .lp-x h4{color:#1fe07a}.v2hub .lp-x li b{background:#ffffff12;color:#1fe07a}.v2hub .lp-x li span{background:#ffffff09}.v2hub .lp-x h5{color:#8da0b8}
@@ -946,7 +960,7 @@ body.has-stage .lp{display:none!important}
 /* fila de 3 cajas iguales */
 .v2hub .v2cl,.v2hub .v2sc,.v2hub .v2res{align-self:stretch!important;margin:0!important;display:flex;flex-direction:column}.v2hub .v2sc>.tb,.v2hub .v2cl>.rp,.v2hub .v2cl>.lg{flex:1}.v2hub .kpx{grid-template-columns:1fr 1fr!important;flex:1}
 /* sin goleadores: dos cajas de la mitad cada una, sin hueco */
-.v2hub:not(:has(.v2sc)) .v2cl{grid-column:1/span 6}.v2hub:not(:has(.v2sc)) .v2res{grid-column:7/span 6}.v2hub:not(:has(.v2sc)) .kpx{grid-template-columns:repeat(3,1fr)!important}
+.v2hub:not(:has(.v2sc)) .v2cl{grid-column:span 6}.v2hub:not(:has(.v2sc)) .v2res{grid-column:span 6}.v2hub:not(:has(.v2sc)) .kpx{grid-template-columns:repeat(3,1fr)!important}
 @media(max-width:1000px){.v2hub .v2cl,.v2hub .v2sc,.v2hub .v2res{grid-column:auto!important}}
 /* vidrio, menos contornos, sliders animados */
 body{background:radial-gradient(900px 520px at 12% -6%,#12506a55,transparent 62%),radial-gradient(800px 520px at 92% 8%,#1fe07a1c,transparent 62%),radial-gradient(1000px 700px at 50% 115%,#2a3f8a44,transparent 60%),#050c14;background-attachment:fixed}
