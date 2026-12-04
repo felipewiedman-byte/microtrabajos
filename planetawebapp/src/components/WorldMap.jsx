@@ -1,22 +1,24 @@
+import FlatIcon from './FlatIcon'
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { useRadio, play as playRadio } from '../radio'
 import { svg } from '../icons'
+import { siteSvg } from '../sitesIcons'
 import 'leaflet/dist/leaflet.css'
 import { feature } from 'topojson-client'
 import world from 'world-atlas/countries-110m.json'
-import { Plus, Minus, LocateFixed, Layers } from 'lucide-react'
+import { Plus, Minus, LocateFixed, Layers, Globe2 } from 'lucide-react'
 import { PHOTOS } from '../data'
 
 const all = feature(world, world.objects.countries)
 const countries = { ...all, features: all.features.filter(f => f.id !== '010') }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
-const BASES = ['noche', 'mapa', 'satelite']
-const BASE_LABEL = { noche: 'Luces de noche', mapa: 'Mapa de calles', satelite: 'Satélite' }
+const BASES = ['oscuro', 'satelite']
+const BASE_LABEL = { oscuro: 'Mapa oscuro', satelite: 'Satélite' }
 
-export default function WorldMap({ points, selected, onSelect, focus, home, onBounds, pinMode, onPlace, drop, footprint, chatLines, onZoomOutMax, places, onPlacePick, walks, walkRoute, onWalkPick, followWalk, cams, onCamPick, camSel, onStreet }) {
-  const bizLayer = useRef(null), pickCb = useRef(onPlacePick); pickCb.current = onPlacePick
+export default function WorldMap({ people, onPerson, points, selected, onSelect, focus, home, onBounds, pinMode, onPlace, drop, footprint, chatLines, onZoomOutMax, places, onPlacePick, sites, siteSel, onSitePick, walks, walkRoute, onWalkPick, followWalk, cams, onCamPick, camSel, onStreet, onGlobe, initial }) {
+  const bizLayer = useRef(null), siteLayer = useRef(null), pickCb = useRef(onPlacePick), siteCb = useRef(onSitePick); pickCb.current = onPlacePick; siteCb.current = onSitePick
   const outCb = useRef(onZoomOutMax); outCb.current = onZoomOutMax
   const streetCb = useRef(onStreet); streetCb.current = onStreet
   const placeCb = useRef(onPlace); placeCb.current = onPlace
@@ -24,34 +26,33 @@ export default function WorldMap({ points, selected, onSelect, focus, home, onBo
   const extra = useRef(null)
   const boundsCb = useRef(onBounds); boundsCb.current = onBounds
   const el = useRef(null), map = useRef(null), layer = useRef(null), bases = useRef(null)
-  const [base, setBase] = useState('noche')
+  const initRef = useRef(initial), retryTimersRef = useRef(null)
+  const [base, setBase] = useState(() => { try { return BASES.includes(sessionStorage.getItem('mapBase')) ? sessionStorage.getItem('mapBase') : 'oscuro' } catch { return 'oscuro' } })
+  useEffect(() => { try { sessionStorage.setItem('mapBase', base) } catch { /* sin almacenamiento */ } }, [base])
 
   useEffect(() => {
-    const m = L.map(el.current, { zoomControl: false, worldCopyJump: true, minZoom: 2, maxZoom: 18, zoomSnap: 0.25 }).setView([18, -40], 2.5)
+    const m = L.map(el.current, { zoomControl: false, worldCopyJump: true, minZoom: 2, maxZoom: 18, zoomSnap: 0.25 }).setView(initRef.current ? [initRef.current.lat, initRef.current.lon] : [18, -40], initRef.current ? initRef.current.z : 2.5)
     // Fallback land shapes live in their own pane BELOW the map tiles (tilePane is z-index 200)
     m.createPane('fallback'); m.getPane('fallback').style.zIndex = 150
     L.geoJSON(countries, { pane: 'fallback', style: { color: '#1f2a36', weight: 0.6, fillColor: '#0f151c', fillOpacity: 1 }, interactive: false }).addTo(m)
-    const osm = () => L.tileLayer('/tiles/osm/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' })
     bases.current = {
-      // NASA Black Marble: Earth at night (free, no key). Streets appear when zooming in.
-      // NASA Black Marble: la Tierra de noche (como antes); al acercarse, calles en tono oscuro
-      noche: L.layerGroup([
-        L.tileLayer('/tiles/night/{z}/{x}/{y}.png', { maxNativeZoom: 8, maxZoom: 19, className: 'night', attribution: 'NASA Earth Observatory' }),
-        L.tileLayer('/tiles/osm/{z}/{x}/{y}.png', { minZoom: 9, maxZoom: 19, className: 'osm-dark', attribution: '© OpenStreetMap' }),
-      ]),
-      mapa: osm(),
+      // por defecto: mapa plano oscuro (los mismos cuadros que usa la vista 3D, así se descargan una sola vez)
+      oscuro: L.tileLayer('/tiles/osm/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-dark', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
       satelite: L.layerGroup([
         L.tileLayer('/tiles/sat/{z}/{x}/{y}.jpg', { maxZoom: 19, attribution: 'Imágenes © Esri' }),
         L.tileLayer('/tiles/labels/{z}/{x}/{y}.png', { maxZoom: 19 }),
       ]),
     }
     // Retry tiles that fail to load (up to 3 times)
-    const retry = e => { const img = e.tile, n = +(img.dataset.retry || 0); if (n < 3) { img.dataset.retry = n + 1; setTimeout(() => { img.src = e.target.getTileUrl(e.coords) + (img.src.includes('?') ? '&' : '?') + 'r=' + (n + 1) }, 1200 * (n + 1)) } }
+    // reintentos de mapas que fallaron: se anotan para cancelarlos al destruir el mapa (si no, siguen pidiendo mapas con la página cerrada)
+    const retryTimers = new Set(); retryTimersRef.current = retryTimers
+    const retry = e => { const img = e.tile, n = +(img.dataset.retry || 0); if (n < 3) { img.dataset.retry = n + 1; const id = setTimeout(() => { retryTimers.delete(id); if (m._container && document.body.contains(img)) img.src = e.target.getTileUrl(e.coords) + (img.src.includes('?') ? '&' : '?') + 'r=' + (n + 1) }, 1200 * (n + 1)); retryTimers.add(id) } }
     const hook = l => l.eachLayer ? l.eachLayer(hook) : l.on && l.on('tileerror', retry)
     Object.values(bases.current).forEach(hook)
-    bases.current.noche.addTo(m)
+    bases.current[base].addTo(m)
     layer.current = L.layerGroup().addTo(m)
     extra.current = L.layerGroup().addTo(m)
+    siteLayer.current = L.layerGroup().addTo(m)
     bizLayer.current = L.layerGroup().addTo(m)
     // publish by dropping a pin: click in pin mode, or right-click / long-press anywhere
     m.on('click', e => { if (pinModeRef.current) placeCb.current?.(e.latlng) })
@@ -71,8 +72,8 @@ export default function WorldMap({ points, selected, onSelect, focus, home, onBo
     el.current.addEventListener('touchend', e => { if (pinchStart && e.touches.length < 2) { const atMin = m.getZoom() <= m.getMinZoom() + 0.01; if (atMin && m._lastPinchOut) { const c = m.getCenter(); outCb.current?.(c.lat, c.lng) } pinchStart = 0; m._lastPinchOut = false } }, { passive: true })
     el.current.addEventListener('touchmove', e => { if (pinchStart && e.touches.length === 2) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); m._lastPinchOut = d < pinchStart * 0.85 && m.getZoom() <= m.getMinZoom() + 0.01 } }, { passive: true })
     map.current = m
-    return () => m.remove()
-  }, [])
+    return () => { retryTimers.forEach(clearTimeout); retryTimers.clear(); m.remove() }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- intencional: se ejecuta solo al montar o con los valores indicados
 
   useEffect(() => {
     const g = layer.current; if (!g) return
@@ -105,6 +106,15 @@ export default function WorldMap({ points, selected, onSelect, focus, home, onBo
     }
   }, [footprint, chatLines, drop, home])
 
+  // lugares del mundo (playas, sagrados, ruinas, turísticos, naturaleza): círculo con ícono plano; los negocios van siempre por encima
+  useEffect(() => {
+    const g = siteLayer.current; if (!g) return
+    g.clearLayers(); if (!sites) return
+    for (const s of sites) {
+      L.marker([s.plat ?? s.lat, s.plon ?? s.lon], { title: s.name, zIndexOffset: s.id === siteSel ? 200 : -200, icon: L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: `<div class="site-pin c-${s.cat}${s.id === siteSel ? ' on' : ''}"><span>${siteSvg(s.cat, 16)}</span><em>${esc(s.name)}</em></div>` }) })
+        .on('click', e => pinModeRef.current ? placeCb.current?.(e.latlng) : siteCb.current?.(s.id)).addTo(g)
+    }
+  }, [sites, siteSel])
   // businesses: square pins; clusters (circles with a number) when there are many
   useEffect(() => {
     const g = bizLayer.current; if (!g) return
@@ -121,18 +131,18 @@ export default function WorldMap({ points, selected, onSelect, focus, home, onBo
   }, [places])
 
   // emisoras (solo las que pagan): pin morado con su logo; tocar = escuchar
-  const radio = useRadio(), stLayer = useRef(null)
+  const radioStations = useRadio(s => s.stations), radioCur = useRadio(s => s.cur?.id), stLayer = useRef(null)
   useEffect(() => {
     if (!map.current) return
     if (!stLayer.current) { const g = stLayer.current = L.layerGroup(), m = map.current; const sync = () => { if (m.getZoom() >= 5) g.addTo(m); else g.remove() }; m.on('zoomend', sync); sync() }
     const g = stLayer.current; g.clearLayers()
-    for (const st of radio.stations) {
+    for (const st of radioStations) {
       if (st.lat == null || st.lon == null) continue
       const logo = st.logo && /^(\/uploads\/|https:\/\/)[^"'<>]+$/.test(st.logo) ? `<img src="${st.logo}" alt="">` : svg('radio', 15)
-      L.marker([st.lat, st.lon], { title: st.name, zIndexOffset: 400, icon: L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 17], html: `<div class="st-pin${radio.cur?.id === st.id ? ' on' : ''}">${logo}</div>` }) })
+      L.marker([st.lat, st.lon], { title: st.name, zIndexOffset: 400, icon: L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 17], html: `<div class="st-pin${radioCur === st.id ? ' on' : ''}">${logo}</div>` }) })
         .on('click', () => playRadio(st)).addTo(g)
     }
-  }, [radio.stations, radio.cur?.id])
+  }, [radioStations, radioCur])
   // paseos en vivo: un punto por caminante; se mueve suave (transición CSS) sin recrear el marcador
   const wkLayer = useRef(null), wkMarks = useRef(new Map()), wkPick = useRef(onWalkPick); wkPick.current = onWalkPick
   useEffect(() => {
@@ -157,7 +167,7 @@ export default function WorldMap({ points, selected, onSelect, focus, home, onBo
     for (const m of walkRoute.media || []) { const src = m.thumb || m.image; if (!src || !/^(\/uploads\/|https:\/\/)[^"'<>]+$/.test(src)) continue
       L.marker([m.lat, m.lon], { zIndexOffset: 800, icon: L.divIcon({ className: '', iconSize: [40, 40], iconAnchor: [20, 40], html: `<div class="wk-photo" style="background-image:url('${src}')"></div>` }) }).on('click', () => window.open(m.image || m.thumb, '_blank', 'noopener')).addTo(g) }
   }, [walkRoute])
-  useEffect(() => { if (followWalk && map.current && walkRoute?.head) map.current.panTo(walkRoute.head, { animate: true, duration: 1 }) }, [followWalk, walkRoute?.head?.[0], walkRoute?.head?.[1]])
+  useEffect(() => { if (followWalk && map.current && walkRoute?.head) map.current.panTo(walkRoute.head, { animate: true, duration: 1 }) }, [followWalk, walkRoute?.head?.[0], walkRoute?.head?.[1]]) // eslint-disable-line react-hooks/exhaustive-deps -- intencional: se ejecuta solo al montar o con los valores indicados
   // ventanas al mundo (cámaras en vivo)
   const camLayer = useRef(null), camPick = useRef(onCamPick); camPick.current = onCamPick
   useEffect(() => {
@@ -166,19 +176,42 @@ export default function WorldMap({ points, selected, onSelect, focus, home, onBo
     const g = camLayer.current; g.clearLayers()
     for (const c of cams) L.marker([c.lat, c.lon], { title: c.title, zIndexOffset: 300, icon: L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: `<div class="cam-pin${camSel === c.id ? ' on' : ''}">${svg('video', 14)}</div>` }) }).on('click', () => camPick.current?.(c.id)).addTo(g)
   }, [cams, camSel])
-  useEffect(() => { if (focus && map.current) map.current.flyTo([focus.lat, focus.lon], focus.z, { duration: 1.1 }) }, [focus])
+  const firstFocus = useRef(true)
+  // al volver de una página, el mapa reaparece en el mismo lugar (no se vuelve a mover al último destino)
+  // personas que aceptaron mostrarse: de lejos, círculo con la bandera y el número; al acercar se separan
+  const pplLayer = useRef(null), pplCb = useRef(null); pplCb.current = onPerson
+  useEffect(() => {
+    const m = map.current; if (!m) return
+    if (!pplLayer.current) pplLayer.current = L.layerGroup().addTo(m)
+    const g = pplLayer.current; g.clearLayers()
+    const okImg = u => /^(\/uploads\/[a-f0-9]{24}(-t)?\.(jpg|png|webp)|https:\/\/)/.test(u || '')
+    for (const c of people?.groups || []) {
+      const flag = /^[a-z]{2}$/.test(c.cc || '') ? `style="background-image:url('https://flagcdn.com/w40/${c.cc}.png')"` : ''
+      const mk = L.marker([c.lat, c.lon], { zIndexOffset: 200, title: c.n + ' personas', icon: L.divIcon({ className: '', iconSize: [38, 38], iconAnchor: [19, 19], html: `<div class="pp-group" ${flag}><b>${+c.n}</b></div>` }) })
+      mk.on('click', () => m.flyTo([c.lat, c.lon], Math.min(m.getZoom() + 3, 16), { duration: 0.8 })); g.addLayer(mk)
+    }
+    for (const p of people?.singles || []) {
+      const ini = esc(String(p.name || '?').split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase())
+      const bg = okImg(p.avatar) ? `style="background-image:url('${esc(p.avatar)}')"` : `style="background:hsl(${+p.hue || 200} 45% 38%)"`
+      const mk = L.marker([p.lat, p.lon], { zIndexOffset: 250, title: p.name, icon: L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: `<div class="pp-one" ${bg}>${okImg(p.avatar) ? '' : ini}</div>` }) })
+      mk.on('click', () => pplCb.current?.(p)); g.addLayer(mk)
+    }
+  }, [people])
+  useEffect(() => { if (firstFocus.current) { firstFocus.current = false; if (initRef.current) return } if (focus && map.current) map.current.flyTo([focus.lat, focus.lon], focus.z, { duration: 1.1 }) }, [focus])
 
   const cycle = () => { const next = BASES[(BASES.indexOf(base) + 1) % BASES.length]; map.current.removeLayer(bases.current[base]); bases.current[next].addTo(map.current); setBase(next) }
 
+  const desk = typeof matchMedia === 'function' && matchMedia('(min-width: 1024px)').matches   // en computador los controles usan íconos planos; el celular no cambia
   return (
     <div className={'map' + (pinMode ? ' pin-mode' : '')}>
       <div ref={el} className="leaf" />
       <div className="map-ctrl">
-        <button onClick={() => map.current.zoomIn()} aria-label="Acercar"><Plus size={16} /></button>
-        <button onClick={() => map.current.zoomOut()} aria-label="Alejar"><Minus size={16} /></button>
-        {home && <button onClick={() => map.current.flyTo([home.lat, home.lon], 11)} title="Mi ciudad" aria-label="Mi ciudad"><LocateFixed size={16} /></button>}
+        <button onClick={() => map.current.zoomIn()} aria-label="Acercar">{desk ? <FlatIcon name="mas" size={18} /> : <Plus size={16} />}</button>
+        <button onClick={() => map.current.zoomOut()} aria-label="Alejar">{desk ? <FlatIcon name="menos" size={18} /> : <Minus size={16} />}</button>
+        {home && <button onClick={() => map.current.flyTo([home.lat, home.lon], 11)} title="Mi ciudad" aria-label="Mi ciudad">{desk ? <FlatIcon name="mira" size={18} /> : <LocateFixed size={16} />}</button>}
         {onStreet && <button className="btn-3d" onClick={() => { const m = map.current, far = m.getZoom() < 12, c = far && home ? { lat: home.lat, lng: home.lon } : m.getCenter(); onStreet({ lat: c.lat, lon: c.lng }, far ? 16 : Math.max(16, m.getZoom()), true) }} title="Ver la calle en perspectiva 3D" aria-label="Ver en 3D">3D</button>}
-        <button onClick={cycle} title={'Cambiar a ' + BASE_LABEL[BASES[(BASES.indexOf(base) + 1) % 3]]} aria-label="Cambiar mapa"><Layers size={16} /></button>
+        {onGlobe && <button onClick={onGlobe} title="Ver el globo" aria-label="Ver el globo">{desk ? <FlatIcon name="globo" size={18} /> : <Globe2 size={16} />}</button>}
+        <button onClick={cycle} title={'Cambiar a ' + BASE_LABEL[BASES[(BASES.indexOf(base) + 1) % BASES.length]]} aria-label="Cambiar mapa">{desk ? <FlatIcon name="capas" size={18} /> : <Layers size={16} />}</button>
       </div>
       <div className="map-mode">{BASE_LABEL[base]}</div>
     </div>
