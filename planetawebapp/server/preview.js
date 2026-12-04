@@ -159,3 +159,5 @@ ${preview ? '<div class="pv">Vista previa del rediseño con datos reales · la w
 <div class="copy"><span>© 2026 ${esc(name)}. Todos los derechos reservados.</span><span>Todos los partidos, en un solo lugar.</span></div>
 <script>window.__IC=${JSON.stringify(IC)};window.__D=${json}</script><script>${JS}</script></body></html>`
 }
+
+module.exports.ic = ic
