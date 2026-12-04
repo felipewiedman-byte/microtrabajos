@@ -450,3 +450,5 @@ table{display:block;overflow-x:auto;max-width:100%}
 .inx .rules .ri{display:inline-grid;vertical-align:middle;margin-right:8px;color:#22d3ee}.inx .rules .ri-tc{color:#facc15}.inx .rules .ri-red{color:#ef4444}.inx .rules .ri-pen{color:#a78bfa}.inx .rules .ri-score{color:#fbbf24}.inx .rules b{color:#22d3ee}
 .inx .side .tb{table-layout:fixed;width:100%}.inx .side .tb th:nth-child(3),.inx .side .tb td:nth-child(3){display:none}.inx .side .tb th:nth-child(1),.inx .side .tb td:nth-child(1){width:26px}.inx .side .tb th:nth-child(4),.inx .side .tb td:nth-child(4){width:32px}.inx .side .tb th:last-child,.inx .side .tb td:last-child{width:62px;white-space:nowrap;text-align:center}.inx .side .tb td.tn{overflow:hidden}
 .inx .lgx{overflow:hidden!important}.inx .lgx .tb td.p{white-space:nowrap}
+.kpi{display:inline-flex;align-items:center;gap:8px}.kpi svg{color:#2f6fdc;flex:none}
+.spi{display:inline-flex!important;align-items:center;gap:6px}.spi svg{color:var(--c,#2f6fdc);flex:none}
