@@ -151,7 +151,7 @@ export default function App() {
     history.replaceState(null, '', '/')
     let tries = 0
     const check = () => fetch('/api/pay/verify?ref=' + encodeURIComponent(ref)).then(r => r.json()).then(d => {
-      if (d.status === 'paid') { flash(d.item === 'radio' ? 'Pago aprobado. Tu emisora ya está sonando.' : d.item === 'evento' ? 'Pago aprobado. Tu evento ya está promocionado.' : 'Pago aprobado. Tu negocio ya está destacado.'); api.me().then(x => setUser(x.user)).catch(() => {}); load() }
+      if (d.status === 'paid') { flash(d.item === 'radio' ? 'Pago aprobado. Tu emisora ya está sonando.' : d.item === 'plus' ? '¡Pago aprobado! Ya tienes PLANETA+.' : d.item === 'evento' ? 'Pago aprobado. Tu evento ya está promocionado.' : 'Pago aprobado. Tu negocio ya está destacado.'); api.me().then(x => setUser(x.user)).catch(() => {}); load() }
       else if (++tries < 4) setTimeout(check, 4000)
       else flash('Tu pago aún no aparece aprobado. Si pagaste, se activará solo en unos minutos.')
     }).catch(() => flash('No pudimos confirmar el pago. Si pagaste, se activará solo en unos minutos.'))
@@ -168,6 +168,7 @@ export default function App() {
   const [videoMax, setVideoMax] = useState(60)
   const load = () => api.posts().then(d => { registerPlaces(d.posts); setPosts(d.posts); setMore(d.more); setError('') }).catch(e => setError(e.message)).finally(() => setLoading(false))
   const loadMore = () => { const last = posts[posts.length - 1]; if (last) api.posts(last.at).then(d => { registerPlaces(d.posts); setPosts(ps => [...ps, ...d.posts.filter(n => !ps.some(o => o.id === n.id))]); setMore(d.more) }).catch(e => flash(e.message)) }
+  useEffect(() => { window.__plus = !!user?.plusActive }, [user])
   useEffect(() => { api.me().then(d => { setUser(d.user); if (d.videoMaxSeconds) setVideoMax(d.videoMaxSeconds) }).catch(() => {}); load() }, [])
   // live events from the server: new posts, messages, room and comments (no constant polling)
   useEffect(() => {

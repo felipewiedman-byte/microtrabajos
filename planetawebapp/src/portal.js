@@ -382,7 +382,7 @@ paintF(); mineBox()
 let betsP = null
 const escB = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 function fillBets() {
-  const slots = $$('[data-bet]'); if (!slots.length) return
+  const slots = $$('[data-bet]'); if (!slots.length || window.__plus) return
   betsP ||= fetch('/api/bets?tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || '')).then(r => r.json()).catch(() => ({ on: false }))
   betsP.then(b => { if (!b.on || !b.houses?.length) return
     const html = b.houses.slice(0, 2).map(h => `<button type="button" class="bet-go" data-go="${escB(h.id)}" style="--bc:${escB(h.color)}">Apostar en ${escB(h.name)}</button>`).join('') + '<span class="bet-18">+18 · Juega con responsabilidad</span>'
