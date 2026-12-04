@@ -21,7 +21,7 @@ export default function PostCard({ post, onOpen, liked, saved, onLike, onSave })
       </Media>
       <div className="post-row">
         <Avatar name={post.author} hue={post.hue} size={40} src={post.avatar} />
-        <div className="grow"><div className="name">{post.author_biz_name || post.author}{post.author_verified && <BadgeCheck size={14} className="verified" />}</div><div className="meta">@{post.handle}</div></div>
+        <div className="grow"><div className="name">{post.author_biz_name || post.author}{post.author_verified && <BadgeCheck size={14} className="verified" />}{!!post.author_plus && <span title="PLANETA+" style={{ marginLeft: 4, padding: '0 5px', borderRadius: 6, background: '#b48cff', color: '#fff', fontSize: 11, fontWeight: 700 }}>+</span>}</div><div className="meta">@{post.handle}</div></div>
         {post.joined != null ? <div className="stack" title={post.joined + ' se unen'}>{FACES.slice(0, 3).map(f => <Avatar key={f} name={f} size={28} />)}<span className="stack-n">+{post.joined}</span></div> : null}
       </div>
       {post.text && <p className="post-text">{post.text}</p>}
