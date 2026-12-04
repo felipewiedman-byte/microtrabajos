@@ -39,25 +39,25 @@
           <div style="display:flex;flex-direction:column;gap:11px">
             <% stats.todaysTasks.slice(0,5).forEach(function(t) { %>
               <div style="display:flex;align-items:center;gap:11px">
-                <span style="width:9px;height:9px;border-radius:50%;background:<%= t.is_done ? '#5fe3a3' : '#818cff' %>;flex:0 0 9px;box-shadow:0 0 0 3px <%= t.is_done ? 'rgba(95,227,163,0.15)' : 'rgba(129,140,255,0.15)' %>"></span>
+                <span style="width:9px;height:9px;border-radius:50%;background:<%= t.is_done ? '#1a9f5c' : '#5146d6' %>;flex:0 0 9px;box-shadow:0 0 0 3px <%= t.is_done ? 'rgba(26,159,92,0.15)' : 'rgba(81,70,214,0.15)' %>"></span>
                 <span style="font-size:13.5px;<%= t.is_done ? 'text-decoration:line-through;color:#6b7086' : '' %>"><%= t.title %></span>
               </div>
             <% }); %>
           </div>
         <% } %>
         <% if (stats.overdueTasks.length) { %>
-          <p style="margin:14px 0 0;font-size:11.5px;color:#f5564a;background:rgba(245,86,74,0.1);padding:7px 10px;border-radius:8px">⚠ <%= stats.overdueTasks.length %> tarea(s) vencida(s) sin completar</p>
+          <p style="margin:14px 0 0;font-size:11.5px;color:#d8392c;background:#fdeceb;padding:7px 10px;border-radius:8px">⚠ <%= stats.overdueTasks.length %> tarea(s) vencida(s) sin completar</p>
         <% } %>
       </div>
 
       <div class="card" style="padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px">
         <h3 style="margin:0 0 10px;font-size:13.5px;font-weight:700;align-self:flex-start">Progreso semanal</h3>
         <svg width="80" height="80" viewBox="0 0 80 80">
-          <circle cx="40" cy="40" r="<%= r %>" stroke="rgba(255,255,255,0.07)" stroke-width="7" fill="none"/>
+          <circle cx="40" cy="40" r="<%= r %>" stroke="#eef0f7" stroke-width="7" fill="none"/>
           <circle cx="40" cy="40" r="<%= r %>" stroke="url(#ringGrad)" stroke-width="7" fill="none" stroke-linecap="round"
             stroke-dasharray="<%= circumference %>" stroke-dashoffset="<%= dashOffset %>" transform="rotate(-90 40 40)"/>
           <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#93b1ff"/><stop offset="1" stop-color="#4650d6"/></linearGradient></defs>
-          <text x="40" y="45" text-anchor="middle" font-size="16" font-weight="800" fill="#e7e9f5"><%= weekPct %>%</text>
+          <text x="40" y="45" text-anchor="middle" font-size="16" font-weight="800" fill="#1c1f2e"><%= weekPct %>%</text>
         </svg>
         <div style="display:flex;gap:18px;margin-top:8px">
           <div style="text-align:center"><p style="margin:0;font-size:16px;font-weight:800"><%= stats.doneThisWeekCount %></p><p style="margin:0;font-size:10.5px;color:#6b7086">completadas</p></div>
@@ -72,11 +72,11 @@
           </span>
           <h3 style="margin:0;font-size:14.5px;font-weight:700">Finanzas del mes</h3>
         </div>
-        <p style="margin:0;font-size:26px;font-weight:800;color:<%= stats.balance >= 0 ? '#5fe3a3' : '#f5564a' %>">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
+        <p style="margin:0;font-size:26px;font-weight:800;color:<%= stats.balance >= 0 ? '#1a9f5c' : '#d8392c' %>">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
         <p style="margin:2px 0 0;color:#6b7086;font-size:11.5px"><%= stats.balance >= 0 ? 'balance positivo' : 'balance negativo' %></p>
-        <div style="display:flex;gap:18px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06)">
-          <div><p style="margin:0;font-size:10.5px;color:#6b7086">↑ Ingresos</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#5fe3a3">$<%= stats.income.toLocaleString('es-CO') %></p></div>
-          <div><p style="margin:0;font-size:10.5px;color:#6b7086">↓ Gastos</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#f5564a">$<%= stats.expense.toLocaleString('es-CO') %></p></div>
+        <div style="display:flex;gap:18px;margin-top:14px;padding-top:14px;border-top:1px solid #ecedf5">
+          <div><p style="margin:0;font-size:10.5px;color:#6b7086">↑ Ingresos</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#1a9f5c">$<%= stats.income.toLocaleString('es-CO') %></p></div>
+          <div><p style="margin:0;font-size:10.5px;color:#6b7086">↓ Gastos</p><p style="margin:2px 0 0;font-size:14px;font-weight:700;color:#d8392c">$<%= stats.expense.toLocaleString('es-CO') %></p></div>
         </div>
       </div>
     </div>
@@ -133,7 +133,7 @@
                 <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px">
                   <span style="font-weight:600"><%= c.category %></span><span style="color:#9aa0b4">$<%= c.total.toLocaleString('es-CO') %></span>
                 </div>
-                <div style="height:7px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden">
+                <div style="height:7px;background:#eef0f7;border-radius:4px;overflow:hidden">
                   <div style="height:100%;width:<%= Math.round((c.total/maxTotal)*100) %>%;background:linear-gradient(90deg,#f5c84a,#f5564a);border-radius:4px"></div>
                 </div>
               </div>

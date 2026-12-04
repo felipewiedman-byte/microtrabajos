@@ -18,15 +18,15 @@
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
       <div class="card" style="padding:18px">
         <p style="margin:0;color:#6b7086;font-size:11.5px">Balance del mes</p>
-        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:<%= balance >= 0 ? '#5fe3a3' : '#f5564a' %>">$<%= balance.toLocaleString('es-CO') %></p>
+        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:<%= balance >= 0 ? '#1a9f5c' : '#d8392c' %>">$<%= balance.toLocaleString('es-CO') %></p>
       </div>
       <div class="card" style="padding:18px">
         <p style="margin:0;color:#6b7086;font-size:11.5px">Ingresos del mes</p>
-        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:#5fe3a3">$<%= income.toLocaleString('es-CO') %></p>
+        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:#1a9f5c">$<%= income.toLocaleString('es-CO') %></p>
       </div>
       <div class="card" style="padding:18px">
         <p style="margin:0;color:#6b7086;font-size:11.5px">Gastos del mes</p>
-        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:#f5564a">$<%= expense.toLocaleString('es-CO') %></p>
+        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:#d8392c">$<%= expense.toLocaleString('es-CO') %></p>
       </div>
     </div>
 
@@ -51,12 +51,12 @@
     <div style="display:flex;flex-direction:column;gap:8px">
       <% transactions.forEach(function(t) { %>
         <div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:14px">
-          <span style="width:36px;height:36px;border-radius:10px;background:<%= t.type === 'ingreso' ? 'rgba(95,227,163,0.14)' : 'rgba(245,86,74,0.14)' %>;display:flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 36px"><%= t.type === 'ingreso' ? '↑' : '↓' %></span>
+          <span style="width:36px;height:36px;border-radius:10px;background:<%= t.type === 'ingreso' ? 'rgba(26,159,92,0.12)' : 'rgba(216,57,44,0.12)' %>;display:flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 36px"><%= t.type === 'ingreso' ? '↑' : '↓' %></span>
           <div style="flex:1;min-width:0">
             <p style="margin:0;font-size:13.5px;font-weight:600"><%= t.description || t.category %></p>
             <p style="margin:2px 0 0;font-size:11px;color:#6b7086"><%= t.category %> · <%= new Date(t.tx_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>
           </div>
-          <p style="margin:0;font-size:14.5px;font-weight:700;color:<%= t.type === 'ingreso' ? '#5fe3a3' : '#f5564a' %>"><%= t.type === 'ingreso' ? '+' : '-' %>$<%= Number(t.amount).toLocaleString('es-CO') %></p>
+          <p style="margin:0;font-size:14.5px;font-weight:700;color:<%= t.type === 'ingreso' ? '#1a9f5c' : '#d8392c' %>"><%= t.type === 'ingreso' ? '+' : '-' %>$<%= Number(t.amount).toLocaleString('es-CO') %></p>
           <form method="post" action="/finanzas/<%= t.id %>/delete"><button class="btn-ghost" type="submit">Eliminar</button></form>
         </div>
       <% }); %>

@@ -35,11 +35,11 @@
 
     <div style="display:flex;flex-direction:column;gap:8px">
       <% tasks.forEach(function(t) {
-           const priorityColor = t.priority === 'alta' ? '#f5564a' : t.priority === 'media' ? '#f5c84a' : '#6b7086';
+           const priorityColor = t.priority === 'alta' ? '#d8392c' : t.priority === 'media' ? '#c98a1f' : '#6b7086';
       %>
         <div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:14px;<%= t.is_done ? 'opacity:0.55' : '' %>">
           <form method="post" action="/tareas/<%= t.id %>/toggle">
-            <button type="submit" style="width:20px;height:20px;border-radius:50%;border:2px solid <%= t.is_done ? '#5fe3a3' : '#6b7086' %>;background:<%= t.is_done ? '#5fe3a3' : 'transparent' %>;cursor:pointer"></button>
+            <button type="submit" style="width:20px;height:20px;border-radius:50%;border:2px solid <%= t.is_done ? '#1a9f5c' : '#6b7086' %>;background:<%= t.is_done ? '#1a9f5c' : 'transparent' %>;cursor:pointer"></button>
           </form>
           <div style="flex:1;min-width:0">
             <p style="margin:0;font-size:13.5px;font-weight:600;<%= t.is_done ? 'text-decoration:line-through' : '' %>"><%= t.title %></p>
