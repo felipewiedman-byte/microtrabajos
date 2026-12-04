@@ -23,3 +23,7 @@ export function safeUrl(u) {
   if (m) return m[1]
   return typeof location !== 'undefined' && location.protocol === 'https:' ? u.replace(/^http:\/\//, 'https://') : u
 }
+
+// «Lo mejor»: lo que más gusta, comenta o se une, con menos peso mientras más viejo es (las publicaciones destacadas siempre arriba)
+export const hot = p => ((p.likes || 0) + 2 * (p.comment_count || 0) + 3 * (p.joined || 0) + 1) / ((Date.now() - p.at) / 36e5 + 6) + (p.featured ? 1e6 : 0)
+export const byHot = (a, b) => hot(b) - hot(a)

@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS reports (
 `)
 
 // add columns to existing databases
-for (const col of ['lat REAL', 'lon REAL', 'video TEXT', 'thumb TEXT', 'country TEXT', 'capacity INTEGER', 'featured INTEGER NOT NULL DEFAULT 0', 'expires_at INTEGER', 'promo_until INTEGER']) { try { db.exec('ALTER TABLE posts ADD COLUMN ' + col) } catch {} }
+for (const col of ['lat REAL', 'lon REAL', 'video TEXT', 'thumb TEXT', 'country TEXT', 'capacity INTEGER', 'featured INTEGER NOT NULL DEFAULT 0', 'expires_at INTEGER', 'promo_until INTEGER', 'starts_at INTEGER']) { try { db.exec('ALTER TABLE posts ADD COLUMN ' + col) } catch {} }
 
 for (const col of ['avatar TEXT', 'bio TEXT', 'lat REAL', 'lon REAL', 'country TEXT', 'email TEXT', 'verified INTEGER NOT NULL DEFAULT 0', 'biz INTEGER NOT NULL DEFAULT 0', 'biz_name TEXT', 'biz_type TEXT', 'biz_lat REAL', 'biz_lon REAL', 'biz_address TEXT', 'biz_hours TEXT', 'biz_whatsapp TEXT', 'featured_until INTEGER', 'biz_cover TEXT', 'birth TEXT', 'biz_flag INTEGER NOT NULL DEFAULT 0', 'biz_website TEXT']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + col) } catch {} }
 // negocios: «biz_until» = hasta cuándo aparece en el mapa (pago o activación del administrador). La primera vez
@@ -168,6 +168,7 @@ async function cityPulse(city) {
   return v
 }
 // ---------- moderación automática: ritmo por persona + filtro de spam + palabras prohibidas (panel → Configuración) ----------
+const QUALITY = require('./quality')
 const RATE = { post: null, comment: [15, 10 * 60e3], dm: [40, 10 * 60e3], room: [25, 10 * 60e3] }
 const plain = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 function spamCheck(me, kind, ...texts) {
@@ -588,7 +589,7 @@ async function saveImage(dataUrl) {
 }
 
 const POST_SQL = `
-SELECT p.id, p.title, p.text, p.cat, p.city, p.country, p.type, p.image, p.video, p.thumb, p.scene, p.lat, p.lon, p.capacity, p.challenge, p.match, p.info, (p.featured OR COALESCE(p.promo_until, 0) > CAST(strftime('%s','now') AS INTEGER) * 1000 OR COALESCE(u.featured_until, 0) > CAST(strftime('%s','now') AS INTEGER) * 1000) AS featured, p.promo_until, p.expires_at, u.biz AS author_biz, u.biz_name AS author_biz_name, p.created_at AS at, u.avatar, u.verified AS author_verified,
+SELECT p.id, p.title, p.text, p.cat, p.city, p.country, p.type, p.image, p.video, p.thumb, p.scene, p.lat, p.lon, p.capacity, p.starts_at, p.challenge, p.match, p.info, (p.featured OR COALESCE(p.promo_until, 0) > CAST(strftime('%s','now') AS INTEGER) * 1000 OR COALESCE(u.featured_until, 0) > CAST(strftime('%s','now') AS INTEGER) * 1000) AS featured, p.promo_until, p.expires_at, u.biz AS author_biz, u.biz_name AS author_biz_name, p.created_at AS at, u.avatar, u.verified AS author_verified,
   u.name AS author, u.handle, u.hue, u.id AS author_id, u.is_example AS author_example,
   p.base_likes + (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS likes,
   (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
@@ -1187,6 +1188,8 @@ async function api(req, res, url) {
     if (f === 'saved') { need(); where.push('EXISTS(SELECT 1 FROM saves s WHERE s.post_id = p.id AND s.user_id = :me)') }
     if (f === 'mine') { need(); where.push('p.user_id = :me') }
     where.push('(p.expires_at IS NULL OR p.expires_at > :now)'); args.now = now()
+    // muy reportadas (varias personas distintas, sin revisar): se ocultan a los demás hasta que el equipo las revise; el autor y el administrador las siguen viendo
+    where.push('(p.user_id = :me OR :staff = 1 OR (SELECT COUNT(DISTINCT r.user_id) FROM reports r WHERE r.post_id = p.id AND r.resolved = 0) < :hideAt)'); args.staff = me?.role === 'admin' ? 1 : 0; args.hideAt = Math.max(2, +S().reportHide || 3)
     const before = +url.searchParams.get('before'); if (before) { where.push('p.created_at < :before'); args.before = before }
     const limit = Math.min(400, Math.max(1, +url.searchParams.get('limit') || 300))   // con todos los partidos del día (~100) 120 dejaba afuera publicaciones
     const ck = meId ? null : url.search, cached = ck !== null && postsCache.get(ck)
@@ -1209,6 +1212,15 @@ async function api(req, res, url) {
     else if (CITIES.includes(b.city)) { city = b.city; country = CITY_COUNTRY[city] }
     if (title.length < 3) return send(res, 400, { error: 'Escribe un título de al menos 3 caracteres.' })
     { const bad = spamCheck(me, 'post', title, text); if (bad) return send(res, bad[0], { error: bad[1] }) }
+    const startsAt = Number.isFinite(+b.startsAt) && b.startsAt !== null && b.startsAt !== '' ? Math.round(+b.startsAt) : null
+    if (me.role !== 'admin') {
+      const bad = QUALITY.check({ cat, title, text, hasMedia: !!(b.image || b.video), startsAt, now: now() }); if (bad) return send(res, 400, { error: bad })
+      const fp = QUALITY.plain(title), t0 = now()
+      if (db.prepare('SELECT title FROM posts WHERE user_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT 60').all(me.id, t0 - 864e5).some(x => QUALITY.plain(x.title) === fp)) return send(res, 409, { error: 'Ya publicaste esto hoy. Cambia el título o edita lo que ya tienes.' })
+      if (city && db.prepare('SELECT title FROM posts WHERE city = ? AND cat = ? AND created_at > ? ORDER BY created_at DESC LIMIT 300').all(city, cat, t0 - 6 * 36e5).some(x => QUALITY.plain(x.title) === fp)) return send(res, 409, { error: 'Alguien ya publicó lo mismo en esta ciudad hace poco. Mejor comenta en esa publicación.' })
+      const born = db.prepare('SELECT created_at FROM users WHERE id = ?').get(me.id)?.created_at || 0
+      if (t0 - born < 864e5 && db.prepare('SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND created_at > ?').get(me.id, t0 - 864e5).n >= 3) return send(res, 429, { error: 'Tu cuenta es nueva: el primer día puedes publicar 3 veces. Mañana sin este límite.' })
+    }
     if (me.role !== 'admin' && db.prepare('SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND created_at > ?').get(me.id, now() - 36e5).n >= (+S().postsPerHour || 20)) return send(res, 429, { error: 'Has publicado muchas veces en la última hora. Espera un poco.' })
     if (!cat || !city) return send(res, 400, { error: 'Elige una categoría y una ciudad.' })
     let image = null, video = null, thumb = null
@@ -1218,11 +1230,12 @@ async function api(req, res, url) {
     if (b.thumb) { if (!okMedia(b.thumb)) return send(res, 400, { error: 'La miniatura no es válida.' }); thumb = b.thumb }
     const challenge = b.challenge && S().dailyOn !== false && b.challenge === dayKey() ? dayKey() : null
     if (challenge && !b.image) return send(res, 400, { error: 'Para el reto del día sube una foto.' })
-    const expires = me.biz && +b.validUntil > now() ? Math.min(+b.validUntil, now() + 30 * 864e5) : null
+    const dur = QUALITY.RULES[cat]?.dur, startsOk = QUALITY.RULES[cat]?.when && startsAt ? startsAt : null
+    const expires = startsOk && dur ? startsOk + dur * 36e5 : me.biz && +b.validUntil > now() ? Math.min(+b.validUntil, now() + 30 * 864e5) : null   // eventos y planes con hora desaparecen solos cuando terminan
     const capacity = cat === 'planes' && +b.capacity >= 2 ? Math.min(500, Math.round(+b.capacity)) : null
     const plat = lat ?? CITY_LL[city]?.[0] ?? null, plon = lon ?? CITY_LL[city]?.[1] ?? null
-    const r = db.prepare('INSERT INTO posts (user_id, title, text, cat, city, country, type, image, video, thumb, scene, lat, lon, capacity, expires_at, created_at, challenge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(me.id, title, text, cat, city, country, b.live ? 'directo' : 'usuario', image, video, thumb, 'ciudad', plat, plon, capacity, expires, now(), challenge)
+    const r = db.prepare('INSERT INTO posts (user_id, title, text, cat, city, country, type, image, video, thumb, scene, lat, lon, capacity, expires_at, created_at, challenge, starts_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(me.id, title, text, cat, city, country, b.live ? 'directo' : 'usuario', image, video, thumb, 'ciudad', plat, plon, capacity, expires, now(), challenge, startsOk)
     const post = getPost(r.lastInsertRowid, me.id)
     for (const f of db.prepare("SELECT DISTINCT user_id FROM follows WHERE (kind = 'city' AND value = ?) OR (kind = 'cat' AND value = ?)").all(city, cat)) notify(f.user_id, 'follow', me.id, post.id, city)
     broadcast({ type: 'post', id: post.id, city: post.city })

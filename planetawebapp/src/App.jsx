@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconClock, IconCheck } from './components/Flat'
 import { ChevronUp, Megaphone, Maximize2, Globe, Newspaper, Plus, Compass, Users, Search, X, MapPin, ImagePlus, Send, ChevronLeft, Radio, Heart, MessageCircle, Bookmark, Trash2, Flag, ShieldCheck, Globe2, BadgeCheck, Star, Bell, Pencil, Clock, Play, MessagesSquare, CloudSun, Video, ChevronRight, ChevronDown, Minus } from 'lucide-react'
-import { ME, CATEGORIES, CITIES, cityInfo, homeOf, registerPlaces, catLabel, localTime } from './data'
+import { CATEGORIES, CITIES, cityInfo, homeOf, registerPlaces, catLabel, localTime } from './data'
 import { SiteCtx, DEFAULT_SITE, useSite, t, applyTheme, openSell } from './site'
 import { shareMatchCard, matchCardBlob, prepararTarjetaEnlace } from './shareCard'
 import { siteSvg } from './sitesIcons'
@@ -33,11 +33,12 @@ import GoalAlert from './components/GoalAlert'
 import MatchEventAlert from './components/MatchEventAlert'
 import CityPulse from './components/CityPulse'
 import MobileMenu from './components/MobileMenu'
+import { PUB_CATS, catRule, missing, whenMs, nowLocal, whenTxt } from './quality'
 import { TABS_DEFAULT, DMENU_DEFAULT, mergeList, applyLayout } from './layout'
 import FestInfo from './components/FestInfo'
 import { PlacePicker, ProfileEdit, AccountEdit, NotificationsButton, usePlaceSearch, BIZ } from './components/Extras'
-import { api, shrinkImage, prepareImage, prepareVideo, uploadMedia } from './api'
-import { ago, km, fmt, safeUrl } from './util'
+import { api, prepareImage, prepareVideo, uploadMedia } from './api'
+import { ago, km, fmt, safeUrl, byHot } from './util'
 import { Avatar, Media, TypeTag, Translatable } from './components/ui'
 import PostCard from './components/PostCard'
 // mapa plano principal vectorial (rápido, sin cuadros de imagen); el de Leaflet queda de respaldo sin aceleración gráfica
@@ -205,7 +206,6 @@ export default function App() {
         
         {tab === 'ahora' && mobile && <AhoraScreen posts={feed} card={card} loading={loading} user={user} onStory={setStory} hasMore={more} onMore={loadMore} />}
         {mobile && tab === 'mensajes' && <MensajesScreen user={user} chatWith={chatWith} setChatWith={setChatWith} onAuth={setAuth} onRead={() => api.chats().then(d => setUnread(d.unread)).catch(() => {})} />}
-        {tab === 'publicar' && <PublicarScreen user={user} onCancel={() => setTab('ahora')} onPublished={p => { setPosts(ps => [p, ...ps]); setTab('ahora'); flash(t(site, 'published')) }} />}
         {mobile && tab === 'cerca' && <CercaScreen posts={feed} card={card} user={user} />}
         {mobile && tab === 'comunidad' && <ComunidadScreen here={here} onUser={setUser} follow={{ follows, toggleFollow, isFollowing }} onEditProfile={() => setProfileOpen(true)} posts={posts} user={user} card={card} onAuth={setAuth} onOpen={id => setOpen(id)} onChat={openChat} onLogout={async () => { await api.logout(); setUser(null); load(); flash('Sesión cerrada') }} />}
       </main>
@@ -256,7 +256,7 @@ function Chips({ items, value, onChange }) {
 function AhoraScreen({ posts, card, loading, user, onStory, hasMore, onMore }) {
   const site = useSite()
   const home = homeOf(user)
-  const [scope, setScope] = useState('mundo'); const [cat, setCat] = useState('todo'); const city = null; const [search, setSearch] = useState('')
+  const [scope, setScope] = useState('mundo'); const [orden, setOrden] = useState('nuevo'); const [cat, setCat] = useState('todo'); const city = null; const [search, setSearch] = useState('')
   const q = search.trim().toLowerCase()
   const list = posts.filter(p => {
     const g = cityInfo(p.city)
@@ -267,10 +267,12 @@ function AhoraScreen({ posts, card, loading, user, onStory, hasMore, onMore }) {
     if (scope === 'directo' && p.type !== 'directo') return false
     return cat === 'todo' || p.cat === cat
   })
+  if (orden === 'mejor') list.sort(byHot)
   return <>
     <Header title={site.tagline} sub={site.tagline2} search={search} setSearch={setSearch} />
     <Stories posts={posts} onStory={onStory} />
     <Chips value={scope} onChange={setScope} items={[['cerca', 'Cerca de mí'], ['pais', 'Mi país'], ['mundo', 'Mundo'], ['directo', 'En directo', Radio]]} />
+    <Chips value={orden} onChange={setOrden} items={[['nuevo', 'Recientes'], ['mejor', 'Lo mejor']]} />
     <select className="cat-select" value={cat} onChange={e => setCat(e.target.value)} aria-label="Tema">{[['todo', 'Todos los temas'], ...CATEGORIES.map(c => [c.id, c.label])].map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
     <div className="feed-cats"><Chips value={cat} onChange={setCat} items={[['todo', 'Todo'], ...CATEGORIES.map(c => [c.id, c.label])]} /></div>
     <div className="feed">{loading ? <Empty text="Cargando publicaciones…" /> : list.length ? list.map(card) : <Empty text="Aún no hay publicaciones aquí. Sé el primero en compartir algo." />}
@@ -346,7 +348,7 @@ function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen
   const site = useSite()
   const wall = mode === 'muro'
   const placeHits = usePlaceSearch(q)
-  const [scope, setScope] = useState('vista')
+  const [scope, setScope] = useState('vista'), [orden, setOrden] = useState('nuevo')
   const minorZ = useSite().sportsMinorZoom ?? 0, zNow = bounds ? bounds.z : 0   // partidos menores: solo al acercar el mapa (ajustable en el panel)
   const feedP = useMemo(() => posts.filter(p => p.handle !== 'eventos' && !(p.match?.mn && zNow < minorZ)), [posts, zNow, minorZ])   // sin los eventos (tienen su ventana)
   const base = feedP.filter(p => (!dailyView || (liveS.daily && p.challenge === liveS.daily.key)) && (cat === 'todo' || p.cat === cat) && (!qq || (p.title + ' ' + p.city + ' ' + cityInfo(p.city).country + ' ' + catLabel(p.cat) + ' ' + p.author).toLowerCase().includes(qq)))
@@ -358,12 +360,13 @@ function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen
   const openWd = async ev => { try { setWdSel(ev.id); const id = await openWorldEvent(ev); onEventsClose(); onOpen(null); setTimeout(() => onOpen(id), 30) } catch { setWdSel(null) } }
   useEffect(() => { if (wdOn) loadWorldEvents().then(setWdEvents) }, [wdOn])
   const [reloj, setReloj] = useState(0); useEffect(() => { const t = setInterval(() => setReloj(r => r + 1), 5 * 60e3); return () => clearInterval(t) }, [])
-  const points = useMemo(() => { const ya = Date.now(); return base.filter(p => p.type !== 'usuario' || p.featured || ya - p.at < 864e5).map(p => ({ ...cityInfo(p.city), post: p })) }, [posts, cat, qq, dailyView, liveS.daily?.key, reloj]) // eslint-disable-line react-hooks/exhaustive-deps
+  const points = useMemo(() => { const ya = Date.now(); return base.filter(p => p.type !== 'usuario' || p.featured || ya - p.at < 864e5 || (p.starts_at && p.starts_at + 36e5 > ya)).map(p => ({ ...cityInfo(p.city), post: p })) }, [posts, cat, qq, dailyView, liveS.daily?.key, reloj]) // eslint-disable-line react-hooks/exhaustive-deps
   const isLive = p => p.type === 'directo' || ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'].includes(p.match?.st)
   // lo que está EN VIVO va siempre primero (el más reciente arriba); luego el resto en su orden
   // lo EN VIVO de todo el mundo siempre arriba (el más reciente primero); debajo, lo que está en la zona del mapa
   const liveAll = base.filter(isLive).sort((a, b) => b.at - a.at)
-  const visible = [...liveAll, ...(wall && scope === 'mundo' ? base : base.filter(p => inView(cityInfo(p.city), bounds))).filter(p => !isLive(p))]
+  const resto = (wall && scope === 'mundo' ? base : base.filter(p => inView(cityInfo(p.city), bounds))).filter(p => !isLive(p))
+  const visible = [...liveAll, ...(orden === 'mejor' ? [...resto].sort(byHot) : resto)]
   const vCities = [...new Set(visible.map(p => p.city))], vCountries = [...new Set(visible.map(p => cityInfo(p.city).country))]
   const place = vCities.length === 1 ? vCities[0] + ', ' + cityInfo(vCities[0]).country : vCountries.length === 1 ? vCountries[0] : vCountries.length ? vCountries.length + ' países a la vista' : 'Nada a la vista'
   const regions = (site.regions || []).map(([n, lat, lon, z]) => [n, lon, lat, z])
@@ -458,6 +461,7 @@ function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen
       <div className="wall-bar">
         <select id="wall-scope" value={scope} onChange={e => setScope(e.target.value)} aria-label="Dónde">
           <option value="vista">{t(site, 'inThisView') + ' · ' + place}</option><option value="mundo">Todo el mundo</option></select>
+        <select id="wall-orden" value={orden} onChange={e => setOrden(e.target.value)} aria-label="Orden"><option value="nuevo">Recientes</option><option value="mejor">Lo mejor</option></select>
         <select id="wall-cat" value={cat} onChange={e => setCat(e.target.value)} aria-label="Qué">{cats.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
         {live > 0 && <span className="wall-live" title={live + ' en directo'}><i className="dot" />{live}</span>}
       </div>
@@ -587,7 +591,7 @@ function BizPanel({ id, onClose, onOpen, onChat }) {
     </div>
     <div className="city-body">
       <div className="lbl" style={{ margin: '10px 14px 6px' }}>Lo que publica</div>
-      {d.posts.length ? d.posts.map(p => <button key={p.id} className="pl-item" onClick={() => onOpen(p.id)}><span className="pl-thumb"><Media small post={p} h={58} radius={6} /></span><span className="pl-it">{p.expires_at && <span className="tag exp"><IconClock /> {leftTxt(p.expires_at)}</span>}<span className="pl-it-t">{p.title}</span><span className="meta">{ago(p.at)}</span></span></button>)
+      {d.posts.length ? d.posts.map(p => <button key={p.id} className="pl-item" onClick={() => onOpen(p.id)}><span className="pl-thumb"><Media small post={p} h={58} radius={6} /></span><span className="pl-it">{p.starts_at ? <span className="tag exp"><IconClock /> {whenTxt(p.starts_at)}</span> : p.expires_at && <span className="tag exp"><IconClock /> {leftTxt(p.expires_at)}</span>}<span className="pl-it-t">{p.title}</span><span className="meta">{ago(p.at)}</span></span></button>)
         : <div className="empty" style={{ margin: 12 }}>{pl.mine ? 'Publica tu primera oferta o evento con el botón +.' : 'Este negocio aún no ha publicado.'}</div>}
     </div>
   </aside>
@@ -664,23 +668,26 @@ function RoomChat({ city, room, setRoom, user, requireUser, flash }) {
 function PinComposer({ drop, onCancel, onDone, videoMax = 60, user, challenge }) {
   const site = useSite()
   const city = nearest(drop.lat, drop.lon)
-  const [cat, setCat] = useState('eventos'); const [capacity, setCapacity] = useState(''); const [valid, setValid] = useState(''); const [title, setTitle] = useState(''); const [text, setText] = useState(''); const [media, setMedia] = useState(null); const [live, setLive] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [prog, setProg] = useState(0)
+  const [cat, setCat] = useState('eventos'); const [capacity, setCapacity] = useState(''); const [valid, setValid] = useState(''); const [title, setTitle] = useState(''); const [text, setText] = useState(''); const [media, setMedia] = useState(null); const [live, setLive] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [prog, setProg] = useState(0); const [when, setWhen] = useState('')
   const pick = async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setErr(''); try { setMedia(f.type.startsWith('video/') ? await prepareVideo(f, videoMax) : await prepareImage(f)) } catch (x) { setMedia(null); setErr(x.message) } }
   useEffect(() => { if (challenge) { setTitle(t => t || 'Mi cielo hoy'); if (CATEGORIES.some(c => c.id === 'cotidiano')) setCat('cotidiano') } }, [challenge?.key]) // eslint-disable-line react-hooks/exhaustive-deps -- intencional: se ejecuta solo al montar o con los valores indicados
-  const ok = title.trim().length > 2 && !busy && (!challenge || media?.kind === 'image')
-  const submit = async e => { e.preventDefault(); if (!ok) return; setBusy(true); setErr(''); setProg(0); try { const m = await uploadMedia(media, setProg); const d = await api.create({ title, text, cat, live, capacity: cat === 'planes' ? capacity : null, validUntil: validTo(valid), lat: drop.lat, lon: drop.lon, challenge: challenge?.key, ...m }); onDone(d.post) } catch (x) { setErr(x.message) } finally { setBusy(false) } }
+  const rule = catRule(cat), falta = missing(cat, { title, text, hasMedia: !!media, when })
+  const ok = !falta.length && !busy && (!challenge || media?.kind === 'image')
+  const submit = async e => { e.preventDefault(); if (!ok) return; setBusy(true); setErr(''); setProg(0); try { const m = await uploadMedia(media, setProg); const d = await api.create({ title, text, cat, live, capacity: cat === 'planes' ? capacity : null, startsAt: rule.when ? whenMs(when) : null, validUntil: validTo(valid), lat: drop.lat, lon: drop.lon, challenge: challenge?.key, ...m }); onDone(d.post) } catch (x) { setErr(x.message) } finally { setBusy(false) } }
   return <form className="composer glass" onSubmit={submit}>
     <div className="row"><div className="cap-s grow">Publicar aquí</div><button type="button" className="pl-f-x static" onClick={onCancel} aria-label="Cancelar"><X size={15} /></button></div>
     {challenge && <div className="daily-pin">Reto del día: <b>{challenge.title}</b>. Sube una foto.</div>}
     <div className="meta"><MapPin size={12} /> Cerca de {city.city}, {city.country} · {drop.lat.toFixed(3)}, {drop.lon.toFixed(3)}</div>
     <label className="upload small-up">{media ? (media.kind === 'video' ? <video src={media.preview} muted autoPlay loop playsInline /> : <img src={media.preview} alt="" />) : <><ImagePlus size={22} strokeWidth={1.5} /><span>Foto o video (máx. {videoMax} s)</span></>}<input id="pin-photo" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" onChange={pick} hidden /></label>
     {media?.kind === 'video' && <div className="meta">Video de {Math.round(media.duration)} s · {(media.full.size / 1e6).toFixed(1)} MB</div>}
-    <input id="pin-title" className="field" placeholder={t(site, 'whatsHappening')} value={title} onChange={e => setTitle(e.target.value)} maxLength={120} autoFocus />
-    <textarea id="pin-text" className="field" rows={2} placeholder="Cuéntalo en pocas palabras (opcional)" value={text} onChange={e => setText(e.target.value)} maxLength={2000} />
-    <div className="chips wrap">{[['eventos', 'Evento'], ['lugares', 'Lugar'], ['planes', 'Plan'], ['noticias', 'Noticia'], ['deportes', 'Deporte'], ['cotidiano', 'Vida cotidiana']].map(([id, l]) => <button type="button" key={id} className={cat === id ? 'on' : ''} onClick={() => setCat(id)}>{l}</button>)}</div>
+    <input id="pin-title" className="field" placeholder={rule.hint} value={title} onChange={e => setTitle(e.target.value)} maxLength={120} autoFocus />
+    <textarea id="pin-text" className="field" rows={2} placeholder={rule.text ? 'Descripción: ' + rule.hint.toLowerCase() : 'Cuéntalo en pocas palabras (opcional)'} value={text} onChange={e => setText(e.target.value)} maxLength={2000} />
+    <div className="chips wrap">{PUB_CATS.map(([id, l]) => <button type="button" key={id} className={cat === id ? 'on' : ''} onClick={() => setCat(id)}>{l}</button>)}</div>
     {user?.biz && <label className="adm-field"><span>¿Hasta cuándo es válido? (desaparece solo al vencer)</span><select id="pin-valid" className="field" value={valid} onChange={e => setValid(e.target.value)}><option value="">Sin vencimiento</option><option value="hoy">Hoy hasta las 11:59 p. m.</option><option value="manana">Hasta mañana</option><option value="finde">Hasta el domingo</option><option value="semana">Una semana</option></select></label>}
+    {rule.when && <label className="adm-field"><span>¿Cuándo es? (desaparece solo al terminar)</span><input id="pin-when" className="field" type="datetime-local" min={nowLocal()} value={when} onChange={e => setWhen(e.target.value)} /></label>}
     {cat === 'planes' && <label className="adm-field"><span>¿Cuántas personas pueden unirse? (opcional)</span><input id="pin-cap" className="field" type="number" min="2" max="500" placeholder="Sin límite" value={capacity} onChange={e => setCapacity(e.target.value)} /></label>}
     <label className="toggle"><span><Radio size={15} /> En directo</span><input id="pin-live" type="checkbox" checked={live} onChange={e => setLive(e.target.checked)} /><i /></label>
+    {falta.length > 0 && !busy && (title || text || media) && <div className="meta pub-falta">Falta: {falta.join(' · ')}</div>}
     {err && <div className="banner">{err}</div>}
     {busy && media && <div className="prog"><i style={{ width: Math.round(prog * 100) + '%' }} /></div>}
     <button className="btn block" disabled={!ok}>{busy ? (media && prog < 1 ? 'Subiendo ' + Math.round(prog * 100) + ' %…' : 'Publicando…') : t(site, 'dropButton')}</button>
@@ -737,31 +744,6 @@ function ComunidadScreen({ here, onUser, follow, posts, user, card, onAuth, onLo
     {view === 'guardadas' && <div className="feed">{savedPosts.length ? savedPosts.map(card) : <Empty text="Guarda publicaciones para verlas aquí." />}</div>}
     {user && <button className="btn ghost block" onClick={onLogout}>Cerrar sesión</button>}
   </>
-}
-
-function PublicarScreen({ user, onCancel, onPublished }) {
-  const site = useSite()
-  const [cat, setCat] = useState('lugares'); const [title, setTitle] = useState(''); const [text, setText] = useState('')
-  const [city, setCity] = useState(user?.city || ME.city); const [image, setImage] = useState(null); const [live, setLive] = useState(false)
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
-  const pick = async e => { const f = e.target.files?.[0]; if (!f) return; try { setImage(await shrinkImage(f)) } catch (x) { setErr(x.message) } }
-  const ok = title.trim().length > 2 && !busy
-  const submit = async () => { if (!ok) return; setBusy(true); setErr(''); try { const d = await api.create({ title, text, cat, city, image, live }); onPublished(d.post) } catch (x) { setErr(x.message) } finally { setBusy(false) } }
-  return <div className="publish">
-    <header className="pub-head"><button className="icon" onClick={onCancel} aria-label="Cancelar"><X size={20} /></button><span>Nueva publicación</span><button className="btn sm" disabled={!ok} onClick={submit}>{busy ? 'Publicando…' : 'Publicar'}</button></header>
-    <h1 className="pub-title">¿Qué está pasando<br />a tu alrededor?</h1>
-    <label className="upload">{image ? <img src={image} alt="" /> : <><ImagePlus size={26} strokeWidth={1.5} /><span>Añadir foto</span></>}<input id="pub-photo" type="file" accept="image/*" onChange={pick} hidden /></label>
-    <input id="pub-title" className="field" placeholder="Título" value={title} onChange={e => setTitle(e.target.value)} maxLength={120} />
-    <textarea id="pub-text" className="field" rows={4} placeholder="Cuenta lo que ves, descubres o vives…" value={text} onChange={e => setText(e.target.value)} maxLength={2000} />
-    <div className="lbl">Categoría</div>
-    <div className="chips wrap">{CATEGORIES.map(c => <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)}>{c.label}</button>)}</div>
-    <div className="lbl">Ubicación</div>
-    <div className="select"><MapPin size={16} /><select id="pub-city" value={city} onChange={e => setCity(e.target.value)}>{CITIES.map(c => <option key={c.city}>{c.city}</option>)}</select></div>
-    <label className="toggle"><span><Radio size={16} /> Está pasando en directo</span><input id="pub-live" type="checkbox" checked={live} onChange={e => setLive(e.target.checked)} /><i /></label>
-    {err && <div className="banner">{err}</div>}
-    <p className="note">Tu publicación se mostrará con la fecha y hora reales en que la compartes.</p>
-    <button className="btn block" disabled={!ok} onClick={submit}><Send size={17} /> {busy ? 'Publicando…' : t(site, 'publishButton')}</button>
-  </div>
 }
 
 function AuthModal({ mode, setMode, onClose, onDone }) {
@@ -859,6 +841,7 @@ function PostDetail({ id, user, onChat, onClose, onToggle, requireUser, flash, o
         <span className="act"><MessageCircle size={18} /><span>{post.comments.length}</span></span>
         {post.cat === 'planes' && (() => { const full = post.capacity && post.joined >= post.capacity && !post.joined_me; return <button className={'btn sm' + (post.joined_me || full ? ' ghost' : '')} disabled={full} onClick={() => tog('join')}>{full ? 'Cupo lleno' : post.joined_me ? <>Te uniste <IconCheck /></> : 'Me uno'} · {post.joined}{post.capacity ? '/' + post.capacity : ''}</button> })()}
         <button className={'act end' + (post.saved ? ' on' : '')} onClick={() => tog('save')}><Bookmark size={18} fill={post.saved ? 'currentColor' : 'none'} /></button></div>
+      {post.starts_at && <div className="post-when"><IconClock /> {whenTxt(post.starts_at)}</div>}
       {post.cat === 'planes' && post.attendees?.length > 0 && <><div className="lbl">Van {post.attendees.length}{post.capacity ? ' de ' + post.capacity : ''}</div><div className="attendees">{post.attendees.map(a => <span key={a.id} title={a.name}><Avatar name={a.name} hue={a.hue} size={30} src={a.avatar} /></span>)}</div></>}
       {post.mine && post.cat === 'eventos' && <button className="btn sm block" onClick={() => openSell('evento')} style={{ margin: '6px 0' }}><Megaphone size={14} /> {+post.promo_until > Date.now() ? 'Evento promocionado hasta el ' + new Date(post.promo_until).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) + ' · extender' : 'Promocionar este evento'}</button>}
       <ShareBar post={post} flash={flash} />

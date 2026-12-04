@@ -1,0 +1,8 @@
+{
+ "eventos":   { "label": "Evento",        "hint": "Qué evento es, dónde y a qué hora", "title": 8,  "text": 20, "media": false, "when": true,  "dur": 4 },
+ "planes":    { "label": "Plan",          "hint": "Qué se va a hacer, dónde y a qué hora", "title": 8,  "text": 15, "media": false, "when": true,  "dur": 3 },
+ "lugares":   { "label": "Lugar",         "hint": "Qué lugar es y por qué vale la pena", "title": 5,  "text": 15, "media": true,  "when": false },
+ "noticias":  { "label": "Noticia",       "hint": "Qué pasó, dónde y cuándo (solo hechos)", "title": 15, "text": 40, "media": false, "when": false },
+ "deportes":  { "label": "Deporte",       "hint": "Qué partido, torneo o actividad deportiva", "title": 8,  "text": 10, "media": false, "when": false },
+ "cotidiano": { "label": "Vida cotidiana","hint": "Lo que ves o vives hoy", "title": 4,  "text": 0,  "media": false, "when": false, "mediaOrText": 10 }
+}
