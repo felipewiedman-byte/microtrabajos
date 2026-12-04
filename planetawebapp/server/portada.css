@@ -459,3 +459,13 @@ table{display:block;overflow-x:auto;max-width:100%}
 .cdi{display:inline-block;width:9px;height:13px;border-radius:2px;margin-right:6px;vertical-align:-2px;background:#facc15;box-shadow:0 0 6px #facc1566}.cdi.r{background:#ef4444;box-shadow:0 0 6px #ef444466}
 #pb-list{flex:0 1 auto!important;min-height:90px!important;overflow-y:auto!important;display:block}#pb-list .rw{min-height:34px}
 .mn:has(#pb-list) .bn{flex:0 1 auto;max-height:300px;overflow:hidden}
+/* En vivo: la caja de la cancha se ajusta al dibujo (sin hueco arriba de las luces); alineaciones compactas a los lados */
+@media(min-width:1001px){
+.rf-mm:not(.nl){grid-template-columns:152px minmax(0,1fr) 152px!important;height:auto!important;min-height:0!important;flex:none!important;align-items:stretch}
+.rf-mm:not(.nl)>.rf-pc{aspect-ratio:auto!important;min-height:0!important;height:auto!important;display:flex;align-items:center}
+.rf-mm:not(.nl)>.rf-pc .lp{position:static!important;height:auto!important;width:100%}
+.rf-mm:not(.nl)>.rf-ll{contain:none!important;overflow:hidden;padding:6px 7px!important}
+.rf-mm:not(.nl)>.rf-ll ul{flex:1!important;gap:0!important;justify-content:space-between!important}
+.rf-mm:not(.nl)>.rf-ll li{font-size:10.5px;padding:0!important;min-height:19px}
+.rf-mm:not(.nl)>.rf-ll li .pbc{--s:17px!important}
+.rf-mm:not(.nl)>.rf-ll h4{margin-bottom:3px}}
