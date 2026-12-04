@@ -54,7 +54,34 @@ async function computeStats(userId) {
     error: sources.filter((s) => s.status === 'error').length,
     changesToday,
     pendingAlerts: events.filter((e) => e.type === 'change' && !e.is_read).length,
+    dailyChanges: last7DaysCounts(events),
+    typeDistribution: sourceTypeDistribution(sources),
   };
+}
+
+// Builds a 7-day (oldest -> newest) series of real "change" event counts, for the activity chart.
+function last7DaysCounts(events) {
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    const label = d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' });
+    const count = events.filter((e) => e.type === 'change' && String(e.created_at).slice(0, 10) === key).length;
+    days.push({ key, label, count });
+  }
+  return days;
+}
+
+// Real counts of how many sources are of each monitoring type, for the donut chart.
+function sourceTypeDistribution(sources) {
+  const labels = { page: 'Página completa', price: 'Precio', title: 'Texto / título' };
+  const colors = { page: '#93b1ff', price: '#5fe3a3', title: '#f5b94a' };
+  const total = sources.length || 1;
+  return Object.keys(labels).map((type) => {
+    const count = sources.filter((s) => s.type === type).length;
+    return { type, label: labels[type], color: colors[type], count, pct: Math.round((count / total) * 100) };
+  });
 }
 
 // ---------- auth routes ----------

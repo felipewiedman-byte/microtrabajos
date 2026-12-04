@@ -43,6 +43,83 @@
       <button class="btn-primary" type="submit">Guardar</button>
     </form>
 
+    <% const blipColor = (s) => s.status === 'error' ? '#f5564a' : s.type === 'price' ? '#5fe3a3' : s.type === 'title' ? '#f5b94a' : '#93b1ff';
+       const blipPositions = [[190,92],[96,78],[210,178],[82,190],[150,210],[178,60],[60,130],[118,165],[210,110],[70,70],[140,40],[220,150]];
+       const blips = stats.sources.slice(0, 12).map((s, i) => ({ s, pos: blipPositions[i % blipPositions.length], delay: (i * 0.3) % 2.4 }));
+    %>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <div class="card" style="flex:1.3;min-width:320px;padding:22px;position:relative;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <h3 style="margin:0;font-size:14px;font-weight:700">Escaneo en vivo</h3>
+          <span style="display:flex;align-items:center;gap:6px;font-size:11px;color:#5fe3a3;font-weight:700"><span class="dot" style="background:#5fe3a3"></span>EN VIVO · <%= stats.active %> activas</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;height:280px;position:relative">
+          <% if (!stats.sources.length) { %>
+            <p style="color:#6b7086;font-size:12.5px;text-align:center;max-width:220px">Añade tu primera fuente para empezar a verla aquí en el radar.</p>
+          <% } else { %>
+          <svg width="280" height="280" viewBox="0 0 280 280">
+            <defs>
+              <radialGradient id="rg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#717eff" stop-opacity="0.18"/><stop offset="100%" stop-color="#717eff" stop-opacity="0"/></radialGradient>
+              <linearGradient id="sweepGrad" x1="140" y1="140" x2="140" y2="10" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#93b1ff" stop-opacity="0.55"/><stop offset="1" stop-color="#93b1ff" stop-opacity="0"/></linearGradient>
+            </defs>
+            <circle cx="140" cy="140" r="130" fill="url(#rg)"/>
+            <circle cx="140" cy="140" r="130" fill="none" stroke="rgba(113,126,255,0.22)"/>
+            <circle cx="140" cy="140" r="96" fill="none" stroke="rgba(113,126,255,0.18)"/>
+            <circle cx="140" cy="140" r="62" fill="none" stroke="rgba(113,126,255,0.18)"/>
+            <circle cx="140" cy="140" r="28" fill="none" stroke="rgba(113,126,255,0.18)"/>
+            <line x1="10" y1="140" x2="270" y2="140" stroke="rgba(113,126,255,0.1)"/>
+            <line x1="140" y1="10" x2="140" y2="270" stroke="rgba(113,126,255,0.1)"/>
+            <g class="sweep" style="transform-box:fill-box"><path d="M140,140 L140,10 A130,130 0 0 1 220,45 Z" fill="url(#sweepGrad)"/></g>
+            <% blips.forEach(function(b) { %>
+              <circle class="blip" cx="<%= b.pos[0] %>" cy="<%= b.pos[1] %>" r="<%= b.s.status === 'error' ? 5 : 4 %>" fill="<%= blipColor(b.s) %>" style="animation-delay:<%= b.delay %>s"><title><%= b.s.name %></title></circle>
+            <% }); %>
+            <circle cx="140" cy="140" r="5" fill="#f3f4f7"/>
+          </svg>
+          <% } %>
+        </div>
+        <div style="display:flex;justify-content:center;gap:18px;margin-top:4px;flex-wrap:wrap">
+          <span class="legend" style="display:flex;align-items:center;gap:7px;font-size:12px;color:#9aa0b4"><span style="width:8px;height:8px;border-radius:50%;background:#93b1ff;display:inline-block"></span>Página / catálogo</span>
+          <span class="legend" style="display:flex;align-items:center;gap:7px;font-size:12px;color:#9aa0b4"><span style="width:8px;height:8px;border-radius:50%;background:#5fe3a3;display:inline-block"></span>Precio</span>
+          <span class="legend" style="display:flex;align-items:center;gap:7px;font-size:12px;color:#9aa0b4"><span style="width:8px;height:8px;border-radius:50%;background:#f5b94a;display:inline-block"></span>Texto</span>
+          <span class="legend" style="display:flex;align-items:center;gap:7px;font-size:12px;color:#9aa0b4"><span style="width:8px;height:8px;border-radius:50%;background:#f5564a;display:inline-block"></span>Error</span>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1;min-width:260px;padding:22px">
+        <h3 style="margin:0 0 14px;font-size:14px;font-weight:700">Distribución por tipo</h3>
+        <% if (!stats.totalSources) { %>
+          <p style="color:#6b7086;font-size:12.5px">Añade una fuente para ver la distribución.</p>
+        <% } else {
+             let offset = 25;
+             const segs = stats.typeDistribution.filter(t => t.count > 0).map((t) => {
+               const seg = { ...t, dashoffset: offset };
+               offset -= Math.round((t.count / stats.totalSources) * 100);
+               return seg;
+             });
+        %>
+          <div style="display:flex;justify-content:center;margin-bottom:12px">
+            <svg width="130" height="130" viewBox="0 0 42 42">
+              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#1a1f33" stroke-width="5.5"/>
+              <% segs.forEach(function(s) { %>
+                <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="<%= s.color %>" stroke-width="5.5"
+                  stroke-dasharray="<%= Math.round((s.count/stats.totalSources)*100) %> <%= 100 - Math.round((s.count/stats.totalSources)*100) %>"
+                  stroke-dashoffset="<%= s.dashoffset %>" transform="rotate(-90 21 21)"/>
+              <% }); %>
+              <text x="21" y="23.5" text-anchor="middle" font-size="7" font-weight="800" fill="#f3f4f7"><%= stats.totalSources %></text>
+            </svg>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <% stats.typeDistribution.forEach(function(t) { %>
+              <div style="display:flex;justify-content:space-between">
+                <span class="legend" style="display:flex;align-items:center;gap:7px;font-size:12px;color:#9aa0b4"><span style="width:8px;height:8px;border-radius:2px;background:<%= t.color %>;display:inline-block"></span><%= t.label %></span>
+                <span style="font-size:12px;font-weight:700"><%= t.pct %>%</span>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+
     <div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center">
       <a class="btn-ghost <%= filter==='all'?'active':'' %>" href="/radar?filter=all">Todas (<%= stats.totalSources %>)</a>
       <a class="btn-ghost <%= filter==='active'?'active':'' %>" href="/radar?filter=active">Activas (<%= stats.active %>)</a>

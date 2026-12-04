@@ -25,3 +25,7 @@ td{padding:13px 16px;border-bottom:1px solid rgba(255,255,255,0.05);font-size:13
 tr:hover td{background:#10131c}
 .flash{background:rgba(95,227,163,0.12);border:1px solid rgba(95,227,163,0.3);color:#5fe3a3;padding:10px 14px;border-radius:9px;font-size:13px}
 .flash.err{background:rgba(245,86,74,0.12);border-color:rgba(245,86,74,0.3);color:#f5564a}
+@keyframes sweep{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes blip{0%,100%{opacity:1}50%{opacity:.35}}
+.sweep{transform-origin:140px 140px;animation:sweep 5s linear infinite}
+.blip{animation:blip 2.4s ease-in-out infinite}
