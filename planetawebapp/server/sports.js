@@ -110,13 +110,15 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
   db.exec('CREATE TABLE IF NOT EXISTS sport_osm (key TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER NOT NULL)')
   let osmChain = Promise.resolve()
   const OVERPASS = process.env.OVERPASS_URL ? [process.env.OVERPASS_URL] : ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
-  let opBest = 0, opWarn = 0
+  let opBest = 0, opWarn = 0, opDown = 0
   async function overpass(q) {
     let last = null
+    if (now() < opDown) throw new Error('overpass en pausa (falló hace poco)')   // si acaba de caer, no se espera 2 min por estadio: se pasa al mapa y a la ciudad
     for (let k = 0; k < OVERPASS.length; k++) { const i = (opBest + k) % OVERPASS.length
       try { const r = await fetch(OVERPASS[i], { method: 'POST', headers: { 'User-Agent': 'WorbitaBot/1.0 (ubicación de estadios)', 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(25000) })
         if (r.ok) { opBest = i; return await r.json() } last = new Error('overpass ' + r.status + ' en ' + new URL(OVERPASS[i]).host) } catch (e) { last = e }
     }
+    opDown = now() + 10 * 60e3
     if (now() - opWarn > 3600e3) { opWarn = now(); console.warn('[estadios] ningún servidor de Overpass respondió:', last?.message) }   // como mucho un aviso por hora
     throw last || new Error('overpass')
   }
@@ -867,7 +869,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
       const want = new Set(live.map(r => OTHER_BASE - r.id)); let changed = 0
       for (const x of db.prepare('SELECT id FROM sport_fixtures WHERE id <= ?').all(OTHER_BASE)) if (!want.has(x.id)) { dropFixture(x.id); changed++ }   // terminó, se aplazó o ya no está cerca
       for (const r of live) { try { if (await upsert(fxOther(r))) n++ } catch (e) { console.error('[otros deportes]', e.message) } }
-      if (n || changed) broadcast({ type: 'post' })
+      if (n || changed) { broadcast({ type: 'post' }); console.log(`[otros deportes] ${live.length} en vivo/próximos, ${n} en el mapa, ${changed} quitados`) }
     } catch (e) { console.error('[otros deportes]', e.message) } finally { otherBusy = false }
     return n
   }
