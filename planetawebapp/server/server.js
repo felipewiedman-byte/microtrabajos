@@ -893,7 +893,7 @@ async function api(req, res, url) {
     if (!(amount > 0) || (provider === 'paypal' && !(usd > 0))) return send(res, 400, { error: 'El precio aún no está configurado.' })
     const ref = 'PL' + Date.now().toString(36) + crypto.randomBytes(5).toString('hex')
     const origin = (req.headers['x-forwarded-proto'] || 'http') + '://' + (req.headers['x-forwarded-host'] || req.headers.host)
-    const out = await PAY.create({ provider, ref, title, amount, currency, usd, back: origin + '/pago?ref=' + ref })
+    const out = await PAY.create({ provider, ref, title, amount, currency, usd, back: origin + (item === 'liga' ? '/partidos/amigos?pago=' : '/pago?ref=') + ref })
     if (!out || !out.url) return send(res, 502, { error: 'El medio de pago no devolvió el enlace. Intenta con otro medio de pago.' })
     db.prepare('INSERT INTO payments (ref, user_id, item, target_id, provider, amount, currency, ext_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(ref, me.id, item, target, provider, provider === 'paypal' ? usd : amount, currency, out.extId || null, now())
     return send(res, 200, { url: out.url })

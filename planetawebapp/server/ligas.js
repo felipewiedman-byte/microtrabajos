@@ -14,7 +14,7 @@ module.exports = function ligas({ db, S, now, notify, PR, hasPay }) {
   const cfg = () => { const s = S(); return { on: s.leaguesOn === true, paid: s.leaguesOn === true && s.leaguesPaid === true, commission: Math.min(50, Math.max(0, +s.leagueCommission || 0)), min: Math.max(1000, +s.leagueMinFee || 5000), max: Math.max(1000, +s.leagueMaxFee || 100000), countries: String(s.leagueCountries || 'ALL').split(/[\s,;]+/).filter(Boolean).map(x => x.toLowerCase()), currency: String(s.currency || 'COP') } }
   const countryOk = (c, user) => c.countries.includes('all') || c.countries.includes(String(user?.country || '').toLowerCase())
   const canPaid = (c, user) => c.paid && hasPay() && countryOk(c, user)
-  const code = () => { for (;;) { const x = crypto.randomBytes(4).toString('hex').slice(0, 6).toUpperCase().replace(/[01OI]/g, 'X'); if (!db.prepare('SELECT 1 FROM leagues WHERE code = ?').get(x)) return x } }
+  const code = () => { for (;;) { const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', rb = crypto.randomBytes(6); let x = ''; for (const v of rb) x += AB[v % AB.length]; if (!db.prepare('SELECT 1 FROM leagues WHERE code = ?').get(x)) return x } }
   const full = l => l.maxm > 0 && db.prepare('SELECT COUNT(*) n FROM league_members WHERE league = ?').get(l.id).n >= l.maxm
   const joinOpen = l => l.status === 'open' && now() < Math.min(l.ends, l.starts + 24 * 3600e3)
 

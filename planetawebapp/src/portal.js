@@ -298,6 +298,76 @@ const predMine = async () => {
 }
 predInit(); predMine()
 
+// ===== Ligas de amigos: todo dentro de /partidos (crear, entrar con código, pagar la entrada, tabla y duelos) =====
+const ligasPage = async () => {
+  const box = $('#lg-app'); if (!box) return
+  const n = new Intl.NumberFormat('es-CO'), day = t => new Date(t).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })
+  const api = async (method, url, body) => {
+    const r = await fetch(url, { method, cache: 'no-store', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
+    let d = {}; try { d = await r.json() } catch { /* sin cuerpo */ }
+    if (!r.ok) { const e = new Error(d.error || 'Error del servidor.'); e.status = r.status; throw e }
+    return d
+  }
+  const btn = (txt, cls, fn) => { const b = el('button', 'lg-b' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.onclick = fn; return b }
+  const field = (tag, ph, attrs = {}) => { const f = el(tag, 'lg-f'); if (ph) f.placeholder = ph; Object.assign(f, attrs); return f }
+  let cfg = null
+  const say = (t, bad) => { const m = $('.lg-msg', box); if (m) { m.textContent = t || ''; m.className = 'lg-msg' + (bad ? ' bad' : '') } }
+
+  // tras pagar la entrada, la pasarela devuelve aquí mismo con ?pago=REF
+  const back = new URLSearchParams(location.search).get('pago')
+  if (back) { try { const v = await api('GET', '/api/pay/verify?ref=' + encodeURIComponent(back)); note(v.status === 'paid' ? '¡Pago aprobado! Ya estás dentro de la liga.' : 'Estamos esperando la confirmación del pago. Recarga en un minuto.') } catch { note('No pudimos confirmar el pago todavía. Recarga en un minuto.') } history.replaceState(null, '', '/partidos/amigos') }
+
+  async function detail(id) {
+    box.replaceChildren(el('div', 'empty', 'Cargando…'))
+    let l; try { l = await api('GET', '/api/ligas/' + id) } catch (e) { box.replaceChildren(el('div', 'empty', e.message), btn('← Mis ligas', 'g', home)); return }
+    const head = el('div', 'lg-h', btn('← Mis ligas', 'g', home), el('h2', '', (l.duel ? '⚔️ ' : '') + l.name))
+    const st = l.status === 'open' ? 'Termina el ' + day(l.ends) : l.status === 'void' ? 'Anulada: se devuelve la entrada' : 'Terminó'
+    const meta = el('div', 'lg-meta', (l.fee ? 'Entrada ' + n.format(l.fee) + ' ' + cfg.currency : 'Gratis') + ' · ' + st + (l.duel ? ' · Duelo de 2 jugadores' : ''))
+    const code = el('div', 'lg-code', el('span', '', 'Código para invitar'), el('b', '', l.code), btn('Copiar', 'g', () => { navigator.clipboard?.writeText(l.code).then(() => note('Código copiado', l.code)).catch(() => note('Código: ' + l.code)) }), btn('Compartir', 'g', () => { const t = 'Únete a mi liga "' + l.name + '" con el código ' + l.code + ': ' + location.origin + '/partidos/amigos'; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else navigator.clipboard?.writeText(t).then(() => note('Invitación copiada')) }))
+    box.replaceChildren(head, meta, code)
+    if (l.fee > 0) box.append(el('div', 'lg-meta', 'Bote actual: ' + n.format(l.pot.prize) + ' ' + cfg.currency + ' (' + l.pot.payers + ' pagaron; la casa se queda el ' + l.commission + '%)'))
+    if (l.fee > 0 && !l.paid && l.joinOpen) {
+      const pay = el('div', 'lg-pay', el('b', '', 'Paga tu entrada de ' + n.format(l.fee) + ' ' + cfg.currency + ' y entras al instante')), m = el('div', 'lg-msg'); box.append(pay)
+      let o = { providers: [] }; try { o = await api('GET', '/api/pay/options') } catch { /* sin pasarelas */ }
+      const names = { mercadopago: 'Mercado Pago', paypal: 'PayPal', stripe: 'Tarjeta' }
+      if (!o.providers.length) pay.append(el('div', 'empty', 'Los pagos en línea aún no están activos.'))
+      for (const p of o.providers) pay.append(btn('Pagar con ' + names[p], '', async () => { try { const d = await api('POST', '/api/pay', { item: 'liga', targetId: l.id, provider: p }); if (!d.url) throw new Error('La pasarela no devolvió el enlace de pago.'); location.href = d.url } catch (e) { m.textContent = e.message } }))
+      pay.append(m)
+    }
+    if (l.member) {
+      const t = el('ol', 'lg-t'); for (const r of l.standings) t.append(el('li', '', el('b', '', r.name), el('span', '', r.pts + ' pts · ' + r.n + ' pronósticos' + (l.fee > 0 && !r.paid ? ' · sin pagar' : ''))))
+      box.append(el('h3', '', 'Tabla'), t, el('div', 'lg-meta', 'Suma puntos con tus pronósticos. Lo que pronostiques desde ahora hasta el final de la liga cuenta.'), Object.assign(el('a', 'lg-b', 'Ir a pronosticar partidos'), { href: '/partidos/pronosticos' }))
+    }
+    if (l.prizes.length) box.append(el('div', 'lg-pay', ...l.prizes.map(p => el('div', '', (p.kind === 'reembolso' ? 'Reembolso: ' : 'Premio: ') + p.name + ' · ' + n.format(p.amount) + ' ' + cfg.currency + (p.paid ? ' (pagado)' : ' (pendiente de pago)')))))
+    history.replaceState(null, '', '#liga-' + id)
+  }
+
+  async function home() {
+    history.replaceState(null, '', '/partidos/amigos')
+    try { cfg = await api('GET', '/api/ligas') } catch (e) {
+      if (e.status === 401) { box.replaceChildren(el('div', 'empty', 'Entra a tu cuenta para crear o unirte a una liga. '), Object.assign(el('a', 'lg-b', 'Entrar o crear cuenta'), { href: '/' })); return }
+      box.replaceChildren(el('div', 'empty', e.message)); return
+    }
+    if (!cfg.on) { box.replaceChildren(el('div', 'empty', 'Las ligas no están activas todavía.')); return }
+    const code = field('input', 'Código de 6 letras', { maxLength: 8 }); code.style.textTransform = 'uppercase'
+    const join = el('div', 'lg-card', el('h3', '', 'Unirme con un código'), el('div', 'lg-row', code, btn('Entrar', '', async () => { say(''); try { const d = await api('POST', '/api/ligas/join', { code: code.value }); detail(d.id) } catch (e) { say(e.message, true) } })))
+    const name = field('input', 'Nombre (ej. Los parceros)', { maxLength: 40 }), per = field('select'), fee = field('input', 'Entrada en ' + cfg.currency + ' (0 = gratis)', { type: 'number', min: 0 }), duel = Object.assign(document.createElement('input'), { type: 'checkbox' })
+    per.append(new Option('Hasta el domingo', 'week'), new Option('30 días', 'month'))
+    const dl = el('label', 'lg-chk', duel, ' Duelo 1 contra 1 (solo 2 jugadores)')
+    const row = el('div', 'lg-row', per); if (cfg.paid) row.append(fee)
+    const mk = el('div', 'lg-card', el('h3', '', 'Crear una liga'), name, row, dl, btn('Crear liga', '', async () => { say(''); try { const d = await api('POST', '/api/ligas', { name: name.value, period: per.value, fee: +fee.value || 0, duel: duel.checked }); detail(d.id) } catch (e) { say(e.message, true) } }),
+      cfg.paid ? el('div', 'lg-meta', 'Con entrada: de ' + n.format(cfg.min) + ' a ' + n.format(cfg.max) + ' ' + cfg.currency + '. El ganador se lleva el bote menos ' + cfg.commission + '% de la casa.') : null)
+    const mine = el('div', 'lg-card', el('h3', '', 'Mis ligas'))
+    if (!cfg.leagues.length) mine.append(el('div', 'empty', 'Aún no estás en ninguna. Crea una o únete con un código.'))
+    for (const l of cfg.leagues) { const a = el('button', 'lg-it', el('b', '', (l.duel ? '⚔️ ' : '') + l.name), el('span', '', (l.fee ? n.format(l.fee) + ' ' + cfg.currency : 'Gratis') + ' · ' + (l.status === 'open' ? (l.member || !l.fee ? 'en juego' : 'falta pagar tu entrada') : 'terminada'))); a.type = 'button'; a.onclick = () => detail(l.id); mine.append(a) }
+    box.replaceChildren(el('div', 'lg-msg'), el('div', 'lg-g', el('div', '', mk, join), mine))
+  }
+  const m = /^#liga-(\d+)$/.exec(location.hash)
+  try { cfg = await api('GET', '/api/ligas') } catch { /* home lo explica */ }
+  if (m && cfg) detail(+m[1]); else home()
+}
+ligasPage()
+
 // botones 1-X-2 en cada partido de la lista: un clic guarda el resultado (conserva el resto del pronóstico)
 const note = (t, sm) => { const old = $('.pt-toast'); if (old) old.replaceWith(); const d = el('div', 'pt-toast'); d.setAttribute('role', 'status'); d.append(el('span', '', el('b', '', t), sm ? el('small', '', sm) : null)); document.body.append(d); setTimeout(() => d.replaceWith(), 5000) }
 const predPicks = async () => {
