@@ -56,15 +56,15 @@ let stageStop = null, stageSp = ''
 const stageSync = () => {
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
   let data = {}; try { data = JSON.parse($('#sp-data')?.dataset.j || '{}') } catch { /* sin datos */ }
-  const d = data[spSel]; let st = $('.sp-stage')
-  if (!d || !hasStage(spSel) || !$('#sp-data')) { if (st) { stageStop?.(); st.remove() } stageStop = null; stageSp = ''; document.body.classList.remove('has-stage'); return }
-  if (st && stageSp !== spSel) { stageStop?.(); st.remove(); st = null }
+  const sel = spSel !== 'all' ? spSel : ($('#sp-data')?.dataset.auto || ''), d = data[sel]; let st = $('.sp-stage')
+  if (!d || !hasStage(sel) || !$('#sp-data')) { if (st) { stageStop?.(); st.remove() } stageStop = null; stageSp = ''; document.body.classList.remove('has-stage'); return }
+  if (st && stageSp !== sel) { stageStop?.(); st.remove(); st = null }
   if (!st) {
     st = document.createElement('section'); st.className = 'sp-stage'; st.innerHTML = '<div class="sp-hd"></div><div class="lp-top"></div><canvas class="sp-cv"></canvas><div class="sp-note">Animación ilustrativa · marcador y estado reales</div>'
-    $('#sp-data').after(st); stageStop = startStage($('canvas', st), spSel); stageSp = spSel
+    $('#sp-data').after(st); stageStop = startStage($('canvas', st), sel); stageSp = sel
   }
   const tm = (n, u, side) => `<div class="lp-tm${side ? ' a' : ''}">${u ? `<img src="${E(u)}" alt="">` : `<span class="ph">${E(String(n).slice(0, 2).toUpperCase())}</span>`}<div><b>${E(n)}</b></div></div>`
-  $('.sp-hd', st).innerHTML = `${E(SPORT_TITLES[spSel])} · ${E(d.l)}<a href="${E(d.u)}">Ver el partido ›</a>`
+  $('.sp-hd', st).innerHTML = `${E(SPORT_TITLES[sel])} · ${E(d.l)}<a href="${E(d.u)}">Ver el partido ›</a>`
   const sc = d.gh == null || d.ga == null ? 'VS' : `${E(d.gh)}<i></i>${E(d.ga)}`
   $('.lp-top', st).innerHTML = `${tm(d.h, d.hl, 0)}<div class="lp-sc"><b>${sc}</b><small>${d.s === 'live' ? '● EN VIVO · ' : ''}${E(d.t)}</small></div>${tm(d.a, d.al, 1)}`
   document.body.classList.add('has-stage')
@@ -499,6 +499,7 @@ function fillBets() {
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-go]'); if (!b) return; e.preventDefault(); e.stopPropagation()
   const mid = b.closest('[data-bet]')?.dataset.bet || ''; window.open('/ir/apuesta/' + encodeURIComponent(b.dataset.go) + (mid ? '?m=' + encodeURIComponent(mid) : ''), '_blank', 'noopener') }, true)
 fillBets()
+stageSync()
 // partido de otro deporte en vivo: escenario animado propio de la página del partido
 { const s = $('.sp-stage.sp-m'); if (s && hasStage(s.dataset.sp)) { let ph = {}; try { ph = JSON.parse(s.dataset.ph || '{}') } catch { /* sin fotos */ } startStage($('canvas', s), s.dataset.sp, ph) } }
 
