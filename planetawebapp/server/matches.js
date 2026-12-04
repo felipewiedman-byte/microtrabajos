@@ -915,7 +915,17 @@ details.lg>summary .lvc{white-space:nowrap}
 .lc{border:1px solid #16283d;border-radius:12px}.hrow h1{font-size:15px;font-weight:800}
 .v2f{margin-top:18px;border-top:2px solid #1fe07a;background:#050c14;padding:20px 24px;display:grid;grid-template-columns:1.3fr repeat(4,1fr) 1fr;gap:20px;font-size:12px;color:#8da0b8}.v2f h6{color:#fff;font-size:12px;margin:0 0 6px}.v2f a{display:block;padding:2px 0}.v2f .lg1{font-weight:900;font-style:italic;font-size:26px;color:#fff;display:block}.v2f .soc{display:inline-block;width:26px;height:26px;border-radius:50%;background:#12253a;margin-right:8px}.v2c{border-top:1px solid #16283d;padding:8px 24px;display:flex;justify-content:space-between;color:#8da0b8;font-size:11px;background:#050c14}
 @media(max-width:1000px){.v2f{grid-template-columns:1fr 1fr}}
-@media(max-width:1000px){.v2g{grid-template-columns:minmax(0,1fr);overflow-x:hidden}.v2g>.w{min-width:0}.v2s{display:none}.v2hero{margin:0 -12px 10px}}`
+@media(max-width:1000px){.v2g{grid-template-columns:minmax(0,1fr);overflow-x:hidden}.v2g>.w{min-width:0}.v2s{display:none}.v2hero{margin:0 -12px 10px}}
+/* sin franjas verdes y con esquinas poco redondeadas en todo el portal */
+html:root{--r:5px}
+.sptd a.on,.top nav a.on,.tlk.on{border-bottom-color:transparent!important;box-shadow:none!important;background:#0e2a3a;color:#1fe07a;border-radius:5px}
+.box .tabs label,.tabs label{border-bottom-color:transparent!important}
+body:has(#rt-t:checked) label[for=rt-t],body:has(#rt-g:checked) label[for=rt-g],body:has(#rt-p:checked) label[for=rt-p],body:has(#pr-w:checked) label[for=pr-w],body:has(#pr-a:checked) label[for=pr-a],body:has(#pr-m:checked) label[for=pr-m]{border-bottom-color:transparent!important;color:#1fe07a!important;background:#0e2a3a!important}
+.sph:before{display:none!important}.sph{margin-left:2px}
+.chips[data-spchips] .chip.on,.chip.on{box-shadow:none!important}.v2tabs a.on{border-bottom:0!important;background:#0e2a3a;padding:9px 12px;border-radius:5px}.v2tabs a{padding:9px 12px;border-radius:5px}
+.v2f,footer{border-top:1px solid #16283d!important}
+.lg,.box,.rp,.note,.lc,.mcard,.cv2,.lp,.chips[data-spchips],.motd,.lgt-i,.lg-banner,.v2p,.v2h,.v2s a,.chip,.livebox .lc,.v2hub .lp,.shr a,.srch,.ib,.btn,.f-lbl,.grp label,.bar2 .grp,.dn a,.v2hub .sl,.pg button,.pg .tg,.mx,.lg-it,.lg-f,.lg-pay,.v2hero,.spons,.kp2>div{border-radius:5px!important}
+.v2hub .lp{border-radius:5px!important}.v2s a{border-radius:4px!important}`
   const v2side = () => {
     const ic = require('./preview').ic, st = S()
     const sp = [['futbol', 'Fútbol'], ['baloncesto', 'Baloncesto'], ['beisbol', 'Béisbol'], ['hockey', 'Hockey'], ['nfl', 'Fútbol Americano'], ['tenis', 'Tenis'], ['mma', 'MMA']]
