@@ -1143,6 +1143,35 @@ body:has(.refx)::before{content:'';position:fixed;inset:0;z-index:-1;pointer-eve
 .rf-lgg a b{font-size:14px}.rf-lgg a span{font-size:12px;color:#d3e6ff}.rf-lgg a i{display:block;height:6px;border-radius:4px;background:#ffffff1c;position:relative;overflow:hidden}.rf-lgg a i::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--w);background:linear-gradient(90deg,var(--c),#fff);border-radius:4px}
 
 .refx .rf-main{display:flex;flex-direction:column}.refx .rf-lgs{flex:1;display:flex;flex-direction:column}.refx .rf-lgg{flex:1;grid-auto-rows:minmax(86px,1fr)}.refx .rf-lgg a{justify-content:center}.refx .rf-lgg a b{font-size:16px}
+
+/* recuadros blancos como la referencia, compactos, y con movimiento */
+.refx .rf-rr,.refx .rf-nr{background:#fff!important;color:#0b1b33!important;border-top:1px solid #dbe6f5!important;padding:7px 12px}
+.refx .rf-rr:nth-of-type(odd),.refx .rf-nr:nth-of-type(odd){background:#eef4fc!important}
+.refx .rf-kp{background:linear-gradient(90deg,#fff,#e3eefb)!important;color:#0b1b33!important;border-top:1px solid #dbe6f5!important;padding:7px 12px}.refx .rf-kp:nth-of-type(odd){background:linear-gradient(90deg,#eef4fc,#d6e6fa)!important}
+.refx .rf-nr small{color:#51627d!important}.refx .rf-rr em{color:#e11d48!important}
+.refx .rf-rr img,.refx .rf-rr .lo,.refx .rf-nr img,.refx .rf-nr .lo{width:30px!important;height:30px!important;font-size:10px!important}
+.refx .rf-bx{min-height:0!important}
+.refx .rf-lgs{flex:none!important;padding:4px 12px 12px}.refx .rf-lgg{flex:none!important;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-rows:auto!important;gap:8px}.refx .rf-lgg a{padding:9px 12px!important;gap:4px!important}.refx .rf-lgg a b{font-size:13.5px!important}
+.refx .rf-main{display:block!important}
+/* animaciones */
+@keyframes rfbob{0%{transform:translateY(0)}100%{transform:translateY(-3px)}}
+.rf-pt2 g{animation:rfbob 1.1s ease-in-out infinite alternate;transform-box:fill-box}
+.rf-pt2 g:nth-of-type(3n){animation-duration:1.4s;animation-delay:-.4s}.rf-pt2 g:nth-of-type(3n+1){animation-duration:.9s;animation-delay:-.7s}.rf-pt2 g:nth-of-type(4n){animation-delay:-1s}
+@keyframes rfball{0%{transform:translate(0,0)}20%{transform:translate(-150px,-26px)}40%{transform:translate(-60px,34px)}60%{transform:translate(170px,10px)}80%{transform:translate(90px,-30px)}100%{transform:translate(0,0)}}
+.rf-ball{animation:rfball 7s ease-in-out infinite;transform-box:fill-box}
+@keyframes rfpulse{0%,100%{box-shadow:0 0 0 0 #e11d4899}50%{box-shadow:0 0 0 7px #e11d4800}}
+.rf-bd:not(.n),.rf-tg{animation:rfpulse 1.6s infinite}
+@keyframes rfblink{50%{opacity:.35}}.rf-wc i.lv,.rf-lv{animation:rfblink 1.2s infinite}
+@keyframes rfglow{0%,100%{opacity:.75}50%{opacity:1}}.rf-bn2::before{content:'';position:absolute;inset:0 0 55% 0;pointer-events:none;background:radial-gradient(80px 90px at 18% 0,#ffffffaa,transparent 70%),radial-gradient(80px 90px at 50% 0,#ffffffaa,transparent 70%),radial-gradient(80px 90px at 82% 0,#ffffffaa,transparent 70%);animation:rfglow 3s ease-in-out infinite}
+@keyframes rfgrow{from{width:0}}.rf-sb i::after,.rf-lgg a i::after{animation:rfgrow 1.2s ease-out}
+@keyframes rfin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.refx .rf-card,.refx .rf-bx,.refx .rf-lgs,.refx .rf-bn2,.refx .rf-wl{animation:rfin .6s ease-out both}
+.refx .rf-card,.refx .rf-bx,.refx .rf-wc,.refx .rf-row,.refx .rf-lgg a,.refx .rf-ds{transition:transform .2s,box-shadow .2s,border-color .2s}
+.refx .rf-card:hover,.refx .rf-bx:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 #ffffff55,0 16px 36px #02102888!important}
+.refx .rf-wc:hover,.refx .rf-row:hover,.refx .rf-lgg a:hover{transform:translateY(-3px) scale(1.01);border-color:#22d3ee!important}
+.refx .rf-rr:hover,.refx .rf-nr:hover{background:#dff0ff!important}
+.refx .rf-ds a,.refx .rf-tb2 a,.refx .rf-chips button{transition:transform .15s,filter .15s}.refx .rf-ds a:hover,.refx .rf-tb2 a:hover,.refx .rf-chips button:hover{transform:translateY(-2px);filter:brightness(1.15)}
+@media(prefers-reduced-motion:reduce){.refx *,.rf-pt2 *{animation:none!important;transition:none!important}}
 `
   const v2hero = nm => {
     const st = S(), im = /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(png|jpg|webp)$|\/media\/)[^\s"'<>]*$/.test(st.heroImage || '') ? st.heroImage : '', vd = /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(mp4|webm|mov)$)[^\s"'<>]*$/.test(st.heroVideo || '') ? st.heroVideo : ''
@@ -1461,7 +1490,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
         const dots = (k, col) => bpos(k).map((ln2, i) => ln2.map((x, j) => { const u = k === 'home' ? [.05, .2, .34, .46][i] : 1 - [.05, .2, .34, .46][i], v = .14 + .74 * ((j + 1) / (ln2.length + 1)), [cx, cy] = P(u, v), z = .85 + .75 * v, nm = x.num ?? x.n ?? x.jersey ?? x.number ?? '', f = n => (n * z).toFixed(1), X = n => (cx + n * z).toFixed(1), Y = n => (cy + n * z).toFixed(1), keep = i === 0
           return `<g><ellipse cx="${cx.toFixed(1)}" cy="${Y(1)}" rx="${f(10)}" ry="${f(3)}" fill="#0007"/><rect x="${X(-5)}" y="${Y(-11)}" width="${f(4)}" height="${f(11)}" rx="${f(1.5)}" fill="${keep ? '#facc15' : '#e0ac69'}"/><rect x="${X(1)}" y="${Y(-11)}" width="${f(4)}" height="${f(11)}" rx="${f(1.5)}" fill="${keep ? '#facc15' : '#e0ac69'}"/><rect x="${X(-5)}" y="${Y(-5)}" width="${f(4)}" height="${f(5)}" fill="${col}"/><rect x="${X(1)}" y="${Y(-5)}" width="${f(4)}" height="${f(5)}" fill="${col}"/><rect x="${X(-7)}" y="${Y(-19)}" width="${f(14)}" height="${f(9)}" rx="${f(2)}" fill="#f8fafc"/><rect x="${X(-8)}" y="${Y(-33)}" width="${f(16)}" height="${f(16)}" rx="${f(4)}" fill="${keep ? '#facc15' : col}" stroke="#ffffff55" stroke-width=".8"/><circle cx="${X(0)}" cy="${Y(-38)}" r="${f(6)}" fill="#e0ac69"/><path d="M${X(-6)} ${Y(-39)} Q${X(0)} ${Y(-47)} ${X(6)} ${Y(-39)} Q${X(0)} ${Y(-42)} ${X(-6)} ${Y(-39)}Z" fill="#2b1d14"/><text x="${X(0)}" y="${Y(-21.5)}" text-anchor="middle" font-size="${f(9)}" font-weight="800" fill="#fff" font-family="Inter,system-ui,sans-serif">${esc(String(nm).slice(0, 2))}</text></g>` }).join('')).join('')
         o += '<defs><radialGradient id="rfl" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient></defs><rect width="1000" height="250" fill="url(#rfl)"/>'
-        return o + dots('home', '#2563eb') + dots('away', '#e11d48') + `<circle cx="500" cy="128" r="6" fill="#fff" stroke="#222" stroke-width="1.2"/></svg>` }
+        return o + dots('home', '#2563eb') + dots('away', '#e11d48') + `<circle class="rf-ball" cx="500" cy="128" r="6" fill="#fff" stroke="#222" stroke-width="1.2"/></svg>` }
       const mu = bm ? matchUrl(bm) : ''
       const banner = bm ? `<div class="rf-bn2" id="rf-ban"${bgi ? ` style="background-image:linear-gradient(180deg,#071a35cc,#071a3599),url('${esc(bgi)}')"` : ''}>
 <div class="rf-hd"><a class="rf-tm2 l" href="${esc(mu)}">${bigL(bm.hl, bm.home)}<span><b>${esc(tn(bm.home))}</b><small>${esc(lgName(bm))}</small></span></a>
@@ -1512,6 +1541,7 @@ ${scDay.length ? `<div class="rf-card"><h3>${scDay0.length >= 8 ? 'Goleadores de
 function ap(){var n=0;D.querySelectorAll('.rf-row').forEach(function(r){var s=r.dataset.st,ok=(sp==='all'||r.dataset.sp===sp)&&(tab==='dest'?r.dataset.d==='1':tab==='live'?s==='live':tab==='fin'?s==='fin':s==='nx');r.style.display=ok?'':'none';if(ok)n++});var e=D.getElementById('rf-none');if(e)e.style.display=n?'none':'';D.querySelectorAll('[data-rftab]').forEach(function(b){b.classList.toggle('on',b.dataset.rftab===tab)});D.querySelectorAll('[data-rfsp]').forEach(function(b){b.classList.toggle('on',b.dataset.rfsp===sp)})}
 D.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-rftab],[data-rfsp],[data-rfp]');if(!b)return;ev.preventDefault();if(b.dataset.rftab){tab=b.dataset.rftab;try{sessionStorage.setItem('rftab',tab)}catch(e){}}else if(b.dataset.rfsp){sp=b.dataset.rfsp}else{D.querySelectorAll('[data-rfp]').forEach(function(x){x.classList.toggle('on',x===b)});D.querySelectorAll('[data-rfpan]').forEach(function(x){x.classList.toggle('on',x.dataset.rfpan===b.dataset.rfp)});return}ap()});
 ap();
+D.querySelectorAll('.rf-kp b,.rf-big').forEach(function(e){var t=e.firstChild&&e.firstChild.nodeType===3?e.firstChild:null;if(!t)return;var v=parseFloat(t.nodeValue);if(isNaN(v))return;var d=(t.nodeValue.split('.')[1]||'').length,t0=Date.now();(function f(){var k=Math.min(1,(Date.now()-t0)/900);t.nodeValue=(v*(1-Math.pow(1-k,3))).toFixed(d);if(k<1)requestAnimationFrame(f)})()});
 setInterval(function(){if(D.hidden||!D.querySelector('.rf-lv'))return;fetch(location.pathname,{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){var d=new DOMParser().parseFromString(h,'text/html');['rf-ban','rf-list','rf-live','rf-box'].forEach(function(id){var a=D.getElementById(id),b=d.getElementById(id);if(a&&b)a.innerHTML=b.innerHTML});ap()}).catch(function(){})},40000)})()</script>`
     }
     const bodyOld = `<div class="hrow"><h1>${hub ? 'Resultados deportivos de hoy' : isToday ? 'Resultados de fútbol de hoy' : 'Resultados del ' + esc(longDay(day))}</h1><span class="sub">${esc(longDay(day))} · ${S().designOld === true ? '' : 'Total: '}${allRows.length} partido${allRows.length === 1 ? '' : 's'}</span></div>
