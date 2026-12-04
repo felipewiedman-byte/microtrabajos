@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><title>Comparador — WATCHTOWER</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div style="width:100%;display:flex;min-height:100vh">
+  <%- include('partials/sidebar', { active: 'comparar' }) %>
+  <main style="flex:1;min-width:0;padding:22px 30px;display:flex;flex-direction:column;gap:16px">
+    <div>
+      <h1 style="margin:0;font-size:21px;font-weight:800">Comparador de precios</h1>
+      <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px">Escribe el producto que buscas y lo comparamos en vivo entre las tiendas soportadas</p>
+    </div>
+
+    <form method="get" action="/comparar" class="card" style="padding:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <input type="text" name="q" value="<%= q %>" placeholder="Ej: portátil gamer, licuadora, zapatillas running..." style="flex:1;min-width:220px">
+      <button class="btn-primary" type="submit">Comparar</button>
+    </form>
+
+    <% if (err) { %><div class="flash err"><%= err %></div><% } %>
+    <% if (error) { %><div class="flash err"><%= error %></div><% } %>
+
+    <% if (q && results && results.length) { %>
+      <p style="margin:0;color:#6b7086;font-size:12px"><%= results.length %> resultado(s) para "<%= q %>", ordenados de menor a mayor precio</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <% results.forEach(function(r, i) {
+             const initials = r.storeName.slice(0,2).toUpperCase();
+        %>
+          <div class="card" style="padding:16px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;<%= i === 0 ? 'border:1px solid rgba(95,227,163,0.4);background:rgba(95,227,163,0.05)' : '' %>">
+            <div style="display:flex;gap:12px;align-items:center;min-width:0;flex:1">
+              <div class="favicon" style="background:rgba(129,140,255,0.16);color:#818cff;width:34px;height:34px;font-size:11px;flex:0 0 34px"><%= initials %></div>
+              <div style="min-width:0">
+                <p style="margin:0;font-size:10.5px;font-weight:700;color:#818cff;text-transform:uppercase;letter-spacing:.04em"><%= r.storeName %></p>
+                <a href="<%= r.url %>" target="_blank" rel="noopener" style="color:#e7e9f5;font-size:13.5px;font-weight:600;display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:480px"><%= r.title %></a>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px">
+              <% if (i === 0) { %><span style="font-size:10.5px;font-weight:700;color:#5fe3a3;background:rgba(95,227,163,0.12);padding:3px 9px;border-radius:999px">MÁS BARATO</span><% } %>
+              <p style="margin:0;font-size:19px;font-weight:800;white-space:nowrap">$<%= Number(r.price).toLocaleString('es-CO', {minimumFractionDigits:2, maximumFractionDigits:2}) %></p>
+              <form method="post" action="/comparar/vigilar">
+                <input type="hidden" name="q" value="<%= q %>">
+                <input type="hidden" name="name" value="<%= r.title %>">
+                <input type="hidden" name="url" value="<%= r.url %>">
+                <button class="btn-primary" type="submit" style="white-space:nowrap">Vigilar precio</button>
+              </form>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    <% } else if (q && results && !results.length && !error) { %>
+      <div class="card" style="padding:30px;text-align:center">
+        <p style="color:#6b7086;font-size:13.5px;margin:0">No encontramos resultados con precio para "<%= q %>" en las tiendas soportadas.</p>
+      </div>
+    <% } else if (!q) { %>
+      <div class="card" style="padding:30px;text-align:center">
+        <p style="color:#6b7086;font-size:13.5px;margin:0">Escribe el nombre de un producto arriba para comparar precios entre tiendas.</p>
+        <p style="color:#6b7086;font-size:11.5px;margin:8px 0 0">Tiendas soportadas por ahora: Falabella, Éxito. Iremos añadiendo más.</p>
+      </div>
+    <% } %>
+  </main>
+</div>
+</body>
+</html>

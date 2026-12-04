@@ -276,4 +276,5 @@ module.exports = {
   stripHtml,
   assertSafeUrl,
   isDue,
+  fetchPage,
 };

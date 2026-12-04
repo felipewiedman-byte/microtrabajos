@@ -7,6 +7,7 @@ const path = require('path');
 const db = require('./lib/db');
 const { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById } = require('./lib/auth');
 const { checkSource, runDueChecks } = require('./lib/checker');
+const { compareAcrossStores } = require('./lib/compare');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -213,6 +214,34 @@ app.post('/radar/:id/check-now', requireAuth, async (req, res) => {
   const rows = await db.query('SELECT id FROM sources WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
   if (rows.length) await checkSource(rows[0].id);
   res.redirect('/radar?flash=' + encodeURIComponent('Comprobación ejecutada'));
+});
+
+app.get('/comparar', requireAuth, async (req, res, next) => {
+  const q = (req.query.q || '').trim();
+  const err = req.query.err || null;
+  if (!q) return res.render('comparar', { q: '', results: null, error: null, err });
+  try {
+    const results = await compareAcrossStores(q);
+    res.render('comparar', { q, results, error: null, err });
+  } catch (e) {
+    res.render('comparar', { q, results: [], error: 'Error buscando: ' + e.message, err });
+  }
+});
+
+app.post('/comparar/vigilar', requireAuth, async (req, res) => {
+  const { name, url } = req.body;
+  try {
+    if (!name || !url) throw new Error('Datos incompletos');
+    new URL(url);
+    await db.query(
+      `INSERT INTO sources (user_id, name, url, type, frequency_minutes, status)
+       VALUES (?, ?, ?, 'price', 60, 'active')`,
+      [req.session.userId, name.trim().slice(0, 190), url.trim()]
+    );
+    res.redirect('/precios?flash=' + encodeURIComponent('Producto añadido al rastreador desde el comparador'));
+  } catch (err) {
+    res.redirect('/comparar?q=' + encodeURIComponent(req.body.q || '') + '&err=' + encodeURIComponent(err.message));
+  }
 });
 
 app.get('/precios', requireAuth, async (req, res, next) => {
