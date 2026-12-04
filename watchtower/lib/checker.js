@@ -161,6 +161,32 @@ async function checkSource(sourceId) {
     );
   }
 
+  if (kind === 'price' && newValue != null) {
+    await db.query(
+      'INSERT INTO price_history (source_id, user_id, price, checked_at) VALUES (?, ?, ?, NOW())',
+      [sourceId, source.user_id, newValue]
+    );
+    if (source.target_price != null) {
+      const target = Number(source.target_price);
+      const oldP = hadPrevious ? Number(source.last_value) : null;
+      const metNow = newValue <= target;
+      const metBefore = oldP != null && oldP <= target;
+      if (metNow && !metBefore) {
+        await db.query(
+          'INSERT INTO events (source_id, user_id, type, message, old_value, new_value) VALUES (?, ?, ?, ?, ?, ?)',
+          [
+            sourceId,
+            source.user_id,
+            'change',
+            `¡Precio objetivo alcanzado! $${newValue.toFixed(2)} ya está por debajo de tu objetivo de $${target.toFixed(2)}`,
+            oldP != null ? String(oldP) : null,
+            String(newValue),
+          ]
+        );
+      }
+    }
+  }
+
   await db.query(
     'UPDATE sources SET status = ?, last_error = NULL, last_value = ?, last_label = ?, last_checked_at = NOW() WHERE id = ?',
     ['active', String(newValue), label, sourceId]

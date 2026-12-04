@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><title>Precios — WATCHTOWER</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div style="width:100%;display:flex;min-height:100vh">
+  <%- include('partials/sidebar', { active: 'precios' }) %>
+  <main style="flex:1;min-width:0;padding:22px 30px;display:flex;flex-direction:column;gap:16px">
+    <div>
+      <h1 style="margin:0;font-size:21px;font-weight:800">Seguimiento de precios</h1>
+      <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px">Histórico real y precio objetivo para tus fuentes de tipo "Precio"</p>
+    </div>
+
+    <% if (flash) { %><div class="flash"><%= flash %></div><% } %>
+    <% if (flashError) { %><div class="flash err"><%= flashError %></div><% } %>
+
+    <% if (!sources.length) { %>
+      <div class="card" style="padding:30px;text-align:center">
+        <p style="color:#6b7086;font-size:13.5px;margin:0">No tienes fuentes de tipo "Precio" todavía.</p>
+        <a class="btn-primary" href="/radar" style="margin-top:14px;display:inline-flex">+ Añadir fuente de precio en Mi Radar</a>
+      </div>
+    <% } %>
+
+    <% sources.forEach(function(s) {
+         const prices = s.history.map(h => Number(h.price));
+         const current = s.last_value != null ? Number(s.last_value) : null;
+         const hasEnough = prices.length >= 2;
+         const maxP = hasEnough ? Math.max(...prices) : (current || 1);
+         const minP = hasEnough ? Math.min(...prices) : 0;
+         const range = Math.max(maxP - minP, 0.01);
+         const chartW = 560, chartH = 120;
+         const stepX = hasEnough ? chartW / (prices.length - 1) : chartW;
+         const points = prices.map((p, i) => ({
+           x: Math.round(i * stepX),
+           y: Math.round(chartH - 10 - ((p - minP) / range) * (chartH - 20)),
+         }));
+         const linePath = points.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' ');
+         const areaPath = points.length ? linePath + ` L${chartW},${chartH} L0,${chartH} Z` : '';
+         const targetMet = s.target_price != null && current != null && current <= Number(s.target_price);
+    %>
+      <div class="card" style="padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px">
+          <div>
+            <h3 style="margin:0;font-size:15px;font-weight:700"><%= s.name %></h3>
+            <p style="margin:3px 0 0;color:#6b7086;font-size:12px"><%= s.url %></p>
+          </div>
+          <div style="text-align:right">
+            <p style="margin:0;font-size:24px;font-weight:800"><%= current != null ? '$' + current.toFixed(2) : 'Sin dato aún' %></p>
+            <% if (s.changePct !== null) { %>
+              <p style="margin:0;font-size:12px;font-weight:700;color:<%= Number(s.changePct) <= 0 ? '#5fe3a3' : '#f5564a' %>">
+                <%= Number(s.changePct) <= 0 ? '▼' : '▲' %> <%= Math.abs(Number(s.changePct)) %>% desde el inicio del historial
+              </p>
+            <% } %>
+          </div>
+        </div>
+
+        <% if (targetMet) { %>
+          <div class="flash" style="margin-top:12px">🎯 ¡Precio objetivo alcanzado! Está en o por debajo de $<%= Number(s.target_price).toFixed(2) %></div>
+        <% } %>
+
+        <% if (hasEnough) { %>
+          <svg width="100%" height="<%= chartH %>" viewBox="0 0 <%= chartW %> <%= chartH %>" preserveAspectRatio="none" style="margin-top:14px">
+            <defs><linearGradient id="priceArea<%= s.id %>" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fe3a3" stop-opacity="0.3"/><stop offset="1" stop-color="#5fe3a3" stop-opacity="0"/></linearGradient></defs>
+            <path d="<%= areaPath %>" fill="url(#priceArea<%= s.id %>)"/>
+            <path d="<%= linePath %>" fill="none" stroke="#5fe3a3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <% points.forEach(function(p) { %><circle cx="<%= p.x %>" cy="<%= p.y %>" r="2.6" fill="#5fe3a3"/><% }); %>
+          </svg>
+          <p style="margin:4px 0 0;font-size:11px;color:#6b7086"><%= prices.length %> lecturas de precio registradas</p>
+        <% } else { %>
+          <p style="margin-top:14px;color:#6b7086;font-size:12.5px">Aún no hay suficiente historial para graficar (se necesitan al menos 2 comprobaciones). El sistema guarda un punto en cada revisión automática.</p>
+        <% } %>
+
+        <form method="post" action="/precios/<%= s.id %>/target" style="display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap">
+          <label style="font-size:12.5px;color:#9aa0b4">Avísame cuando el precio baje de:</label>
+          <input type="number" step="0.01" min="0" name="targetPrice" placeholder="Ej: 700.00" value="<%= s.target_price != null ? Number(s.target_price).toFixed(2) : '' %>" style="width:140px">
+          <button class="btn-primary" type="submit">Guardar objetivo</button>
+        </form>
+      </div>
+    <% }); %>
+  </main>
+</div>
+</body>
+</html>

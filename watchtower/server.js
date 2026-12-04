@@ -185,6 +185,47 @@ app.post('/radar/:id/check-now', requireAuth, async (req, res) => {
   res.redirect('/radar?flash=' + encodeURIComponent('Comprobación ejecutada'));
 });
 
+app.get('/precios', requireAuth, async (req, res, next) => {
+  try {
+    const priceSources = await db.query(
+      'SELECT * FROM sources WHERE user_id = ? AND type = "price" ORDER BY created_at DESC',
+      [req.session.userId]
+    );
+    const historyRows = await db.query(
+      `SELECT ph.* FROM price_history ph
+       INNER JOIN sources s ON s.id = ph.source_id
+       WHERE s.user_id = ? ORDER BY ph.checked_at ASC`,
+      [req.session.userId]
+    );
+    const historyBySource = {};
+    for (const row of historyRows) {
+      (historyBySource[row.source_id] ||= []).push(row);
+    }
+    const sourcesWithHistory = priceSources.map((s) => {
+      const history = (historyBySource[s.id] || []).slice(-30);
+      const prices = history.map((h) => Number(h.price));
+      const current = s.last_value != null ? Number(s.last_value) : null;
+      const first = prices.length ? prices[0] : current;
+      const changePct = current != null && first ? (((current - first) / first) * 100).toFixed(1) : null;
+      return { ...s, history, changePct };
+    });
+    res.render('precios', {
+      sources: sourcesWithHistory,
+      flash: req.query.flash || null,
+      flashError: req.query.err || null,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/precios/:id/target', requireAuth, async (req, res) => {
+  const rows = await db.query('SELECT id FROM sources WHERE id = ? AND user_id = ? AND type = "price"', [req.params.id, req.session.userId]);
+  if (!rows.length) return res.redirect('/precios?err=' + encodeURIComponent('Fuente no encontrada'));
+  const raw = (req.body.targetPrice || '').trim();
+  const target = raw === '' ? null : parseFloat(raw);
+  await db.query('UPDATE sources SET target_price = ? WHERE id = ?', [Number.isFinite(target) ? target : null, req.params.id]);
+  res.redirect('/precios?flash=' + encodeURIComponent('Precio objetivo actualizado'));
+});
+
 app.get('/alertia', requireAuth, async (req, res, next) => {
   try {
     const stats = await computeStats(req.session.userId);

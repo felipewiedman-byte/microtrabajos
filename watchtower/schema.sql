@@ -28,11 +28,26 @@ CREATE TABLE IF NOT EXISTS sources (
   last_error        VARCHAR(500) NULL,
   last_value        VARCHAR(500) NULL,
   last_label        VARCHAR(500) NULL,
+  target_price      DECIMAL(12,2) NULL,
   created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_sources_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_sources_user (user_id),
   INDEX idx_sources_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS price_history (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  source_id  INT NOT NULL,
+  user_id    INT NOT NULL,
+  price      DECIMAL(12,2) NOT NULL,
+  checked_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_price_history_source FOREIGN KEY (source_id) REFERENCES sources(id) ON DELETE CASCADE,
+  CONSTRAINT fk_price_history_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_price_history_source (source_id, checked_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Si ya tenías la base de datos creada antes de este cambio, ejecuta esto una vez:
+-- ALTER TABLE sources ADD COLUMN target_price DECIMAL(12,2) NULL;
 
 CREATE TABLE IF NOT EXISTS events (
   id         INT AUTO_INCREMENT PRIMARY KEY,
