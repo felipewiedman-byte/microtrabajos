@@ -1,7 +1,7 @@
 // Escenarios animados por deporte, en perspectiva y con estadio, igual que la cancha de fútbol.
 // Es una animación ilustrativa dibujada en canvas: el marcador, los equipos y el estado son los reales del partido; los movimientos son simulados.
 const VW = 1000, VH = 524, WW = 1000, WH = 420            // lienzo y mundo (coordenadas del juego)
-const D = 130, HF = 68, wFar = D / (D + HF), TOP = 104, BOT = 488
+const D = 82, HF = 68, wFar = D / (D + HF), TOP = 104, BOT = 488
 const R = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v))
 const HOME = '#2f6fe0', AWAY = '#d93a3a'
 // perspectiva: x,y del mundo -> pantalla (w es la escala por profundidad)
@@ -23,7 +23,7 @@ const rrectPts = (x1, y1, x2, y2, r) => { const o = []; [[x1 + r, y1 + r, Math.P
 
 // muñeco (camiseta, short, cabeza) escalado por profundidad
 const SKIN = ['#e0ac69', '#c68642', '#f1c27d', '#8d5524']
-const fig = (g, e, k = 1.22) => {
+const fig = (g, e, k = 1.5) => {
   const [x, y, w] = P(e.x, e.y), s = w * k, col = e.team ? AWAY : HOME, sk = SKIN[e.n % 4]
   g.fillStyle = '#0007'; g.beginPath(); g.ellipse(x, y + 1, 10 * s, 3.2 * s, 0, 0, 7); g.fill()
   g.fillStyle = '#111'; g.fillRect(x - 5 * s, y - 13 * s, 4 * s, 12 * s); g.fillRect(x + 1 * s, y - 13 * s, 4 * s, 12 * s)
@@ -33,11 +33,17 @@ const fig = (g, e, k = 1.22) => {
   g.fillStyle = '#fff'; g.font = '700 ' + (7.5 * s).toFixed(1) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.n, x, y - 26 * s)
 }
 const ball3 = (g, bx, by, h = 0, r = 7, col = '#f5f5f5', line = '#222') => {
-  const [x, y, w] = P(bx, by), s = w * 1.25
+  const [x, y, w] = P(bx, by), s = w * 1.5
   g.fillStyle = '#0007'; g.beginPath(); g.ellipse(x, y + 1, r * 1.1 * s, r * .35 * s, 0, 0, 7); g.fill()
   g.fillStyle = col; g.beginPath(); g.arc(x, y - (r + h) * s, r * s, 0, 7); g.fill(); g.strokeStyle = line; g.lineWidth = Math.max(.8, s); g.stroke()
 }
-const drawAll = (g, ents) => ents.slice().sort((a, b) => a.y - b.y).forEach(e => fig(g, e))
+// brillo de estadio sobre la cancha: lejos oscuro, cerca claro (da profundidad), una sola vez por cuadro
+const sheen = g => { if (g.__sh) return; g.__sh = 1; const [a, b] = P(0, 0), [c, d] = P(WW, 0), [e, f] = P(WW, WH), [h, i] = P(0, WH)
+  const gr = g.createLinearGradient(0, TOP, 0, BOT); gr.addColorStop(0, 'rgba(0,0,0,.42)'); gr.addColorStop(.5, 'rgba(0,0,0,.05)'); gr.addColorStop(1, 'rgba(255,255,255,.14)')
+  g.fillStyle = gr; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.lineTo(e, f); g.lineTo(h, i); g.closePath(); g.fill() }
+// grosor de la cancha (borde cercano) y sombra
+const slab = g => { const [e, f, w] = P(980, 400), [h, i] = P(20, 400); g.fillStyle = '#0a1a14'; g.beginPath(); g.moveTo(h, i); g.lineTo(e, f); g.lineTo(e - 8, f + 20 * w); g.lineTo(h + 8, i + 20 * w); g.closePath(); g.fill(); g.fillStyle = '#0006'; g.beginPath(); g.moveTo(h + 8, i + 20 * w); g.lineTo(e - 8, f + 20 * w); g.lineTo(e - 18, f + 30 * w); g.lineTo(h + 18, i + 30 * w); g.closePath(); g.fill() }
+const drawAll = (g, ents) => { sheen(g); ents.slice().sort((a, b) => a.y - b.y).forEach(e => fig(g, e)) }
 
 // ---------- estadio de fondo (se dibuja una sola vez) ----------
 const stadium = () => {
@@ -62,7 +68,7 @@ const frame = (g, text) => {
 }
 const vignette = g => { const v = g.createRadialGradient(VW / 2, 330, 80, VW / 2, 330, 560); v.addColorStop(0, 'rgba(255,255,255,.10)'); v.addColorStop(1, 'rgba(0,0,0,.38)'); g.fillStyle = v; g.fillRect(0, TOP, VW, VH - TOP) }
 
-const scene = (draw, ads = 'WORBITA') => { let bg; return (g, dt) => { bg ||= stadium(); g.drawImage(bg, 0, 0); frame(g, ads); draw(g, dt); vignette(g) } }
+const scene = (draw, ads = 'WORBITA') => { let bg; return (g, dt) => { bg ||= stadium(); g.__sh = 0; g.drawImage(bg, 0, 0); frame(g, ads); slab(g); draw(g, dt); vignette(g) } }
 
 // ---------- baloncesto ----------
 const basket = () => {
