@@ -299,3 +299,6 @@ body:has(.lpw){height:auto!important;min-height:100vh!important;overflow:visible
 .bn.lpw .lp-sc b{font-size:38px}
 .lgi{height:30px;width:auto;display:block}.ft .lgi{height:24px}
 .rf-tl{flex:none!important;min-height:38px}.rf-st3,.b2tabs,.b2h{flex:none}
+.rf-pc .lp{padding:0!important;margin:0!important;background:#06122a!important;border-radius:0!important;max-width:none;height:100%;display:flex;align-items:center}
+.rf-pc .lp>:not(.lp-g){display:none!important}.rf-pc .lp-g{display:block!important;width:100%}.rf-pc .lp-g>.lp-x{display:none!important}
+.rf-pc .lp-m>:not(.lp-f){display:none!important}.rf-pc .lp-f{margin:0!important}.rf-pc .lp svg{width:100%;height:auto;max-height:100%}
