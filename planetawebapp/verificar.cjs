@@ -10,7 +10,7 @@ const ids = a => a.map(x => x[0])
 const act0 = (/const act0 = \{([^}]*)\}/.exec(app) || [])[1] || ''
 for (const id of ids(LAY.dmenu)) if (!new RegExp('(^|[ ,{])' + id + ':').test(act0)) bad.push('Computador: la opción «' + id + '» del menú no tiene acción en la barra lateral (App.jsx)')
 // 2) cada opción del menú del celular tiene acción o es una pestaña
-const TABS = ['planeta', 'ahora', 'cerca', 'mensajes', 'comunidad', 'huella'], action = (/const ACTION = \{(.*)\}/.exec(mm) || [])[1] || ''
+const TABS = ['planeta', 'ahora', 'cerca', 'mensajes', 'comunidad'], action = (/const ACTION = \{(.*)\}/.exec(mm) || [])[1] || ''
 for (const id of ids(LAY.menu)) if (!TABS.includes(id) && !new RegExp('(^|[ ,{])' + id + ':').test(action)) bad.push('Celular: la opción «' + id + '» del menú no tiene acción (MobileMenu.jsx)')
 // 3) todo lo que está en el computador está también en el celular
 for (const id of ids(LAY.dmenu)) if (!ids(LAY.menu).includes(id)) bad.push('Falta en el celular: «' + id + '» está en el menú del computador pero no en el del celular (server/layout-ids.json → menu)')

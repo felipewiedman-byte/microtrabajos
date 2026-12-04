@@ -17,7 +17,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const BASES = ['oscuro', 'satelite']
 const BASE_LABEL = { oscuro: 'Mapa oscuro', satelite: 'Satélite' }
 
-export default function WorldMap({ people, onPerson, points, selected, onSelect, focus, home, onBounds, pinMode, onPlace, drop, footprint, chatLines, onZoomOutMax, places, onPlacePick, sites, siteSel, onSitePick, walks, walkRoute, onWalkPick, followWalk, cams, onCamPick, camSel, onStreet, onGlobe, initial }) {
+export default function WorldMap({ people, onPerson, points, selected, onSelect, focus, home, onBounds, pinMode, onPlace, drop, chatLines, onZoomOutMax, places, onPlacePick, sites, siteSel, onSitePick, walks, walkRoute, onWalkPick, followWalk, cams, onCamPick, camSel, onStreet, onGlobe, initial }) {
   const bizLayer = useRef(null), siteLayer = useRef(null), pickCb = useRef(onPlacePick), siteCb = useRef(onSitePick); pickCb.current = onPlacePick; siteCb.current = onSitePick
   const outCb = useRef(onZoomOutMax); outCb.current = onZoomOutMax
   const streetCb = useRef(onStreet); streetCb.current = onStreet
@@ -97,14 +97,10 @@ export default function WorldMap({ people, onPerson, points, selected, onSelect,
   useEffect(() => {
     const g = extra.current; if (!g) return
     g.clearLayers()
-    if (footprint?.length) {
-      L.polyline(footprint.map(f => [f.lat, f.lon]), { color: '#ffb45a', weight: 2, opacity: .9, dashArray: '1 7', lineCap: 'round', interactive: false }).addTo(g)
-      footprint.forEach((f, i) => L.marker([f.lat, f.lon], { interactive: false, icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11], html: `<div class="fp-dot">${i + 1}</div>` }) }).addTo(g))
-    }
     if (drop) {
       L.marker([drop.lat, drop.lon], { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: '', iconSize: [44, 44], iconAnchor: [22, 22], html: '<div class="drop-pin"><span></span><b>+</b></div>' }) }).addTo(g)
     }
-  }, [footprint, chatLines, drop, home])
+  }, [chatLines, drop, home])
 
   // lugares del mundo (playas, sagrados, ruinas, turísticos, naturaleza): círculo con ícono plano; los negocios van siempre por encima
   useEffect(() => {

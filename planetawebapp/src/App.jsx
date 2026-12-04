@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconClock, IconCheck } from './components/Flat'
-import { ChevronUp, Megaphone, Maximize2, Globe, Newspaper, Plus, Compass, Users, Search, X, MapPin, ImagePlus, Send, ChevronLeft, Radio, Heart, MessageCircle, Bookmark, Trash2, Flag, ShieldCheck, Globe2, BadgeCheck, Star, Bell, Pencil, Clock, Play, MessagesSquare, CloudSun, Video, ChevronRight, ChevronDown, Minus, KeyRound, LogOut } from 'lucide-react'
+import { ChevronUp, Megaphone, Maximize2, Globe, Newspaper, Plus, Compass, Users, Search, X, MapPin, ImagePlus, Send, ChevronLeft, Radio, Heart, MessageCircle, Bookmark, Trash2, Flag, ShieldCheck, Globe2, BadgeCheck, Star, Bell, Pencil, Clock, Play, MessagesSquare, CloudSun, Video, ChevronRight, ChevronDown, Minus } from 'lucide-react'
 import { ME, CATEGORIES, CITIES, cityInfo, homeOf, registerPlaces, catLabel, localTime } from './data'
 import { SiteCtx, DEFAULT_SITE, useSite, t, applyTheme, openSell } from './site'
 import { shareMatchCard, matchCardBlob, prepararTarjetaEnlace } from './shareCard'
@@ -67,7 +67,7 @@ export default function App() {
   const [mobile, setMobile] = useState(() => !window.matchMedia('(min-width: 1024px)').matches)
   useEffect(() => { const f = () => { if (!mobile) setOpen(null) }; addEventListener('planeta:closecity', f); return () => removeEventListener('planeta:closecity', f) }, [mobile])
   useEffect(() => { const q = window.matchMedia('(min-width: 1024px)'); const f = () => setMobile(!q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
-  const inMap = !mobile || tab === 'planeta' || tab === 'huella'
+  const inMap = !mobile || tab === 'planeta'
   const [chatCities, setChatCities] = useState([])
   useEffect(() => { if (!user) { setUnread(0); setChats([]); setDocks([]); return } const f = () => api.chats().then(d => { setChats(d.chats); setUnread(d.unread) }).catch(() => {}); f(); addEventListener('planeta:dm', f); const t = setInterval(f, 60000); return () => { clearInterval(t); removeEventListener('planeta:dm', f) } }, [user])
   const [docks, setDocks] = useState([]) // [{ id, min }]
@@ -200,7 +200,7 @@ export default function App() {
           <button onClick={() => k === 'p' ? closeRight() : setDk('m', 2)} aria-label={'Cerrar ' + label.toLowerCase()} title="Cerrar"><X size={14} /></button></div> })}
       <main className="screen">
         {error && <div className="banner">{error} <button className="link" onClick={load}>Reintentar</button></div>}
-        {inMap && <PlanetaScreen eventsOpen={eventsOpen} onEventsClose={() => setEventsOpen(false)} tvOpen={tvOpen} onTvClose={() => setTvOpen(false)} sitesOpen={sitesOpen} onSitesClose={() => setSitesOpen(false)} onLogout={logout} onAccount={() => setAccountOpen(true)} dkClosed={!mobile && +dkHide.p > 0} mobile={mobile} paused={mobile && (open != null || !!story || !!auth || !!sell || profileOpen || radioPage)} follow={{ follows, toggleFollow, isFollowing }} onEditProfile={() => setProfileOpen(true)} posts={posts} user={user} card={card} hasMore={more} onMore={loadMore} videoMax={videoMax} mode={tab === 'huella' ? 'huella' : tab === 'ahora' ? 'muro' : ['cerca', 'mensajes', 'comunidad'].includes(tab) ? 'panel' : 'explorar'}
+        {inMap && <PlanetaScreen eventsOpen={eventsOpen} onEventsClose={() => setEventsOpen(false)} tvOpen={tvOpen} onTvClose={() => setTvOpen(false)} sitesOpen={sitesOpen} onSitesClose={() => setSitesOpen(false)} dkClosed={!mobile && +dkHide.p > 0} mobile={mobile} paused={mobile && (open != null || !!story || !!auth || !!sell || profileOpen || radioPage)} follow={{ follows, toggleFollow, isFollowing }} posts={posts} user={user} card={card} hasMore={more} onMore={loadMore} videoMax={videoMax} mode={tab === 'ahora' ? 'muro' : ['cerca', 'mensajes', 'comunidad'].includes(tab) ? 'panel' : 'explorar'}
           side={tab === 'cerca' ? <CercaScreen posts={feed} card={card} user={user} /> : tab === 'mensajes' ? <MensajesScreen user={user} chatWith={chatWith} setChatWith={setChatWith} onAuth={setAuth} onRead={() => api.chats().then(d => setUnread(d.unread)).catch(() => {})} /> : tab === 'comunidad' ? <ComunidadScreen here={here} onUser={setUser} follow={{ follows, toggleFollow, isFollowing }} onEditProfile={() => setProfileOpen(true)} posts={posts} user={user} card={card} onAuth={setAuth} onOpen={id => setOpen(id)} onChat={openChat} onLogout={async () => { await api.logout(); setUser(null); load(); flash('Sesión cerrada') }} /> : null} onOpen={id => setOpen(id)} onChat={openChat} onStory={setStory} pinReq={pinReq} requireUser={requireUser} onPublished={p => { registerPlaces([p]); setPosts(ps => [p, ...ps]); flash(t(site, 'published')) }} chatCities={chatCities} flash={flash} />}
         
         {tab === 'ahora' && mobile && <AhoraScreen posts={feed} card={card} loading={loading} user={user} onStory={setStory} hasMore={more} onMore={loadMore} />}
@@ -284,7 +284,7 @@ const where = p => p.lat != null && p.lon != null ? { lat: p.lat, lon: p.lon } :
 
 // el mundo redondo sale al abrir o recargar la web (una vez por carga), NO cada vez que se cambia de pestaña
 let globeVisto = false
-function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen, onSitesClose, onLogout, onAccount, dkClosed, mobile, paused, follow, onEditProfile, posts, user, card, side, mode, hasMore, onMore, videoMax, onOpen, onChat, onStory, pinReq, requireUser, onPublished, chatCities, flash }) {
+function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen, onSitesClose, dkClosed, mobile, paused, follow, posts, user, card, side, mode, hasMore, onMore, videoMax, onOpen, onChat, onStory, pinReq, requireUser, onPublished, chatCities, flash }) {
   const [sel, setSel] = useState(null); const [focus, setFocus] = useState(null); const [q, setQ] = useState(''); const [active, setActive] = useState(null)
   const viewRef = useRef(null); const [bounds, setBounds] = useState(null); const [cat, setCat] = useState('todo'); const [listSt, setListSt] = useState('mini'), sheet = listSt !== 'mini', setSheet = v => setListSt(s => (typeof v === 'function' ? v(s !== 'mini') : v) ? 'half' : 'mini')   // celular: la lista de abajo tiene 3 posiciones (mini = solo la barra, mitad, toda)
   const [pinMode, setPinMode] = useState(false); const [drop, setDrop] = useState(null)
@@ -300,21 +300,20 @@ function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen
   const pickBiz = id => { const pl = (places?.places || []).find(x => x.id === id); closePanels(); setBizSel(id); if (pl) goPlace(+pl.lat, +pl.lon, Math.max(15, Math.round(bounds?.z || 0))) }
   useEffect(() => { if (!siteOn || sitesAll) return; let on = true; fetch('/api/sites').then(r => r.json()).then(d => { if (on) setSitesAll(d.sites || []) }).catch(() => {}); return () => { on = false } }, [siteOn, sitesAll])
   // lugares visibles según el zoom: desde lejos solo los más famosos; al acercarse, más
-  const sitesView = useMemo(() => { if (!siteOn || !sitesAll || !bounds || mode === 'huella') return null; const z = bounds.z, r = z < 3.5 ? 1 : z < 6 ? 2 : 3; return sitesAll.filter(s => s.rank <= r && s.lat >= bounds.s - 1 && s.lat <= bounds.n + 1 && (bounds.e - bounds.w >= 340 || (s.lon >= bounds.w - 1 && s.lon <= bounds.e + 1) || s.lon + 360 >= bounds.w - 1 && s.lon + 360 <= bounds.e + 1 || s.lon - 360 >= bounds.w - 1 && s.lon - 360 <= bounds.e + 1)) }, [siteOn, sitesAll, bounds, mode])
-  const pickSite = id => { const s = (sitesAll || []).find(x => x.id === id); closePanels(); setSiteSel(id); if (s) { if (mobile || flatRef.current || modeRef.current === 'huella') fly(s.lat, s.lon, Math.max(11, Math.round(bounds?.z || 0))); else setStreet({ lat: s.lat, lon: s.lon, zoom: 15.5 }) } } // en 3D, un sitio turístico se abre algo más lejos para ver el lugar completo
+  const sitesView = useMemo(() => { if (!siteOn || !sitesAll || !bounds) return null; const z = bounds.z, r = z < 3.5 ? 1 : z < 6 ? 2 : 3; return sitesAll.filter(s => s.rank <= r && s.lat >= bounds.s - 1 && s.lat <= bounds.n + 1 && (bounds.e - bounds.w >= 340 || (s.lon >= bounds.w - 1 && s.lon <= bounds.e + 1) || s.lon + 360 >= bounds.w - 1 && s.lon + 360 <= bounds.e + 1 || s.lon - 360 >= bounds.w - 1 && s.lon - 360 <= bounds.e + 1)) }, [siteOn, sitesAll, bounds])
+  const pickSite = id => { const s = (sitesAll || []).find(x => x.id === id); closePanels(); setSiteSel(id); if (s) { if (mobile || flatRef.current) fly(s.lat, s.lon, Math.max(11, Math.round(bounds?.z || 0))); else setStreet({ lat: s.lat, lon: s.lon, zoom: 15.5 }) } } // en 3D, un sitio turístico se abre algo más lejos para ver el lugar completo
   const openCam = id => { const c = (liveS.cams || []).find(x => x.id === id); closePanels(); setCamSel(id); leaveGlobe(); if (c) goPlace(+c.lat, +c.lon, Math.max(16, Math.round(bounds?.z || 0))) }
   const joinDaily = () => { if (!requireUser()) return; setChallenge(true); setDrop(null); setSel(null); setPinMode(true) }
   // vista de calle en perspectiva (se apaga con el botón "plano" y se recuerda en esta sesión)
   const [street, setStreet] = useState(null), radioStations = useRadio(s => s.stations)
-  const modeRef = useRef(mode); modeRef.current = mode
   const flatRef = useRef(!GL_OK || (() => { try { return localStorage.getItem('flat') === '1' } catch { return false } })())
-  const goStreet = (c, z, force) => { if (!GL_OK) return; if (force) { flatRef.current = false; try { localStorage.removeItem('flat') } catch {} } if (flatRef.current || mode === 'huella') return; setStreet({ ...c, zoom: z }) }
+  const goStreet = (c, z, force) => { if (!GL_OK) return; if (force) { flatRef.current = false; try { localStorage.removeItem('flat') } catch {} } if (flatRef.current) return; setStreet({ ...c, zoom: z }) }
   // al acercarse a nivel ciudad se descarga por adelantado la vista 3D (así al pulsar 3D ya está lista)
   const near = !!bounds && bounds.z >= 11; useEffect(() => { if (near && GL_OK) loadMap25D() }, [near])
   // en computador la vista 3D se descarga en segundo plano poco después de abrir la web, para que al tocar un pin ya esté lista
   useEffect(() => { if (mobile || !GL_OK) return; const id = setTimeout(() => (window.requestIdleCallback || (f => f()))(loadMap25D), 3500); return () => clearTimeout(id) }, [mobile])
   // tocar un pin o lugar: el mapa viaja allí y se abre en vista 3D de calles (si la persona pulsó «2D», se respeta y queda plano)
-  const goPlace = (lat, lon, z) => { if (mobile || flatRef.current || modeRef.current === 'huella') fly(lat, lon, z); else setStreet({ lat, lon, zoom: 16 }) }   // en 3D no se mueve el mapa plano escondido (ahorra bajar cuadros dos veces); al salir del 3D el mapa plano se acomoda solo
+  const goPlace = (lat, lon, z) => { if (mobile || flatRef.current) fly(lat, lon, z); else setStreet({ lat, lon, zoom: 16 }) }   // en 3D no se mueve el mapa plano escondido (ahorra bajar cuadros dos veces); al salir del 3D el mapa plano se acomoda solo
   const leaveStreet = v => { setStreet(null); fly(v.lat, v.lon, Math.min(v.zoom, 11.5)) }
   const walksS = useWalks(), [walkSel, setWalkSel] = useState(null), [walkRoute, setWalkRoute] = useState(null), [followWalk, setFollowWalk] = useState(true), [startWalk, setStartWalk] = useState(false)
   const [myWalk, setMyWalk] = useState(null), myWalkRef = useRef(null); myWalkRef.current = myWalk
@@ -334,7 +333,7 @@ function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen
   const endWalk = async id => { const m = myWalkRef.current; if (m && m.id === id) { m.stop(); setMyWalk(null) }
     const r = await fetch(`/api/walks/${id}/end`, { method: 'POST' }).catch(() => null); flash(r?.ok ? 'Paseo terminado' : 'No se pudo terminar el paseo. Inténtalo de nuevo.') }
   useEffect(() => () => myWalkRef.current?.stop(), [])
-  useEffect(() => { if (!bounds || mode === 'huella') return; const t = setTimeout(() => fetch(`/api/places?s=${bounds.s}&n=${bounds.n}&w=${bounds.w}&e=${bounds.e}&z=${bounds.z}`).then(r => r.json()).then(setPlaces).catch(() => {}), 300); return () => clearTimeout(t) }, [bounds, mode])
+  useEffect(() => { if (!bounds) return; const t = setTimeout(() => fetch(`/api/places?s=${bounds.s}&n=${bounds.n}&w=${bounds.w}&e=${bounds.e}&z=${bounds.z}`).then(r => r.json()).then(setPlaces).catch(() => {}), 300); return () => clearTimeout(t) }, [bounds, mode])
   const [globeAt, setGlobeAt] = useState(null)
 
   // el globo es la pantalla principal: sale SIEMPRE al abrir o recargar la web (salvo en un enlace directo a una publicación)
@@ -345,14 +344,13 @@ function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen
   const home = homeOf(user)
   const qq = q.trim().toLowerCase()
   const site = useSite()
-  const huella = mode === 'huella', wall = mode === 'muro'
-  const placeHits = usePlaceSearch(huella ? '' : q)
+  const wall = mode === 'muro'
+  const placeHits = usePlaceSearch(q)
   const [scope, setScope] = useState('vista')
   const minorZ = useSite().sportsMinorZoom ?? 0, zNow = bounds ? bounds.z : 0   // partidos menores: solo al acercar el mapa (ajustable en el panel)
   const feedP = useMemo(() => posts.filter(p => p.handle !== 'eventos' && !(p.match?.mn && zNow < minorZ)), [posts, zNow, minorZ])   // sin los eventos (tienen su ventana)
-  const mine = useMemo(() => posts.filter(p => p.mine).sort((a, b) => a.at - b.at), [posts])
-  const base = huella ? mine : feedP.filter(p => (!dailyView || (liveS.daily && p.challenge === liveS.daily.key)) && (cat === 'todo' || p.cat === cat) && (!qq || (p.title + ' ' + p.city + ' ' + cityInfo(p.city).country + ' ' + catLabel(p.cat) + ' ' + p.author).toLowerCase().includes(qq)))
-  // pines del mapa: las publicaciones de usuarios salen del mapa a las 24 horas (la publicación NO se borra: sigue en las listas y el muro). Partidos, noticias verificadas y «Tu huella» no se tocan.
+  const base = feedP.filter(p => (!dailyView || (liveS.daily && p.challenge === liveS.daily.key)) && (cat === 'todo' || p.cat === cat) && (!qq || (p.title + ' ' + p.city + ' ' + cityInfo(p.city).country + ' ' + catLabel(p.cat) + ' ' + p.author).toLowerCase().includes(qq)))
+  // pines del mapa: las publicaciones de usuarios salen del mapa a las 24 horas (la publicación NO se borra: sigue en las listas y el muro). Partidos y noticias verificadas no se tocan.
   // eventos del mundo (Wikidata): solo en computador; se bajan una vez y el servidor los guarda en memoria 10 min
   const wdOn = useSite().wdEventsOn !== false
   const [wdEvents, setWdEvents] = useState(null), [wdSel, setWdSel] = useState(null)
@@ -360,7 +358,7 @@ function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen
   const openWd = async ev => { try { setWdSel(ev.id); const id = await openWorldEvent(ev); onEventsClose(); onOpen(null); setTimeout(() => onOpen(id), 30) } catch { setWdSel(null) } }
   useEffect(() => { if (wdOn) loadWorldEvents().then(setWdEvents) }, [wdOn])
   const [reloj, setReloj] = useState(0); useEffect(() => { const t = setInterval(() => setReloj(r => r + 1), 5 * 60e3); return () => clearInterval(t) }, [])
-  const points = useMemo(() => { const ya = Date.now(); return base.filter(p => huella || p.type !== 'usuario' || p.featured || ya - p.at < 864e5).map(p => ({ ...cityInfo(p.city), post: p })) }, [posts, cat, qq, huella, dailyView, liveS.daily?.key, reloj]) // eslint-disable-line react-hooks/exhaustive-deps
+  const points = useMemo(() => { const ya = Date.now(); return base.filter(p => p.type !== 'usuario' || p.featured || ya - p.at < 864e5).map(p => ({ ...cityInfo(p.city), post: p })) }, [posts, cat, qq, dailyView, liveS.daily?.key, reloj]) // eslint-disable-line react-hooks/exhaustive-deps
   const isLive = p => p.type === 'directo' || ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'].includes(p.match?.st)
   // lo que está EN VIVO va siempre primero (el más reciente arriba); luego el resto en su orden
   // lo EN VIVO de todo el mundo siempre arriba (el más reciente primero); debajo, lo que está en la zona del mapa
@@ -376,8 +374,8 @@ function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen
   const fly = (lat, lon, z) => setFocus({ lon, lat, z, n: Math.random() })
   // al abrir una publicación (historia, lista, aviso…) el mapa también va a su lugar
   const postsRef = useRef(posts); postsRef.current = posts
-  useEffect(() => { const f = e => { const p = postsRef.current.find(x => x.id === e.detail); if (!p) return; const g = where(p); closePanels(true); leaveGlobe(); if (!mobile) { setSel(p.city); setActive(p.id) } if (mobile || flatRef.current || modeRef.current === 'huella') fly(g.lat, g.lon, p.lat != null ? 15 : 10); else setStreet({ lat: g.lat, lon: g.lon, zoom: 16 }) }; addEventListener('planeta:gopost', f); return () => removeEventListener('planeta:gopost', f) }, [mobile]) // eslint-disable-line react-hooks/exhaustive-deps -- intencional: se ejecuta solo al montar o con los valores indicados
-  const openCity = (c, postId) => { closePanels(); if (!mobile) onOpen(null); setSel(c); setActive(postId ?? null); setDrop(null); setPinMode(false); const pp = postId != null && base.find(p => p.id === postId), g = pp && pp.lat != null ? where(pp) : cityInfo(c); if (mobile || flatRef.current || mode === 'huella') fly(g.lat, g.lon, 9); else setStreet({ lat: g.lat, lon: g.lon, zoom: 16 }) }   // una sola llamada: el pin abre directo la vista 3D de la ciudad (si la persona pulsó «2D», se queda plano)
+  useEffect(() => { const f = e => { const p = postsRef.current.find(x => x.id === e.detail); if (!p) return; const g = where(p); closePanels(true); leaveGlobe(); if (!mobile) { setSel(p.city); setActive(p.id) } if (mobile || flatRef.current) fly(g.lat, g.lon, p.lat != null ? 15 : 10); else setStreet({ lat: g.lat, lon: g.lon, zoom: 16 }) }; addEventListener('planeta:gopost', f); return () => removeEventListener('planeta:gopost', f) }, [mobile]) // eslint-disable-line react-hooks/exhaustive-deps -- intencional: se ejecuta solo al montar o con los valores indicados
+  const openCity = (c, postId) => { closePanels(); if (!mobile) onOpen(null); setSel(c); setActive(postId ?? null); setDrop(null); setPinMode(false); const pp = postId != null && base.find(p => p.id === postId), g = pp && pp.lat != null ? where(pp) : cityInfo(c); if (mobile || flatRef.current) fly(g.lat, g.lon, 9); else setStreet({ lat: g.lat, lon: g.lon, zoom: 16 }) }   // una sola llamada: el pin abre directo la vista 3D de la ciudad (si la persona pulsó «2D», se queda plano)
   const onPin = c => openCity(c, base.find(p => p.city === c)?.id)
   useEffect(() => { if (pinReq) { leaveGlobe(); setPinMode(true); closePanels(); setDrop(null) } }, [pinReq]) // eslint-disable-line react-hooks/exhaustive-deps
   // atrás del navegador / Escape: cierra lo que está arriba, de lo más reciente a lo más antiguo
@@ -408,11 +406,9 @@ function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen
   useEffect(() => { setDailyView(false) }, [mode])
   // volver al mapa del mundo completo (botón Mapa o logo)
   useEffect(() => { const f = () => { setSel(null); setBizSel(null); setSiteSel(null); setWalkSel(null); setWalkRoute(null); setCamSel(null); setStreet(null); setQ(''); setFocus({ lon: -40, lat: 18, z: 2.5, n: Math.random() }) }; addEventListener('planeta:world', f); return () => removeEventListener('planeta:world', f) }, [])
-  useEffect(() => { if (huella) { setSel(null); setFocus({ lon: -30, lat: 20, z: 2.5, n: Math.random() }) } }, [huella])
   const place2 = ll => { if (!requireUser()) return; closePanels(); setDrop({ lat: ll.lat, lon: ll.lng }); setPinMode(false) }
   const cats = [['todo', 'Todo'], ['eventos', 'Eventos'], ['planes', 'Planes'], ['lugares', 'Lugares'], ['noticias', 'Noticias'], ['deportes', 'Deportes']]
   const live = visible.filter(p => p.type === 'directo').length
-  const footprint = huella ? mine.map(where) : null
   const chatLines = (chatCities || []).map(c => cityInfo(c)).filter(Boolean)
 
   // CELULAR: cada cosa (ciudad, cámara, paseo, negocio) es SU PROPIA PÁGINA. El mapa se destruye mientras tanto
@@ -448,29 +444,16 @@ function PlanetaScreen({ eventsOpen, onEventsClose, tvOpen, onTvClose, sitesOpen
   if (hideMap) return <div className="planet page">{paused ? null : panels}</div>
   return <div className={'planet' + (sel ? ' city-open' : '')}>
     {sheetOn && <div className={'sheet-ctl st-' + sheetSt}>{sheetSt !== 'mini' && <button type="button" onClick={() => setSheetSt(s => s === 'full' ? 'half' : 'mini')} aria-label="Bajar la tarjeta" title="Bajar"><ChevronDown size={20} /></button>}{sheetSt !== 'full' && <button type="button" onClick={() => setSheetSt(s => s === 'mini' ? 'half' : 'full')} aria-label="Subir la tarjeta" title="Subir"><ChevronUp size={20} /></button>}</div>}
-    <MainMap wdEvents={wdOn ? wdEvents : null} wdSel={wdSel} onWdPick={id => { const ev = (wdEvents || []).find(x => x.id === id); if (ev) openWd(ev) }} sheet={!!mobile && !!(sel || camSel || bizSel || siteSel)} people={people} onPerson={p => { if (p.id !== user?.id) onChat(p.id) }} initial={viewRef.current} points={points} selected={sel} onSelect={onPin} focus={focus} home={home} onBounds={b => { setBounds(b); viewRef.current = { lat: (b.s + b.n) / 2, lon: (b.w + b.e) / 2, z: b.z } }} pinMode={pinMode} onPlace={place2} drop={drop} footprint={footprint} chatLines={chatLines} places={mode === 'huella' ? null : places} onPlacePick={pickBiz} sites={sitesView} siteSel={siteSel} onSitePick={pickSite} onGlobe={!globe && mode === 'explorar' ? () => { setSel(null); setGlobeAt(bounds ? { lat: (bounds.s + bounds.n) / 2, lon: (bounds.w + bounds.e) / 2 } : null); setGlobe(true) } : null} onStreet={GL_OK ? goStreet : undefined} cams={liveS.cams} onCamPick={openCam} camSel={camSel} walks={walksS.list} walkRoute={walkRoute} onWalkPick={openWalk} followWalk={followWalk && !!walkSel} onZoomOutMax={(lat, lon) => { if (mode === 'explorar' && !pinMode && !drop) { setSel(null); setGlobeAt({ lat, lon }); setGlobe(true) } }} />
+    <MainMap wdEvents={wdOn ? wdEvents : null} wdSel={wdSel} onWdPick={id => { const ev = (wdEvents || []).find(x => x.id === id); if (ev) openWd(ev) }} sheet={!!mobile && !!(sel || camSel || bizSel || siteSel)} people={people} onPerson={p => { if (p.id !== user?.id) onChat(p.id) }} initial={viewRef.current} points={points} selected={sel} onSelect={onPin} focus={focus} home={home} onBounds={b => { setBounds(b); viewRef.current = { lat: (b.s + b.n) / 2, lon: (b.w + b.e) / 2, z: b.z } }} pinMode={pinMode} onPlace={place2} drop={drop} chatLines={chatLines} places={places} onPlacePick={pickBiz} sites={sitesView} siteSel={siteSel} onSitePick={pickSite} onGlobe={!globe && mode === 'explorar' ? () => { setSel(null); setGlobeAt(bounds ? { lat: (bounds.s + bounds.n) / 2, lon: (bounds.w + bounds.e) / 2 } : null); setGlobe(true) } : null} onStreet={GL_OK ? goStreet : undefined} cams={liveS.cams} onCamPick={openCam} camSel={camSel} walks={walksS.list} walkRoute={walkRoute} onWalkPick={openWalk} followWalk={followWalk && !!walkSel} onZoomOutMax={(lat, lon) => { if (mode === 'explorar' && !pinMode && !drop) { setSel(null); setGlobeAt({ lat, lon }); setGlobe(true) } }} />
     {globe && mode === 'explorar' && <GlobeHome posts={feedP} points={points} home={globeAt ? { ...home, lat: globeAt.lat, lon: globeAt.lon } : home} site={site} onEnter={(lat, lon, z) => { leaveGlobe(); fly(lat, lon, z) }} onPick={c => setTimeout(() => openCity(c, posts.find(p => p.city === c)?.id), 50)} onExplore={() => { leaveGlobe(); fly(home.lat, home.lon, 3) }} onNear={() => { leaveGlobe(); fly(home.lat, home.lon, 10) }} onOpen={onOpen} />}
-    {!huella && <div className="pl-bar"><div className="pl-search glass pl-search-top"><Search size={15} /><input id="planet-search" placeholder="¿Qué deseas descubrir hoy?" value={q} onChange={e => setQ(e.target.value)} autoComplete="off" />{q && <button onClick={() => setQ('')} aria-label="Borrar"><X size={14} /></button>}
+    <div className="pl-bar"><div className="pl-search glass pl-search-top"><Search size={15} /><input id="planet-search" placeholder="¿Qué deseas descubrir hoy?" value={q} onChange={e => setQ(e.target.value)} autoComplete="off" />{q && <button onClick={() => setQ('')} aria-label="Borrar"><X size={14} /></button>}
       {placeHits.places.length > 0 && <div className="place-list map-places"><div className="place-h">Ir a un lugar</div>{placeHits.places.map((pl, i) => <button key={i} className="place-item" onClick={() => { setQ(''); goPlace(+pl.lat, +pl.lon, 11) }}><MapPin size={13} /><span><b>{pl.city}</b><small>{pl.name}</small></span></button>)}</div>}</div>
     <div className="reg-menu"><button className="glass reg-btn" onClick={() => setRegOpen(o => !o)} aria-expanded={regOpen}><Globe2 size={14} /> Regiones <ChevronDown size={13} /></button>
       {regOpen && <div className="reg-list glass">{regions.map(([n, lon, lat, z]) => <button key={n} onClick={() => { setRegOpen(false); setSel(null); fly(lat, lon, z) }}>{n}</button>)}</div>}</div>
     {!globe && <div className="map-brand"><Brand /></div>}
-    {!mobile && <div className="dk-stories"><Stories posts={feedP} onStory={onStory} /></div>}</div>}
+    {!mobile && <div className="dk-stories"><Stories posts={feedP} onStory={onStory} /></div>}</div>
 
     {dkClosed && !mobile ? null : mode === 'panel' ? <aside className="pl-panel glass panelx">{side}</aside>
-    : huella ? <aside className="pl-panel glass huella">
-      <div className="pl-ph">
-        <div className="row" style={{ gap: 12 }}><Avatar name={user?.name || 'Tú'} hue={user?.hue} size={52} src={user?.avatar} /><div className="grow"><div className="pl-place" style={{ margin: 0 }}>{user?.name}</div><div className="meta">{user?.city} · @{user?.handle}</div>{user?.bio && <div className="meta" style={{ display: 'block' }}>{user.bio}</div>}</div><button className="btn ghost sm" onClick={onEditProfile}><Pencil size={13} /> Editar</button></div>
-        <div className="fp-stats"><div><b>{new Set(mine.map(p => cityInfo(p.city).country)).size}</b><span>países</span></div><div><b>{new Set(mine.map(p => p.city)).size}</b><span>ciudades</span></div><div><b>{mine.length}</b><span>publicaciones</span></div></div>
-        <div className="cap-s" style={{ marginTop: 12 }}>Tu huella</div>
-        <p className="meta" style={{ display: 'block', lineHeight: 1.5, margin: '4px 0 12px' }}>La línea dorada une, en orden, los lugares donde has publicado. Tu perfil es tu mapa.</p>
-        {user && <div className="acc-row"><button className="btn ghost sm" onClick={onAccount}><KeyRound size={14} /> Mi cuenta</button><button className="btn ghost sm" onClick={onLogout}><LogOut size={14} /> Cerrar sesión</button></div>}
-      </div>
-      <div className="pl-list">{mine.length ? mine.map((p, i) => <button key={p.id} className="pl-item" onClick={() => { const g = where(p); goPlace(g.lat, g.lon, 10) }}>
-        <span className="fp-n">{i + 1}</span><span className="pl-thumb"><Media small post={p} h={50} radius={6} /></span>
-        <span className="pl-it"><span className="pl-it-t">{p.title}</span><span className="meta"><MapPin size={11} /> {p.city}{p.country && !String(p.city).includes(p.country) ? ', ' + p.country : ''} · {ago(p.at)}</span></span></button>)
-        : <div className="empty" style={{ margin: 12 }}>Aún no tienes huella. Pulsa + y suelta tu primera publicación en el mapa.</div>}</div>
-    </aside>
     : wall ? <aside className="pl-panel glass wall open">
       <div className="wall-bar">
         <select id="wall-scope" value={scope} onChange={e => setScope(e.target.value)} aria-label="Dónde">
@@ -891,10 +874,10 @@ const NAV = [['planeta', Globe, 'Mapa'], ['ahora', Newspaper, 'Ahora'], ['cerca'
 function Sidebar({ bizOpen, onBiz, sitesOpen, onSites, tvOpen, onTv, eventsOpen, onEvents, onCloseWins, mobile, tab, setTab, goPublish, user, unread, onAuth, isStaff, onAdmin, notif, posts, onOpen }) {
   const site = useSite()
   // ventana del computador: menú ordenable y con nombres editables desde el panel (Diseño)
-  const dm = mergeList(DMENU_DEFAULT, site.layout?.dmenu).filter(m => m.show && m.id !== 'huella' && (m.id !== 'admin' || isStaff) && (m.id !== 'lugares' || site.sitesOn !== false) && (m.id !== 'eventos' || site.wdEventsOn !== false) && (m.id !== 'canales' || site.tvOn !== false) && (m.id !== 'partidos' || site.partidosOn !== false))
-  const act0 = { planeta: () => setTab('planeta'), ahora: () => setTab('ahora'), cerca: () => setTab('cerca'), mensajes: () => setTab('mensajes'), comunidad: () => setTab('comunidad'), huella: () => user ? setTab('huella') : onAuth(), negocios: onBiz, lugares: onSites, canales: onTv, eventos: onEvents, partidos: () => window.open('/partidos', '_blank', 'noopener'), planes: () => openSell('planes'), admin: onAdmin }
+  const dm = mergeList(DMENU_DEFAULT, site.layout?.dmenu).filter(m => m.show && (m.id !== 'admin' || isStaff) && (m.id !== 'lugares' || site.sitesOn !== false) && (m.id !== 'eventos' || site.wdEventsOn !== false) && (m.id !== 'canales' || site.tvOn !== false) && (m.id !== 'partidos' || site.partidosOn !== false))
+  const act0 = { planeta: () => setTab('planeta'), ahora: () => setTab('ahora'), cerca: () => setTab('cerca'), mensajes: () => setTab('mensajes'), comunidad: () => setTab('comunidad'), negocios: onBiz, lugares: onSites, canales: onTv, eventos: onEvents, partidos: () => window.open('/partidos', '_blank', 'noopener'), planes: () => openSell('planes'), admin: onAdmin }
   // cualquier otro botón del menú cierra las ventanas «Negocios» y «Lugares» (ellas se abren y cierran entre sí)
-  const act = Object.fromEntries(Object.entries(act0).map(([k, f]) => [k, k === 'negocios' || k === 'lugares' || k === 'canales' || k === 'eventos' ? () => { if (tab === 'huella') setTab('planeta'); f() } : () => { onCloseWins?.(); f() }]))   // desde «Tu huella» las ventanas vuelven al mapa normal (antes quedaba el mapa vacío)
+  const act = Object.fromEntries(Object.entries(act0).map(([k, f]) => [k, k === 'negocios' || k === 'lugares' || k === 'canales' || k === 'eventos' ? f : () => { onCloseWins?.(); f() }]))
   const stats = useMemo(() => { const day = Date.now() - 864e5, list = posts || []; return { hoy: list.filter(p => p.at > day).length, vivo: list.filter(p => p.type === 'directo').length, paises: new Set(list.map(p => p.country).filter(Boolean)).size, live: list.filter(p => p.type === 'directo').slice(0, 3) } }, [posts])
   return <aside className="side rail">
     <button className="rail-logo" onClick={() => { onCloseWins?.(); setTab('planeta') }} aria-label="Ver todo el mapa" title="Ver todo el mapa">{site.favicon ? <img src={safeUrl(site.favicon)} alt="" /> : <span className="logo" />}</button>

@@ -26,7 +26,7 @@ const line = pts => ({ type: 'FeatureCollection', features: pts?.length > 1 ? [{
 const QUAKE = i => i && i.handle === 'alertas' && /magnitud\s+([\d.]+)/i.exec(i.title || '')
 const quakePin = mag => { const m = +mag, c = m >= 7 ? '#ff3b30' : m >= 6 ? '#ff6b2c' : m >= 5 ? '#ff9f1a' : '#ffc23d'; return `<div class="quake-pin" style="--qc:${c}"><i></i><i></i><b>${m.toFixed(1)}</b></div>` }
 
-export default function WorldMapGL({ wdEvents, wdSel, onWdPick, sheet, people, onPerson, points, selected, onSelect, focus, home, onBounds, pinMode, onPlace, drop, footprint, onZoomOutMax, places, onPlacePick, sites, siteSel, onSitePick, walks, walkRoute, onWalkPick, followWalk, cams, onCamPick, camSel, onStreet, onGlobe, initial }) {
+export default function WorldMapGL({ wdEvents, wdSel, onWdPick, sheet, people, onPerson, points, selected, onSelect, focus, home, onBounds, pinMode, onPlace, drop, onZoomOutMax, places, onPlacePick, sites, siteSel, onSitePick, walks, walkRoute, onWalkPick, followWalk, cams, onCamPick, camSel, onStreet, onGlobe, initial }) {
   const cbs = useRef({}); cbs.current = { onPerson, onSelect, onBounds, onPlace, onZoomOutMax, onPlacePick, onSitePick, onWalkPick, onCamPick, onStreet }
   const pinModeRef = useRef(pinMode); pinModeRef.current = pinMode
   const sheetRef = useRef(sheet); sheetRef.current = sheet   // celular: hay una tarjeta abierta abajo; el lugar se centra en la parte libre del mapa
@@ -54,9 +54,8 @@ export default function WorldMapGL({ wdEvents, wdSel, onWdPick, sheet, people, o
       else if (e.id === 'escudo') m.addImage('escudo', drawShield(), { pixelRatio: 2, stretchX: [[10, 38]], stretchY: [[10, 30]], content: [8, 6, 40, 34] }) })
     m.on('error', e => console.warn('Mapa:', e?.error?.message))
     m.once('load', () => {
-      // líneas: huella (puntitos naranjas) y ruta del paseo abierto
-      m.addSource('huella', { type: 'geojson', data: empty }); m.addSource('ruta', { type: 'geojson', data: empty })
-      m.addLayer({ id: 'huella', type: 'line', source: 'huella', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#ffb45a', 'line-width': 2, 'line-opacity': 0.9, 'line-dasharray': [0.5, 3.5] } })
+      // línea: ruta del paseo abierto
+      m.addSource('ruta', { type: 'geojson', data: empty })
       m.addLayer({ id: 'ruta-halo', type: 'line', source: 'ruta', paint: { 'line-color': '#5cc8b0', 'line-width': 12, 'line-opacity': 0.25 } })
       m.addLayer({ id: 'ruta', type: 'line', source: 'ruta', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#a8f0dc', 'line-width': 3.5, 'line-opacity': 0.95 } })
       ready.current = true; setLoaded(true)
@@ -124,14 +123,13 @@ export default function WorldMapGL({ wdEvents, wdSel, onWdPick, sheet, people, o
     setGroup('pins', list)
   }, [points, selected, home, loaded, vista])  
 
-  // huella (recorrido numerado) y el pin de «publicar aquí»
+  // pin de «publicar aquí»
   useEffect(() => {
     const m = map.current; if (!m || !loaded) return
-    m.getSource('huella')?.setData(line((footprint || []).map(f => [f.lon, f.lat])))
-    const list = (footprint || []).map((f, i) => mk(`<div class="fp-dot">${i + 1}</div>`, [f.lon, f.lat]))
+    const list = []
     if (drop) list.push(mk('<div class="drop-pin"><span></span><b>+</b></div>', [drop.lon, drop.lat], { z: 90 }))
     setGroup('extra', list)
-  }, [footprint, drop, loaded])  
+  }, [drop, loaded])  
 
   // sitios turísticos y naturales
   useEffect(() => {
