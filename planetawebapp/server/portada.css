@@ -468,4 +468,7 @@ table{display:block;overflow-x:auto;max-width:100%}
 .rf-mm:not(.nl)>.rf-ll ul{flex:1!important;gap:0!important;justify-content:space-between!important}
 .rf-mm:not(.nl)>.rf-ll li{font-size:10.5px;padding:0!important;min-height:19px}
 .rf-mm:not(.nl)>.rf-ll li .pbc{--s:17px!important}
-.rf-mm:not(.nl)>.rf-ll h4{margin-bottom:3px}}
+.rf-mm:not(.nl)>.rf-ll h4{margin-bottom:3px}.bn{height:auto!important;max-height:none!important;overflow:visible!important;flex:none!important}
+body:has(.rf-mm:not(.nl)){height:auto!important;min-height:100vh!important;overflow:visible auto!important;grid-template-rows:52px auto 44px!important}
+body:has(.rf-mm:not(.nl)) .w{height:auto!important;min-height:0}
+body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
