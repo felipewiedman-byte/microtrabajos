@@ -285,6 +285,41 @@ app.post('/precios/:id/target', requireAuth, async (req, res) => {
   res.redirect('/precios?flash=' + encodeURIComponent('Precio objetivo actualizado'));
 });
 
+app.get('/automatizaciones', requireAuth, async (req, res, next) => {
+  try {
+    const sources = await db.query(
+      'SELECT * FROM sources WHERE user_id = ? ORDER BY created_at DESC',
+      [req.session.userId]
+    );
+    res.render('automatizaciones', {
+      sources,
+      flash: req.query.flash || null,
+      flashError: req.query.err || null,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/automatizaciones/:id', requireAuth, async (req, res) => {
+  const rows = await db.query('SELECT id, type FROM sources WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  if (!rows.length) return res.redirect('/automatizaciones?err=' + encodeURIComponent('Fuente no encontrada'));
+
+  const rawPause = (req.body.autoPauseAfter || '').trim();
+  const autoPauseAfter = rawPause === '' ? null : parseInt(rawPause, 10);
+
+  const rawMinChange = (req.body.minChangePct || '').trim();
+  const minChangePct = rawMinChange === '' ? null : parseFloat(rawMinChange);
+
+  await db.query(
+    'UPDATE sources SET auto_pause_after = ?, min_change_pct = ? WHERE id = ?',
+    [
+      Number.isFinite(autoPauseAfter) && autoPauseAfter > 0 ? autoPauseAfter : null,
+      Number.isFinite(minChangePct) && minChangePct > 0 ? minChangePct : null,
+      req.params.id,
+    ]
+  );
+  res.redirect('/automatizaciones?flash=' + encodeURIComponent('Reglas de automatización guardadas'));
+});
+
 app.get('/alertia', requireAuth, async (req, res, next) => {
   try {
     const stats = await computeStats(req.session.userId);

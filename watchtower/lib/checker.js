@@ -161,14 +161,22 @@ async function checkSource(sourceId) {
 
   if (fetchError) {
     const wasOk = source.status !== 'error';
+    const consecutiveErrors = (source.consecutive_errors || 0) + 1;
+    const shouldAutoPause = source.auto_pause_after != null && consecutiveErrors >= source.auto_pause_after;
     await db.query(
-      'UPDATE sources SET status = ?, last_error = ?, last_checked_at = NOW() WHERE id = ?',
-      ['error', fetchError, sourceId]
+      'UPDATE sources SET status = ?, last_error = ?, last_checked_at = NOW(), consecutive_errors = ? WHERE id = ?',
+      [shouldAutoPause ? 'paused' : 'error', fetchError, consecutiveErrors, sourceId]
     );
     if (wasOk) {
       await db.query(
         'INSERT INTO events (source_id, user_id, type, message) VALUES (?, ?, ?, ?)',
         [sourceId, source.user_id, 'error', `No se pudo acceder a la fuente: ${fetchError}`]
+      );
+    }
+    if (shouldAutoPause) {
+      await db.query(
+        'INSERT INTO events (source_id, user_id, type, message) VALUES (?, ?, ?, ?)',
+        [sourceId, source.user_id, 'error', `Automatización: la fuente se pausó sola tras ${consecutiveErrors} fallos consecutivos`]
       );
     }
     return;
@@ -195,10 +203,12 @@ async function checkSource(sourceId) {
 
   if (changed) {
     let message;
+    let pctAbs = null;
     if (kind === 'price') {
       const oldP = Number(source.last_value);
       const newP = Number(newValue);
       const pct = oldP ? (((newP - oldP) / oldP) * 100).toFixed(1) : null;
+      pctAbs = pct !== null ? Math.abs(Number(pct)) : null;
       const dir = newP < oldP ? 'bajó' : 'subió';
       message = pct !== null
         ? `El precio ${dir} de $${oldP.toFixed(2)} a $${newP.toFixed(2)} (${pct}%)`
@@ -208,10 +218,13 @@ async function checkSource(sourceId) {
     } else {
       message = 'Se detectó un cambio en el contenido de la página';
     }
-    await db.query(
-      'INSERT INTO events (source_id, user_id, type, message, old_value, new_value) VALUES (?, ?, ?, ?, ?, ?)',
-      [sourceId, source.user_id, 'change', message, source.last_value ?? null, String(newValue)]
-    );
+    const suppressed = kind === 'price' && source.min_change_pct != null && pctAbs != null && pctAbs < Number(source.min_change_pct);
+    if (!suppressed) {
+      await db.query(
+        'INSERT INTO events (source_id, user_id, type, message, old_value, new_value) VALUES (?, ?, ?, ?, ?, ?)',
+        [sourceId, source.user_id, 'change', message, source.last_value ?? null, String(newValue)]
+      );
+    }
   }
 
   if (kind === 'price' && newValue != null) {
@@ -241,7 +254,7 @@ async function checkSource(sourceId) {
   }
 
   await db.query(
-    'UPDATE sources SET status = ?, last_error = NULL, last_value = ?, last_label = ?, last_checked_at = NOW() WHERE id = ?',
+    'UPDATE sources SET status = ?, last_error = NULL, last_value = ?, last_label = ?, last_checked_at = NOW(), consecutive_errors = 0 WHERE id = ?',
     ['active', newValue != null ? String(newValue) : null, label, sourceId]
   );
 }

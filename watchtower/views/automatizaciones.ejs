@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><title>Automatizaciones — WATCHTOWER</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div style="width:100%;display:flex;min-height:100vh">
+  <%- include('partials/sidebar', { active: 'automatizaciones' }) %>
+  <main style="flex:1;min-width:0;padding:22px 30px;display:flex;flex-direction:column;gap:16px">
+    <div>
+      <h1 style="margin:0;font-size:21px;font-weight:800">Automatizaciones</h1>
+      <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px">Reglas reales que el motor aplica solo, sin que tengas que revisar nada a mano</p>
+    </div>
+
+    <% if (flash) { %><div class="flash"><%= flash %></div><% } %>
+    <% if (flashError) { %><div class="flash err"><%= flashError %></div><% } %>
+
+    <% if (!sources.length) { %>
+      <div class="card" style="padding:30px;text-align:center">
+        <p style="color:#6b7086;font-size:13.5px;margin:0">No tienes fuentes todavía.</p>
+        <a class="btn-primary" href="/radar" style="margin-top:14px;display:inline-flex">+ Añadir fuente en Mi Radar</a>
+      </div>
+    <% } %>
+
+    <% sources.forEach(function(s) {
+         const initials = s.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    %>
+      <div class="card" style="padding:20px">
+        <div style="display:flex;gap:12px;align-items:flex-start;min-width:0">
+          <div class="favicon" style="background:rgba(129,140,255,0.16);color:#818cff;width:34px;height:34px;font-size:12.5px"><%= initials %></div>
+          <div style="min-width:0;flex:1">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0;font-size:15px;font-weight:700"><%= s.name %></h3>
+                <p style="margin:2px 0 0;color:#6b7086;font-size:11.5px"><%= s.type === 'price' ? 'Tipo: Precio' : s.type === 'title' ? 'Tipo: Título' : 'Tipo: Página completa' %> · <%= s.consecutive_errors || 0 %> fallo(s) consecutivo(s) ahora mismo</p>
+              </div>
+              <% if (s.status === 'paused') { %><span style="font-size:10.5px;font-weight:700;color:#9aa0b4;background:rgba(154,160,180,0.12);padding:3px 9px;border-radius:999px">PAUSADA</span><% } %>
+            </div>
+
+            <form method="post" action="/automatizaciones/<%= s.id %>" style="display:flex;gap:28px;flex-wrap:wrap;margin-top:16px">
+              <div style="display:flex;flex-direction:column;gap:6px;min-width:260px">
+                <label style="font-size:12.5px;color:#9aa0b4">Pausar automáticamente tras</label>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <input type="number" min="1" step="1" name="autoPauseAfter" placeholder="Nunca" value="<%= s.auto_pause_after != null ? s.auto_pause_after : '' %>" style="width:90px">
+                  <span style="font-size:12px;color:#6b7086">fallos de acceso consecutivos</span>
+                </div>
+              </div>
+              <% if (s.type === 'price') { %>
+              <div style="display:flex;flex-direction:column;gap:6px;min-width:260px">
+                <label style="font-size:12.5px;color:#9aa0b4">Ignorar cambios de precio menores a</label>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <input type="number" min="0.1" step="0.1" name="minChangePct" placeholder="Avisar siempre" value="<%= s.min_change_pct != null ? Number(s.min_change_pct) : '' %>" style="width:90px">
+                  <span style="font-size:12px;color:#6b7086">% (reduce ruido en Alertia)</span>
+                </div>
+              </div>
+              <% } %>
+              <button class="btn-primary" type="submit" style="align-self:flex-end">Guardar reglas</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    <% }); %>
+  </main>
+</div>
+</body>
+</html>

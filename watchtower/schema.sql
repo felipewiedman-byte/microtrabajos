@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS sources (
   last_value        VARCHAR(500) NULL,
   last_label        VARCHAR(500) NULL,
   target_price      DECIMAL(12,2) NULL,
+  consecutive_errors INT NOT NULL DEFAULT 0,
+  auto_pause_after  INT NULL,
+  min_change_pct    DECIMAL(6,2) NULL,
   created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_sources_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_sources_user (user_id),
@@ -48,6 +51,12 @@ CREATE TABLE IF NOT EXISTS price_history (
 
 -- Si ya tenías la base de datos creada antes de este cambio, ejecuta esto una vez:
 -- ALTER TABLE sources ADD COLUMN target_price DECIMAL(12,2) NULL;
+
+-- Automatizaciones: reglas reales que el motor de revisión aplica por fuente.
+-- Si ya tenías la base de datos creada, ejecuta esto una vez:
+-- ALTER TABLE sources ADD COLUMN consecutive_errors INT NOT NULL DEFAULT 0;
+-- ALTER TABLE sources ADD COLUMN auto_pause_after INT NULL;
+-- ALTER TABLE sources ADD COLUMN min_change_pct DECIMAL(6,2) NULL;
 
 CREATE TABLE IF NOT EXISTS events (
   id         INT AUTO_INCREMENT PRIMARY KEY,
