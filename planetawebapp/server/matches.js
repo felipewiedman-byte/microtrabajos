@@ -932,6 +932,8 @@ body:has(#rt-t:checked) label[for=rt-t],body:has(#rt-g:checked) label[for=rt-g],
 .lp-f svg{filter:saturate(1.1) contrast(1.04)}
 .lp-pos{position:absolute;left:50%;top:22%;margin-left:36px;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000a;line-height:1.1}.lp-pos b{display:block;font-size:clamp(14px,2.2vw,24px);font-weight:800}.lp-pos span{font-size:clamp(11px,1.5vw,16px);opacity:.9}.lp-pos:empty{display:none}
 .lp-f svg{border-radius:6px}
+/* sin cancha dibujada: solo la imagen del estadio que sube el administrador (1920 x 720 px) */
+.v2hub .lp-f svg,.v2hub .lp-pos,.v2hub .lp-c{display:none!important}.v2hub .lp-f{display:none}.v2hub .lp-f.img{display:block;aspect-ratio:8/3;width:100%;background-size:cover;background-position:center;border-radius:6px;margin-top:6px}
 /* sin alineaciones publicadas: la cancha ocupa todo el ancho, sin columnas vacias */
 .v2hub .lp-g:has(.lp-x .na){grid-template-columns:minmax(0,1fr)!important}.v2hub .lp-x:has(.na){display:none}
 .v2hub .lp-g>.lp-m{min-width:0}

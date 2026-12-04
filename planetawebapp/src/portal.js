@@ -561,6 +561,7 @@ function livePitch() {
   <div class="lp-tl"></div>
   <div class="lp-c">${live ? 'Animación ilustrativa · goles, tarjetas y marcador reales' : 'Así forman los equipos · empieza a las ' + esc2(d.dataset.ko)}</div></div>${xi('a', ap, as2)}</div>`
   ;($('.mh') || d).after(box)
+  if (d.dataset.bg) { const fb = $('.lp-f', box); fb.classList.add('img'); fb.style.backgroundImage = 'url("' + d.dataset.bg.split('"').join('').split('\\').join('') + '")' }
   const dots = $$('.pl', box), ball = $('.bl', box), spin = $('.bs', box), ov = $('.lp-ov', box), small = $('.lp-sc small', box), score = $('.lp-sc b', box), tl = $('.lp-tl', box)
   // colores de camiseta desde el escudo (si no se puede leer: azul y rojo; si se parecen, el visitante cambia)
   const lum = c => { const [r, g, b] = c.match(/\w\w/g).map(h => parseInt(h, 16)); return 0.299 * r + 0.587 * g + 0.114 * b }
