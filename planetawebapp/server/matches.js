@@ -1624,10 +1624,10 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
     const featBox = featured.length ? `<section class="livebox mbig"><h2>Destacados del día</h2><div class="lw"><button class="sl l" type="button" data-slide="-1" aria-label="Anteriores">‹</button><div class="lcs">${dupv(featured.map(r => S().designOld === true ? bigCard(r, true) : cardV2(r)).join(''))}</div><button class="sl r" type="button" data-slide="1" aria-label="Siguientes">›</button></div></section>` : ''
     // partido principal de la portada (con su cancha): primero los equipos grandes del panel, luego las ligas principales
     const bigT = new Set((S().sportsTeams || []).map(x => String(x).toLowerCase())), big = r => bigT.has(String(r.home).toLowerCase()) || bigT.has(String(r.away).toLowerCase())
-    const fame = r => (big(r) ? 3 : 0) + (LG[r.slug] ? 2 : 0) - (/^TBD$/i.test(r.home) || /^TBD$/i.test(r.away) ? 5 : 0), byFame = (x, y) => fame(y) - fame(x)   // fama: equipos del panel (3) + ligas principales (2); TBD al final
+    const lgKeys = Object.keys(LG), fame = r => (big(r) ? 3 : 0) + (LG[r.slug] ? 2 + (1 - lgKeys.indexOf(r.slug) / lgKeys.length) : 0) - (/^TBD$/i.test(r.home) || /^TBD$/i.test(r.away) ? 5 : 0), byFame = (x, y) => fame(y) - fame(x)   // fama: equipos del panel (3) + ligas principales (2); TBD al final
     const soon = r => !isLive(r) && !isDone(r) && !['PST', 'CANC', 'ABD'].includes(r.status) && (r.sport || 'futbol') === 'futbol'
     const fut = allRows.filter(r => (r.sport || 'futbol') === 'futbol'), byKo = (a, b) => a.kickoff - b.kickoff
-    const mainM = fut.filter(r => isLive(r) && big(r))[0] || fut.filter(r => isLive(r) && LG[r.slug])[0] || fut.filter(r => soon(r) && big(r)).sort(byKo)[0] || fut.filter(r => soon(r) && LG[r.slug]).sort(byKo)[0] || [...fut].sort(byFame).filter(isLive)[0] || fut.filter(soon).sort(byKo)[0] || null
+    const mainM = [...fut].sort(byFame).filter(r => isLive(r) && big(r))[0] || [...fut].sort(byFame).filter(r => isLive(r) && LG[r.slug])[0] || fut.filter(r => soon(r) && big(r)).sort(byKo)[0] || fut.filter(r => soon(r) && LG[r.slug]).sort(byKo)[0] || [...fut].sort(byFame).filter(isLive)[0] || fut.filter(soon).sort(byKo)[0] || null
     const mainDet = mainM ? await Promise.race([detail(mainM).catch(() => null), new Promise(ok => setTimeout(() => ok(null), 1500))]) : null
     const lpHub = mainM ? lpHolder(withVenue(mainM), mainDet) : ''
     // datos del partido principal de cada deporte (para el escenario animado al elegir un deporte)
