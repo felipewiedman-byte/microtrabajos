@@ -4,8 +4,8 @@ const session = require('express-session');
 const cron = require('node-cron');
 const path = require('path');
 
-const { withDb, readDb } = require('./lib/db');
-const { requireAuth, redirectIfAuthed, registerUser, verifyLogin } = require('./lib/auth');
+const db = require('./lib/db');
+const { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById } = require('./lib/auth');
 const { checkSource, runDueChecks } = require('./lib/checker');
 
 const app = express();
@@ -24,21 +24,27 @@ app.use(session({
   cookie: { maxAge: 1000 * 60 * 60 * 24 * 7 },
 }));
 
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   res.locals.user = null;
   if (req.session.userId) {
-    const db = readDb();
-    res.locals.user = db.users.find((u) => u.id === req.session.userId) || null;
+    try {
+      res.locals.user = await getUserById(req.session.userId);
+    } catch {
+      res.locals.user = null;
+    }
   }
   next();
 });
 
 // ---------- helpers ----------
-function computeStats(db, userId) {
-  const sources = db.sources.filter((s) => s.userId === userId);
-  const events = db.events.filter((e) => e.userId === userId);
+async function computeStats(userId) {
+  const sources = await db.query('SELECT * FROM sources WHERE user_id = ? ORDER BY created_at DESC', [userId]);
+  const events = await db.query(
+    'SELECT * FROM events WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 200',
+    [userId]
+  );
   const todayKey = new Date().toISOString().slice(0, 10);
-  const changesToday = events.filter((e) => e.type === 'change' && e.createdAt.slice(0, 10) === todayKey).length;
+  const changesToday = events.filter((e) => e.type === 'change' && String(e.created_at).slice(0, 10) === todayKey).length;
   return {
     sources,
     events,
@@ -47,7 +53,7 @@ function computeStats(db, userId) {
     paused: sources.filter((s) => s.status === 'paused').length,
     error: sources.filter((s) => s.status === 'error').length,
     changesToday,
-    pendingAlerts: events.filter((e) => e.type === 'change' && !e.read).length,
+    pendingAlerts: events.filter((e) => e.type === 'change' && !e.is_read).length,
   };
 }
 
@@ -60,10 +66,14 @@ app.get('/login', redirectIfAuthed, (req, res) => {
 
 app.post('/login', redirectIfAuthed, async (req, res) => {
   const { email, password } = req.body;
-  const user = await verifyLogin(email, password);
-  if (!user) return res.render('login', { error: 'Correo o contraseña incorrectos' });
-  req.session.userId = user.id;
-  res.redirect('/dashboard');
+  try {
+    const user = await verifyLogin(email, password);
+    if (!user) return res.render('login', { error: 'Correo o contraseña incorrectos' });
+    req.session.userId = user.id;
+    res.redirect('/dashboard');
+  } catch (err) {
+    res.render('login', { error: 'No se pudo conectar a la base de datos: ' + err.message });
+  }
 });
 
 app.get('/register', redirectIfAuthed, (req, res) => {
@@ -85,21 +95,23 @@ app.post('/logout', (req, res) => {
 });
 
 // ---------- app routes ----------
-app.get('/dashboard', requireAuth, (req, res) => {
-  const db = readDb();
-  const stats = computeStats(db, req.session.userId);
-  res.render('dashboard', { stats, recentEvents: stats.events.slice(0, 8) });
+app.get('/dashboard', requireAuth, async (req, res, next) => {
+  try {
+    const stats = await computeStats(req.session.userId);
+    res.render('dashboard', { stats, recentEvents: stats.events.slice(0, 8) });
+  } catch (err) { next(err); }
 });
 
-app.get('/radar', requireAuth, (req, res) => {
-  const db = readDb();
-  const stats = computeStats(db, req.session.userId);
-  const filter = req.query.filter || 'all';
-  let sources = stats.sources;
-  if (filter === 'active') sources = sources.filter((s) => s.status === 'active');
-  if (filter === 'paused') sources = sources.filter((s) => s.status === 'paused');
-  if (filter === 'error') sources = sources.filter((s) => s.status === 'error');
-  res.render('radar', { stats, sources, filter, flash: req.query.flash || null, flashError: req.query.err || null });
+app.get('/radar', requireAuth, async (req, res, next) => {
+  try {
+    const stats = await computeStats(req.session.userId);
+    const filter = req.query.filter || 'all';
+    let sources = stats.sources;
+    if (filter === 'active') sources = sources.filter((s) => s.status === 'active');
+    if (filter === 'paused') sources = sources.filter((s) => s.status === 'paused');
+    if (filter === 'error') sources = sources.filter((s) => s.status === 'error');
+    res.render('radar', { stats, sources, filter, flash: req.query.flash || null, flashError: req.query.err || null });
+  } catch (err) { next(err); }
 });
 
 app.post('/radar', requireAuth, async (req, res) => {
@@ -107,69 +119,55 @@ app.post('/radar', requireAuth, async (req, res) => {
   try {
     if (!name || !url) throw new Error('Nombre y URL son obligatorios');
     new URL(url);
-    await withDb((db) => {
-      db.sources.push({
-        id: String((db.nextId = (db.nextId || 1) + 1) - 1),
-        userId: req.session.userId,
-        name: name.trim(),
-        url: url.trim(),
-        type: ['price', 'title', 'page'].includes(type) ? type : 'page',
-        frequencyMinutes: Math.max(5, parseInt(frequencyMinutes, 10) || 60),
-        status: 'active',
-        lastCheckedAt: null,
-        lastError: null,
-        lastValue: null,
-        lastLabel: null,
-        createdAt: new Date().toISOString(),
-      });
-    });
+    await db.query(
+      `INSERT INTO sources (user_id, name, url, type, frequency_minutes, status)
+       VALUES (?, ?, ?, ?, ?, 'active')`,
+      [
+        req.session.userId,
+        name.trim(),
+        url.trim(),
+        ['price', 'title', 'page'].includes(type) ? type : 'page',
+        Math.max(5, parseInt(frequencyMinutes, 10) || 60),
+      ]
+    );
     res.redirect('/radar?flash=' + encodeURIComponent('Fuente añadida. Se comprobará en segundo plano.'));
   } catch (err) {
     res.redirect('/radar?err=' + encodeURIComponent(err.message));
   }
 });
 
-async function mutateOwnedSource(req, res, mutate) {
-  const db = readDb();
-  const source = db.sources.find((s) => s.id === req.params.id && s.userId === req.session.userId);
-  if (!source) return res.redirect('/radar?err=' + encodeURIComponent('Fuente no encontrada'));
-  await withDb((d) => {
-    const s = d.sources.find((x) => x.id === req.params.id);
-    if (s) mutate(s);
-  });
+async function withOwnedSource(req, res, fn) {
+  const rows = await db.query('SELECT id FROM sources WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  if (!rows.length) return res.redirect('/radar?err=' + encodeURIComponent('Fuente no encontrada'));
+  await fn();
   res.redirect('/radar');
 }
 
-app.post('/radar/:id/pause', requireAuth, (req, res) => mutateOwnedSource(req, res, (s) => { s.status = 'paused'; }));
-app.post('/radar/:id/resume', requireAuth, (req, res) => mutateOwnedSource(req, res, (s) => { s.status = 'active'; s.lastError = null; }));
-app.post('/radar/:id/delete', requireAuth, async (req, res) => {
-  const id = req.params.id;
-  await withDb((db) => {
-    db.sources = db.sources.filter((s) => !(s.id === id && s.userId === req.session.userId));
-    db.events = db.events.filter((e) => e.sourceId !== id || e.userId !== req.session.userId);
-  });
-  res.redirect('/radar');
-});
+app.post('/radar/:id/pause', requireAuth, (req, res) =>
+  withOwnedSource(req, res, () => db.query('UPDATE sources SET status = "paused" WHERE id = ?', [req.params.id]))
+);
+app.post('/radar/:id/resume', requireAuth, (req, res) =>
+  withOwnedSource(req, res, () => db.query('UPDATE sources SET status = "active", last_error = NULL WHERE id = ?', [req.params.id]))
+);
+app.post('/radar/:id/delete', requireAuth, (req, res) =>
+  withOwnedSource(req, res, () => db.query('DELETE FROM sources WHERE id = ?', [req.params.id]))
+);
 app.post('/radar/:id/check-now', requireAuth, async (req, res) => {
-  const db = readDb();
-  const source = db.sources.find((s) => s.id === req.params.id && s.userId === req.session.userId);
-  if (source) await checkSource(source.id);
+  const rows = await db.query('SELECT id FROM sources WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  if (rows.length) await checkSource(rows[0].id);
   res.redirect('/radar?flash=' + encodeURIComponent('Comprobación ejecutada'));
 });
 
-app.get('/alertia', requireAuth, (req, res) => {
-  const db = readDb();
-  const stats = computeStats(db, req.session.userId);
-  const sourceById = Object.fromEntries(stats.sources.map((s) => [s.id, s]));
-  res.render('alertia', { stats, events: stats.events, sourceById });
+app.get('/alertia', requireAuth, async (req, res, next) => {
+  try {
+    const stats = await computeStats(req.session.userId);
+    const sourceById = Object.fromEntries(stats.sources.map((s) => [s.id, s]));
+    res.render('alertia', { stats, events: stats.events, sourceById });
+  } catch (err) { next(err); }
 });
 
 app.post('/alertia/:id/read', requireAuth, async (req, res) => {
-  const id = req.params.id;
-  await withDb((db) => {
-    const e = db.events.find((x) => x.id === id && x.userId === req.session.userId);
-    if (e) e.read = true;
-  });
+  await db.query('UPDATE events SET is_read = 1 WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
   res.redirect('/alertia');
 });
 
@@ -180,13 +178,25 @@ app.post('/api/run-checks', requireAuth, async (req, res) => {
 });
 
 app.use((req, res) => res.status(404).send('No encontrado'));
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).send('Error del servidor: ' + err.message);
+});
 
 cron.schedule('* * * * *', () => {
-  runDueChecks().catch(() => {});
+  runDueChecks().catch((e) => console.error('cron error', e.message));
 });
 
-app.listen(PORT, () => {
-  console.log(`WATCHTOWER escuchando en http://localhost:${PORT}`);
-});
+db.ping()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`WATCHTOWER escuchando en http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('No se pudo conectar a MySQL:', err.message);
+    console.error('Revisa DB_HOST/DB_USER/DB_PASSWORD/DB_NAME en tu archivo .env y que la base de datos exista (schema.sql).');
+    process.exit(1);
+  });
 
 module.exports = app;

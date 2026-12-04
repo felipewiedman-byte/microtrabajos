@@ -1,6 +1,7 @@
 const dns = require('dns').promises;
 const net = require('net');
-const { withDb, hashContent } = require('./db');
+const crypto = require('crypto');
+const db = require('./db');
 
 const FETCH_TIMEOUT_MS = 12000;
 
@@ -70,6 +71,10 @@ function extractPrice(text) {
   return Number.isFinite(value) ? value : null;
 }
 
+function hashContent(text) {
+  return crypto.createHash('sha256').update(text).digest('hex');
+}
+
 async function fetchPage(url) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -80,119 +85,99 @@ async function fetchPage(url) {
       headers: { 'User-Agent': 'WatchtowerBot/0.1 (+monitoring)' },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const html = await res.text();
-    return html;
+    return await res.text();
   } finally {
     clearTimeout(timer);
   }
 }
 
-// Runs one check for a single source: fetch -> extract -> diff -> persist + event.
+// Runs one check for a single source id: fetch -> extract -> diff -> persist + event.
 async function checkSource(sourceId) {
-  return withDb((db) => {
-    const source = db.sources.find((s) => s.id === sourceId);
-    if (!source) return null;
-    return source;
-  }).then(async (source) => {
-    if (!source || source.status === 'paused') return;
+  const rows = await db.query('SELECT * FROM sources WHERE id = ?', [sourceId]);
+  const source = rows[0];
+  if (!source || source.status === 'paused') return;
 
-    const now = new Date().toISOString();
-    let html;
-    let fetchError = null;
-    try {
-      await assertSafeUrl(source.url);
-      html = await fetchPage(source.url);
-    } catch (err) {
-      fetchError = err.message;
+  let html;
+  let fetchError = null;
+  try {
+    await assertSafeUrl(source.url);
+    html = await fetchPage(source.url);
+  } catch (err) {
+    fetchError = err.message;
+  }
+
+  if (fetchError) {
+    const wasOk = source.status !== 'error';
+    await db.query(
+      'UPDATE sources SET status = ?, last_error = ?, last_checked_at = NOW() WHERE id = ?',
+      ['error', fetchError, sourceId]
+    );
+    if (wasOk) {
+      await db.query(
+        'INSERT INTO events (source_id, user_id, type, message) VALUES (?, ?, ?, ?)',
+        [sourceId, source.user_id, 'error', `No se pudo acceder a la fuente: ${fetchError}`]
+      );
     }
+    return;
+  }
 
-    await withDb((db) => {
-      const s = db.sources.find((x) => x.id === sourceId);
-      if (!s) return;
-      s.lastCheckedAt = now;
+  const text = stripHtml(html);
+  let newValue, kind, label;
+  if (source.type === 'price') {
+    newValue = extractPrice(text);
+    kind = 'price';
+    label = newValue != null ? `$${newValue.toFixed(2)}` : 'sin precio detectado';
+  } else if (source.type === 'title') {
+    newValue = extractTitle(html) || text.slice(0, 160);
+    kind = 'text';
+    label = newValue;
+  } else {
+    newValue = hashContent(text);
+    kind = 'hash';
+    label = 'contenido de la página';
+  }
 
-      if (fetchError) {
-        const wasOk = s.status !== 'error';
-        s.status = 'error';
-        s.lastError = fetchError;
-        if (wasOk) {
-          db.events.unshift({
-            id: String((db.nextId = (db.nextId || 1) + 1) - 1),
-            sourceId: s.id,
-            userId: s.userId,
-            type: 'error',
-            message: `No se pudo acceder a la fuente: ${fetchError}`,
-            createdAt: now,
-          });
-        }
-        return;
-      }
+  const hadPrevious = source.last_value !== null && source.last_value !== undefined;
+  const changed = hadPrevious && String(source.last_value) !== String(newValue);
 
-      const text = stripHtml(html);
-      let newValue, kind, label;
-      if (s.type === 'price') {
-        newValue = extractPrice(text);
-        kind = 'price';
-        label = newValue != null ? `$${newValue.toFixed(2)}` : 'sin precio detectado';
-      } else if (s.type === 'title') {
-        newValue = extractTitle(html) || text.slice(0, 160);
-        kind = 'text';
-        label = newValue;
-      } else {
-        newValue = hashContent(text);
-        kind = 'hash';
-        label = 'contenido de la página';
-      }
+  if (changed) {
+    let message;
+    if (kind === 'price') {
+      const oldP = Number(source.last_value);
+      const newP = Number(newValue);
+      const pct = oldP ? (((newP - oldP) / oldP) * 100).toFixed(1) : null;
+      const dir = newP < oldP ? 'bajó' : 'subió';
+      message = pct !== null
+        ? `El precio ${dir} de $${oldP.toFixed(2)} a $${newP.toFixed(2)} (${pct}%)`
+        : `El precio cambió a $${newP.toFixed(2)}`;
+    } else if (kind === 'text') {
+      message = `El texto vigilado cambió a: "${String(newValue).slice(0, 140)}"`;
+    } else {
+      message = 'Se detectó un cambio en el contenido de la página';
+    }
+    await db.query(
+      'INSERT INTO events (source_id, user_id, type, message, old_value, new_value) VALUES (?, ?, ?, ?, ?, ?)',
+      [sourceId, source.user_id, 'change', message, source.last_value ?? null, String(newValue)]
+    );
+  }
 
-      const hadPrevious = s.lastValue !== undefined && s.lastValue !== null;
-      const changed = hadPrevious && String(s.lastValue) !== String(newValue);
-
-      if (changed) {
-        let message;
-        if (kind === 'price') {
-          const oldP = Number(s.lastValue);
-          const newP = Number(newValue);
-          const pct = oldP ? (((newP - oldP) / oldP) * 100).toFixed(1) : null;
-          const dir = newP < oldP ? 'bajó' : 'subió';
-          message = pct !== null
-            ? `El precio ${dir} de $${oldP.toFixed(2)} a $${newP.toFixed(2)} (${pct}%)`
-            : `El precio cambió a $${newP.toFixed(2)}`;
-        } else if (kind === 'text') {
-          message = `El texto vigilado cambió a: "${String(newValue).slice(0, 140)}"`;
-        } else {
-          message = 'Se detectó un cambio en el contenido de la página';
-        }
-        db.events.unshift({
-          id: String((db.nextId = (db.nextId || 1) + 1) - 1),
-          sourceId: s.id,
-          userId: s.userId,
-          type: 'change',
-          message,
-          oldValue: s.lastValue ?? null,
-          newValue,
-          createdAt: now,
-        });
-      }
-
-      s.status = 'active';
-      s.lastError = null;
-      s.lastValue = newValue;
-      s.lastLabel = label;
-    });
-  });
+  await db.query(
+    'UPDATE sources SET status = ?, last_error = NULL, last_value = ?, last_label = ?, last_checked_at = NOW() WHERE id = ?',
+    ['active', String(newValue), label, sourceId]
+  );
 }
 
 function isDue(source, now) {
   if (source.status === 'paused') return false;
-  if (!source.lastCheckedAt) return true;
-  const freqMs = (source.frequencyMinutes || 60) * 60 * 1000;
-  return now - new Date(source.lastCheckedAt).getTime() >= freqMs;
+  if (!source.last_checked_at) return true;
+  const freqMs = (source.frequency_minutes || 60) * 60 * 1000;
+  return now - new Date(source.last_checked_at).getTime() >= freqMs;
 }
 
 async function runDueChecks() {
-  const db = require('./db').readDb();
+  const sources = await db.query('SELECT * FROM sources WHERE status != "paused"');
   const now = Date.now();
-  const due = db.sources.filter((s) => isDue(s, now));
+  const due = sources.filter((s) => isDue(s, now));
   for (const s of due) {
     try {
       await checkSource(s.id);

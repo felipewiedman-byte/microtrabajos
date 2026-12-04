@@ -18,16 +18,16 @@
         <p style="color:#6b7086;font-size:13px;padding:30px;text-align:center">Aún no se ha generado ninguna alerta. En cuanto detectemos un cambio en tus fuentes, aparecerá aquí.</p>
       <% } %>
       <% events.forEach(function(e) {
-           const source = sourceById[e.sourceId];
+           const source = sourceById[e.source_id];
            const isErr = e.type === 'error';
       %>
-        <div style="display:flex;align-items:flex-start;gap:14px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.05);<%= e.read ? 'opacity:.55' : '' %>">
+        <div style="display:flex;align-items:flex-start;gap:14px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.05);<%= e.is_read ? 'opacity:.55' : '' %>">
           <span class="tag" style="background:<%= isErr ? 'rgba(245,86,74,0.14)' : 'rgba(95,227,163,0.12)' %>;color:<%= isErr ? '#f5564a' : '#5fe3a3' %>;margin-top:2px"><%= isErr ? 'ERROR' : 'CAMBIO' %></span>
           <div style="flex:1">
             <p style="margin:0;font-size:13.5px;font-weight:600"><%= e.message %></p>
-            <p style="margin:4px 0 0;font-size:11.5px;color:#6b7086"><%= source ? source.name : 'Fuente eliminada' %> · <%= new Date(e.createdAt).toLocaleString('es-CO') %></p>
+            <p style="margin:4px 0 0;font-size:11.5px;color:#6b7086"><%= source ? source.name : 'Fuente eliminada' %> · <%= new Date(e.created_at).toLocaleString('es-CO') %></p>
           </div>
-          <% if (!e.read) { %>
+          <% if (!e.is_read) { %>
             <form method="post" action="/alertia/<%= e.id %>/read">
               <button class="btn-ghost" style="padding:6px 12px;font-size:11.5px">Marcar leída</button>
             </form>

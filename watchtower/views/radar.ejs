@@ -74,9 +74,9 @@
               </div>
             </td>
             <td style="color:#9aa0b4"><%= s.type==='price' ? 'Precio' : s.type==='title' ? 'Texto' : 'Página completa' %></td>
-            <td style="color:#9aa0b4"><%= s.lastLabel || (s.lastCheckedAt ? '—' : 'Sin comprobar aún') %></td>
-            <td style="color:#9aa0b4"><%= s.frequencyMinutes %> min</td>
-            <td style="color:#9aa0b4"><%= s.lastCheckedAt ? new Date(s.lastCheckedAt).toLocaleString('es-CO') : 'Nunca' %></td>
+            <td style="color:#9aa0b4"><%= s.last_label || (s.last_checked_at ? '—' : 'Sin comprobar aún') %></td>
+            <td style="color:#9aa0b4"><%= s.frequency_minutes %> min</td>
+            <td style="color:#9aa0b4"><%= s.last_checked_at ? new Date(s.last_checked_at).toLocaleString('es-CO') : 'Nunca' %></td>
             <td><span class="status" style="background:<%= statusBg %>;color:<%= statusColor %>"><span class="dot" style="background:<%= statusColor %>"></span><%= statusLabel %></span></td>
             <td style="white-space:nowrap">
               <form method="post" action="/radar/<%= s.id %>/check-now" style="display:inline">

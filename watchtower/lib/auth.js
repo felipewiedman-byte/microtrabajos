@@ -1,5 +1,5 @@
 const bcrypt = require('bcryptjs');
-const { withDb } = require('./db');
+const db = require('./db');
 
 function requireAuth(req, res, next) {
   if (req.session && req.session.userId) return next();
@@ -17,31 +17,30 @@ async function registerUser({ name, email, password }) {
   if (!name || !email || !password) throw new Error('Completa todos los campos');
   if (password.length < 6) throw new Error('La contraseña debe tener al menos 6 caracteres');
 
-  return withDb((db) => {
-    if (db.users.some((u) => u.email === email)) {
-      throw new Error('Ya existe una cuenta con ese correo');
-    }
-    const passwordHash = bcrypt.hashSync(password, 10);
-    const user = {
-      id: String((db.nextId = (db.nextId || 1) + 1) - 1),
-      name,
-      email,
-      passwordHash,
-      plan: 'free',
-      createdAt: new Date().toISOString(),
-    };
-    db.users.push(user);
-    return user;
-  });
+  const existing = await db.query('SELECT id FROM users WHERE email = ?', [email]);
+  if (existing.length) throw new Error('Ya existe una cuenta con ese correo');
+
+  const passwordHash = bcrypt.hashSync(password, 10);
+  const result = await db.query(
+    'INSERT INTO users (name, email, password_hash, plan) VALUES (?, ?, ?, ?)',
+    [name, email, passwordHash, 'free']
+  );
+  return { id: result.insertId, name, email, plan: 'free' };
 }
 
 async function verifyLogin(email, password) {
-  const { readDb } = require('./db');
-  const db = readDb();
-  const user = db.users.find((u) => u.email === String(email || '').trim().toLowerCase());
+  const rows = await db.query('SELECT * FROM users WHERE email = ?', [
+    String(email || '').trim().toLowerCase(),
+  ]);
+  const user = rows[0];
   if (!user) return null;
-  const ok = bcrypt.compareSync(password || '', user.passwordHash);
+  const ok = bcrypt.compareSync(password || '', user.password_hash);
   return ok ? user : null;
 }
 
-module.exports = { requireAuth, redirectIfAuthed, registerUser, verifyLogin };
+async function getUserById(id) {
+  const rows = await db.query('SELECT id, name, email, plan, created_at FROM users WHERE id = ?', [id]);
+  return rows[0] || null;
+}
+
+module.exports = { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById };

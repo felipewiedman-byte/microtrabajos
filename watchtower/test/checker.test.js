@@ -34,19 +34,19 @@ test('stripHtml removes scripts, styles and tags', () => {
 });
 
 test('isDue is true for a source never checked', () => {
-  assert.strictEqual(isDue({ status: 'active', lastCheckedAt: null }, Date.now()), true);
+  assert.strictEqual(isDue({ status: 'active', last_checked_at: null }, Date.now()), true);
 });
 
-test('isDue respects frequencyMinutes', () => {
+test('isDue respects frequency_minutes', () => {
   const now = Date.now();
-  const recent = { status: 'active', lastCheckedAt: new Date(now - 60 * 1000).toISOString(), frequencyMinutes: 60 };
+  const recent = { status: 'active', last_checked_at: new Date(now - 60 * 1000).toISOString(), frequency_minutes: 60 };
   assert.strictEqual(isDue(recent, now), false);
-  const overdue = { status: 'active', lastCheckedAt: new Date(now - 61 * 60 * 1000).toISOString(), frequencyMinutes: 60 };
+  const overdue = { status: 'active', last_checked_at: new Date(now - 61 * 60 * 1000).toISOString(), frequency_minutes: 60 };
   assert.strictEqual(isDue(overdue, now), true);
 });
 
 test('isDue is false for paused sources', () => {
-  assert.strictEqual(isDue({ status: 'paused', lastCheckedAt: null }, Date.now()), false);
+  assert.strictEqual(isDue({ status: 'paused', last_checked_at: null }, Date.now()), false);
 });
 
 if (process.exitCode) process.exit(process.exitCode);
