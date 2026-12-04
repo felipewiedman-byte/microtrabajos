@@ -27,7 +27,7 @@ export default function Admin({ user, onClose, onSettings, flash }) {
   const site = useSite(), isAdmin = user.role === 'admin'
   const tabs = [['resumen', 'Resumen', LayoutDashboard], ...(isAdmin ? [['marca', 'Nombre y logos', ImageIcon], ['apariencia', 'Colores', Palette], ['textos', 'Textos', Type]] : []),
     ['publicaciones', 'Publicaciones', FileText], ...(isAdmin ? [['usuarios', 'Usuarios', Users], ['negocios', 'Negocios', Store]] : []), ['reportes', 'Reportes', Flag], ['salas', 'Salas de ciudad', MessagesSquare],
-    ['cuenta', 'Mi cuenta', UserCog], ...(isAdmin ? [['emisoras', 'Emisoras', Radio], ['deportes', 'Partidos automáticos', Trophy], ['tv', 'Canales de TV', Tv], ['apuestas', 'Apuestas (afiliados)', Dices], ['ligas', 'Ligas de pronósticos', Trophy], ['extras', 'Más contenido (sismos, eventos)', Film], ['fiestas', 'Fiestas y festivos', PartyPopper], ['ventanas', 'Ventanas y reto', Video], ['tipografia', 'Tamaños y colores de texto', Type], ['contenido', 'Contenido', ListIcon], ['seo', 'SEO y redes', SearchCheck], ['diseno', 'Diseño: celular y computador', ListIcon], ['rendimiento', 'Rendimiento y errores', Activity], ['config', 'Configuración', Settings], ['integraciones', 'Pagos y Google', KeyRound]] : [])]
+    ['cuenta', 'Mi cuenta', UserCog], ...(isAdmin ? [['emisoras', 'Emisoras', Radio], ['deportes', 'Partidos automáticos', Trophy], ['tamanos', 'Tamaño de logos y textos', Type], ['tv', 'Canales de TV', Tv], ['apuestas', 'Apuestas (afiliados)', Dices], ['ligas', 'Ligas de pronósticos', Trophy], ['extras', 'Más contenido (sismos, eventos)', Film], ['fiestas', 'Fiestas y festivos', PartyPopper], ['ventanas', 'Ventanas y reto', Video], ['tipografia', 'Tamaños y colores de texto', Type], ['contenido', 'Contenido', ListIcon], ['seo', 'SEO y redes', SearchCheck], ['diseno', 'Diseño: celular y computador', ListIcon], ['rendimiento', 'Rendimiento y errores', Activity], ['config', 'Configuración', Settings], ['integraciones', 'Pagos y Google', KeyRound]] : [])]
   const [tab, setTab] = useState('resumen')
   const [draft, setDraft] = useState(site)
   useEffect(() => { setDraft(site) }, [site])
@@ -51,6 +51,7 @@ export default function Admin({ user, onClose, onSettings, flash }) {
       {tab === 'reportes' && <ReportsTab flash={flash} />}
       {tab === 'salas' && <RoomsTab flash={flash} />}
       {tab === 'emisoras' && <StationsTab flash={flash} />}
+      {tab === 'tamanos' && <UiSizeTab draft={draft} setDraft={setDraft} save={save} />}
       {tab === 'deportes' && <SportsTab flash={flash} draft={draft} setDraft={setDraft} save={save} />}
       {tab === 'tv' && <TvTab flash={flash} draft={draft} setDraft={setDraft} save={save} />}
       {tab === 'ligas' && <LigasTab draft={draft} setDraft={setDraft} save={save} />}
@@ -226,6 +227,14 @@ function PerfTab({ flash, isAdmin }) {
     {res && <div className="perf-res"><b>Listo:</b><ul>{res.did.map(x => <li key={x}>{x}</li>)}</ul><p className="meta">Base de datos: {mb(res.before.db)} → {mb(res.after.db)} · Memoria: {mb(res.before.rss)} → {mb(res.after.rss)}</p><p className="meta">No se borró ninguna publicación ni dato de usuarios.</p></div>}
     <h3 className="adm-h3">Errores recientes {d.errors.length > 0 && isAdmin && <button className="link" onClick={borrar}>Borrar lista</button>}</h3>
     {d.errors.length ? <div className="adm-list">{d.errors.map((e, i) => <div key={i} className="adm-row perf-err"><span className="meta">{new Date(e.t).toLocaleTimeString('es-CO')}</span><b>{e.src}</b><span className="grow">{e.msg}{e.extra ? <small className="meta"> · {e.extra}</small> : null}</span></div>)}</div> : <p className="meta">Sin errores. Aquí aparecen los del servidor y los de los navegadores de tus usuarios.</p>}
+  </Section>
+}
+
+function UiSizeTab({ draft, setDraft, save }) {
+  return <Section title="Tamaño de logos y textos" sub="Agranda o achica los logos y los textos de la página /partidos y de cada partido. 100 % es el tamaño normal."
+    actions={<button className="btn" onClick={() => save({ uiLogo: draft.uiLogo || 100, uiTeam: draft.uiTeam || 100, uiText: draft.uiText || 100 })}>Guardar</button>}>
+    {[['uiLogo', 'Logos de los equipos', 60, 220], ['uiTeam', 'Nombres de los equipos', 70, 170], ['uiText', 'Otros textos (tablas, títulos, listas)', 70, 150]].map(([k, l, lo, hi]) => <label key={k} className="adm-field"><span>{l}: <b>{draft[k] || 100} %</b></span><div className="row" style={{ gap: 8 }}><input type="range" min={lo} max={hi} step="5" value={draft[k] || 100} onChange={e => setDraft({ ...draft, [k]: +e.target.value })} style={{ flex: 1 }} /><button type="button" className="btn ghost" onClick={() => setDraft({ ...draft, [k]: 100 })}>100 %</button></div></label>)}
+    <p className="meta">Mueve las barras, pulsa Guardar y recarga /partidos con Ctrl+F5.</p>
   </Section>
 }
 
@@ -727,11 +736,6 @@ function SportsTab({ flash, draft, setDraft, save }) {
     <Field label="Descripción para Google" hint="Hasta 200 letras."><input className="field" maxLength={200} value={draft.partidosDesc || ''} onChange={e => setDraft({ ...draft, partidosDesc: e.target.value })} /></Field>
     <Field label="Palabras clave de resultados" hint="Separadas por coma. Se suman a las de tu SEO y a las del equipo y la liga de cada página."><input className="field" maxLength={300} value={draft.partidosKeywords || ''} onChange={e => setDraft({ ...draft, partidosKeywords: e.target.value })} /></Field>
 <ImagePick label="Imagen de la cancha / estadio (partido principal)" hint="Reemplaza la cancha dibujada. Tamaño exacto: 2000 × 1048 px. Los jugadores corren encima de la imagen, dentro del trapecio de la cancha: borde lejano y = 208 px (x de 355 a 1645) y borde cercano y = 976 px (x de 18 a 1982). Tamaño de archivo: hasta 2 MB (JPG, PNG o WEBP). Si no sube imagen ni video, se usa la cancha dibujada." value={draft.stadiumImage} onChange={v => setDraft({ ...draft, stadiumImage: v })} dark flash={flash} />
-<div className="box" style={{ marginTop: 10 }}>
-  <b>Tamaño de logos y textos en /partidos</b>
-  {[['uiLogo', 'Logos de los equipos', 60, 220], ['uiTeam', 'Nombres de los equipos', 70, 170], ['uiText', 'Otros textos (tablas, títulos, listas)', 70, 150]].map(([k, l, lo, hi]) => <label key={k} className="adm-field"><span>{l}: <b>{draft[k] || 100} %</b></span><div className="row" style={{ gap: 8 }}><input type="range" min={lo} max={hi} step="5" value={draft[k] || 100} onChange={e => setDraft({ ...draft, [k]: +e.target.value })} style={{ flex: 1 }} /><button type="button" className="btn ghost" onClick={() => setDraft({ ...draft, [k]: 100 })}>100 %</button></div></label>)}
-  <small className="meta">100 % es el tamaño normal. Después de mover las barras, guarda y recarga /partidos.</small>
-</div>
 <VideoPick label="Video de la cancha / estadio (opcional)" hint="MP4 o WEBM, hasta 60 MB, mismas medidas (2000 × 1048 px, proporción 1000:524). Va sin sonido y en bucle. Si hay video, se usa en lugar de la imagen. Para un GIF animado, conviértalo a MP4." value={draft.stadiumVideo} onChange={v => setDraft({ ...draft, stadiumVideo: v })} flash={flash} />
 <ImagePick label="Imagen del banner de /partidos" hint="Recomendado 1920 × 300 px. Se ve detrás del texto «Todos los partidos, en un solo lugar»." value={draft.heroImage} onChange={v => setDraft({ ...draft, heroImage: v })} dark flash={flash} />
     <VideoPick label="Video del banner de /partidos (opcional)" hint="MP4 o WEBM, hasta 60 MB, sin sonido y en bucle. Si hay video, se usa en lugar de la imagen." value={draft.heroVideo} onChange={v => setDraft({ ...draft, heroVideo: v })} flash={flash} />
