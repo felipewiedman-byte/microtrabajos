@@ -529,8 +529,8 @@ function livePitch() {
     const names = Array.from({ length: 7 }, (_, k) => { const x1 = ax - 14 + (bx2 - ax + 28) * k / 7, x2 = ax - 14 + (bx2 - ax + 28) * (k + 1) / 7, y0 = ay - 3, h = 11 * aw
       return `<polygon points="${x1.toFixed(1)},${y0.toFixed(1)} ${x2.toFixed(1)},${y0.toFixed(1)} ${x2.toFixed(1)},${(y0 - h).toFixed(1)} ${x1.toFixed(1)},${(y0 - h).toFixed(1)}" fill="${k % 2 ? '#101722' : '#172233'}"/><text x="${((x1 + x2) / 2).toFixed(1)}" y="${(y0 - h * .3).toFixed(1)}" text-anchor="middle" font-size="${(8.5 * aw).toFixed(1)}" font-weight="800" font-family="system-ui,sans-serif" fill="${k % 2 ? '#1fe07a' : '#fff'}" letter-spacing="1">${k % 2 ? '●' : 'WORBITA'}</text>` }).join('')
     return `<rect width="${VW}" height="${VH + 24}" fill="url(#lpsk)"/>
-    <g filter="url(#lpbl2)"><rect y="0" width="${VW}" height="${ay + 4}" fill="url(#lpcr2)"/></g><rect y="0" width="${VW}" height="${ay + 4}" fill="url(#lpdk)" opacity=".55"/>
-    ${bokeh}${fl}<rect width="${VW}" height="16" fill="#04070d" opacity=".7"/>${lamp(190)}${lamp(500)}${lamp(810)}
+    ${d.dataset.bg ? `<image href="${esc2(d.dataset.bg)}" x="0" y="0" width="${VW}" height="${ay + 6}" preserveAspectRatio="xMidYMid slice"/><rect y="0" width="${VW}" height="${ay + 6}" fill="#06101e" opacity=".28"/>` : `<g filter="url(#lpbl2)"><rect y="0" width="${VW}" height="${ay + 4}" fill="url(#lpcr2)"/></g><rect y="0" width="${VW}" height="${ay + 4}" fill="url(#lpdk)" opacity=".55"/>`}
+    ${d.dataset.bg ? '' : bokeh}${fl}<rect width="${VW}" height="16" fill="#04070d" opacity=".7"/>${lamp(190)}${lamp(500)}${lamp(810)}
     <polygon points="${quad(-4.5, -4.5, W + 4.5, H + 4.5)}" fill="#1b212b"/>${names}` })()
   box.innerHTML = `${head}<div class="lp-g">${xi('h', hp, hs)}<div class="lp-m">
   <div class="lp-top">${teamHd(d.dataset.hl, d.dataset.hn, 0)}<div class="lp-sc"><b>${live ? gh + '<i></i>' + ga : 'VS'}</b><small></small></div>${teamHd(d.dataset.al, d.dataset.an, 1)}</div>
