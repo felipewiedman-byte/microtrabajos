@@ -1089,6 +1089,24 @@ body:has(.refx) .top{background:#0a2447e6!important;border-bottom:1px solid #fff
 .rf-ds{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #ffffff12}.rf-ds:first-of-type{border-top:0}.rf-ds .cr img,.rf-ds .cr .lo{width:40px!important;height:40px!important;border-radius:50%;object-fit:contain;display:grid;place-items:center;font-size:12px!important}
 .rf-ds b{display:block;font-size:13.5px}.rf-ds small{color:#9fb0c6}.rf-ds a{background:#1766d6;color:#fff;border-radius:7px;padding:7px 11px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
 @media(max-width:900px){.rf-r3{grid-template-columns:1fr}.rf-hd{grid-template-columns:1fr}.rf-tm2.r{justify-content:flex-start;text-align:left}}
+
+/* cristal: paneles translucidos con desenfoque, borde de luz y fondo con brillos de color; sin margenes vacios a los lados */
+.refx .w,.refx.pg .w{max-width:none!important;width:100%!important;margin:0!important;padding-left:16px!important;padding-right:16px!important;box-sizing:border-box}
+.refx{max-width:none!important;width:100%!important}
+body:has(.refx)::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(520px 420px at 78% 12%,#22d3ee33,transparent 70%),radial-gradient(560px 460px at 22% 62%,#7c5cff2e,transparent 70%),radial-gradient(520px 420px at 88% 85%,#1d8fe033,transparent 70%)}
+.refx .rf-card,.refx .rf-bx,.refx .rf-row{background:linear-gradient(135deg,#ffffff24,#ffffff0c)!important;backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);border:1px solid #ffffff2e!important;box-shadow:inset 0 1px 0 #ffffff40,0 10px 30px #02102855!important}
+.refx .rf-rr,.refx .rf-nr,.refx .rf-kp{background:#ffffff14!important;color:#eef5ff!important;border-top:1px solid #ffffff1c!important}.refx .rf-rr:nth-of-type(odd),.refx .rf-nr:nth-of-type(odd),.refx .rf-kp:nth-of-type(odd){background:#ffffff22!important}
+.refx .rf-nr small{color:#b9cbe4!important}.refx .rf-kp{background:linear-gradient(90deg,#22d3ee26,#ffffff12)!important}
+.refx .rf-wc{background:linear-gradient(180deg,#ffffffee,#e6eefaee)!important;backdrop-filter:blur(10px);box-shadow:0 8px 22px #02102866}
+.refx .rf-bn2{box-shadow:0 14px 40px #02102877,inset 0 1px 0 #ffffff40}
+.refx .rf-tb2 a{background:#ffffff1f!important;backdrop-filter:blur(10px);border:1px solid #ffffff38!important}.refx .rf-tb2 a.on{background:linear-gradient(180deg,#2d8cff,#1766d6)!important}
+.refx .rf-chips button,.refx .rf-pills button{background:#ffffff1c!important;backdrop-filter:blur(8px);border:1px solid #ffffff2a!important;color:#eef5ff!important}.refx .rf-chips button.on,.refx .rf-pills button.on{background:linear-gradient(180deg,#22b8f0,#0ea5e9)!important}
+.refx .rf-s{background:#22d3ee1f!important}
+
+.refx .rf-pt2{max-height:none!important}
+.refx .rf-h h2{font-size:20px!important;text-transform:none!important;color:#eaf2ff!important;letter-spacing:0!important;margin:0 auto 0 0}
+.refx #rf-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:8px 10px}.refx #rf-list .rf-row{margin:0!important;height:58px;grid-template-columns:54px minmax(0,1fr) 74px minmax(0,1fr) 84px;padding:0 12px;gap:8px}.refx #rf-list .rf-empty{grid-column:1/-1}
+.refx .rf-wc{max-width:none!important;flex:1 1 0!important;min-width:170px}.refx .rf-wl{align-items:stretch}
 `
   const v2hero = nm => {
     const st = S(), im = /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(png|jpg|webp)$|\/media\/)[^\s"'<>]*$/.test(st.heroImage || '') ? st.heroImage : '', vd = /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(mp4|webm|mov)$)[^\s"'<>]*$/.test(st.heroVideo || '') ? st.heroVideo : ''
@@ -1399,7 +1417,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
         pl.forEach(x => { const q = String(x.pos || ''); g[/^G/i.test(q) ? 'G' : /^(DM|CM|AM|LM|RM|M)/i.test(q) ? 'M' : /^(C?[DB]|LB|RB|SW|WB)/i.test(q) ? 'D' : /^(F|ST|CF|LW|RW|LF|RF|S)/i.test(q) ? 'F' : 'M'].push(x) })
         let L = [g.G, g.D, g.M, g.F]; if (pl.length !== 11 || !g.G.length) { let n = 0; L = [1, 4, 4, 2].map(c => Array.from({ length: c }, () => ({ num: ++n }))) } return L }
       const rfPitch = () => { const P = (u, v) => [500 + (u - .5) * 2 * (340 + 160 * v), 12 + v * 226], pp = a => a.map(q => P(q[0], q[1]).map(n => n.toFixed(1)).join(',')).join(' ')
-        let o = '<svg class="rf-pt2" viewBox="0 0 1000 250" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'
+        let o = '<svg class="rf-pt2" viewBox="0 0 1000 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="rfk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a2d4f"/><stop offset="1" stop-color="#0c4a2d"/></linearGradient></defs><rect width="1000" height="250" fill="url(#rfk)"/><rect y="2" width="1000" height="10" fill="#0b1f3d"/><g fill="#38bdf8" opacity=".85"><rect x="60" y="4" width="110" height="5" rx="2"/><rect x="270" y="4" width="110" height="5" rx="2"/><rect x="620" y="4" width="110" height="5" rx="2"/><rect x="830" y="4" width="110" height="5" rx="2"/></g>'
         for (let i = 0; i < 10; i++) o += `<polygon points="${pp([[i / 10, 0], [(i + 1) / 10, 0], [(i + 1) / 10, 1], [i / 10, 1]])}" fill="${i % 2 ? '#18803f' : '#25a255'}"/>`
         const ln = 'fill="none" stroke="#ffffffd9" stroke-width="1.6"'
         o += `<polygon points="${pp([[0, 0], [1, 0], [1, 1], [0, 1]])}" ${ln}/><line x1="500" y1="12" x2="500" y2="238" stroke="#ffffffd9" stroke-width="1.6"/><ellipse cx="500" cy="125" rx="74" ry="26" ${ln}/>`
@@ -1431,7 +1449,7 @@ ${rfPitch()}</div>` : ''
       const chartBox = gTot ? `<div class="rf-card"><h3>Goles por día<a href="#rf-list">Últimos 7 días</a></h3><div class="rf-big">${gTot}<small>goles en ${gd.reduce((s, x) => s + x.n, 0)} partidos</small></div><svg class="rf-ch" viewBox="0 0 330 150" aria-hidden="true"><defs><linearGradient id="rfa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".35"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs><path d="${gLine} L${gpts[6][0]} 124 L${gpts[0][0]} 124Z" fill="url(#rfa)"/><path d="${gLine}" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linejoin="round"/>${gpts.map(([x, y], i) => `<circle cx="${x}" cy="${y.toFixed(1)}" r="${i === 6 ? 4.5 : 3}" fill="${i === 6 ? '#fff' : '#22d3ee'}"/><text x="${x}" y="144" fill="#6b7c93" font-size="9" text-anchor="middle">${esc(gd[i].d.slice(8))}</text>`).join('')}</svg></div>` : ''
       const spOn = Object.keys(SPN).filter(k => allRows.some(r => (r.sport || 'futbol') === k))
       const wcard = r => `<a class="rf-wc" href="${esc(matchUrl(r))}"><small>${esc(lgName(r))}</small><span class="r3"><span>${bigL(r.hl, r.home)}${esc(tn(r.home))}</span><b>${r.gh == null ? 'vs' : esc(r.gh) + ' - ' + esc(r.ga)}<em>${isLive(r) ? esc(stLabel(r)) : esc(hhmm(r.kickoff))}</em></b><span>${bigL(r.al, r.away)}${esc(tn(r.away))}</span></span>${isLive(r) ? '<i class="lv">● EN VIVO</i>' : '<i>' + (isDone(r) ? 'Final' : 'Próximo') + '</i>'}</a>`
-      const strip = (live.length ? live : sorted.filter(r => !isDone(r))).slice(0, 8)
+      const strip = [...live, ...sorted.filter(r => !isLive(r) && !isDone(r))].slice(0, Math.max(5, live.length))
       const resR = sorted.filter(r => isLive(r) || isDone(r)).slice(0, 3), nxR = sorted.filter(r => !isLive(r) && !isDone(r) && top(r)).slice(0, 3)
       const rrow = r => `<a class="rf-rr" href="${esc(matchUrl(r))}"><span>${esc(tn(r.home))}</span>${bigL(r.hl, r.home)}<b>${r.gh == null ? '–' : esc(r.gh) + ' - ' + esc(r.ga)}</b>${bigL(r.al, r.away)}<span>${esc(tn(r.away))}</span><em>${isLive(r) ? esc(stLabel(r)) : ''}</em></a>`
       const nrow = r => `<a class="rf-nr" href="${esc(matchUrl(r))}">${bigL(r.hl, r.home)}<span>${esc(tn(r.home))} vs ${esc(tn(r.away))}</span><small>${esc(hhmm(r.kickoff))}</small></a>`
@@ -1449,6 +1467,7 @@ ${banner}${box3}
 <div id="rf-list">${list || '<div class="rf-empty">Todavía no hay partidos para este día.</div>'}<div class="rf-empty" id="rf-none" style="display:none">No hay partidos en esta sección.</div></div></div>
 <aside class="rf-side">${dest.length ? `<div class="rf-card"><h3>Partidos destacados</h3>${dest.map(r => `<div class="rf-ds"><span class="cr">${bigL(r.hl, r.home)}</span><span class="tx"><b>${esc(tn(r.home))} vs ${esc(tn(r.away))}</b><small>${isLive(r) ? 'En vivo · ' + esc(stLabel(r)) : 'Hoy · ' + esc(hhmm(r.kickoff))}</small></span><a href="${esc(matchUrl(r))}">Ver partido →</a></div>`).join('')}</div>` : ''}
 ${tabs.length ? `<div class="rf-card"><h3>Clasificaciones<a href="/liga/${esc(tabs[0].s)}">Tabla completa</a></h3><div class="rf-pills" id="rf-pills">${tabs.map((x, i) => `<button type="button" class="${i ? '' : 'on'}" data-rfp="${i}">${esc(x.n)}</button>`).join('')}</div>${tabs.map((x, i) => `<div class="rf-pan${i ? '' : ' on'}" data-rfpan="${i}">${x.h}</div>`).join('')}</div>` : ''}
+${chartBox}
 ${scDay.length ? `<div class="rf-card rf-fill"><h3>${scDay0.length >= 8 ? 'Goleadores de hoy' : 'Goleadores · últimos 7 días'}</h3>${scDay.slice(0, 8).map(x => `<div class="rf-gp"><span class="rf-av"><i>${esc(String(x.p).split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase())}</i>${x.ph ? `<img src="${esc(x.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="rf-gn">${esc(x.p)}<small>${esc(tn(x.team))}</small></span><b>${x.g}</b></div>`).join('')}</div>` : ''}
 </aside>
 <script>(function(){var tab='dest',sp='all',D=document;try{tab=sessionStorage.getItem('rftab')||'dest'}catch(e){}
