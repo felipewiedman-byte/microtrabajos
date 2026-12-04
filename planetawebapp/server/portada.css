@@ -191,7 +191,7 @@ a.mini{color:#cfdcf1}.mini b{color:#fff}
 a.rw{color:#0b1b33}.rw .pbc{font-size:8px}
 .ds .pbc{font-size:10px}.ds{align-items:center}
 .cd table th,.cd table td{white-space:nowrap}.tnn{display:inline-flex;align-items:center;gap:6px}.tnn img{width:18px;height:18px;object-fit:contain;border-radius:50%}
-.pbch{display:block;width:100%;height:74px}
+.pbch{display:block;width:100%;height:auto;max-height:110px}
 .rf-mm{height:auto!important;flex:1;min-height:0}
 .rf-ll *{box-sizing:border-box}
 .rf-mm.nl{grid-template-columns:minmax(0,1fr)!important}
