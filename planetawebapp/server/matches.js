@@ -930,6 +930,8 @@ body:has(#rt-t:checked) label[for=rt-t],body:has(#rt-g:checked) label[for=rt-g],
 .v2hub .lp{border-radius:5px!important}.v2s a{border-radius:4px!important}
 .lp-fl{fill:#fff;opacity:0;animation:lpfl 2.4s ease-in-out infinite}@keyframes lpfl{0%,86%,100%{opacity:0}90%{opacity:1}94%{opacity:.2}}
 .lp-f svg{filter:saturate(1.1) contrast(1.04)}
+.lp-pos{position:absolute;left:50%;top:22%;margin-left:36px;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000a;line-height:1.1}.lp-pos b{display:block;font-size:clamp(14px,2.2vw,24px);font-weight:800}.lp-pos span{font-size:clamp(11px,1.5vw,16px);opacity:.9}.lp-pos:empty{display:none}
+.lp-f svg{border-radius:6px}
 /* fila de 3 cajas iguales */
 .v2hub .v2cl,.v2hub .v2sc,.v2hub .v2res{align-self:stretch!important;margin:0!important;display:flex;flex-direction:column}.v2hub .v2sc>.tb,.v2hub .v2cl>.rp,.v2hub .v2cl>.lg{flex:1}.v2hub .kpx{grid-template-columns:1fr 1fr!important;flex:1}
 /* sin goleadores: dos cajas de la mitad cada una, sin hueco */

@@ -512,7 +512,7 @@ function livePitch() {
   const box = document.createElement('section'); box.className = 'lp' + (LITE ? ' lite' : ''); box.dataset.id = d.dataset.id
   const lns = `<polygon points="${quad(0, 0, W, H)}"/><polyline points="${pt(W / 2, 0)} ${pt(W / 2, H)}"/><polygon points="${circ(W / 2, H / 2, 9.15)}"/>
     <polygon points="${quad(0, 13.85, 16.5, 54.15)}"/><polygon points="${quad(W - 16.5, 13.85, W, 54.15)}"/><polygon points="${quad(0, 24.85, 5.5, 43.15)}"/><polygon points="${quad(W - 5.5, 24.85, W, 43.15)}"/>`
-  const stripes = Array.from({ length: 10 }, (_, k) => `<polygon points="${quad(k * 10.5, 0, (k + 1) * 10.5, H)}" fill="${k % 2 ? '#1d6b39' : '#22773f'}"/>`).join('')
+  const stripes = Array.from({ length: 10 }, (_, k) => `<polygon points="${quad(k * 10.5, 0, (k + 1) * 10.5, H)}" fill="${k % 2 ? '#2f8a3c' : '#3a9a45'}"/>`).join('')
   const goal = x => { const [ax, ay] = proj(x, 30.34), [bx2, by2] = proj(x, 37.66), w = proj(x, 34)[2]; return `<path d="M${ax},${ay} L${ax},${ay - 22 * w} L${bx2},${by2 - 22 * w} L${bx2},${by2}" fill="#ffffff22" stroke="#fff" stroke-width="${2.2 * w}"/>` }
   const flags = [[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => { const [a, b, w] = proj(x, y); return `<path d="M${a},${b} L${a},${b - 16 * w} L${a + 7 * w},${b - 13 * w} L${a},${b - 10 * w}" fill="#ffd34d" stroke="#fff" stroke-width="${w}"/>` }).join('')
   const head = d.dataset.url && !$('.mh') ? `<div class="lp-hd">Partido principal · ${esc2(d.dataset.lg)}<a href="${esc2(d.dataset.url)}">Ver el partido ›</a></div>` : ''
@@ -521,29 +521,29 @@ function livePitch() {
     ${subs.length ? `<h5>Suplentes</h5><div class="sbs">${subs.map(x => `<span>${esc2(x[0])}. ${esc2(x[1])}</span>`).join('')}</div>` : ''}</aside>`
   const teamHd = (u, nm, side) => `<div class="lp-tm${side ? ' a' : ''}">${u ? `<img src="${esc2(u)}" alt="" data-n="${esc2(nm)}">` : crestOf(nm).outerHTML}<div><b>${esc2(nm)}</b><small>${esc2(d.dataset.cty || d.dataset.lg || '')}</small></div></div>`
   const plat = (() => { const [ax, ay] = proj(0, H), [bx2, by2] = proj(W, H); return `<polygon points="${ax},${ay} ${bx2},${by2} ${bx2 - 4},${by2 + 16} ${ax + 4},${ay + 16}" fill="#0e3a20"/><polygon points="${ax + 4},${ay + 16} ${bx2 - 4},${by2 + 16} ${bx2 - 10},${by2 + 22} ${ax + 10},${ay + 22}" fill="#0006"/>` })()
-  // estadio: tribunas con público, vallas, torres de luz y destellos de cámaras
-  const arena = (() => { const [ax, ay, aw] = proj(0, 0), [bx2] = proj(W, 0), seg = ['#1fe07a', '#ffffff', '#38bdf8', '#ffd34d', '#ff6b6b', '#a78bfa', '#ffffff']
-    const ads = seg.map((c, k) => { const x1 = ax + (bx2 - ax) * k / seg.length, x2 = ax + (bx2 - ax) * (k + 1) / seg.length; return `<polygon points="${x1.toFixed(1)},${ay} ${x2.toFixed(1)},${ay} ${x2.toFixed(1)},${(ay - 10 * aw).toFixed(1)} ${x1.toFixed(1)},${(ay - 10 * aw).toFixed(1)}" fill="${c}" opacity=".78"/>` }).join('')
-    const side = sg => { const [ia, iy] = proj(sg < 0 ? -2.5 : W + 2.5, 0), [ib, jy] = proj(sg < 0 ? -2.5 : W + 2.5, H), [oa, oy, ow] = proj(sg < 0 ? -16 : W + 16, 0), [ob, py, pw] = proj(sg < 0 ? -16 : W + 16, H)
-      return `<polygon points="${ia.toFixed(1)},${iy.toFixed(1)} ${ib.toFixed(1)},${jy.toFixed(1)} ${ob.toFixed(1)},${(py - 120 * pw).toFixed(1)} ${oa.toFixed(1)},${(oy - 64 * ow).toFixed(1)}" fill="url(#lpcr)" opacity=".9"/><polygon points="${ia.toFixed(1)},${iy.toFixed(1)} ${ib.toFixed(1)},${jy.toFixed(1)} ${ob.toFixed(1)},${(py - 120 * pw).toFixed(1)} ${oa.toFixed(1)},${(oy - 64 * ow).toFixed(1)}" fill="url(#lpdk)"/>` }
-    const fl = Array.from({ length: 46 }, () => `<circle class="lp-fl" cx="${(120 + Math.random() * 760).toFixed(0)}" cy="${(24 + Math.random() * 66).toFixed(0)}" r="${(1 + Math.random() * 1.4).toFixed(1)}" style="animation-delay:${(Math.random() * 4).toFixed(2)}s;animation-duration:${(1.6 + Math.random() * 2.4).toFixed(1)}s"/>`).join('')
-    const tower = x => `<g><rect x="${x - 2}" y="10" width="4" height="58" fill="#1b2a3c"/><rect x="${x - 17}" y="2" width="34" height="14" rx="2" fill="#223349"/>${[-11, -3.5, 4, 11].map(o => `<circle cx="${x + o}" cy="9" r="3" fill="#fff"/>`).join('')}<circle cx="${x}" cy="9" r="70" fill="url(#lpgw)"/></g>`
+  // estadio: público desenfocado con luces, cancha con marco oscuro y vallas (estilo transmisión)
+  const arena = (() => { const [ax, ay, aw] = proj(0, 0), [bx2] = proj(W, 0), rr = (a, b) => a + Math.random() * (b - a)
+    const bokeh = Array.from({ length: 34 }, () => `<circle cx="${rr(0, VW).toFixed(0)}" cy="${rr(6, 92).toFixed(0)}" r="${rr(3, 11).toFixed(1)}" fill="#dfeaff" opacity="${rr(.07, .3).toFixed(2)}" filter="url(#lpbo)"/>`).join('')
+    const fl = Array.from({ length: 40 }, () => `<circle class="lp-fl" cx="${rr(40, 960).toFixed(0)}" cy="${rr(24, 96).toFixed(0)}" r="${rr(1, 2).toFixed(1)}" style="animation-delay:${rr(0, 4).toFixed(2)}s;animation-duration:${rr(1.6, 4).toFixed(1)}s"/>`).join('')
+    const lamp = x => `<g><circle cx="${x}" cy="10" r="120" fill="url(#lpgw)"/><g stroke="#fff" stroke-opacity=".5" stroke-width="1.2">${[0, 30, 60, 90, 120, 150].map(a => `<line x1="${x - 70 * Math.cos(a * Math.PI / 180)}" y1="${10 - 70 * Math.sin(a * Math.PI / 180)}" x2="${x + 70 * Math.cos(a * Math.PI / 180)}" y2="${10 + 70 * Math.sin(a * Math.PI / 180)}"/>`).join('')}</g>${[-12, -4, 4, 12].map(o => `<circle cx="${x + o}" cy="10" r="3.4" fill="#fff"/>`).join('')}</g>`
+    const names = Array.from({ length: 7 }, (_, k) => { const x1 = ax - 14 + (bx2 - ax + 28) * k / 7, x2 = ax - 14 + (bx2 - ax + 28) * (k + 1) / 7, y0 = ay - 3, h = 11 * aw
+      return `<polygon points="${x1.toFixed(1)},${y0.toFixed(1)} ${x2.toFixed(1)},${y0.toFixed(1)} ${x2.toFixed(1)},${(y0 - h).toFixed(1)} ${x1.toFixed(1)},${(y0 - h).toFixed(1)}" fill="${k % 2 ? '#101722' : '#172233'}"/><text x="${((x1 + x2) / 2).toFixed(1)}" y="${(y0 - h * .3).toFixed(1)}" text-anchor="middle" font-size="${(8.5 * aw).toFixed(1)}" font-weight="800" font-family="system-ui,sans-serif" fill="${k % 2 ? '#1fe07a' : '#fff'}" letter-spacing="1">${k % 2 ? '●' : 'WORBITA'}</text>` }).join('')
     return `<rect width="${VW}" height="${VH + 24}" fill="url(#lpsk)"/>
-    <polygon points="${ax - 70},${ay - 6} ${bx2 + 70},${ay - 6} ${bx2 + 190},16 ${ax - 190},16" fill="url(#lpcr)"/><polygon points="${ax - 70},${ay - 6} ${bx2 + 70},${ay - 6} ${bx2 + 190},16 ${ax - 190},16" fill="url(#lpdk)"/>
-    ${side(-1)}${side(1)}${fl}${ads}
-    <polygon points="0,0 ${VW},0 ${VW},22 0,22" fill="#050a12" opacity=".85"/>${tower(70)}${tower(930)}
-    <polygon points="70,12 ${ax + 80},${ay + 170} ${ax - 120},${ay + 250}" fill="url(#lpbm)"/><polygon points="930,12 ${bx2 - 80},${ay + 170} ${bx2 + 120},${ay + 250}" fill="url(#lpbm)"/>` })()
+    <g filter="url(#lpbl2)"><rect y="0" width="${VW}" height="${ay + 4}" fill="url(#lpcr2)"/></g><rect y="0" width="${VW}" height="${ay + 4}" fill="url(#lpdk)" opacity=".55"/>
+    ${bokeh}${fl}<rect width="${VW}" height="16" fill="#04070d" opacity=".7"/>${lamp(190)}${lamp(500)}${lamp(810)}
+    <polygon points="${quad(-4.5, -4.5, W + 4.5, H + 4.5)}" fill="#1b212b"/>${names}` })()
   box.innerHTML = `${head}<div class="lp-g">${xi('h', hp, hs)}<div class="lp-m">
   <div class="lp-top">${teamHd(d.dataset.hl, d.dataset.hn, 0)}<div class="lp-sc"><b>${live ? gh + '<i></i>' + ga : 'VS'}</b><small></small></div>${teamHd(d.dataset.al, d.dataset.an, 1)}</div>
-  <div class="lp-tl"></div>
   <div class="lp-f"><svg viewBox="0 0 ${VW} ${VH + 24}" aria-hidden="true"><defs>
   <linearGradient id="lpsh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
   <pattern id="lpcr" width="9" height="7" patternUnits="userSpaceOnUse"><rect width="9" height="7" fill="#0d1726"/><circle cx="2" cy="2" r="1.7" fill="#c0392b"/><circle cx="6.5" cy="2.4" r="1.7" fill="#e6c7a1"/><circle cx="4.2" cy="5.6" r="1.7" fill="#3b78e7"/><circle cx="8" cy="6" r="1.1" fill="#e9eef5"/></pattern>
   <linearGradient id="lpdk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a12" stop-opacity=".9"/><stop offset="1" stop-color="#050a12" stop-opacity=".2"/></linearGradient>
-  <linearGradient id="lpsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03070d"/><stop offset="1" stop-color="#0a1a2c"/></linearGradient>
+  <linearGradient id="lpsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1830"/><stop offset=".55" stop-color="#2a4670"/><stop offset="1" stop-color="#0b1a2c"/></linearGradient>
   <radialGradient id="lpgw"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
   <linearGradient id="lpbm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
   <radialGradient id="lpgl" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+  <pattern id="lpcr2" width="7" height="6" patternUnits="userSpaceOnUse"><rect width="7" height="6" fill="#26405f"/><circle cx="1.8" cy="1.6" r="1.6" fill="#8fb0d8"/><circle cx="5.2" cy="2.2" r="1.5" fill="#c9d6e8"/><circle cx="3.4" cy="4.6" r="1.6" fill="#5b7fb0"/><circle cx="6.2" cy="5" r="1" fill="#e8c9a0"/></pattern>
+  <filter id="lpbo" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3.5"/></filter><filter id="lpbl2"><feGaussianBlur stdDeviation=".9"/></filter>
   <radialGradient id="lpbl" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#e9e9e9"/><stop offset="1" stop-color="#9a9a9a"/></radialGradient></defs>
   ${arena}${plat}${stripes}<polygon points="${quad(0, 0, W, H)}" fill="url(#lpgl)"/><g stroke="#ffffffc0" stroke-width="2" fill="none">${lns}</g>${goal(0)}${goal(W)}${flags}
   ${P.map((p, i) => shirt(i, p)).join('')}
@@ -557,7 +557,8 @@ function livePitch() {
     <text class="nm" y="11" text-anchor="middle" font-size="8.5" font-weight="700" font-family="system-ui,sans-serif" fill="#f2c230" stroke="#0009" stroke-width="2.4" paint-order="stroke">Árbitro</text></g>
   <g class="bl"><ellipse cx="0" cy="2" rx="7" ry="2.2" fill="#0007"/><g class="bs"><circle r="7" cy="-6" fill="url(#lpbl)" stroke="#333" stroke-width=".6"/>
   <path d="M0,-9.2 L2.6,-7.3 L1.6,-4.3 L-1.6,-4.3 L-2.6,-7.3 Z" fill="#1b1b1b"/><path d="M-5.6,-10 L-3.6,-9.6 L-4.2,-7.2 L-6.6,-7.6 Z M5.6,-10 L3.6,-9.6 L4.2,-7.2 L6.6,-7.6 Z M-4.4,-1.8 L-2.6,-2.6 L-1.4,-0.6 L-3.4,0.2 Z M4.4,-1.8 L2.6,-2.6 L1.4,-0.6 L3.4,0.2 Z" fill="#1b1b1b"/></g></g></svg>
-  <div class="lp-ov"><div><b></b><span></span></div></div></div>
+  <div class="lp-ov"><div><b></b><span></span></div></div><div class="lp-pos"><b></b><span></span></div></div>
+  <div class="lp-tl"></div>
   <div class="lp-c">${live ? 'Animación ilustrativa · goles, tarjetas y marcador reales' : 'Así forman los equipos · empieza a las ' + esc2(d.dataset.ko)}</div></div>${xi('a', ap, as2)}</div>`
   ;($('.mh') || d).after(box)
   const dots = $$('.pl', box), ball = $('.bl', box), spin = $('.bs', box), ov = $('.lp-ov', box), small = $('.lp-sc small', box), score = $('.lp-sc b', box), tl = $('.lp-tl', box)
@@ -576,8 +577,8 @@ function livePitch() {
   Promise.all([crestColor(d.dataset.hl), crestColor(d.dataset.al)]).then(([hc, ac]) => { hc ||= '#2f6fe0'; ac ||= '#d93a3a'; if (dist(hc, ac) < 90) ac = lum(hc) > 170 ? '#1f2a44' : '#f3f3f3'; paint(hc, ac) })
   const put = (g, x, y, k = 1.22) => { const [a, b, w] = proj(x, y); g.style.transform = `translate(${a.toFixed(1)}px,${b.toFixed(1)}px) scale(${(w * k).toFixed(3)})` }
   let bx = W / 2, by = H / 2, own = 0, busy = 0, rot = 0
-  const ref = $('.rf', box), RF = { x: W / 2 - 6, y: H / 2 + 8, lock: 0 }
-  const draw = () => { if (!RF.lock) { RF.x = cl(bx - 7 * (own ? -1 : 1), 4, W - 4); RF.y = cl(by + (by < H / 2 ? 9 : -9), 3, H - 3) } put(ref, RF.x, RF.y); P.forEach((p, i) => put(dots[i], p.x, p.y)); put(ball, bx, by, 1.25); rot += 220; spin.style.transform = `rotate(${rot}deg)` }
+  const pos = $('.lp-pos', box), ref = $('.rf', box), RF = { x: W / 2 - 6, y: H / 2 + 8, lock: 0 }
+  const draw = () => { if (!RF.lock) { RF.x = cl(bx - 7 * (own ? -1 : 1), 4, W - 4); RF.y = cl(by + (by < H / 2 ? 9 : -9), 3, H - 3) } put(ref, RF.x, RF.y); P.forEach((p, i) => put(dots[i], p.x, p.y)); put(ball, bx, by, 1.25); if (live && pos.dataset.o !== String(own)) { pos.dataset.o = own; $('b', pos).textContent = 'Posesión'; $('span', pos).textContent = own ? d.dataset.an : d.dataset.hn } rot += 220; spin.style.transform = `rotate(${rot}deg)` }
   const minute = () => !live ? 'EMPIEZA ' + d.dataset.ko : st === 'HT' ? 'ENTRETIEMPO' : st === 'FT' ? 'FINAL' : '● EN VIVO · ' + Math.min(el + Math.floor((Date.now() - t0) / 60000), el > 90 ? 130 : 95) + "'"
   // ---- motor de jugadas: cada jugada es una lista de pasos; el bloque se corre con el balón y algunos jugadores tienen papel propio ----
   const R = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v))
