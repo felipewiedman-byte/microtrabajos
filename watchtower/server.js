@@ -245,6 +245,80 @@ app.post('/api/run-checks', requireAuth, async (req, res) => {
   res.json({ checked: n });
 });
 
+const PERIOD_DAYS = { dia: 1, semana: 7, mes: 30 };
+
+async function computeReport(userId, periodKey) {
+  const days = PERIOD_DAYS[periodKey] || 7;
+  const sources = await db.query('SELECT id, name, type FROM sources WHERE user_id = ?', [userId]);
+  const sourceById = Object.fromEntries(sources.map((s) => [s.id, s]));
+  const events = await db.query(
+    'SELECT * FROM events WHERE user_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL ? DAY) ORDER BY created_at DESC',
+    [userId, days]
+  );
+  const changes = events.filter((e) => e.type === 'change');
+  const errors = events.filter((e) => e.type === 'error');
+
+  const bySource = {};
+  for (const e of changes) {
+    const key = e.source_id;
+    (bySource[key] ||= { source: sourceById[key], count: 0, events: [] });
+    bySource[key].count += 1;
+    bySource[key].events.push(e);
+  }
+  const perSource = Object.values(bySource).sort((a, b) => b.count - a.count);
+
+  const byDay = {};
+  for (const e of changes) {
+    const key = String(e.created_at).slice(0, 10);
+    byDay[key] = (byDay[key] || 0) + 1;
+  }
+  const dayKeys = Object.keys(byDay).sort();
+
+  return {
+    periodKey,
+    days,
+    totalChanges: changes.length,
+    totalErrors: errors.length,
+    perSource,
+    byDay: dayKeys.map((k) => ({ day: k, count: byDay[k] })),
+    events,
+  };
+}
+
+app.get('/informes', requireAuth, async (req, res, next) => {
+  try {
+    const periodKey = ['dia', 'semana', 'mes'].includes(req.query.periodo) ? req.query.periodo : 'semana';
+    const report = await computeReport(req.session.userId, periodKey);
+    res.render('informes', { report });
+  } catch (err) { next(err); }
+});
+
+app.get('/informes/export.csv', requireAuth, async (req, res, next) => {
+  try {
+    const periodKey = ['dia', 'semana', 'mes'].includes(req.query.periodo) ? req.query.periodo : 'semana';
+    const report = await computeReport(req.session.userId, periodKey);
+    const rows = [['Fecha', 'Fuente', 'Tipo', 'Mensaje', 'Valor anterior', 'Valor nuevo']];
+    for (const e of report.events) {
+      const s = report.perSource.find((p) => p.source && p.source.id === e.source_id);
+      const sourceName = (s && s.source && s.source.name) || 'Fuente eliminada';
+      rows.push([
+        new Date(e.created_at).toISOString(),
+        sourceName,
+        e.type,
+        e.message,
+        e.old_value ?? '',
+        e.new_value ?? '',
+      ]);
+    }
+    const csv = rows
+      .map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="watchtower_informe_${periodKey}.csv"`);
+    res.send(csv);
+  } catch (err) { next(err); }
+});
+
 app.use((req, res) => res.status(404).send('No encontrado'));
 app.use((err, req, res, next) => {
   console.error(err);
