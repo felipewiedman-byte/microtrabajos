@@ -889,7 +889,7 @@ details.lg>summary .lvc{white-space:nowrap}
 .lg,.box,.rp,.note{border-radius:12px;border:1px solid #ffffff12}footer{display:none}
 .v2hub>.w{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-content:start}:where(.v2hub>.w>*,.v2hub .g2>main>*,.v2hub .g2>aside>*){grid-column:span 12;order:20;min-width:0}
 .v2hub .g2,.v2hub .g2>main,.v2hub .g2>aside{display:contents}
-.v2hub .v2hero{order:0;margin:0 -12px}.v2hub .hrow{order:1}.v2hub #live-wrap{order:3}.v2hub .bar2{order:4}.v2hub [data-spchips]{order:5}.v2hub .lp{order:6;margin:0;width:100%;max-width:none;box-sizing:border-box;padding:10px 12px 8px;border:1px solid #ffffff12;border-radius:12px;background:linear-gradient(180deg,#0a2a3c,#07121e)}.v2hub .lp-g{grid-template-columns:200px minmax(0,1fr) 200px}.v2hub .lp-f svg{max-height:330px;margin:0 auto}.v2hub .lp-x{max-height:330px;overflow:hidden}
+.v2hub .v2hero{order:0;margin:0 -12px}.v2hub .hrow{order:1}.v2hub #live-wrap{order:3}.v2hub .bar2{order:4}.v2hub [data-spchips]{order:5}.v2hub .lp{order:6;margin:0;width:100%;max-width:none;box-sizing:border-box;padding:10px 12px 8px;border:1px solid #ffffff12;border-radius:12px;background:linear-gradient(180deg,#0a2a3c,#07121e)}.v2hub .lp-g{grid-template-columns:200px minmax(0,1fr) 200px}.v2hub .lp-f svg{max-height:none;margin:0}.v2hub .lp-x{max-height:330px;overflow:hidden}
 .v2hub .v2tabs{order:7;display:flex;gap:20px;border-bottom:1px solid #ffffff12;padding:0 6px;overflow-x:auto}.v2tabs a{padding:9px 0;color:#8da0b8;font-weight:700;white-space:nowrap}.v2tabs a.on{color:#1fe07a;border-bottom:2px solid #1fe07a}
 .v2hub .v2lv{order:8;grid-column:span 6;overflow-x:auto}.v2hub .v2nx{order:8;grid-column:span 6;overflow-x:auto;align-self:start}
 .v2hub .v2cl{order:9;grid-column:1/span 4}.v2hub .v2sc{order:9;grid-column:5/span 4}
@@ -932,6 +932,9 @@ body:has(#rt-t:checked) label[for=rt-t],body:has(#rt-g:checked) label[for=rt-g],
 .lp-f svg{filter:saturate(1.1) contrast(1.04)}
 .lp-pos{position:absolute;left:50%;top:22%;margin-left:36px;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000a;line-height:1.1}.lp-pos b{display:block;font-size:clamp(14px,2.2vw,24px);font-weight:800}.lp-pos span{font-size:clamp(11px,1.5vw,16px);opacity:.9}.lp-pos:empty{display:none}
 .lp-f svg{border-radius:6px}
+/* sin alineaciones publicadas: la cancha ocupa todo el ancho, sin columnas vacias */
+.v2hub .lp-g:has(.lp-x .na){grid-template-columns:minmax(0,1fr)!important}.v2hub .lp-x:has(.na){display:none}
+.v2hub .lp-g>.lp-m{min-width:0}
 /* fila de 3 cajas iguales */
 .v2hub .v2cl,.v2hub .v2sc,.v2hub .v2res{align-self:stretch!important;margin:0!important;display:flex;flex-direction:column}.v2hub .v2sc>.tb,.v2hub .v2cl>.rp,.v2hub .v2cl>.lg{flex:1}.v2hub .kpx{grid-template-columns:1fr 1fr!important;flex:1}
 /* sin goleadores: dos cajas de la mitad cada una, sin hueco */
