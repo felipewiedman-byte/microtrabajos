@@ -23,14 +23,74 @@ const rrectPts = (x1, y1, x2, y2, r) => { const o = []; [[x1 + r, y1 + r, Math.P
 
 // muñeco (camiseta, short, cabeza) escalado por profundidad
 const SKIN = ['#e0ac69', '#c68642', '#f1c27d', '#8d5524']
+// fotos de los jugadores (de las alineaciones): se asignan a los muñecos en orden; si no cargan se dibuja la cabeza normal
+let SP = '', PH = [[], []], PHN = [0, 0]
+const IMG = new Map()
+const imgOf = u => { let i = IMG.get(u); if (!i) { i = new Image(); i.referrerPolicy = 'no-referrer'; i.onerror = () => { i.bad = 1 }; i.src = u; IMG.set(u, i) } return i.complete && i.naturalWidth && !i.bad ? i : null }
+const head = (g, e, x, y, s, r = 5.2) => {
+  const t = e.team ? 1 : 0
+  if (e.ph === undefined) { const l = PH[t]; e.ph = l.length ? l[PHN[t]++ % l.length] : '' }
+  const im = e.ph && imgOf(e.ph)
+  if (im) { const Rr = r * 1.35 * s; g.save(); g.beginPath(); g.arc(x, y, Rr, 0, 7); g.clip(); g.fillStyle = '#dfe6ee'; g.fill(); g.drawImage(im, x - Rr, y - Rr, Rr * 2, Rr * 2); g.restore(); g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, s); g.beginPath(); g.arc(x, y, Rr, 0, 7); g.stroke(); return true }
+  g.fillStyle = SKIN[e.n % 4]; g.beginPath(); g.arc(x, y, r * s, 0, 7); g.fill(); return false
+}
+const rc = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h) }
+const num = (g, e, x, y, s) => { g.fillStyle = '#fff'; g.font = '700 ' + (7.5 * s).toFixed(1) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.n, x, y) }
+// muñeco propio de cada deporte (uniforme y equipo), escalado por profundidad
 const fig = (g, e, k = 1.5) => {
-  const [x, y, w] = P(e.x, e.y), s = w * k, col = e.team ? AWAY : HOME, sk = SKIN[e.n % 4]
+  const [x, y, w] = P(e.x, e.y), s = w * k, col = e.team ? AWAY : HOME, sk = SKIN[e.n % 4], dk = e.team ? '#7d1d1d' : '#173f8c'
   g.fillStyle = '#0007'; g.beginPath(); g.ellipse(x, y + 1, 10 * s, 3.2 * s, 0, 0, 7); g.fill()
-  g.fillStyle = '#111'; g.fillRect(x - 5 * s, y - 13 * s, 4 * s, 12 * s); g.fillRect(x + 1 * s, y - 13 * s, 4 * s, 12 * s)
-  g.fillStyle = e.team ? '#f2f2f2' : '#f2f2f2'; g.fillRect(x - 6.5 * s, y - 19 * s, 13 * s, 7 * s)
-  g.fillStyle = col; g.beginPath(); g.moveTo(x - 7.5 * s, y - 33 * s); g.quadraticCurveTo(x, y - 35.5 * s, x + 7.5 * s, y - 33 * s); g.lineTo(x + 10.8 * s, y - 30 * s); g.lineTo(x + 8.6 * s, y - 26 * s); g.lineTo(x + 7 * s, y - 27 * s); g.lineTo(x + 7 * s, y - 18.5 * s); g.lineTo(x - 7 * s, y - 18.5 * s); g.lineTo(x - 7 * s, y - 27 * s); g.lineTo(x - 8.6 * s, y - 26 * s); g.lineTo(x - 10.8 * s, y - 30 * s); g.closePath(); g.fill()
-  g.fillStyle = sk; g.beginPath(); g.arc(x, y - 39 * s, 5.2 * s, 0, 7); g.fill(); g.fillStyle = '#222'; g.beginPath(); g.arc(x, y - 41 * s, 5.2 * s, Math.PI, 0); g.fill()
-  g.fillStyle = '#fff'; g.font = '700 ' + (7.5 * s).toFixed(1) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.n, x, y - 26 * s)
+  const sp = SP
+  if (sp === 'baloncesto') {
+    rc(g, sk, x - 4.6 * s, y - 14 * s, 3.6 * s, 11 * s); rc(g, sk, x + 1 * s, y - 14 * s, 3.6 * s, 11 * s)
+    rc(g, '#fff', x - 4.8 * s, y - 5 * s, 3.9 * s, 3 * s); rc(g, '#fff', x + .9 * s, y - 5 * s, 3.9 * s, 3 * s)
+    rc(g, col, x - 5 * s, y - 3 * s, 4.4 * s, 3 * s); rc(g, col, x + .6 * s, y - 3 * s, 4.4 * s, 3 * s)
+    rc(g, dk, x - 7 * s, y - 24 * s, 14 * s, 11 * s)
+    rc(g, sk, x - 11 * s, y - 34 * s, 3.8 * s, 12 * s); rc(g, sk, x + 7.2 * s, y - 34 * s, 3.8 * s, 12 * s)
+    g.fillStyle = col; g.beginPath(); g.moveTo(x - 7 * s, y - 35 * s); g.lineTo(x - 3 * s, y - 35 * s); g.lineTo(x, y - 32 * s); g.lineTo(x + 3 * s, y - 35 * s); g.lineTo(x + 7 * s, y - 35 * s); g.lineTo(x + 7.5 * s, y - 23 * s); g.lineTo(x - 7.5 * s, y - 23 * s); g.closePath(); g.fill()
+    head(g, e, x, y - 41 * s, s); num(g, e, x, y - 28 * s, s)
+  } else if (sp === 'hockey') {
+    rc(g, '#111', x - 5.4 * s, y - 14 * s, 4.2 * s, 12 * s); rc(g, '#111', x + 1.2 * s, y - 14 * s, 4.2 * s, 12 * s)
+    g.strokeStyle = '#cfd6df'; g.lineWidth = Math.max(1, 1.2 * s); g.beginPath(); g.moveTo(x - 7 * s, y); g.lineTo(x - 1 * s, y); g.moveTo(x + 1 * s, y); g.lineTo(x + 7 * s, y); g.stroke()
+    rc(g, col, x - 8 * s, y - 33 * s, 16 * s, 19 * s); rc(g, '#fff', x - 8 * s, y - 24 * s, 16 * s, 2.4 * s); rc(g, dk, x - 8 * s, y - 14 * s, 16 * s, 2 * s)
+    rc(g, col, x - 12 * s, y - 33 * s, 4.4 * s, 12 * s); rc(g, '#222', x - 12.4 * s, y - 22 * s, 5 * s, 3.4 * s)
+    g.strokeStyle = '#d7a65a'; g.lineWidth = Math.max(1.4, 2 * s); g.beginPath(); g.moveTo(x + 9 * s, y - 24 * s); g.lineTo(x + 15 * s, y - 1 * s); g.stroke(); g.strokeStyle = '#111'; g.lineWidth = Math.max(1.6, 2.6 * s); g.beginPath(); g.moveTo(x + 15 * s, y - 1 * s); g.lineTo(x + 21 * s, y - 1 * s); g.stroke()
+    rc(g, '#222', x + 7.6 * s, y - 27 * s, 4.4 * s, 4 * s)
+    const ph = head(g, e, x, y - 39 * s, s, 5.4); if (!ph) { g.fillStyle = col; g.beginPath(); g.arc(x, y - 40 * s, 6.4 * s, Math.PI, 0); g.fill(); rc(g, col, x - 6.4 * s, y - 40.4 * s, 12.8 * s, 3 * s); g.strokeStyle = '#ffffffaa'; g.lineWidth = Math.max(.8, .9 * s); g.strokeRect(x - 4.4 * s, y - 38 * s, 8.8 * s, 6 * s) }
+    num(g, e, x, y - 20 * s, s)
+  } else if (sp === 'nfl') {
+    rc(g, '#eee', x - 6 * s, y - 23 * s, 12 * s, 21 * s); rc(g, col, x - 6 * s, y - 14 * s, 12 * s, 2 * s); rc(g, '#111', x - 6.6 * s, y - 3 * s, 5.6 * s, 3 * s); rc(g, '#111', x + 1 * s, y - 3 * s, 5.6 * s, 3 * s)
+    g.fillStyle = col; g.beginPath(); g.moveTo(x - 14 * s, y - 31 * s); g.quadraticCurveTo(x, y - 37 * s, x + 14 * s, y - 31 * s); g.lineTo(x + 11 * s, y - 22 * s); g.lineTo(x - 11 * s, y - 22 * s); g.closePath(); g.fill()
+    rc(g, col, x - 8 * s, y - 24 * s, 16 * s, 3 * s); rc(g, '#ffffff55', x - 14 * s, y - 31 * s, 28 * s, 1.6 * s)
+    num(g, e, x, y - 27 * s, s)
+    const ph = head(g, e, x, y - 40 * s, s, 5.6); if (!ph) { g.fillStyle = col; g.beginPath(); g.arc(x, y - 40.5 * s, 6.6 * s, 0, 7); g.fill(); g.strokeStyle = '#ddd'; g.lineWidth = Math.max(.8, s); g.beginPath(); g.moveTo(x + 1 * s, y - 38 * s); g.lineTo(x + 7 * s, y - 38 * s); g.moveTo(x + 1 * s, y - 35.5 * s); g.lineTo(x + 6.5 * s, y - 35.5 * s); g.moveTo(x + 5 * s, y - 38 * s); g.lineTo(x + 5 * s, y - 34 * s); g.stroke() }
+  } else if (sp === 'tenis') {
+    rc(g, sk, x - 4.4 * s, y - 15 * s, 3.4 * s, 13 * s); rc(g, sk, x + 1 * s, y - 15 * s, 3.4 * s, 13 * s); rc(g, '#f4f4f4', x - 5.4 * s, y - 3.4 * s, 4.6 * s, 3.4 * s); rc(g, '#f4f4f4', x + .8 * s, y - 3.4 * s, 4.6 * s, 3.4 * s)
+    rc(g, '#f4f4f4', x - 6 * s, y - 24 * s, 12 * s, 10 * s); rc(g, col, x - 6 * s, y - 24 * s, 12 * s, 1.6 * s)
+    rc(g, '#f4f4f4', x - 6.4 * s, y - 34 * s, 12.8 * s, 11 * s); rc(g, col, x - 6.4 * s, y - 34 * s, 12.8 * s, 2 * s)
+    rc(g, sk, x - 10 * s, y - 33 * s, 3.6 * s, 10 * s); rc(g, sk, x + 6.4 * s, y - 33 * s, 3.6 * s, 10 * s)
+    g.strokeStyle = '#333'; g.lineWidth = Math.max(1, 1.4 * s); g.beginPath(); g.moveTo(x + 8 * s, y - 24 * s); g.lineTo(x + 14 * s, y - 36 * s); g.stroke()
+    g.strokeStyle = '#e8e8e8'; g.lineWidth = Math.max(1, 1.8 * s); g.beginPath(); g.ellipse(x + 16 * s, y - 42 * s, 5 * s, 7 * s, .4, 0, 7); g.stroke(); g.strokeStyle = '#ffffff55'; g.lineWidth = .5; g.beginPath(); g.moveTo(x + 12.5 * s, y - 45 * s); g.lineTo(x + 19.5 * s, y - 39 * s); g.moveTo(x + 13 * s, y - 39 * s); g.lineTo(x + 19 * s, y - 45 * s); g.stroke()
+    const ph = head(g, e, x, y - 40 * s, s); if (!ph) { rc(g, col, x - 5.4 * s, y - 43.6 * s, 10.8 * s, 3 * s); rc(g, col, x + 1 * s, y - 41 * s, 8 * s, 1.8 * s) }
+  } else if (sp === 'beisbol') {
+    rc(g, '#e9e9e9', x - 5.4 * s, y - 22 * s, 4.8 * s, 20 * s); rc(g, '#e9e9e9', x + .6 * s, y - 22 * s, 4.8 * s, 20 * s); rc(g, col, x - 5.6 * s, y - 5 * s, 5 * s, 2 * s); rc(g, col, x + .6 * s, y - 5 * s, 5 * s, 2 * s); rc(g, '#111', x - 6.6 * s, y - 2.6 * s, 5.8 * s, 2.6 * s); rc(g, '#111', x + .8 * s, y - 2.6 * s, 5.8 * s, 2.6 * s)
+    rc(g, '#f1f1f1', x - 7 * s, y - 34 * s, 14 * s, 13 * s); rc(g, '#222', x - 7 * s, y - 23 * s, 14 * s, 1.6 * s); rc(g, col, x - 7 * s, y - 34 * s, 14 * s, 2 * s)
+    rc(g, '#f1f1f1', x - 11 * s, y - 33 * s, 4 * s, 11 * s); rc(g, '#f1f1f1', x + 7 * s, y - 33 * s, 4 * s, 11 * s)
+    g.fillStyle = '#7a4a22'; g.beginPath(); g.arc(x - 12 * s, y - 21 * s, 3.8 * s, 0, 7); g.fill()
+    g.strokeStyle = '#c7a46b'; g.lineWidth = Math.max(1.4, 2.2 * s); g.beginPath(); g.moveTo(x + 10 * s, y - 24 * s); g.lineTo(x + 15 * s, y - 50 * s); g.stroke()
+    num(g, e, x, y - 28 * s, s)
+    const ph = head(g, e, x, y - 40 * s, s); if (!ph) { g.fillStyle = col; g.beginPath(); g.arc(x, y - 41.4 * s, 5.5 * s, Math.PI, 0); g.fill(); rc(g, col, x - 5.5 * s, y - 41.8 * s, 14 * s, 1.8 * s) }
+  } else if (sp === 'mma') {
+    rc(g, sk, x - 4.6 * s, y - 14 * s, 3.8 * s, 13 * s); rc(g, sk, x + .8 * s, y - 14 * s, 3.8 * s, 13 * s); rc(g, sk, x - 6 * s, y - 2 * s, 5 * s, 2 * s); rc(g, sk, x + 1 * s, y - 2 * s, 5 * s, 2 * s)
+    rc(g, col, x - 6.6 * s, y - 25 * s, 13.2 * s, 12 * s); rc(g, '#fff', x - 6.6 * s, y - 25 * s, 13.2 * s, 1.8 * s)
+    g.fillStyle = sk; g.beginPath(); g.moveTo(x - 7.4 * s, y - 34 * s); g.lineTo(x + 7.4 * s, y - 34 * s); g.lineTo(x + 6 * s, y - 24 * s); g.lineTo(x - 6 * s, y - 24 * s); g.closePath(); g.fill(); g.strokeStyle = '#0003'; g.lineWidth = Math.max(.6, .7 * s); g.beginPath(); g.moveTo(x, y - 33 * s); g.lineTo(x, y - 25 * s); g.moveTo(x - 4 * s, y - 29 * s); g.lineTo(x + 4 * s, y - 29 * s); g.stroke()
+    g.strokeStyle = sk; g.lineWidth = Math.max(2, 3.4 * s); g.beginPath(); g.moveTo(x - 7 * s, y - 32 * s); g.lineTo(x - 11 * s, y - 28 * s); g.lineTo(x - 7 * s, y - 36 * s); g.moveTo(x + 7 * s, y - 32 * s); g.lineTo(x + 11 * s, y - 28 * s); g.lineTo(x + 7 * s, y - 36 * s); g.stroke()
+    g.fillStyle = e.team ? '#b21f1f' : '#1f4fb2'; g.beginPath(); g.arc(x - 7 * s, y - 37 * s, 3.4 * s, 0, 7); g.arc(x + 7 * s, y - 37 * s, 3.4 * s, 0, 7); g.fill()
+    const ph = head(g, e, x, y - 41 * s, s, 5.2); if (!ph) { g.fillStyle = '#222'; g.beginPath(); g.arc(x, y - 42.6 * s, 5.2 * s, Math.PI, 0); g.fill() }
+  } else {
+    g.fillStyle = '#111'; g.fillRect(x - 5 * s, y - 13 * s, 4 * s, 12 * s); g.fillRect(x + 1 * s, y - 13 * s, 4 * s, 12 * s)
+    rc(g, '#f2f2f2', x - 6.5 * s, y - 19 * s, 13 * s, 7 * s); rc(g, col, x - 7.5 * s, y - 33 * s, 15 * s, 14 * s); head(g, e, x, y - 39 * s, s); num(g, e, x, y - 26 * s, s)
+  }
 }
 const ball3 = (g, bx, by, h = 0, r = 7, col = '#f5f5f5', line = '#222') => {
   const [x, y, w] = P(bx, by), s = w * 1.5
@@ -175,7 +235,8 @@ const MAKE = { baloncesto: basket, hockey, nfl, tenis, beisbol, mma }
 export const hasStage = sp => !!MAKE[sp]
 
 // arranca la animación en un canvas; devuelve una función que la detiene
-export const startStage = (cv, sport) => {
+export const startStage = (cv, sport, photos) => {
+  SP = sport; PHN = [0, 0]; PH = [(photos?.h || []).filter(Boolean), (photos?.a || []).filter(Boolean)]
   const draw = MAKE[sport](), g = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2)
   cv.width = VW * dpr; cv.height = VH * dpr; g.scale(dpr, dpr)
   let last = performance.now(), raf = 0, on = true
