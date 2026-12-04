@@ -36,7 +36,7 @@ function Detail({ id, cfg, onBack }) {
   const st = l.status === 'open' ? 'Termina el ' + day(l.ends) : l.status === 'void' ? 'Anulada: se devuelve la entrada' : 'Terminó'
   return <div className="sell-item">
     <button className="btn ghost sm" onClick={onBack}>← Mis ligas</button>
-    <h3 style={{ margin: '8px 0 2px' }}>{l.name}</h3>
+    <h3 style={{ margin: '8px 0 2px' }}>{l.duel ? '⚔️ ' : ''}{l.name}</h3>{l.duel && <div className="meta" style={{ display: 'block' }}>Duelo: solo 2 jugadores. Pásale el código a tu rival.</div>}
     <div className="meta" style={{ display: 'block' }}>{l.fee ? `Entrada ${n.format(l.fee)} ${cfg.currency}` : 'Gratis'} · {st}</div>
     <div className="row" style={{ gap: 8, margin: '8px 0' }}><b style={{ letterSpacing: 2 }}>Código: {l.code}</b><button className="btn ghost sm" onClick={copy}><Copy size={13} /> Copiar</button></div>
     {ok && <div className="meta" style={{ display: 'block' }}>{ok}</div>}
@@ -52,13 +52,13 @@ function Detail({ id, cfg, onBack }) {
 
 export default function Ligas({ user, onAuth }) {
   const [open, setOpen] = useState(false), [cfg, setCfg] = useState(null), [view, setView] = useState('list'), [sel, setSel] = useState(null), [err, setErr] = useState('')
-  const [name, setName] = useState(''), [fee, setFee] = useState(0), [period, setPeriod] = useState('week'), [code, setCode] = useState(''), [busy, setBusy] = useState(false)
+  const [name, setName] = useState(''), [duel, setDuel] = useState(false), [fee, setFee] = useState(0), [period, setPeriod] = useState('week'), [code, setCode] = useState(''), [busy, setBusy] = useState(false)
   useEffect(() => { const f = () => setOpen(true); addEventListener('planeta:ligas', f); return () => removeEventListener('planeta:ligas', f) }, [])
   const load = () => req('GET', '/api/ligas').then(setCfg).catch(e => setErr(e.message))
   useEffect(() => { if (open && user) load() }, [open, user])
   if (!open) return null
   const close = () => { setOpen(false); setView('list'); setSel(null); setErr('') }
-  const create = async () => { setErr(''); setBusy(true); try { const d = await req('POST', '/api/ligas', { name, fee: +fee || 0, period }); setName(''); setFee(0); await load(); setSel(d.id); setView('one') } catch (e) { setErr(e.message) } setBusy(false) }
+  const create = async () => { setErr(''); setBusy(true); try { const d = await req('POST', '/api/ligas', { name, fee: +fee || 0, period, duel }); setName(''); setFee(0); await load(); setSel(d.id); setView('one') } catch (e) { setErr(e.message) } setBusy(false) }
   const join = async () => { setErr(''); setBusy(true); try { const d = await req('POST', '/api/ligas/join', { code }); setCode(''); await load(); setSel(d.id); setView('one') } catch (e) { setErr(e.message) } setBusy(false) }
   return <div className="sheet-bg" onClick={close}><div className="auth sell" onClick={e => e.stopPropagation()}>
     <div className="row"><h2 className="grow" style={{ margin: 0 }}><Trophy size={18} /> Ligas de pronósticos</h2><button className="icon" onClick={close} aria-label="Cerrar"><X size={16} /></button></div>
@@ -74,6 +74,7 @@ export default function Ligas({ user, onAuth }) {
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <select className="field" value={period} onChange={e => setPeriod(e.target.value)}><option value="week">Hasta el domingo</option><option value="month">30 días</option></select>
             {cfg.paid && <input className="field" type="number" min="0" style={{ width: 150 }} placeholder={`Entrada (0 = gratis)`} value={fee || ''} onChange={e => setFee(e.target.value)} />}
+            <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={duel} onChange={e => setDuel(e.target.checked)} /> Duelo 1 contra 1</label>
             <button className="btn grow" disabled={busy || name.trim().length < 3} onClick={create}><Plus size={14} /> Crear</button></div>
           {cfg.paid && <small className="meta" style={{ display: 'block', marginTop: 6 }}>Con entrada: de {n.format(cfg.min)} a {n.format(cfg.max)} {cfg.currency}. El ganador se lleva el bote menos {cfg.commission}% de la casa.</small>}</div>
         <h4 style={{ margin: '12px 0 4px' }}>Mis ligas</h4>

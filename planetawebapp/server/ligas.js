@@ -9,11 +9,13 @@ module.exports = function ligas({ db, S, now, notify, PR, hasPay }) {
     CREATE TABLE IF NOT EXISTS league_members (league INTEGER NOT NULL, uid INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (league, uid));
     CREATE TABLE IF NOT EXISTS league_prizes (id INTEGER PRIMARY KEY AUTOINCREMENT, league INTEGER NOT NULL, uid INTEGER NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, paid_at INTEGER, note TEXT);
     CREATE INDEX IF NOT EXISTS lm_uid ON league_members(uid)`)
+  try { db.exec('ALTER TABLE leagues ADD COLUMN maxm INTEGER NOT NULL DEFAULT 0') } catch { /* ya existe */ }   // 0 = sin límite; 2 = duelo 1 contra 1
 
   const cfg = () => { const s = S(); return { on: s.leaguesOn === true, paid: s.leaguesOn === true && s.leaguesPaid === true, commission: Math.min(50, Math.max(0, +s.leagueCommission || 0)), min: Math.max(1000, +s.leagueMinFee || 5000), max: Math.max(1000, +s.leagueMaxFee || 100000), countries: String(s.leagueCountries || 'ALL').split(/[\s,;]+/).filter(Boolean).map(x => x.toLowerCase()), currency: String(s.currency || 'COP') } }
   const countryOk = (c, user) => c.countries.includes('all') || c.countries.includes(String(user?.country || '').toLowerCase())
   const canPaid = (c, user) => c.paid && hasPay() && countryOk(c, user)
   const code = () => { for (;;) { const x = crypto.randomBytes(4).toString('hex').slice(0, 6).toUpperCase().replace(/[01OI]/g, 'X'); if (!db.prepare('SELECT 1 FROM leagues WHERE code = ?').get(x)) return x } }
+  const full = l => l.maxm > 0 && db.prepare('SELECT COUNT(*) n FROM league_members WHERE league = ?').get(l.id).n >= l.maxm
   const joinOpen = l => l.status === 'open' && now() < Math.min(l.ends, l.starts + 24 * 3600e3)
 
   function standings(l) {
@@ -25,13 +27,13 @@ module.exports = function ligas({ db, S, now, notify, PR, hasPay }) {
   const view = (l, uid) => {
     const me = db.prepare('SELECT paid FROM league_members WHERE league = ? AND uid = ?').get(l.id, uid), pot = potOf(l)
     const prizes = l.status === 'done' || l.status === 'void' ? db.prepare('SELECT p.uid, p.kind, p.amount, p.paid, u.name FROM league_prizes p JOIN users u ON u.id = p.uid WHERE p.league = ?').all(l.id) : []
-    return { id: l.id, code: l.code, name: l.name, fee: l.fee, period: l.period, starts: l.starts, ends: l.ends, status: l.status, commission: l.commission, owner: l.owner === uid, member: !!me, paid: !!me?.paid, joinOpen: joinOpen(l), pot, prizes }
+    return { id: l.id, code: l.code, name: l.name, fee: l.fee, duel: l.maxm === 2, period: l.period, starts: l.starts, ends: l.ends, status: l.status, commission: l.commission, owner: l.owner === uid, member: !!me, paid: !!me?.paid, joinOpen: joinOpen(l), pot, prizes }
   }
 
   function create(user, b) {
     const c = cfg(); if (!c.on) return { code: 403, error: 'Las ligas no están activas todavía.' }
     const name = String(b.name || '').trim().slice(0, 40); if (name.length < 3) return { code: 400, error: 'Ponle un nombre a la liga (mínimo 3 letras).' }
-    const fee = Math.round(+b.fee || 0), period = b.period === 'month' ? 'month' : 'week'
+    const duel = b.duel === true, fee = Math.round(+b.fee || 0), period = b.period === 'month' ? 'month' : 'week'
     if (fee < 0) return { code: 400, error: 'Entrada no válida.' }
     if (fee > 0) {
       if (!canPaid(c, user)) return { code: 403, error: 'Las ligas con entrada no están disponibles en tu país o en este momento.' }
@@ -39,7 +41,7 @@ module.exports = function ligas({ db, S, now, notify, PR, hasPay }) {
     }
     if (db.prepare("SELECT COUNT(*) n FROM leagues WHERE owner = ? AND status = 'open'").get(user.id).n >= 5) return { code: 400, error: 'Ya tienes 5 ligas abiertas. Espera a que termine alguna.' }
     const t = now(); let ends = period === 'month' ? t + 30 * 864e5 : PR.weekStart() + 7 * 864e5; if (ends - t < 2 * 864e5) ends += 7 * 864e5
-    const r = db.prepare('INSERT INTO leagues (code, name, owner, fee, period, starts, ends, commission, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(code(), name, user.id, fee, period, t, ends, fee > 0 ? c.commission : 0, t)
+    const r = db.prepare('INSERT INTO leagues (code, name, owner, fee, period, starts, ends, commission, created, maxm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(code(), name, user.id, fee, period, t, ends, fee > 0 ? c.commission : 0, t, duel ? 2 : 0)
     const id = Number(r.lastInsertRowid)
     if (fee === 0) db.prepare('INSERT INTO league_members (league, uid, paid, at) VALUES (?, ?, 0, ?)').run(id, user.id, t)   // con entrada, el creador también paga la suya
     return { ok: true, id, code: db.prepare('SELECT code FROM leagues WHERE id = ?').get(id).code, needPay: fee > 0 }
@@ -49,6 +51,7 @@ module.exports = function ligas({ db, S, now, notify, PR, hasPay }) {
     const l = db.prepare('SELECT * FROM leagues WHERE code = ?').get(String(rawCode || '').trim().toUpperCase()); if (!l) return { code: 404, error: 'No existe una liga con ese código.' }
     if (db.prepare('SELECT 1 FROM league_members WHERE league = ? AND uid = ?').get(l.id, user.id)) return { ok: true, id: l.id }
     if (!joinOpen(l)) return { code: 409, error: 'Esta liga ya no admite jugadores nuevos.' }
+    if (l.maxm && full(l)) return { code: 409, error: 'Este duelo ya tiene sus dos jugadores.' }
     if (l.fee > 0) { if (!canPaid(c, user)) return { code: 403, error: 'Las ligas con entrada no están disponibles en tu país o en este momento.' }; return { ok: true, id: l.id, needPay: true } }
     db.prepare('INSERT INTO league_members (league, uid, paid, at) VALUES (?, ?, 0, ?)').run(l.id, user.id, now())
     return { ok: true, id: l.id }
@@ -62,6 +65,7 @@ module.exports = function ligas({ db, S, now, notify, PR, hasPay }) {
     if (!canPaid(c, user)) return { error: 'Las ligas con entrada no están disponibles en tu país o en este momento.' }
     if (db.prepare('SELECT 1 FROM league_members WHERE league = ? AND uid = ? AND paid = 1').get(l.id, user.id)) return { error: 'Ya pagaste la entrada de esta liga.' }
     if (!joinOpen(l)) return { error: 'Esta liga ya no admite jugadores nuevos.' }
+    if (l.maxm && full(l)) return { error: 'Este duelo ya tiene sus dos jugadores.' }
     return { league: l }
   }
   const mine = uid => db.prepare('SELECT l.* FROM leagues l JOIN league_members m ON m.league = l.id WHERE m.uid = ? ORDER BY (l.status = \'open\') DESC, l.ends DESC LIMIT 40').all(uid).concat(db.prepare("SELECT l.* FROM leagues l WHERE l.owner = ? AND l.fee > 0 AND l.status = 'open' AND NOT EXISTS (SELECT 1 FROM league_members m WHERE m.league = l.id AND m.uid = l.owner)").all(uid))
