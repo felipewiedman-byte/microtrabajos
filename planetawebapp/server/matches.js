@@ -1202,6 +1202,25 @@ body:has(.refx)::before{content:'';position:fixed;inset:0;z-index:-1;pointer-eve
 .refx .rf-main{display:flex!important;flex-direction:column}.refx .rf-r3:not(.rf-r3b){flex:1;min-height:0}.refx .rf-r3 .rf-bx{min-height:0!important}
 .refx .v2w{flex:none!important;min-height:0!important;height:92px}
 .refx .rf-bot .rf-lgg a span{font-size:13px}.refx .rf-bot .rf-lgg a b{font-size:15px}
+
+/* cajas blancas y ligas compactas, sin estirar */
+.refx .rf-r3:not(.rf-r3b){flex:none!important}
+.refx .rf-r3 .rf-rr,.refx .rf-r3 .rf-nr,.refx .rf-r3 .rf-kp{flex:none!important}
+.refx .rf-bot{margin-top:12px;min-height:0!important}
+.refx .rf-bot .rf-lgg{display:flex!important;flex-wrap:wrap;align-content:flex-start!important;gap:8px}.refx .rf-bot .rf-lgg a{flex:1 1 120px;min-height:84px;max-height:110px}
+.refx .rf-bot .rf-sb{flex:none;padding:5px 0}.refx .rf-bot .rf-ch{flex:none;min-height:0;height:120px}
+.refx .rf-bot>.rf-pn{justify-content:flex-start}
+
+/* sin vacios: relleno vivo */
+.refx .rf-more{flex:1;display:flex;align-items:center;justify-content:center;min-height:34px;font-size:13px;font-weight:700;color:#bbf7d0;text-decoration:none;background:linear-gradient(90deg,#22c55e22,#22d3ee22,#22c55e22);background-size:200% 100%;animation:rfglide 4s linear infinite}
+.refx .rf-more:hover{color:#fff}
+@keyframes rfglide{to{background-position:200% 0}}
+.refx .rf-bot{align-items:stretch}
+.refx .rf-bot .rf-lgs{display:flex;flex-direction:column}
+.refx .rf-bot .rf-lgg{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:1fr!important;flex:1!important;gap:8px}
+.refx .rf-bot .rf-lgg a{max-height:none!important;min-height:64px!important;flex:none}
+.refx .rf-bot .rf-ch{height:140px}
+.refx .rf-bot .rf-sb{padding:3px 0}
 `
   const v2hero = nm => {
     const st = S(), im = /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(png|jpg|webp)$|\/media\/)[^\s"'<>]*$/.test(st.heroImage || '') ? st.heroImage : '', vd = /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(mp4|webm|mov)$)[^\s"'<>]*$/.test(st.heroVideo || '') ? st.heroVideo : ''
@@ -1551,7 +1570,7 @@ ${rfPitch()}</div>` : ''
       const rrow = r => `<a class="rf-rr" href="${esc(matchUrl(r))}"><span>${esc(tn(r.home))}</span>${bigL(r.hl, r.home)}<b>${r.gh == null ? '–' : esc(r.gh) + ' - ' + esc(r.ga)}</b>${bigL(r.al, r.away)}<span>${esc(tn(r.away))}</span><em>${isLive(r) ? esc(stLabel(r)) : ''}</em></a>`
       const nrow = r => `<a class="rf-nr" href="${esc(matchUrl(r))}">${bigL(r.hl, r.home)}<span>${esc(tn(r.home))} vs ${esc(tn(r.away))}</span><small>${esc(hhmm(r.kickoff))}</small></a>`
       const kpi = (a2, b2) => `<div class="rf-kp"><span>${a2}</span><b>${b2}</b></div>`
-      const box3 = `<div class="rf-r3" id="rf-box"><div class="rf-bx"><h3>Resultados de hoy<a href="#rf-list">Ver todos ›</a></h3>${resR.length ? resR.map(rrow).join('') : '<div class="rf-empty2">Aún no hay resultados hoy.</div>'}</div>
+      const box3 = `<div class="rf-r3" id="rf-box"><div class="rf-bx"><h3>Resultados de hoy<a href="#rf-list">Ver todos ›</a></h3>${resR.length ? resR.map(rrow).join('') : '<div class="rf-empty2">Aún no hay resultados hoy.</div>'}<a class="rf-more" href="#rf-list">Ver todos los resultados ›</a></div>
 <div class="rf-bx"><h3>Próximos partidos<a href="#rf-list">Ver todos ›</a></h3>${nxR.length ? nxR.map(nrow).join('') : '<div class="rf-empty2">No hay más partidos por jugar.</div>'}</div>
 <div class="rf-bx"><h3>Estadísticas rápidas</h3>${kpi('Partidos hoy', rows.length)}${kpi('Goles hoy', goalsDay)}${kpi('Promedio de goles', withScore.length ? (goalsDay / withScore.length).toFixed(2) : '–')}${kpi('Tarjetas', yel + red)}</div></div>`
       const dest = [...sorted.filter(isLive), ...sorted.filter(r => !isDone(r) && !isLive(r) && top(r))].slice(0, 3)
@@ -1562,7 +1581,7 @@ ${banner}${box3}
 </div>
 <aside class="rf-side">${dest.length ? `<div class="rf-card"><h3>Partidos destacados</h3>${dest.map(r => `<div class="rf-ds"><span class="cr">${bigL(r.hl, r.home)}</span><span class="tx"><b>${esc(tn(r.home))} vs ${esc(tn(r.away))}</b><small>${isLive(r) ? 'En vivo · ' + esc(stLabel(r)) : 'Hoy · ' + esc(hhmm(r.kickoff))}</small></span><a href="${esc(matchUrl(r))}">Ver partido →</a></div>`).join('')}</div>` : ''}
 ${tabs.length ? `<div class="rf-card"><h3>Clasificaciones<a href="/liga/${esc(tabs[0].s)}">Tabla completa</a></h3><div class="rf-pills" id="rf-pills">${tabs.map((x, i) => `<button type="button" class="${i ? '' : 'on'}" data-rfp="${i}">${esc(x.n)}</button>`).join('')}</div>${tabs.map((x, i) => `<div class="rf-pan${i ? '' : ' on'}" data-rfpan="${i}">${x.h}</div>`).join('')}</div>` : ''}
-${scDay.length ? `<div class="rf-card rf-fill"><h3>${scDay0.length >= 8 ? 'Goleadores de hoy' : 'Goleadores · últimos 7 días'}</h3>${scDay.slice(0, 8).map(x => `<div class="rf-gp"><span class="rf-av"><i>${esc(String(x.p).split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase())}</i>${x.ph ? `<img src="${esc(x.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="rf-gn">${esc(x.p)}<small>${esc(tn(x.team))}</small></span><b>${x.g}</b></div>`).join('')}</div>` : ''}
+${scDay.length ? `<div class="rf-card rf-fill"><h3>${scDay0.length >= 8 ? 'Goleadores de hoy' : 'Goleadores · últimos 7 días'}</h3>${scDay.slice(0, 6).map(x => `<div class="rf-gp"><span class="rf-av"><i>${esc(String(x.p).split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase())}</i>${x.ph ? `<img src="${esc(x.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="rf-gn">${esc(x.p)}<small>${esc(tn(x.team))}</small></span><b>${x.g}</b></div>`).join('')}</div>` : ''}
 </aside>
 <div class="rf-full"><div id="rf-list">${list || '<div class="rf-empty">Todavía no hay partidos para este día.</div>'}<div class="rf-empty" id="rf-none" style="display:none">No hay partidos en esta sección.</div></div>
 ${tabs.length > 1 ? `<div class="rf-r3 rf-r3b">${tabs.slice(1, 4).map(x => `<div class="rf-bx rf-st"><h3>Clasificación · ${esc(x.n)}<a href="/liga/${esc(x.s)}">Tabla completa ›</a></h3>${x.h}</div>`).join('')}</div>` : ''}
