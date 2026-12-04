@@ -83,6 +83,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
     return u.id
   }
   // ---- ubicación de estadios: fuente fiable primero (Wikidata, con coordenadas oficiales), mapa después, ciudad como último recurso (aproximada y marcada) ----
+  const OTHER_BASE = -2e9   // los partidos de otros deportes viven en ids ≤ -2.000.000.000 (sin choques con los de fútbol)
   const FIND = finders({ isCountry: n => isCountry(n) })
   async function wikidataVenue(name, near, city) {
     const base = process.env.WIKIDATA_URL || 'https://www.wikidata.org/w/api.php'
@@ -210,6 +211,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
   function texts(f) {
     const st = f.fixture.status?.short, h = f.teams.home.name, a = f.teams.away.name, g = f.goals || {}, venue = f.fixture.venue?.name || '', ko = f.fixture.timestamp * 1000
     const title = `${h} vs ${a}`
+    if (f.sport && LIVE.includes(st)) return { title: `${h} ${g.home ?? 0} - ${g.away ?? 0} ${a}`, text: `EN VIVO${f.info ? ' · ' + f.info : ''} · ${f.league.name}${venue ? ' · ' + venue : ''}`, live: true }
     if (LIVE.includes(st)) return { title: `${h} ${g.home ?? 0} - ${g.away ?? 0} ${a}`, text: `EN VIVO · ${st === 'HT' ? 'Entretiempo' : (f.fixture.status.elapsed || 0) + "'"} · ${f.league.name}${venue ? ' · ' + venue : ''}`, live: true }
     if (DONE.includes(st)) return { title: `${h} ${g.home ?? 0} - ${g.away ?? 0} ${a}`, text: `Final · ${f.league.name}${venue ? ' · ' + venue : ''}`, live: false }
     return { title, text: `${day(ko)} · ${hour(ko)} · ${f.league.name}${venue ? ' · ' + venue : ''}`, live: false }
@@ -225,7 +227,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
   const minorOf = f => (f.league?.top || tierOfLeague(f.league?.id) > 0 || isAny(f.teams?.home?.name, ctxOf(f)) || isAny(f.teams?.away?.name, ctxOf(f))
     || (isCountry(f.teams?.home?.name) && isCountry(f.teams?.away?.name)) || TOURNAMENT.test(norm((f.league?.country || '') + ' ' + (f.league?.name || '')))
     || (f.league?.id && [...RECO_MAIN, ...RECO_SEC].some(r => r.test(norm((f.league?.country || '') + ' ' + (f.league?.name || '')))))) ? 0 : 1
-  const matchOf = f => JSON.stringify({ mn: minorOf(f), h: f.teams.home.name, a: f.teams.away.name, hl: f.teams.home.logo || '', al: f.teams.away.logo || '', gh: f.goals?.home ?? null, ga: f.goals?.away ?? null, st: f.fixture.status?.short || '', el: f.fixture.status?.elapsed || null, ko: f.fixture.timestamp * 1000, league: f.league?.name || '', venue: f.fixture.venue?.name || '',
+  const matchOf = f => JSON.stringify({ sp: f.sport || '', info: f.info || '', mn: minorOf(f), h: f.teams.home.name, a: f.teams.away.name, hl: f.teams.home.logo || '', al: f.teams.away.logo || '', gh: f.goals?.home ?? null, ga: f.goals?.away ?? null, st: f.fixture.status?.short || '', el: f.fixture.status?.elapsed || null, ko: f.fixture.timestamp * 1000, league: f.league?.name || '', venue: f.fixture.venue?.name || '',
     ev: (f.events || []).slice(-40).map(e => ({ t: e.time?.elapsed || 0, x: e.time?.extra || 0, type: e.type || '', d: e.detail || '', team: e.team?.name || '', p: e.player?.name || '', a: e.assist?.name || '' })) })
   // partido terminado (o cancelado) = sale del mapa y se borra su ubicación; no se vuelve a crear
   function dropFixture(id) { const r = db.prepare('SELECT post_id FROM sport_fixtures WHERE id = ?').get(id); if (r?.post_id) db.prepare('DELETE FROM posts WHERE id = ?').run(r.post_id); db.prepare('DELETE FROM sport_fixtures WHERE id = ?').run(id) }
@@ -251,16 +253,16 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
     const id = f.fixture.id, st = f.fixture.status?.short, row = db.prepare('SELECT * FROM sport_fixtures WHERE id = ?').get(id)
     if (hiddenOf(f)) { dropFixture(id); return false }   // liga o equipo oculto desde el panel
     if (!dayOk(f.fixture.timestamp * 1000, st)) { dropFixture(id); return false }   // no es de hoy
-    try { const ko0 = f.fixture.timestamp * 1000; ARCH.save(f, dayOf(ko0) + '|' + [canonName(f.teams.home.name), canonName(f.teams.away.name)].sort().join('|')) } catch { /* el archivo es un extra: nunca frena la actualización */ }
+    if (!f.sport) try { const ko0 = f.fixture.timestamp * 1000; ARCH.save(f, dayOf(ko0) + '|' + [canonName(f.teams.home.name), canonName(f.teams.away.name)].sort().join('|')) } catch { /* el archivo es un extra: nunca frena la actualización */ }
     if (DROP.includes(st)) { dropFixture(id); return }
     const t = texts(f), ko = f.fixture.timestamp * 1000
     // ¿hubo gol nuevo? se anuncia en vivo a todos
-    if (row) { try { const old = JSON.parse(row.data).goals || {}, g = f.goals || {}
+    if (row && !f.sport) { try { const old = JSON.parse(row.data).goals || {}, g = f.goals || {}
       for (const side of ['home', 'away']) if ((g[side] ?? 0) > (old[side] ?? 0)) {
         const team = f.teams[side].name, goal = (f.events || []).filter(e => e.type === 'Goal' && e.detail !== 'Missed Penalty' && e.team?.name === team).pop()
         broadcast({ type: 'goal', imp: minorOf(f) ? 0 : 1, team, logo: f.teams[side].logo || '', player: goal?.player?.name || '', min: goal?.time?.elapsed || f.fixture.status?.elapsed || null, own: goal?.detail === 'Own Goal', pen: goal?.detail === 'Penalty', h: f.teams.home.name, a: f.teams.away.name, gh: g.home ?? 0, ga: g.away ?? 0, post: row.post_id })
       } } catch {} }
-    if (row) { try { announceEvents(row, f) } catch { /* el aviso es un extra: nunca frena la actualización */ } }
+    if (row && !f.sport) { try { announceEvents(row, f) } catch { /* el aviso es un extra: nunca frena la actualización */ } }
     if (DONE.includes(st)) { dropFixture(id); return }
     const prev = row?.post_id && db.prepare('SELECT match FROM posts WHERE id = ?').get(row.post_id)
     if (prev) {
@@ -459,7 +461,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
       }
       await upsert(saToAF(x, det, old))
     }
-    for (const r of rows) if (!seen.has(r.id) && t - r.kickoff > 3.5 * 3600e3) dropFixture(r.id)
+    for (const r of rows) if (r.id > OTHER_BASE && !seen.has(r.id) && t - r.kickoff > 3.5 * 3600e3) dropFixture(r.id)
     state.lastLive = now(); broadcast({ type: 'post' })
   }
   // los partidos ya publicados reciben (o corrigen) su marca de «menor» sin esperar a su siguiente actualización
@@ -582,7 +584,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
     const slugOf = new Map(list.map(e => [-Number(e.id), e._slug || topSet.get(String(e.id)) || '']))
     const regOf = new Map(list.map(e => { const a = e?.competitions?.[0]?.venue?.address || {}; return [-Number(e.id), [a.state, a.country].filter(Boolean).join(', ')] }))
     for (const h of have) {
-      if (h.id >= 0) continue   // (los duplicados quitados arriba quedan con id 0)
+      if (h.id >= 0 || h.id <= OTHER_BASE) continue   // (los duplicados quitados arriba quedan con id 0; los de otros deportes los maneja su propio ciclo)
       let ch = false
       const rg = regOf.get(h.id); if (rg && h.f.fixture?.venue && h.f.fixture.venue.region !== rg) { h.f.fixture.venue = { ...h.f.fixture.venue, region: rg }; ch = true }   // estado y país del estadio (versiones anteriores no los guardaban)
       const sl = slugOf.get(h.id); if (sl && h.f.league?.slug !== sl) { h.f.league = { ...h.f.league, slug: sl }; ch = true; leagueSeen(sl, h.f.league?.name) }
@@ -851,6 +853,25 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
     for (const v of db.prepare("SELECT key FROM sport_venues WHERE how = 'ciudad' OR lat IS NULL LIMIT 60").all()) { try { await research(v.key) } catch { /* se intenta mañana */ } await new Promise(k => setTimeout(k, 1200)) }
     state.lastSync = 0; metaSet('lastSync', 0)
   }
+  // ===== otros deportes en el mapa: baloncesto, béisbol, hockey y fútbol americano en vivo (o que empiezan en 2 h), copiados del archivo que alimenta /partidos =====
+  const OTHER_SP = "('baloncesto', 'beisbol', 'hockey', 'nfl')"
+  const fxOther = r => ({ sport: r.sport, info: r.info || '', fixture: { id: OTHER_BASE - r.id, timestamp: Math.floor(r.kickoff / 1000), status: { short: r.status === 'LIVE' ? 'LIVE' : 'NS', elapsed: null }, venue: { name: r.venue || '', city: r.city || '' } },
+    league: { name: r.league || '', country: r.country || '', slug: r.slug || '', top: true }, teams: { home: { name: r.home, logo: r.hl || '' }, away: { name: r.away, logo: r.al || '' } }, goals: { home: r.gh, away: r.ga }, events: [] })
+  let otherBusy = false
+  async function mirrorOther() {
+    if (otherBusy || S().otherSportsOnMap === false) return 0
+    otherBusy = true; let n = 0
+    try {
+      const t = now(), cols = 'id, kickoff, status, league, slug, country, venue, city, home, away, hl, al, gh, ga, info, sport'
+      const live = db.prepare(`SELECT ${cols} FROM match_archive WHERE sport IN ${OTHER_SP} AND ((status = 'LIVE' AND kickoff > ?) OR (status = 'NS' AND kickoff BETWEEN ? AND ?)) ORDER BY (status = 'LIVE') DESC, kickoff LIMIT 60`).all(t - 8 * 3600e3, t - 10 * 60e3, t + 2 * 3600e3)
+      const want = new Set(live.map(r => OTHER_BASE - r.id)); let changed = 0
+      for (const x of db.prepare('SELECT id FROM sport_fixtures WHERE id <= ?').all(OTHER_BASE)) if (!want.has(x.id)) { dropFixture(x.id); changed++ }   // terminó, se aplazó o ya no está cerca
+      for (const r of live) { try { if (await upsert(fxOther(r))) n++ } catch (e) { console.error('[otros deportes]', e.message) } }
+      if (n || changed) broadcast({ type: 'post' })
+    } catch (e) { console.error('[otros deportes]', e.message) } finally { otherBusy = false }
+    return n
+  }
+  setTimeout(() => mirrorOther().catch(() => {}), 30e3).unref(); setInterval(() => mirrorOther().catch(() => {}), 60e3).unref()
   // los aproximados con partido en vivo o en las próximas 24 h se reintentan cada 15 min (máx. 8 por vuelta, cada uno como mucho cada 30 min): un partido importante no espera a mañana
   const triedAt = new Map()
   async function retryUrgent() {
@@ -879,7 +900,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
   setTimeout(() => relocateVenues().catch(e => console.error('estadios:', e.message)), 20 * 60e3).unref()
 
   // los que ya no cumplen (por ejemplo, tras cambiar la lista de equipos) se quitan
-  function prune() { if (S().sportsAll || onlyEspn()) return; for (const r of db.prepare('SELECT id, post_id, data, src FROM sport_fixtures').all()) { let f; try { f = JSON.parse(r.data) } catch { continue } if (r.src === 'sa' && tierOfLeague(f.league?.id) > 0) continue; if (!isAny(f.teams?.home?.name, ctxOf(f)) && !isAny(f.teams?.away?.name, ctxOf(f))) { if (r.post_id) db.prepare('DELETE FROM posts WHERE id = ?').run(r.post_id); db.prepare('DELETE FROM sport_fixtures WHERE id = ?').run(r.id) } } }
+  function prune() { if (S().sportsAll || onlyEspn()) return; for (const r of db.prepare('SELECT id, post_id, data, src FROM sport_fixtures').all()) { if (r.id <= OTHER_BASE) continue; let f; try { f = JSON.parse(r.data) } catch { continue } if (r.src === 'sa' && tierOfLeague(f.league?.id) > 0) continue; if (!isAny(f.teams?.home?.name, ctxOf(f)) && !isAny(f.teams?.away?.name, ctxOf(f))) { if (r.post_id) db.prepare('DELETE FROM posts WHERE id = ?').run(r.post_id); db.prepare('DELETE FROM sport_fixtures WHERE id = ?').run(r.id) } } }
   // 3) limpieza: un partido terminado sale del mapa de inmediato; cualquier otro, a las 5 h de su inicio
   function dedupe() {
     const seen = new Map(); let n = 0
@@ -919,7 +940,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
   setInterval(() => { if (now() - state.lastLive >= (+S().sportsLiveMin || 10) * 60e3 * (provider() === 'sportapi' ? pace().listX : 1) - 5000) safe(live)() }, 60e3).unref(); setInterval(() => { clean(); broadcast({ type: 'post' }) }, 10 * 60e3).unref(); setTimeout(clean, 30e3).unref(); setTimeout(() => { try { prune(); for (const r of db.prepare('SELECT post_id, data FROM sport_fixtures').all()) { const f = JSON.parse(r.data), l = logoOf(f); if (r.post_id) db.prepare('UPDATE posts SET image = ?, thumb = ?, match = ? WHERE id = ?').run(l, l, matchOf(f), r.post_id) } broadcast({ type: 'post' }) } catch {} }, 20e3).unref()
   const status = () => ({ espn: state.espnLast || null, buscando: !!state.syncing, resultado: state.lastResult || '', on: !!S().sportsOn, provider: provider(), remote: state.remote || null, month: state.month || null, pace: (() => { const p = pace(); return { eff: p.eff, level: p.level, listX: p.listX, detailX: p.detailX === Infinity ? 0 : p.detailX } })(), plan: planMonth(), hasKey: !!secret(provider() === 'sportapi' ? 'sportapi' : 'apifootball', 'key'), usedToday: (budget(), state.used), max: +S().sportsDailyMax || 90, lastSync: state.lastSync, lastLive: state.lastLive, lastError: state.lastError,
     fixtures: db.prepare('SELECT id, kickoff, status, data FROM sport_fixtures ORDER BY kickoff').all().map(r => { const f = JSON.parse(r.data); return { id: r.id, kickoff: r.kickoff, status: r.status, home: f.teams.home.name, away: f.teams.away.name, goals: f.goals, league: f.league.name, venue: f.fixture.venue?.name } }) })
-  return { dedupe, ARCH, fillSync, fillTest, fillStatus: () => ({ used: fillUsed(), max: Math.max(0, Math.min(90, +S().fillMax || 30)), on: S().fillOn !== false && !!secret('apifootball', 'key') }), archiveNow: () => archiveSync(true), leagues, venues, setVenue, research, espnCatalog, espnTeams, purgeHidden, liveEspnNow: async () => { espnAt = 0; return liveESPN(true) }, sync: async () => {
+  return { dedupe, ARCH, mirrorOther, fillSync, fillTest, fillStatus: () => ({ used: fillUsed(), max: Math.max(0, Math.min(90, +S().fillMax || 30)), on: S().fillOn !== false && !!secret('apifootball', 'key') }), archiveNow: () => archiveSync(true), leagues, venues, setVenue, research, espnCatalog, espnTeams, purgeHidden, liveEspnNow: async () => { espnAt = 0; return liveESPN(true) }, sync: async () => {
     if (state.syncing) return { ok: true, msg: 'Ya se está buscando (puede tardar unos minutos)…' }
     state.syncing = true; state.lastResult = ''
     sync().then(r => { state.lastResult = r.msg || '' }).catch(e => { state.lastError = e.message; state.lastResult = 'Error: ' + e.message }).finally(() => { state.syncing = false })
