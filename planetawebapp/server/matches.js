@@ -875,6 +875,7 @@ details.lg>summary .lvc{white-space:nowrap}
   const encU = s => encodeURIComponent(s).replace(/__ORIGIN__/g, '__ORIGIN_ENC__')
   const KW_BASE = ['resultados de fútbol', 'marcadores en vivo', 'partidos de hoy', 'tabla de posiciones', 'goleadores', 'ligas de fútbol', 'estadísticas de fútbol', 'fútbol en vivo', 'resultados en vivo', 'calendario de partidos']
   // rediseño: paleta oscura de la referencia, menú izquierdo con íconos planos y banner. Solo estilo y marco: el contenido de cada página no cambia. Se apaga con designOld: true
+  const dupv = h => S().designOld === true ? h : h + `<span class="dup" aria-hidden="true" style="display:contents">${h.replace(/<a /g, '<a tabindex="-1" ')}</span>`
   const V2CSS = `html:root,html:root[data-theme]{color-scheme:dark;--bg:#050c14;--sf:#0a1624;--tx:#eaf1f9;--mu:#8da0b8;--ln:#ffffff0d;--lk:#1fe07a;--soft:#0e1d2f;--sel:#1fe07a;--selx:#04200f;--hl:rgba(255,255,255,.07);--sh:none;--ac:#1fe07a;--win:#1fe07a;--r:12px}
 .top{background:#050c14;border-bottom:1px solid #ffffff12;box-shadow:none}.top .w{max-width:none;padding:0 18px;height:54px}
 .sptd a,.tlk{color:#c7d3e2;font-weight:600}.sptd a.on,.tlk.on{color:#1fe07a}
@@ -890,9 +891,9 @@ details.lg>summary .lvc{white-space:nowrap}
 .v2hub .g2,.v2hub .g2>main,.v2hub .g2>aside{display:contents}
 .v2hub .v2hero{order:0;margin:0 -12px}.v2hub .hrow{order:1}.v2hub #live-wrap{order:3}.v2hub .bar2{order:4}.v2hub [data-spchips]{order:5}.v2hub .lp{order:6;margin:0;width:100%;max-width:none;box-sizing:border-box;padding:10px 12px 8px;border:1px solid #ffffff12;border-radius:12px;background:linear-gradient(180deg,#0a2a3c,#07121e)}.v2hub .lp-g{grid-template-columns:200px minmax(0,1fr) 200px}.v2hub .lp-f svg{max-height:330px;margin:0 auto}.v2hub .lp-x{max-height:330px;overflow:hidden}
 .v2hub .v2tabs{order:7;display:flex;gap:20px;border-bottom:1px solid #ffffff12;padding:0 6px;overflow-x:auto}.v2tabs a{padding:9px 0;color:#8da0b8;font-weight:700;white-space:nowrap}.v2tabs a.on{color:#1fe07a;border-bottom:2px solid #1fe07a}
-.v2hub .v2lv{order:8;grid-column:span 6;overflow-x:auto}.v2hub .v2res,.v2hub .v2cl,.v2hub .v2sc{align-self:start}.v2hub .v2nx{order:8;grid-column:span 6;overflow-x:auto;align-self:start}
-.v2hub .v2cl{order:9;grid-column:span 6}.v2hub .v2sc{order:9;grid-column:span 5}
-.v2hub .mbig{order:10}.v2hub .v2res{order:9;grid-column:span 6}.v2hub .lgt{order:11;grid-column:span 12}
+.v2hub .v2lv{order:8;grid-column:span 6;overflow-x:auto}.v2hub .v2nx{order:8;grid-column:span 6;overflow-x:auto;align-self:start}
+.v2hub .v2cl{order:9;grid-column:1/span 4}.v2hub .v2sc{order:9;grid-column:5/span 4}
+.v2hub .mbig{order:10}.v2hub .v2res{order:9;grid-column:9/span 4}.v2hub .lgt{order:11;grid-column:span 12}
 .v2hub .g2>aside>.box:not(.v2cl):not(.v2res):not(.v2sc){order:30}
 .v2hub .v2hero+*{margin-top:0}
 @media(max-width:1000px){.v2hub>.w{display:block}.v2hub .g2,.v2hub .g2>main,.v2hub .g2>aside{display:block}}
@@ -927,6 +928,13 @@ body:has(#rt-t:checked) label[for=rt-t],body:has(#rt-g:checked) label[for=rt-g],
 .v2f,footer{border-top:1px solid #ffffff12!important}
 .lg,.box,.rp,.note,.lc,.mcard,.cv2,.lp,.chips[data-spchips],.motd,.lgt-i,.lg-banner,.v2p,.v2h,.v2s a,.chip,.livebox .lc,.v2hub .lp,.shr a,.srch,.ib,.btn,.f-lbl,.grp label,.bar2 .grp,.dn a,.v2hub .sl,.pg button,.pg .tg,.mx,.lg-it,.lg-f,.lg-pay,.v2hero,.spons,.kp2>div{border-radius:5px!important}
 .v2hub .lp{border-radius:5px!important}.v2s a{border-radius:4px!important}
+.lp-fl{fill:#fff;opacity:0;animation:lpfl 2.4s ease-in-out infinite}@keyframes lpfl{0%,86%,100%{opacity:0}90%{opacity:1}94%{opacity:.2}}
+.lp-f svg{filter:saturate(1.1) contrast(1.04)}
+/* fila de 3 cajas iguales */
+.v2hub .v2cl,.v2hub .v2sc,.v2hub .v2res{align-self:stretch!important;margin:0!important;display:flex;flex-direction:column}.v2hub .v2sc>.tb,.v2hub .v2cl>.rp,.v2hub .v2cl>.lg{flex:1}.v2hub .kpx{grid-template-columns:1fr 1fr!important;flex:1}
+/* sin goleadores: dos cajas de la mitad cada una, sin hueco */
+.v2hub:not(:has(.v2sc)) .v2cl{grid-column:1/span 6}.v2hub:not(:has(.v2sc)) .v2res{grid-column:7/span 6}.v2hub:not(:has(.v2sc)) .kpx{grid-template-columns:repeat(3,1fr)!important}
+@media(max-width:1000px){.v2hub .v2cl,.v2hub .v2sc,.v2hub .v2res{grid-column:auto!important}}
 /* vidrio, menos contornos, sliders animados */
 body{background:radial-gradient(900px 520px at 12% -6%,#12506a55,transparent 62%),radial-gradient(800px 520px at 92% 8%,#1fe07a1c,transparent 62%),radial-gradient(1000px 700px at 50% 115%,#2a3f8a44,transparent 60%),#050c14;background-attachment:fixed}
 .lg,.box,.rp,.note,.chips[data-spchips],.kp2>div,.v2tabs,.v2s,.top,.lp,.v2p{background:#ffffff0a!important;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border:1px solid #ffffff12!important;box-shadow:0 10px 30px #00000055,inset 0 1px 0 #ffffff14!important}
@@ -945,9 +953,8 @@ body{background:radial-gradient(900px 520px at 12% -6%,#12506a55,transparent 62%
 .lgt-m .lgt-i:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 12px 26px #0009,0 0 0 1px #ffffff2a}
 .lgt-m .lgt-lo{transition:transform .35s}.lgt-m .lgt-i:hover .lgt-lo{transform:rotate(-8deg) scale(1.1)}
 @keyframes lgtm{to{transform:translateX(-50%)}}
-@media(prefers-reduced-motion:reduce){.lgt-m .lgt-g{animation:none}.lgt-m{overflow-x:auto}}
 /* tiras de partidos: tarjetas con deslizamiento suave */
-.v2hub .lcs{scroll-snap-type:x mandatory;scroll-behavior:smooth}.v2hub .lcs>.lc{scroll-snap-align:start;transition:transform .25s,box-shadow .25s}.v2hub .lcs>.lc:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0008}
+.v2hub .lcs{scroll-behavior:auto!important;scroll-snap-type:none!important}.v2hub .lw .sl{display:none!important}.v2hub .lcs.fit .dup{display:none!important}.v2hub .lcs>.lc{transition:transform .25s,box-shadow .25s}.v2hub .lcs>.lc:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0008}
 .cv-live,.livebox h2 i{animation:pulso 1.4s ease-in-out infinite}@keyframes pulso{50%{opacity:.35}}
 /* Resumen del dia */
 .kp2.kpx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;grid-auto-rows:1fr}
@@ -1207,7 +1214,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
     const spChips = `<div class="chips" data-spchips><button type="button" class="chip on" data-sp="all">Todos los deportes <b class="n">${allRows.length}</b></button>${spKeys.map(k => `<button type="button" class="chip" data-sp="${k}" style="--c:${SPN[k][1]}">${S().designOld === true ? '' : require('./preview').ic(k, 15)}${esc(SPN[k][0])} <b class="n">${allRows.filter(r => (r.sport || 'futbol') === k).length}</b></button>`).join('')}</div>`
     const featured = (() => { const top = r => !!LG[r.slug], order = [...allRows.filter(isLive), ...allRows.filter(isDone).sort((x, y) => y.kickoff - x.kickoff), ...allRows.filter(r => !isLive(r) && !isDone(r))]
       const f = order.filter(top); return (f.length >= 4 ? f : [...f, ...order.filter(r => !top(r))]).slice(0, 12) })()
-    const featBox = featured.length ? `<section class="livebox mbig"><h2>Destacados del día</h2><div class="lw"><button class="sl l" type="button" data-slide="-1" aria-label="Anteriores">‹</button><div class="lcs">${featured.map(r => S().designOld === true ? bigCard(r, true) : cardV2(r)).join('')}</div><button class="sl r" type="button" data-slide="1" aria-label="Siguientes">›</button></div></section>` : ''
+    const featBox = featured.length ? `<section class="livebox mbig"><h2>Destacados del día</h2><div class="lw"><button class="sl l" type="button" data-slide="-1" aria-label="Anteriores">‹</button><div class="lcs">${dupv(featured.map(r => S().designOld === true ? bigCard(r, true) : cardV2(r)).join(''))}</div><button class="sl r" type="button" data-slide="1" aria-label="Siguientes">›</button></div></section>` : ''
     // partido principal de la portada (con su cancha): primero los equipos grandes del panel, luego las ligas principales
     const bigT = new Set((S().sportsTeams || []).map(x => String(x).toLowerCase())), big = r => bigT.has(String(r.home).toLowerCase()) || bigT.has(String(r.away).toLowerCase())
     const soon = r => !isLive(r) && !isDone(r) && !['PST', 'CANC', 'ABD'].includes(r.status) && (r.sport || 'futbol') === 'futbol'
@@ -1229,8 +1236,8 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
       const tl = gs2.map(tile).join(''); return st.designOld === true ? `<section class="lgt"><h2>Ligas de hoy</h2><div class="lgt-g">${tl}</div></section>` : `<section class="lgt"><h2>Ligas de hoy</h2><div class="lgt-m"><div class="lgt-g" style="--d:${Math.max(24, gs2.length * 7)}s">${tl}<span class="lgt-dup" aria-hidden="true" style="display:contents">${tl.replace(/<a /g, '<a tabindex="-1" ')}</span></div></div></section>` })()
     const hubMain = allRows.length ? spChips + bucket('live', 'En juego ahora', allRows.filter(isLive)) + featBox + bucket('fin', 'Terminados hoy', allRows.filter(isDone), true) + motdBox + bucket('nx', 'Por jugar hoy', allRows.filter(r => !isLive(r) && !isDone(r))) + lgTiles + nextDays.map((x, i) => x.rows.length ? bucket('nx', i ? 'Pasado mañana · ' + longDay(x.d) : 'Mañana · ' + longDay(x.d), x.rows) + `<a class="more2" href="/partidos/${x.d}">Ver todos los partidos de ${i ? 'pasado mañana' : 'mañana'} ›</a>` : '').join('') : '<div class="lg"><div class="empty">Todavía no hay partidos guardados para este día.</div></div>'
     const body = `<div class="hrow"><h1>${hub ? 'Resultados deportivos de hoy' : isToday ? 'Resultados de fútbol de hoy' : 'Resultados del ' + esc(longDay(day))}</h1><span class="sub">${esc(longDay(day))} · ${S().designOld === true ? '' : 'Total: '}${allRows.length} partido${allRows.length === 1 ? '' : 's'}</span></div>
-${hub ? lpHub : ''}${hub && mainM && st.designOld !== true ? `<nav class="v2tabs" aria-label="Detalle del partido principal"><a class="on" href="${esc(matchUrl(mainM))}">Resumen</a><a href="${esc(matchUrl(mainM))}">Estadísticas</a><a href="${esc(matchUrl(mainM))}">Alineaciones</a><a href="${esc(matchUrl(mainM))}">Eventos</a>${mainM.slug ? `<a href="/liga/${esc(mainM.slug)}">Clasificación</a>` : ''}</nav>` : ''}<div id="live-wrap">${live.length ? `<section class="livebox"><h2><i></i>En vivo ahora · ${live.length}<a class="more" href="#lista">Ver todos ↓</a></h2><div class="lw"><button class="sl l" type="button" data-slide="-1" aria-label="Anteriores">‹</button><div class="lcs">${live.slice(0, 30).map(r => liveCard2(r)).join('')}</div><button class="sl r" type="button" data-slide="1" aria-label="Siguientes">›</button></div></section>` : ''}
-${hub && recent.length ? `<section class="livebox res"><h2>Últimos resultados · ${recent.length}<a class="more" href="#lista">Ver todos ↓</a></h2><div class="lw"><button class="sl l" type="button" data-slide="-1" aria-label="Anteriores">‹</button><div class="lcs">${recent.map(r => liveCard2(r)).join('')}</div><button class="sl r" type="button" data-slide="1" aria-label="Siguientes">›</button></div></section>` : ''}
+${hub ? lpHub : ''}${hub && mainM && st.designOld !== true ? `<nav class="v2tabs" aria-label="Detalle del partido principal"><a class="on" href="${esc(matchUrl(mainM))}">Resumen</a><a href="${esc(matchUrl(mainM))}">Estadísticas</a><a href="${esc(matchUrl(mainM))}">Alineaciones</a><a href="${esc(matchUrl(mainM))}">Eventos</a>${mainM.slug ? `<a href="/liga/${esc(mainM.slug)}">Clasificación</a>` : ''}</nav>` : ''}<div id="live-wrap">${live.length ? `<section class="livebox"><h2><i></i>En vivo ahora · ${live.length}<a class="more" href="#lista">Ver todos ↓</a></h2><div class="lw"><button class="sl l" type="button" data-slide="-1" aria-label="Anteriores">‹</button><div class="lcs">${dupv(live.slice(0, 30).map(r => liveCard2(r)).join(''))}</div><button class="sl r" type="button" data-slide="1" aria-label="Siguientes">›</button></div></section>` : ''}
+${hub && recent.length ? `<section class="livebox res"><h2>Últimos resultados · ${recent.length}<a class="more" href="#lista">Ver todos ↓</a></h2><div class="lw"><button class="sl l" type="button" data-slide="-1" aria-label="Anteriores">‹</button><div class="lcs">${dupv(recent.map(r => liveCard2(r)).join(''))}</div><button class="sl r" type="button" data-slide="1" aria-label="Siguientes">›</button></div></section>` : ''}
 </div>
 <input class="f" type="radio" name="f" id="f-all" checked><input class="f" type="radio" name="f" id="f-live"><input class="f" type="radio" name="f" id="f-fin"><input class="f" type="radio" name="f" id="f-nxt">
 <div class="bar2">${dayNav(day, '/partidos', hub ? '/partidos' : '/partidos/futbol')}<span class="grp"><label for="f-all">Todos ${allRows.length}</label><label class="lvl" for="f-live">En vivo <b>${nLive}</b></label><label for="f-fin">Finalizados ${nFin}</label><label for="f-nxt">Próximos ${nNx}</label></span>${hub ? '' : '<span class="rt grp"><button type="button" data-expand="all">Abrir todo</button><button type="button" data-expand="none">Cerrar todo</button></span>'}</div>

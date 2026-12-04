@@ -71,14 +71,22 @@ $('.bar2 a.on')?.scrollIntoView({ inline: 'center', block: 'nearest' })
 
 // slider de los partidos en vivo
 // el clic se atiende desde el documento: así las flechas siguen funcionando cuando la portada se actualiza sola y cambia los botones
-// tiras de partidos: avanzan solas cada pocos segundos (se detienen con el mouse encima)
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => {
+// tiras de partidos: desfilan solas en continuo (tarjetas duplicadas para el bucle); se detienen al pasar el mouse o tocar
+let slideTouch = 0
+addEventListener('touchstart', () => { slideTouch = Date.now() }, { passive: true })
+const slideLoop = () => {
   $$('.v2hub .lw .lcs').forEach(r => {
-    if (r.matches(':hover') || r.scrollWidth <= r.clientWidth + 8) return
-    const end = r.scrollLeft + r.clientWidth >= r.scrollWidth - 4
-    r.scrollTo({ left: end ? 0 : r.scrollLeft + r.clientWidth * 0.6, behavior: 'smooth' })
+    const half = r.scrollWidth / 2, dup = $('.dup', r)
+    if (!dup || half <= r.clientWidth + 8) { r.classList.add('fit'); return }
+    r.classList.remove('fit')
+    if (r.matches(':hover') || Date.now() - slideTouch < 3000 || document.hidden) { r._p = r.scrollLeft; return }
+    if (r._p == null || Math.abs(r._p - r.scrollLeft) > 2) r._p = r.scrollLeft
+    r._p += 0.55; if (r._p >= half) r._p -= half
+    r.scrollLeft = r._p
   })
-}, 4500)
+  requestAnimationFrame(slideLoop)
+}
+requestAnimationFrame(slideLoop)
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-slide]'); if (!b) return; const r = $('.lcs', b.parentElement); r?.scrollBy({ left: +b.dataset.slide * r.clientWidth * 0.8, behavior: 'smooth' }) })
 
 // tarjeta del partido para la vista previa del enlace (WhatsApp, Facebook, X…): este navegador la dibuja y el servidor la guarda
@@ -477,7 +485,7 @@ function livePitch() {
   const d = $('#lp'); if (!d || $('.lp')) return
   const W = 105, H = 68, VW = 1000, VH = 500, esc2 = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
   // perspectiva real (líneas rectas): y = 0 lado lejano, y = 68 lado cercano
-  const D = 130, KX = 9.35, wFar = D / (D + H), sy = w => 40 + (488 - 40) * (w - wFar) / (1 - wFar)
+  const D = 130, KX = 9.35, wFar = D / (D + H), sy = w => 104 + (488 - 104) * (w - wFar) / (1 - wFar)
   const proj = (x, y) => { const w = D / (D + (H - y)); return [VW / 2 + (x - W / 2) * KX * w, sy(w), w] }
   const pt = (x, y) => { const [a, b] = proj(x, y); return a.toFixed(1) + ',' + b.toFixed(1) }
   const quad = (x1, y1, x2, y2) => `${pt(x1, y1)} ${pt(x2, y1)} ${pt(x2, y2)} ${pt(x1, y2)}`
@@ -513,13 +521,31 @@ function livePitch() {
     ${subs.length ? `<h5>Suplentes</h5><div class="sbs">${subs.map(x => `<span>${esc2(x[0])}. ${esc2(x[1])}</span>`).join('')}</div>` : ''}</aside>`
   const teamHd = (u, nm, side) => `<div class="lp-tm${side ? ' a' : ''}">${u ? `<img src="${esc2(u)}" alt="" data-n="${esc2(nm)}">` : crestOf(nm).outerHTML}<div><b>${esc2(nm)}</b><small>${esc2(d.dataset.cty || d.dataset.lg || '')}</small></div></div>`
   const plat = (() => { const [ax, ay] = proj(0, H), [bx2, by2] = proj(W, H); return `<polygon points="${ax},${ay} ${bx2},${by2} ${bx2 - 4},${by2 + 16} ${ax + 4},${ay + 16}" fill="#0e3a20"/><polygon points="${ax + 4},${ay + 16} ${bx2 - 4},${by2 + 16} ${bx2 - 10},${by2 + 22} ${ax + 10},${ay + 22}" fill="#0006"/>` })()
+  // estadio: tribunas con público, vallas, torres de luz y destellos de cámaras
+  const arena = (() => { const [ax, ay, aw] = proj(0, 0), [bx2] = proj(W, 0), seg = ['#1fe07a', '#ffffff', '#38bdf8', '#ffd34d', '#ff6b6b', '#a78bfa', '#ffffff']
+    const ads = seg.map((c, k) => { const x1 = ax + (bx2 - ax) * k / seg.length, x2 = ax + (bx2 - ax) * (k + 1) / seg.length; return `<polygon points="${x1.toFixed(1)},${ay} ${x2.toFixed(1)},${ay} ${x2.toFixed(1)},${(ay - 10 * aw).toFixed(1)} ${x1.toFixed(1)},${(ay - 10 * aw).toFixed(1)}" fill="${c}" opacity=".78"/>` }).join('')
+    const side = sg => { const [ia, iy] = proj(sg < 0 ? -2.5 : W + 2.5, 0), [ib, jy] = proj(sg < 0 ? -2.5 : W + 2.5, H), [oa, oy, ow] = proj(sg < 0 ? -16 : W + 16, 0), [ob, py, pw] = proj(sg < 0 ? -16 : W + 16, H)
+      return `<polygon points="${ia.toFixed(1)},${iy.toFixed(1)} ${ib.toFixed(1)},${jy.toFixed(1)} ${ob.toFixed(1)},${(py - 120 * pw).toFixed(1)} ${oa.toFixed(1)},${(oy - 64 * ow).toFixed(1)}" fill="url(#lpcr)" opacity=".9"/><polygon points="${ia.toFixed(1)},${iy.toFixed(1)} ${ib.toFixed(1)},${jy.toFixed(1)} ${ob.toFixed(1)},${(py - 120 * pw).toFixed(1)} ${oa.toFixed(1)},${(oy - 64 * ow).toFixed(1)}" fill="url(#lpdk)"/>` }
+    const fl = Array.from({ length: 46 }, () => `<circle class="lp-fl" cx="${(120 + Math.random() * 760).toFixed(0)}" cy="${(24 + Math.random() * 66).toFixed(0)}" r="${(1 + Math.random() * 1.4).toFixed(1)}" style="animation-delay:${(Math.random() * 4).toFixed(2)}s;animation-duration:${(1.6 + Math.random() * 2.4).toFixed(1)}s"/>`).join('')
+    const tower = x => `<g><rect x="${x - 2}" y="10" width="4" height="58" fill="#1b2a3c"/><rect x="${x - 17}" y="2" width="34" height="14" rx="2" fill="#223349"/>${[-11, -3.5, 4, 11].map(o => `<circle cx="${x + o}" cy="9" r="3" fill="#fff"/>`).join('')}<circle cx="${x}" cy="9" r="70" fill="url(#lpgw)"/></g>`
+    return `<rect width="${VW}" height="${VH + 24}" fill="url(#lpsk)"/>
+    <polygon points="${ax - 70},${ay - 6} ${bx2 + 70},${ay - 6} ${bx2 + 190},16 ${ax - 190},16" fill="url(#lpcr)"/><polygon points="${ax - 70},${ay - 6} ${bx2 + 70},${ay - 6} ${bx2 + 190},16 ${ax - 190},16" fill="url(#lpdk)"/>
+    ${side(-1)}${side(1)}${fl}${ads}
+    <polygon points="0,0 ${VW},0 ${VW},22 0,22" fill="#050a12" opacity=".85"/>${tower(70)}${tower(930)}
+    <polygon points="70,12 ${ax + 80},${ay + 170} ${ax - 120},${ay + 250}" fill="url(#lpbm)"/><polygon points="930,12 ${bx2 - 80},${ay + 170} ${bx2 + 120},${ay + 250}" fill="url(#lpbm)"/>` })()
   box.innerHTML = `${head}<div class="lp-g">${xi('h', hp, hs)}<div class="lp-m">
   <div class="lp-top">${teamHd(d.dataset.hl, d.dataset.hn, 0)}<div class="lp-sc"><b>${live ? gh + '<i></i>' + ga : 'VS'}</b><small></small></div>${teamHd(d.dataset.al, d.dataset.an, 1)}</div>
   <div class="lp-tl"></div>
   <div class="lp-f"><svg viewBox="0 0 ${VW} ${VH + 24}" aria-hidden="true"><defs>
   <linearGradient id="lpsh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+  <pattern id="lpcr" width="9" height="7" patternUnits="userSpaceOnUse"><rect width="9" height="7" fill="#0d1726"/><circle cx="2" cy="2" r="1.7" fill="#c0392b"/><circle cx="6.5" cy="2.4" r="1.7" fill="#e6c7a1"/><circle cx="4.2" cy="5.6" r="1.7" fill="#3b78e7"/><circle cx="8" cy="6" r="1.1" fill="#e9eef5"/></pattern>
+  <linearGradient id="lpdk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a12" stop-opacity=".9"/><stop offset="1" stop-color="#050a12" stop-opacity=".2"/></linearGradient>
+  <linearGradient id="lpsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03070d"/><stop offset="1" stop-color="#0a1a2c"/></linearGradient>
+  <radialGradient id="lpgw"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="lpbm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="lpgl" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
   <radialGradient id="lpbl" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#e9e9e9"/><stop offset="1" stop-color="#9a9a9a"/></radialGradient></defs>
-  ${plat}${stripes}<g stroke="#ffffffc0" stroke-width="2" fill="none">${lns}</g>${goal(0)}${goal(W)}${flags}
+  ${arena}${plat}${stripes}<polygon points="${quad(0, 0, W, H)}" fill="url(#lpgl)"/><g stroke="#ffffffc0" stroke-width="2" fill="none">${lns}</g>${goal(0)}${goal(W)}${flags}
   ${P.map((p, i) => shirt(i, p)).join('')}
   <g class="pl rf"><ellipse cx="0" cy="1" rx="10" ry="3.2" fill="#0007"/><g class="fig">
     <rect x="-5" y="-13" width="4" height="12" rx="1" fill="#111"/><rect x="1" y="-13" width="4" height="12" rx="1" fill="#111"/><rect x="-6.5" y="-19.5" width="13" height="8" rx="1.6" fill="#111"/>
