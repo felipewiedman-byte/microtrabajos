@@ -110,15 +110,15 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
   db.exec('CREATE TABLE IF NOT EXISTS sport_osm (key TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER NOT NULL)')
   let osmChain = Promise.resolve()
   const OVERPASS = process.env.OVERPASS_URL ? [process.env.OVERPASS_URL] : ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
-  let opBest = 0, opWarn = 0, opDown = 0
+  let opBest = 0, opWarn = 0, opDown = 0, opFails = 0
   async function overpass(q) {
     let last = null
     if (now() < opDown) throw new Error('overpass en pausa (falló hace poco)')   // si acaba de caer, no se espera 2 min por estadio: se pasa al mapa y a la ciudad
     for (let k = 0; k < OVERPASS.length; k++) { const i = (opBest + k) % OVERPASS.length
       try { const r = await fetch(OVERPASS[i], { method: 'POST', headers: { 'User-Agent': 'WorbitaBot/1.0 (ubicación de estadios)', 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(25000) })
-        if (r.ok) { opBest = i; return await r.json() } last = new Error('overpass ' + r.status + ' en ' + new URL(OVERPASS[i]).host) } catch (e) { last = e }
+        if (r.ok) { opBest = i; opFails = 0; return await r.json() } last = new Error('overpass ' + r.status + ' en ' + new URL(OVERPASS[i]).host) } catch (e) { last = e }
     }
-    opDown = now() + 10 * 60e3
+    opFails = Math.min(opFails + 1, 4); opDown = now() + 10 * 60e3 * 2 ** (opFails - 1)   // 10 min, 20, 40, hasta 80: si Overpass sigue caído no se le insiste
     if (now() - opWarn > 3600e3) { opWarn = now(); console.warn('[estadios] ningún servidor de Overpass respondió:', last?.message) }   // como mucho un aviso por hora
     throw last || new Error('overpass')
   }
