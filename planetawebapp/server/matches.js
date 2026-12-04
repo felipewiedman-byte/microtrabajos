@@ -1173,45 +1173,17 @@ body:has(.refx)::before{content:'';position:fixed;inset:0;z-index:-1;pointer-eve
 .refx .rf-ds a,.refx .rf-tb2 a,.refx .rf-chips button{transition:transform .15s,filter .15s}.refx .rf-ds a:hover,.refx .rf-tb2 a:hover,.refx .rf-chips button:hover{transform:translateY(-2px);filter:brightness(1.15)}
 @media(prefers-reduced-motion:reduce){.refx *,.rf-pt2 *{animation:none!important;transition:none!important}}
 
-/* portada en UNA sola pantalla, compacta: todo se estira para llenar, sin huecos ni scroll largo */
-@media(min-width:1000px){
-.refx.v2g{min-height:calc(100vh - 54px)}
-.refx .w{height:calc(100vh - 54px);min-height:620px;overflow:hidden;padding-top:10px!important;padding-bottom:10px!important;box-sizing:border-box}
-.refx .rf-main{display:flex!important;flex-direction:column;min-height:0;gap:0}
-.refx .rf-h,.refx .rf-chips{flex:none;margin:0 0 8px!important}
-.refx .rf-wl{flex:none;margin:0 0 8px!important}.refx .rf-wc{flex:0 0 220px!important;max-width:none!important}
-.refx .rf-bn2{flex:none}
-.refx .rf-r3{flex:1;min-height:150px;margin-top:8px}.refx .rf-bx{overflow:hidden}
-.refx .rf-bx .rf-rr,.refx .rf-bx .rf-nr,.refx .rf-bx .rf-kp{min-height:0}
-.refx .rf-side{height:100%;min-height:0}.refx .rf-side .rf-card{margin-bottom:8px;padding:12px 14px;min-height:0}
-.refx .rf-side .rf-card:nth-child(2){flex:1 1 0;overflow:auto}.refx .rf-side .rf-fill{flex:1 1 0;margin-bottom:0;overflow:hidden}
-.refx .rf-fill .rf-gp{flex:1;min-height:30px;padding:2px 0}
-.refx .rf-pt2{max-height:46vh}
-}
-.refx .rf-wl{overflow-x:auto;scrollbar-width:thin}
+/* panel inferior vivo: ligas, goles por dia y partidos por deporte llenan todo el ancho y el alto restante */
+.refx .rf-main{display:flex!important;flex-direction:column}
+.refx .rf-bot{flex:1;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:12px;margin-top:12px;min-height:230px;align-items:stretch}
+.refx .rf-bot>.rf-pn{margin:0!important;display:flex;flex-direction:column;min-width:0}
+.refx .rf-bot .rf-lgs{flex:1!important;margin:0}.refx .rf-bot .rf-lgg{flex:1!important;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))!important;grid-auto-rows:minmax(64px,1fr)!important}
+.refx .rf-bot .rf-card{margin:0;justify-content:space-between}.refx .rf-bot .rf-ch{flex:1;min-height:90px}
+.refx .rf-bot .rf-sb{flex:1;padding:0}
+.refx .rf-side{display:flex;flex-direction:column}.refx .rf-side .rf-card{margin-bottom:12px}.refx .rf-side .rf-fill{flex:1;margin-bottom:0;display:flex;flex-direction:column}.refx .rf-fill .rf-gp{flex:1}
+@media(max-width:1300px){.refx .rf-bot{grid-template-columns:1fr 1fr}.refx .rf-bot .rf-lgs{grid-column:1/-1}}
 
-@media(min-width:1000px){
-.refx .rf-pt2{max-height:34vh!important}
-.refx .rf-hd{padding:10px 20px 0!important}.refx .rf-tm2 .lo,.refx .rf-tm2 img{width:50px!important;height:50px!important}.refx .rf-tm2 b{font-size:17px}
-.refx .rf-sc2{font-size:32px}.refx .rf-tb2{padding:8px 0 2px}.refx .rf-tb2 a{padding:6px 13px}
-.refx .rf-bn2{padding-bottom:0}
-.refx .rf-wc{padding:6px 10px}.refx .rf-wc .r3 b{font-size:18px}
-.refx .rf-bx h3{padding:8px 12px}
-.refx .rf-rr,.refx .rf-nr,.refx .rf-kp{padding:3px 12px}
-}
-
-@media(min-width:1000px){.refx .w{grid-template-rows:minmax(0,1fr)!important}.refx .rf-r3{min-height:0!important}.refx .rf-main>*{min-width:0}.refx .rf-bx{min-height:0!important}}
-
-@media(min-width:1000px){.refx .w{height:calc(100vh - 65px)!important;padding-bottom:6px!important}.refx .v2s{top:55px!important;height:calc(100vh - 55px)!important}.refx.v2g{min-height:0!important}}
-
-@media(min-width:1000px) and (max-width:1700px){
-.refx .rf-h{flex-wrap:nowrap!important}.refx .rf-h .bar2{overflow:hidden}.refx .rf-h .rf-tabs button{padding:7px 9px;font-size:12px}.refx .rf-h .rf-tabs b{margin-left:3px}
-.refx .rf-chips{gap:5px}.refx .rf-chips button{padding:8px 4px;font-size:12px;gap:5px;min-width:0;overflow:hidden}.refx .rf-chips button::before{width:7px;height:7px}
-.refx .rf-fill .rf-gp small{display:none}.refx .rf-fill .rf-gp:nth-child(n+7){display:none}.refx .rf-fill .rf-gp{padding:0}
-.refx .rf-rr{grid-template-columns:minmax(0,1fr) 22px 46px 22px minmax(0,1fr)}.refx .rf-rr em{display:none}
-.refx .rf-rr img,.refx .rf-rr .lo{width:22px!important;height:22px!important;font-size:8px!important}
-.refx .rf-wc{flex-basis:190px!important}
-}
+.refx .rf-bot .rf-lgg{display:flex!important;flex-wrap:wrap;gap:8px;align-content:stretch}.refx .rf-bot .rf-lgg a{flex:1 1 130px;min-height:70px}
 `
   const v2hero = nm => {
     const st = S(), im = /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(png|jpg|webp)$|\/media\/)[^\s"'<>]*$/.test(st.heroImage || '') ? st.heroImage : '', vd = /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(mp4|webm|mov)$)[^\s"'<>]*$/.test(st.heroVideo || '') ? st.heroVideo : ''
@@ -1554,27 +1526,29 @@ ${rfPitch()}</div>` : ''
       const chartBox = gTot ? `<div class="rf-card"><h3>Goles por día<a href="#rf-list">Últimos 7 días</a></h3><div class="rf-big">${gTot}<small>goles en ${gd.reduce((s, x) => s + x.n, 0)} partidos</small></div><svg class="rf-ch" viewBox="0 0 330 150" aria-hidden="true"><defs><linearGradient id="rfa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".35"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs><path d="${gLine} L${gpts[6][0]} 124 L${gpts[0][0]} 124Z" fill="url(#rfa)"/><path d="${gLine}" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linejoin="round"/>${gpts.map(([x, y], i) => `<circle cx="${x}" cy="${y.toFixed(1)}" r="${i === 6 ? 4.5 : 3}" fill="${i === 6 ? '#fff' : '#22d3ee'}"/><text x="${x}" y="144" fill="#6b7c93" font-size="9" text-anchor="middle">${esc(gd[i].d.slice(8))}</text>`).join('')}</svg></div>` : ''
       const spOn = Object.keys(SPN).filter(k => allRows.some(r => (r.sport || 'futbol') === k))
       const SPC = { futbol: '#22c55e', baloncesto: '#fb923c', beisbol: '#f87171', hockey: '#7dd3fc', nfl: '#f97316', tenis: '#a3e635', mma: '#e879f9' }
-      const wcard = r => `<a class="rf-wc" href="${esc(matchUrl(r))}" data-st="${isLive(r) ? 'live' : isDone(r) ? 'fin' : 'nx'}" data-sp="${esc(r.sport || 'futbol')}" data-d="${isLive(r) || top(r) ? 1 : 0}"><small>${esc(lgName(r))}</small><span class="r3"><span>${bigL(r.hl, r.home)}${esc(tn(r.home))}</span><b>${r.gh == null ? 'vs' : esc(r.gh) + ' - ' + esc(r.ga)}<em>${isLive(r) ? esc(stLabel(r)) : esc(hhmm(r.kickoff))}</em></b><span>${bigL(r.al, r.away)}${esc(tn(r.away))}</span></span>${isLive(r) ? '<i class="lv">● EN VIVO</i>' : '<i>' + (isDone(r) ? 'Final' : 'Próximo') + '</i>'}</a>`
-      const strip = sorted.slice(0, 60)
+      const wcard = r => `<a class="rf-wc" href="${esc(matchUrl(r))}"><small>${esc(lgName(r))}</small><span class="r3"><span>${bigL(r.hl, r.home)}${esc(tn(r.home))}</span><b>${r.gh == null ? 'vs' : esc(r.gh) + ' - ' + esc(r.ga)}<em>${isLive(r) ? esc(stLabel(r)) : esc(hhmm(r.kickoff))}</em></b><span>${bigL(r.al, r.away)}${esc(tn(r.away))}</span></span>${isLive(r) ? '<i class="lv">● EN VIVO</i>' : '<i>' + (isDone(r) ? 'Final' : 'Próximo') + '</i>'}</a>`
+      const strip = [...live, ...sorted.filter(r => !isLive(r) && !isDone(r))].slice(0, Math.max(5, live.length))
       const resR = sorted.filter(r => isLive(r) || isDone(r)).slice(0, 3), nxR = sorted.filter(r => !isLive(r) && !isDone(r) && top(r)).slice(0, 3)
       const rrow = r => `<a class="rf-rr" href="${esc(matchUrl(r))}"><span>${esc(tn(r.home))}</span>${bigL(r.hl, r.home)}<b>${r.gh == null ? '–' : esc(r.gh) + ' - ' + esc(r.ga)}</b>${bigL(r.al, r.away)}<span>${esc(tn(r.away))}</span><em>${isLive(r) ? esc(stLabel(r)) : ''}</em></a>`
       const nrow = r => `<a class="rf-nr" href="${esc(matchUrl(r))}">${bigL(r.hl, r.home)}<span>${esc(tn(r.home))} vs ${esc(tn(r.away))}</span><small>${esc(hhmm(r.kickoff))}</small></a>`
       const kpi = (a2, b2) => `<div class="rf-kp"><span>${a2}</span><b>${b2}</b></div>`
-      const box3 = `<div class="rf-r3" id="rf-box"><div class="rf-bx"><h3>Resultados de hoy<a href="/partidos/futbol">Ver todos ›</a></h3>${resR.length ? resR.map(rrow).join('') : '<div class="rf-empty2">Aún no hay resultados hoy.</div>'}</div>
-<div class="rf-bx"><h3>Próximos partidos<a href="/partidos/futbol">Ver todos ›</a></h3>${nxR.length ? nxR.map(nrow).join('') : '<div class="rf-empty2">No hay más partidos por jugar.</div>'}</div>
+      const box3 = `<div class="rf-r3" id="rf-box"><div class="rf-bx"><h3>Resultados de hoy<a href="#rf-list">Ver todos ›</a></h3>${resR.length ? resR.map(rrow).join('') : '<div class="rf-empty2">Aún no hay resultados hoy.</div>'}</div>
+<div class="rf-bx"><h3>Próximos partidos<a href="#rf-list">Ver todos ›</a></h3>${nxR.length ? nxR.map(nrow).join('') : '<div class="rf-empty2">No hay más partidos por jugar.</div>'}</div>
 <div class="rf-bx"><h3>Estadísticas rápidas</h3>${kpi('Partidos hoy', rows.length)}${kpi('Goles hoy', goalsDay)}${kpi('Promedio de goles', withScore.length ? (goalsDay / withScore.length).toFixed(2) : '–')}${kpi('Tarjetas', yel + red)}</div></div>`
       const dest = [...sorted.filter(isLive), ...sorted.filter(r => !isDone(r) && !isLive(r) && top(r))].slice(0, 3)
       bodyRef = `<div class="rf-main"><div class="rf-h"><div class="bar2" style="margin:0">${dayNav(day, '/partidos', '/partidos')}</div><div class="rf-tabs" id="rf-tabs"><button type="button" class="on" data-rftab="dest">Destacados<b>${nDest}</b></button><button type="button" data-rftab="live">En vivo<b>${nLive}</b></button><button type="button" data-rftab="fin">Finalizados<b>${nFin}</b></button><button type="button" data-rftab="nx">Programados<b>${nNx}</b></button></div></div>
 <div class="rf-chips" id="rf-chips"><button type="button" class="on" data-rfsp="all" style="--c:#22d3ee">Todos ${allRows.length}</button>${spOn.map(k => `<button type="button" data-rfsp="${k}" style="--c:${SPC[k] || '#22d3ee'}">${esc(SPN[k][0])} ${allRows.filter(r => (r.sport || 'futbol') === k).length}</button>`).join('')}</div>
 ${strip.length ? `<div class="rf-wl" id="rf-live"><span class="rf-tg">${live.length ? '● EN VIVO' : 'PRÓXIMOS'}</span>${strip.map(wcard).join('')}</div>` : '<div id="rf-live"></div>'}
 ${banner}${box3}
-</div>
+<div id="rf-list">${list || '<div class="rf-empty">Todavía no hay partidos para este día.</div>'}<div class="rf-empty" id="rf-none" style="display:none">No hay partidos en esta sección.</div></div>
+${tabs.length > 1 ? `<div class="rf-r3 rf-r3b">${tabs.slice(1, 4).map(x => `<div class="rf-bx rf-st"><h3>Clasificación · ${esc(x.n)}<a href="/liga/${esc(x.s)}">Tabla completa ›</a></h3>${x.h}</div>`).join('')}</div>` : ''}
+<div class="rf-bot">${gs.length ? `<div class="rf-lgs rf-pn"><h3>Ligas con partidos hoy<a href="/ligas">Todas las ligas ›</a></h3><div class="rf-lgg">${gs.slice(0, 18).map((g, i) => `<a href="${g.slug ? '/liga/' + esc(g.slug) : '#rf-list'}" style="--c:${['#22d3ee', '#a855f7', '#22c55e', '#f59e0b', '#f43f5e', '#3b82f6', '#e879f9'][i % 7]};--w:${Math.max(8, Math.round(g.rows.length / Math.max(1, gs[0].rows.length) * 100))}%"><b>${esc(g.league)}</b><span>${g.rows.length} partido${g.rows.length === 1 ? '' : 's'}</span><i></i></a>`).join('')}</div></div>` : ''}${chartBox ? chartBox.replace('<div class="rf-card">','<div class="rf-card rf-pn">') : ''}<div class="rf-card rf-pn"><h3>Partidos por deporte<a href="#rf-list">${allRows.length} hoy</a></h3>${spOn.map(k => { const n = allRows.filter(r => (r.sport || 'futbol') === k).length; return `<div class="rf-sb"><span>${esc(SPN[k][0])}</span><i style="--w:${Math.max(6, Math.round(n / allRows.length * 100))}%;--c:${SPC[k] || '#22d3ee'}"></i><b>${n}</b></div>` }).join('')}</div></div></div>
 <aside class="rf-side">${dest.length ? `<div class="rf-card"><h3>Partidos destacados</h3>${dest.map(r => `<div class="rf-ds"><span class="cr">${bigL(r.hl, r.home)}</span><span class="tx"><b>${esc(tn(r.home))} vs ${esc(tn(r.away))}</b><small>${isLive(r) ? 'En vivo · ' + esc(stLabel(r)) : 'Hoy · ' + esc(hhmm(r.kickoff))}</small></span><a href="${esc(matchUrl(r))}">Ver partido →</a></div>`).join('')}</div>` : ''}
 ${tabs.length ? `<div class="rf-card"><h3>Clasificaciones<a href="/liga/${esc(tabs[0].s)}">Tabla completa</a></h3><div class="rf-pills" id="rf-pills">${tabs.map((x, i) => `<button type="button" class="${i ? '' : 'on'}" data-rfp="${i}">${esc(x.n)}</button>`).join('')}</div>${tabs.map((x, i) => `<div class="rf-pan${i ? '' : ' on'}" data-rfpan="${i}">${x.h}</div>`).join('')}</div>` : ''}
 ${scDay.length ? `<div class="rf-card rf-fill"><h3>${scDay0.length >= 8 ? 'Goleadores de hoy' : 'Goleadores · últimos 7 días'}</h3>${scDay.slice(0, 8).map(x => `<div class="rf-gp"><span class="rf-av"><i>${esc(String(x.p).split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase())}</i>${x.ph ? `<img src="${esc(x.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="rf-gn">${esc(x.p)}<small>${esc(tn(x.team))}</small></span><b>${x.g}</b></div>`).join('')}</div>` : ''}
 </aside>
 <script>(function(){var tab='dest',sp='all',D=document;try{tab=sessionStorage.getItem('rftab')||'dest'}catch(e){}
-function ap(){var n=0;D.querySelectorAll('.rf-wc').forEach(function(r){var s=r.dataset.st,ok=(sp==='all'||r.dataset.sp===sp)&&(tab==='dest'?r.dataset.d==='1':tab==='live'?s==='live':tab==='fin'?s==='fin':s==='nx');r.style.display=ok?'':'none';if(ok)n++});var e=D.getElementById('rf-none');if(e)e.style.display=n?'none':'';D.querySelectorAll('[data-rftab]').forEach(function(b){b.classList.toggle('on',b.dataset.rftab===tab)});D.querySelectorAll('[data-rfsp]').forEach(function(b){b.classList.toggle('on',b.dataset.rfsp===sp)})}
+function ap(){var n=0;D.querySelectorAll('.rf-row').forEach(function(r){var s=r.dataset.st,ok=(sp==='all'||r.dataset.sp===sp)&&(tab==='dest'?r.dataset.d==='1':tab==='live'?s==='live':tab==='fin'?s==='fin':s==='nx');r.style.display=ok?'':'none';if(ok)n++});var e=D.getElementById('rf-none');if(e)e.style.display=n?'none':'';D.querySelectorAll('[data-rftab]').forEach(function(b){b.classList.toggle('on',b.dataset.rftab===tab)});D.querySelectorAll('[data-rfsp]').forEach(function(b){b.classList.toggle('on',b.dataset.rfsp===sp)})}
 D.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-rftab],[data-rfsp],[data-rfp]');if(!b)return;ev.preventDefault();if(b.dataset.rftab){tab=b.dataset.rftab;try{sessionStorage.setItem('rftab',tab)}catch(e){}}else if(b.dataset.rfsp){sp=b.dataset.rfsp}else{D.querySelectorAll('[data-rfp]').forEach(function(x){x.classList.toggle('on',x===b)});D.querySelectorAll('[data-rfpan]').forEach(function(x){x.classList.toggle('on',x.dataset.rfpan===b.dataset.rfp)});return}ap()});
 ap();
 D.querySelectorAll('.rf-kp b,.rf-big').forEach(function(e){var t=e.firstChild&&e.firstChild.nodeType===3?e.firstChild:null;if(!t)return;var v=parseFloat(t.nodeValue);if(isNaN(v))return;var d=(t.nodeValue.split('.')[1]||'').length,t0=Date.now();(function f(){var k=Math.min(1,(Date.now()-t0)/900);t.nodeValue=(v*(1-Math.pow(1-k,3))).toFixed(d);if(k<1)requestAnimationFrame(f)})()});
