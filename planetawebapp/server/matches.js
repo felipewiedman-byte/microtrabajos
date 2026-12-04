@@ -1380,9 +1380,19 @@ ${!hasPl && !singles ? `<div class="pt1">${courtOf(r.sport, [], false)}</div><di
     if (pathname === '/ligas' || pathname === '/ligas/') return leaguesPage()
     if (pathname === '/partidos/vista-previa' || pathname === '/partidos/vista-previa/') {
       const t = now(), rows = db.prepare('SELECT ' + COLS + ' FROM match_archive WHERE kickoff > ? AND kickoff < ? ORDER BY kickoff LIMIT 300').all(t - 14 * 3600e3, t + 30 * 3600e3)
-      const D = { matches: rows.map(x => ({ sp: x.sport || 'futbol', lg: lgName(x), h: tn(x.home), a: tn(x.away), hl: img(x.hl), al: img(x.al), gh: x.gh ?? 0, ga: x.ga ?? 0, k: x.kickoff, live: LIVE.includes(x.status), done: DONE.includes(x.status), url: matchUrl(x), venue: x.venue || '' })), posts: [], rank: [] }
-      try { D.posts = db.prepare('SELECT title, image, city FROM posts ORDER BY created_at DESC LIMIT 6').all().map(p => ({ title: p.title, image: img(p.image), city: p.city })) } catch { /* sin posts */ }
+      const D = { matches: rows.map(x => ({ id: x.id, sp: x.sport || 'futbol', slug: x.slug, lg: lgName(x), h: tn(x.home), a: tn(x.away), hl: img(x.hl), al: img(x.al), gh: x.gh ?? 0, ga: x.ga ?? 0, k: x.kickoff, live: LIVE.includes(x.status), done: DONE.includes(x.status), url: matchUrl(x), venue: x.venue || '' })), posts: [], rank: [], main: null, tabla: null, scor: [], cards: 0 }
+      try { D.posts = db.prepare('SELECT title, image, city FROM posts ORDER BY created_at DESC LIMIT 3').all().map(p => ({ title: p.title, image: img(p.image), city: p.city })) } catch { /* sin posts */ }
       try { D.rank = PRED.top('week').slice(0, 5).map(r => ({ name: r.name, pts: r.pts })) } catch { /* sin ranking */ }
+      try { D.cards = rows.reduce((n, r) => n + evOf(r).filter(e => e.type === 'Card').length, 0) } catch { /* sin eventos */ }
+      try {
+        const fut = rows.filter(r => (r.sport || 'futbol') === 'futbol' && !(r.status === 'NS' && r.kickoff > t + 6 * 3600e3)).sort((x, y) => (LIVE.includes(y.status) - LIVE.includes(x.status)) || ((LG[y.slug] ? 1 : 0) - (LG[x.slug] ? 1 : 0)))
+        const getDet = id => { try { return JSON.parse(db.prepare('SELECT detail FROM match_archive WHERE id = ?').get(id)?.detail || 'null') } catch { return null } }
+        for (const r of fut.slice(0, 25)) { const det = getDet(r.id), h = lpXI(det, 'home'); if (h.p.length === 11) { D.main = { id: r.id, h, a: lpXI(det, 'away') }; break } }
+        if (!D.main && fut[0]) D.main = { id: fut[0].id, h: { p: [], f: '', s: [] }, a: { p: [], f: '', s: [] } }
+        const fl = (D.main && rows.find(r => r.id === D.main.id)) || rows.find(r => LG[r.slug])
+        const slug = (rows.find(r => LG[r.slug] && DONE.concat(LIVE).includes(r.status)) || fl || {}).slug
+        if (slug) { const all = leagueRows(slug), tb = await tablaDe(slug, all, 2500); if (tb) D.tabla = { name: (LG[slug] && LG[slug][0]) || slug, rows: (tb.groups[0]?.rows || []).slice(0, 5).map(r => ({ team: tn(r.team), logo: r.logo || '', pj: r.pj, pts: r.pts })) }; D.scor = scorers(all).slice(0, 5).map(x => ({ p: x.p, team: tn(x.team), g: x.g })) }
+      } catch { /* sin tabla */ }
       return { status: 200, cache: 0, html: require('./preview')(D, { name: S().siteName || 'WORBITA', leaguesOn: S().leaguesOn === true }) }
     }
     if (pathname === '/partidos/amigos' || pathname === '/partidos/amigos/') {
