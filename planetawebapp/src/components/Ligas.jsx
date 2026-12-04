@@ -53,7 +53,7 @@ function Detail({ id, cfg, onBack }) {
 export default function Ligas({ user, onAuth }) {
   const [open, setOpen] = useState(false), [cfg, setCfg] = useState(null), [view, setView] = useState('list'), [sel, setSel] = useState(null), [err, setErr] = useState('')
   const [name, setName] = useState(''), [duel, setDuel] = useState(false), [fee, setFee] = useState(0), [period, setPeriod] = useState('week'), [code, setCode] = useState(''), [busy, setBusy] = useState(false)
-  useEffect(() => { const f = () => setOpen(true); addEventListener('planeta:ligas', f); return () => removeEventListener('planeta:ligas', f) }, [])
+  useEffect(() => { const f = () => setOpen(true); addEventListener('planeta:ligas', f); if (new URLSearchParams(location.search).has('ligas')) setOpen(true); return () => removeEventListener('planeta:ligas', f) }, [])
   const load = () => req('GET', '/api/ligas').then(setCfg).catch(e => setErr(e.message))
   useEffect(() => { if (open && user) load() }, [open, user])
   if (!open) return null
