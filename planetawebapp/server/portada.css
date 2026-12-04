@@ -1,3 +1,5 @@
+@font-face{font-family:Poppins;font-weight:100 599;font-style:normal;font-display:swap;src:url(/fonts/poppins-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Poppins;font-weight:600 900;font-style:normal;font-display:swap;src:url(/fonts/poppins-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:Inter;font-weight:500;font-style:normal;font-display:swap;src:url(/fonts/inter-Medium.woff2) format('woff2')}
 @font-face{font-family:Inter;font-weight:600;font-style:normal;font-display:swap;src:url(/fonts/inter-SemiBold.woff2) format('woff2')}
 @font-face{font-family:Inter;font-weight:700;font-style:normal;font-display:swap;src:url(/fonts/inter-Bold.woff2) format('woff2')}
@@ -319,3 +321,6 @@ body:has(.lpw){height:auto!important;min-height:100vh!important;overflow:visible
 .rf-top span{display:inline-flex;align-items:center;gap:5px;background:#04101fd9;border:1px solid #ffffff2a;border-radius:4px;padding:3px 8px;font:700 11px Inter,system-ui,sans-serif;white-space:nowrap;color:#fff}
 .rf-top .v{margin-right:auto;color:#a9c4ea;font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 .rf-top i{width:9px;height:9px;border-radius:50%;background:#fff;display:inline-block}.rf-top .y i{width:7px;height:10px;border-radius:1px;background:#facc15}.rf-top .r i{width:7px;height:10px;border-radius:1px;background:#ef4444}.rf-top .g i{background:radial-gradient(circle,#fff 40%,#222 41%,#222 55%,#fff 56%)}
+
+*{font-family:Poppins,system-ui,sans-serif!important}
+body{letter-spacing:0}
