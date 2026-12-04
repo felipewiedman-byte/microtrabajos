@@ -1,3 +1,4 @@
+import { startStage, hasStage, SPORT_TITLES } from './sportStage'
 import { SCRIPT, whistle, crowd, speak, soundOn, unlock, locked } from './matchAudio'
 // Script de las páginas de resultados (/partidos, /liga, /partido): búsqueda, tema claro/oscuro, expandir/contraer y compartir la tarjeta del partido.
 // La tarjeta es la MISMA que se comparte desde el mapa (se dibuja en el navegador de quien la pide).
@@ -46,9 +47,28 @@ document.addEventListener('click', e => {
   const c = e.target.closest('.chip'); if (!c) return
   const chips = c.closest('[data-chips]'), spChips = c.closest('[data-spchips]')
   if (chips) { lgSel = c.dataset.lg; $$('.chip', chips).forEach(x => x.classList.toggle('on', x === c)); refresh() }
-  else if (spChips) { spSel = c.dataset.sp; $$('.chip', spChips).forEach(x => x.classList.toggle('on', x === c)); refresh() }
+  else if (spChips) { spSel = c.dataset.sp; $$('.chip', spChips).forEach(x => x.classList.toggle('on', x === c)); refresh(); stageSync() }
 })
 
+
+// escenario animado del deporte elegido (baloncesto, hockey, fútbol americano, tenis, béisbol, MMA); el fútbol conserva su cancha
+let stageStop = null, stageSp = ''
+const stageSync = () => {
+  const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  let data = {}; try { data = JSON.parse($('#sp-data')?.dataset.j || '{}') } catch { /* sin datos */ }
+  const d = data[spSel]; let st = $('.sp-stage')
+  if (!d || !hasStage(spSel) || !$('#sp-data')) { if (st) { stageStop?.(); st.remove() } stageStop = null; stageSp = ''; document.body.classList.remove('has-stage'); return }
+  if (st && stageSp !== spSel) { stageStop?.(); st.remove(); st = null }
+  if (!st) {
+    st = document.createElement('section'); st.className = 'sp-stage'; st.innerHTML = '<div class="sp-hd"></div><div class="lp-top"></div><canvas class="sp-cv"></canvas><div class="sp-note">Animación ilustrativa · marcador y estado reales</div>'
+    $('#sp-data').after(st); stageStop = startStage($('canvas', st), spSel); stageSp = spSel
+  }
+  const tm = (n, u, side) => `<div class="lp-tm${side ? ' a' : ''}">${u ? `<img src="${E(u)}" alt="">` : `<span class="ph">${E(String(n).slice(0, 2).toUpperCase())}</span>`}<div><b>${E(n)}</b></div></div>`
+  $('.sp-hd', st).innerHTML = `${E(SPORT_TITLES[spSel])} · ${E(d.l)}<a href="${E(d.u)}">Ver el partido ›</a>`
+  const sc = d.gh == null || d.ga == null ? 'VS' : `${E(d.gh)}<i></i>${E(d.ga)}`
+  $('.lp-top', st).innerHTML = `${tm(d.h, d.hl, 0)}<div class="lp-sc"><b>${sc}</b><small>${d.s === 'live' ? '● EN VIVO · ' : ''}${E(d.t)}</small></div>${tm(d.a, d.al, 1)}`
+  document.body.classList.add('has-stage')
+}
 // compartir: tarjeta con tu marca (igual que en el mapa); si el navegador no puede compartir archivos, se descarga la imagen
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-share]'); if (!b) return
@@ -202,9 +222,11 @@ const liveRefresh = async () => {
     }
     if (!nlw || !nm || !om) return
     const open = new Set($$('details.mx[open]').map(x => x.dataset.id)), closed = new Set($$('details.lg:not([open])').map(x => x.dataset.k)), sc = $$('.lcs').map(x => x.scrollLeft)
+    const keepSt = $('.sp-stage'); keepSt?.remove()
     const keepLp = $('.lp'); keepLp?.remove()
     olw.innerHTML = nlw.innerHTML; om.innerHTML = nm.innerHTML
     if (keepLp) { const nd = $('#lp'); if (nd && nd.dataset.id === keepLp.dataset.id) nd.after(keepLp); else livePitch() } else livePitch()
+    { const nd2 = $('#sp-data'); if (keepSt && nd2) nd2.after(keepSt); stageSync() }
     $$('details.mx', om).forEach(x => { if (open.has(x.dataset.id)) x.open = true })
     $$('details.lg', om).forEach(x => { if (closed.has(x.dataset.k)) x.open = false })
     $$('.lcs').forEach((x, i) => { x.scrollLeft = sc[i] || 0 })
