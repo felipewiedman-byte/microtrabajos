@@ -111,14 +111,14 @@ render()
 })()
 `
 
-module.exports = function preview(D, { name = 'WORBITA', leaguesOn = false } = {}) {
+module.exports = function preview(D, { name = 'WORBITA', leaguesOn = false, preview = false } = {}) {
   const n = String(name).toUpperCase(), json = JSON.stringify(D).replace(/</g, '\\u003c')
   const sp = [['futbol', '⚽ Fútbol'], ['baloncesto', '🏀 Baloncesto'], ['beisbol', '⚾ Béisbol'], ['hockey', '🏒 Hockey'], ['nfl', '🏈 Fútbol Americano'], ['tenis', '🎾 Tenis'], ['mma', '🥊 MMA']]
   const tb = D.tabla && D.tabla.rows.length ? `<table><tr><th>#</th><th>Equipo</th><th class="n">PJ</th><th class="n">Pts</th></tr>${D.tabla.rows.map((r, i) => `<tr><td class="r">${i + 1}</td><td class="t">${r.logo ? `<img class="lg" src="${esc(r.logo)}" alt="">` : ''}${esc(r.team)}</td><td class="n">${r.pj ?? ''}</td><td class="n"><b>${r.pts ?? ''}</b></td></tr>`).join('')}</table>` : '<div class="empty">Sin tabla disponible hoy.</div>'
   const sc = D.scor.length ? `<table><tr><th>#</th><th>Jugador</th><th class="n">Goles</th></tr>${D.scor.map((r, i) => `<tr><td class="r">${i + 1}</td><td>${esc(r.p)}<div class="empty" style="padding:0">${esc(r.team)}</div></td><td class="n"><b>${r.g}</b></td></tr>`).join('')}</table>` : '<div class="empty">Todavía no hay goleadores registrados.</div>'
   const nw = D.posts.length ? `<div class="ne">${D.posts.map(p => `<a href="/"><div class="im"${p.image ? ` style="background-image:url('${esc(p.image)}')"` : ''}></div><div>${esc(p.title)}<small>${esc(p.city || '')}</small></div></a>`).join('')}</div>` : '<div class="empty">Sin noticias todavía.</div>'
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Vista previa del rediseño · ${esc(name)}</title><style>${CSS}</style></head><body>
-<div class="pv">Vista previa del rediseño con datos reales · la web actual no ha cambiado · <a href="/partidos" style="text-decoration:underline">volver a /partidos</a></div>
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${preview ? '<meta name="robots" content="noindex">' : '<meta name="description" content="Resultados en vivo, marcadores, tablas y goleadores de fútbol, baloncesto, béisbol, hockey, tenis y más. Pronósticos y ligas con amigos.">'}<title>${preview ? 'Vista previa del rediseño · ' + esc(name) : 'Resultados en vivo y partidos de hoy · ' + esc(name)}</title><style>${CSS}</style></head><body>
+${preview ? '<div class="pv">Vista previa del rediseño con datos reales · la web actual no ha cambiado · <a href="/partidos" style="text-decoration:underline">volver a /partidos</a></div>' : ''}
 <div class="top"><a class="logo" href="/partidos">${esc(n)}</a><nav class="nav"><a class="on" href="/partidos/vista-previa">Inicio</a>${sp.map(([k, l]) => `<a href="/partidos/${k}">${l}</a>`).join('')}<a href="/partidos/pronosticos">Pronósticos</a>${leaguesOn ? '<a class="hot" href="/partidos/amigos">🏆 Ligas de amigos<small>NUEVO</small></a>' : ''}<a href="/ligas">Ligas</a><a href="/">Mapa</a></nav>
 <input id="q" class="srch" type="search" placeholder="Buscar partidos, equipos o ligas…" aria-label="Buscar"><span class="ic">🔔</span><span class="ic">👤</span></div>
 <div class="wrap"><aside class="side"><div class="sh">⚽ Deportes</div>${sp.map(([k, l]) => `<a class="sp" href="/partidos/${k}">${l}</a>`).join('')}<a class="sp" href="/partidos">· Otros Deportes</a>
