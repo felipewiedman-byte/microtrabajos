@@ -522,7 +522,8 @@ function livePitch() {
   const teamHd = (u, nm, side) => `<div class="lp-tm${side ? ' a' : ''}">${u ? `<img src="${esc2(u)}" alt="" data-n="${esc2(nm)}">` : crestOf(nm).outerHTML}<div><b>${esc2(nm)}</b><small>${esc2(d.dataset.cty || d.dataset.lg || '')}</small></div></div>`
   const plat = (() => { const [ax, ay] = proj(0, H), [bx2, by2] = proj(W, H); return `<polygon points="${ax},${ay} ${bx2},${by2} ${bx2 - 4},${by2 + 16} ${ax + 4},${ay + 16}" fill="#0e3a20"/><polygon points="${ax + 4},${ay + 16} ${bx2 - 4},${by2 + 16} ${bx2 - 10},${by2 + 22} ${ax + 10},${ay + 22}" fill="#0006"/>` })()
   // estadio: público desenfocado con luces, cancha con marco oscuro y vallas (estilo transmisión)
-  const arena = (() => { if (d.dataset.bg) return `<image href="${esc2(d.dataset.bg)}" x="0" y="0" width="${VW}" height="${VH + 24}" preserveAspectRatio="none"/>`
+  const arena = (() => { if (d.dataset.vid) return ''
+    if (d.dataset.bg) return `<image href="${esc2(d.dataset.bg)}" x="0" y="0" width="${VW}" height="${VH + 24}" preserveAspectRatio="none"/>`
     const [ax, ay, aw] = proj(0, 0), [bx2] = proj(W, 0), rr = (a, b) => a + Math.random() * (b - a)
     const bokeh = Array.from({ length: 34 }, () => `<circle cx="${rr(-700, VW + 700).toFixed(0)}" cy="${rr(6, 92).toFixed(0)}" r="${rr(3, 11).toFixed(1)}" fill="#dfeaff" opacity="${rr(.07, .3).toFixed(2)}" filter="url(#lpbo)"/>`).join('')
     const fl = Array.from({ length: 40 }, () => `<circle class="lp-fl" cx="${rr(-600, 1600).toFixed(0)}" cy="${rr(24, 96).toFixed(0)}" r="${rr(1, 2).toFixed(1)}" style="animation-delay:${rr(0, 4).toFixed(2)}s;animation-duration:${rr(1.6, 4).toFixed(1)}s"/>`).join('')
@@ -535,7 +536,7 @@ function livePitch() {
     <rect x="-1500" y="${ay - 3}" width="4000" height="${VH + 24 - ay + 3}" fill="#0b1626"/><polygon points="${quad(-4.5, -4.5, W + 4.5, H + 4.5)}" fill="#1b212b"/>${names}` })()
   box.innerHTML = `${head}<div class="lp-g">${xi('h', hp, hs)}<div class="lp-m">
   <div class="lp-top">${teamHd(d.dataset.hl, d.dataset.hn, 0)}<div class="lp-sc"><b>${live ? gh + '<i></i>' + ga : 'VS'}</b><small></small></div>${teamHd(d.dataset.al, d.dataset.an, 1)}</div>
-  <div class="lp-f"><svg viewBox="0 0 ${VW} ${VH + 24}" aria-hidden="true"><defs>
+  <div class="lp-f">${d.dataset.vid ? `<video class="lp-vid" src="${esc2(d.dataset.vid)}" muted loop autoplay playsinline preload="auto"></video>` : ''}<svg viewBox="0 0 ${VW} ${VH + 24}" aria-hidden="true"><defs>
   <linearGradient id="lpsh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
   <pattern id="lpcr" width="9" height="7" patternUnits="userSpaceOnUse"><rect width="9" height="7" fill="#0d1726"/><circle cx="2" cy="2" r="1.7" fill="#c0392b"/><circle cx="6.5" cy="2.4" r="1.7" fill="#e6c7a1"/><circle cx="4.2" cy="5.6" r="1.7" fill="#3b78e7"/><circle cx="8" cy="6" r="1.1" fill="#e9eef5"/></pattern>
   <linearGradient id="lpdk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a12" stop-opacity=".9"/><stop offset="1" stop-color="#050a12" stop-opacity=".2"/></linearGradient>
@@ -546,7 +547,7 @@ function livePitch() {
   <pattern id="lpcr2" width="7" height="6" patternUnits="userSpaceOnUse"><rect width="7" height="6" fill="#26405f"/><circle cx="1.8" cy="1.6" r="1.6" fill="#8fb0d8"/><circle cx="5.2" cy="2.2" r="1.5" fill="#c9d6e8"/><circle cx="3.4" cy="4.6" r="1.6" fill="#5b7fb0"/><circle cx="6.2" cy="5" r="1" fill="#e8c9a0"/></pattern>
   <filter id="lpbo" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3.5"/></filter><filter id="lpbl2" filterUnits="userSpaceOnUse" x="-1500" y="0" width="4000" height="260"><feGaussianBlur stdDeviation=".9"/></filter>
   <radialGradient id="lpbl" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#e9e9e9"/><stop offset="1" stop-color="#9a9a9a"/></radialGradient></defs>
-  ${arena}${d.dataset.bg ? '' : `${plat}${stripes}<polygon points="${quad(0, 0, W, H)}" fill="url(#lpgl)"/><g stroke="#ffffffc0" stroke-width="2" fill="none">${lns}</g>${goal(0)}${goal(W)}${flags}`}
+  ${arena}${d.dataset.bg || d.dataset.vid ? '' : `${plat}${stripes}<polygon points="${quad(0, 0, W, H)}" fill="url(#lpgl)"/><g stroke="#ffffffc0" stroke-width="2" fill="none">${lns}</g>${goal(0)}${goal(W)}${flags}`}
   ${P.map((p, i) => shirt(i, p)).join('')}
   <g class="pl rf"><ellipse cx="0" cy="1" rx="10" ry="3.2" fill="#0007"/><g class="fig">
     <rect x="-5" y="-13" width="4" height="12" rx="1" fill="#111"/><rect x="1" y="-13" width="4" height="12" rx="1" fill="#111"/><rect x="-6.5" y="-19.5" width="13" height="8" rx="1.6" fill="#111"/>
