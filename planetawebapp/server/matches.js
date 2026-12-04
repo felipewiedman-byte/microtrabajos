@@ -1624,9 +1624,10 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
     const featBox = featured.length ? `<section class="livebox mbig"><h2>Destacados del día</h2><div class="lw"><button class="sl l" type="button" data-slide="-1" aria-label="Anteriores">‹</button><div class="lcs">${dupv(featured.map(r => S().designOld === true ? bigCard(r, true) : cardV2(r)).join(''))}</div><button class="sl r" type="button" data-slide="1" aria-label="Siguientes">›</button></div></section>` : ''
     // partido principal de la portada (con su cancha): primero los equipos grandes del panel, luego las ligas principales
     const bigT = new Set((S().sportsTeams || []).map(x => String(x).toLowerCase())), big = r => bigT.has(String(r.home).toLowerCase()) || bigT.has(String(r.away).toLowerCase())
+    const fame = r => (big(r) ? 3 : 0) + (LG[r.slug] ? 2 : 0) - (/^TBD$/i.test(r.home) || /^TBD$/i.test(r.away) ? 5 : 0), byFame = (x, y) => fame(y) - fame(x)   // fama: equipos del panel (3) + ligas principales (2); TBD al final
     const soon = r => !isLive(r) && !isDone(r) && !['PST', 'CANC', 'ABD'].includes(r.status) && (r.sport || 'futbol') === 'futbol'
     const fut = allRows.filter(r => (r.sport || 'futbol') === 'futbol'), byKo = (a, b) => a.kickoff - b.kickoff
-    const mainM = fut.filter(r => isLive(r) && big(r))[0] || fut.filter(r => isLive(r) && LG[r.slug])[0] || fut.filter(r => soon(r) && big(r)).sort(byKo)[0] || fut.filter(r => soon(r) && LG[r.slug]).sort(byKo)[0] || fut.filter(isLive)[0] || fut.filter(soon).sort(byKo)[0] || null
+    const mainM = fut.filter(r => isLive(r) && big(r))[0] || fut.filter(r => isLive(r) && LG[r.slug])[0] || fut.filter(r => soon(r) && big(r)).sort(byKo)[0] || fut.filter(r => soon(r) && LG[r.slug]).sort(byKo)[0] || [...fut].sort(byFame).filter(isLive)[0] || fut.filter(soon).sort(byKo)[0] || null
     const mainDet = mainM ? await Promise.race([detail(mainM).catch(() => null), new Promise(ok => setTimeout(() => ok(null), 1500))]) : null
     const lpHub = mainM ? lpHolder(withVenue(mainM), mainDet) : ''
     // datos del partido principal de cada deporte (para el escenario animado al elegir un deporte)
@@ -1653,7 +1654,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
     const REF = hub && (st.designRef === true || process.env.PLANETA_REF === '1')
     let bodyRef = '', PORT = ''
     if (REF) {
-      const bm = force ? force : (mainM && isLive(mainM)) ? mainM : (() => { const ok = r => (r.sport || 'futbol') === 'futbol' && !/^TBD$/i.test(r.home) && !/^TBD$/i.test(r.away); return allRows.find(r => isLive(r) && ok(r)) || mainM || allRows.find(ok) || allRows.find(isLive) || allRows[0] || null })()
+      const bm = force ? force : (mainM && isLive(mainM)) ? mainM : (() => { const ok = r => (r.sport || 'futbol') === 'futbol' && !/^TBD$/i.test(r.home) && !/^TBD$/i.test(r.away); return [...allRows].sort(byFame).find(r => isLive(r) && ok(r)) || mainM || allRows.find(ok) || allRows.find(isLive) || allRows[0] || null })()
       const bdet = bm ? (bm === mainM ? mainDet : await Promise.race([detail(bm).catch(() => null), new Promise(ok => setTimeout(() => ok(null), force ? 4000 : 1500))])) : null
       const bigL = (u, n) => img(u) ? `<img src="${esc(img(u))}" alt="" loading="lazy" data-n="${esc(n || '')}">` : crest(n)
       // foto de un jugador del equipo: primero la alineación de este partido; si no hay, la de sus partidos anteriores guardados
@@ -1739,7 +1740,7 @@ ${rfTL()}<div class="rf-mm${(bdet?.lineups?.home?.players?.length || bdet?.lineu
 <div class="rf-bx"><h3>Próximos partidos<a href="/partidos/todos">Ver todos ›</a></h3>${nxR.length ? nxR.map(nrow).join('') : '<div class="rf-empty2">No hay más partidos por jugar.</div>'}</div>
 <div class="rf-bx"><h3>Estadísticas rápidas</h3>${kpi('Partidos hoy', rows.length)}${kpi('Goles hoy', goalsDay)}${kpi('Promedio de goles', withScore.length ? (goalsDay / withScore.length).toFixed(2) : '–')}${kpi('Tarjetas', yel + red)}${kpi('En vivo ahora', rows.filter(isLive).length)}${kpi('Finalizados', rows.filter(isDone).length)}</div></div>`
       const spBox = `<div class="rf-card rf-wt"><h3>Partidos por deporte<a href="#rf-list">${allRows.length} hoy</a></h3>${spOn.map(k => { const n = allRows.filter(r => (r.sport || 'futbol') === k).length; return `<div class="rf-sb"><span class="spi" style="--c:${SPN[k][1]}">${require('./preview').ic(k === 'nfl' ? 'futbol' : k, 14)}${esc(SPN[k][0])}</span><i style="--w:${Math.max(6, Math.round(n / allRows.length * 100))}%;--c:${SPC[k] || '#22d3ee'}"></i><b>${n}</b></div>` }).join('')}</div>`
-      const dest = [...sorted.filter(isLive), ...sorted.filter(r => !isDone(r) && !isLive(r) && top(r))].slice(0, 3)
+      const dest = [...sorted.filter(isLive).sort(byFame), ...sorted.filter(r => !isDone(r) && !isLive(r) && top(r)).sort(byFame)].slice(0, 3)
       bodyRef = `<div class="rf-main"><div class="rf-h"><div class="bar2" style="margin:0">${dayNav(day, '/partidos', '/partidos')}</div><div class="rf-tabs" id="rf-tabs"><button type="button" class="on" data-rftab="dest">Destacados<b>${nDest}</b></button><button type="button" data-rftab="live">En vivo<b>${nLive}</b></button><button type="button" data-rftab="fin">Finalizados<b>${nFin}</b></button><button type="button" data-rftab="nx">Programados<b>${nNx}</b></button></div></div>
 <div class="rf-chips" id="rf-chips"><button type="button" class="on" data-rfsp="all" style="--c:#22d3ee">Todos ${allRows.length}</button>${spOn.map(k => `<button type="button" data-rfsp="${k}" style="--c:${SPC[k] || '#22d3ee'}">${esc(SPN[k][0])} ${allRows.filter(r => (r.sport || 'futbol') === k).length}</button>`).join('')}</div>
 ${strip.length ? `<div class="rf-wl" id="rf-live"><span class="rf-tg">${live.length ? '● EN VIVO' : 'PRÓXIMOS'}</span>${strip.map(wcard).join('')}</div>` : '<div id="rf-live"></div>'}
@@ -1769,7 +1770,7 @@ setInterval(function(){if(D.hidden||!D.querySelector('.rf-lv'))return;fetch(loca
         const cr = (u, n, s) => `<span class="pbc" style="--s:${s}px">${bigL(u, n)}</span>`
         
         const sc = r => r.gh == null ? 'vs' : esc(r.gh) + ' - ' + esc(r.ga)
-        const liveNow = sorted.filter(isLive), pool = (liveNow.length ? liveNow : sorted.filter(r => !isDone(r))).slice(0, 12)
+        const liveNow = sorted.filter(isLive).sort(byFame), pool = (liveNow.length ? liveNow : sorted.filter(r => !isDone(r)).sort(byFame)).filter((r, i, a) => fame(r) > 0 || !a.some(q => fame(q) > 0)).slice(0, 12)
         const lcard = r => `<a class="lc" href="${esc(matchUrl(r))}"><small>${esc(lgName(r))}</small><div class="lr">${cr(r.hl, r.home, 30)}<b>${sc(r)}</b>${cr(r.al, r.away, 30)}</div><div class="n2">${esc(tn(r.home))} · ${esc(tn(r.away))}</div><span class="${isLive(r) ? 'lv' : ''}">${isLive(r) ? esc(stLabel(r)) + ' EN VIVO' : esc(hhmm(r.kickoff))}</span></a>`
         const trk = pool.length ? pool.map(lcard).join('') : '', moving = pool.length > 4
         const SPG = ['linear-gradient(90deg,#22c55e,#a3e635)', 'linear-gradient(90deg,#f59e0b,#ef4444)', 'linear-gradient(90deg,#06b6d4,#3b82f6)', 'linear-gradient(90deg,#a855f7,#ec4899)', 'linear-gradient(90deg,#f97316,#facc15)', 'linear-gradient(90deg,#14b8a6,#22d3ee)', 'linear-gradient(90deg,#ef4444,#f472b6)']
