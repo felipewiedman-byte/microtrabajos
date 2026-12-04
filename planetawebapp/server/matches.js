@@ -886,24 +886,24 @@ details.lg>summary .lvc{white-space:nowrap}
     return { top, sd }
   }
   const SKINCSS = `@font-face{font-family:Poppins;font-weight:100 599;font-display:swap;src:url(/fonts/poppins-latin-400-normal.woff2) format('woff2')}@font-face{font-family:Poppins;font-weight:600 900;font-display:swap;src:url(/fonts/poppins-latin-500-normal.woff2) format('woff2')}
-html:root,html:root[data-theme]{--bg:#06142e;--sf:#0f2547;--tx:#e8eef9;--mu:#9fb3d1;--ln:#ffffff24;--lk:#38bdf8;--soft:#12305c;--sel:#1d6fe8;--selx:#fff;--hl:#ffffff12;--ac:#22d3ee;--win:#22d3ee;--r:4px}
+html:root,html:root[data-theme]{--bg:#06142e;--sf:#0f2547;--tx:#e8eef9;--mu:#9fb3d1;--ln:#ffffff24;--lk:#38bdf8;--soft:#12305c;--sel:var(--ac2);--selx:#fff;--hl:#ffffff12;--ac:#22d3ee;--win:#22d3ee;--r:4px}
 html,body,body *{font-family:Poppins,system-ui,sans-serif!important;letter-spacing:0!important}
 body{background:radial-gradient(900px 420px at 55% -60px,#1d4ed866,transparent),#06142e!important;font-weight:400}
 b,strong,h1,h2,h3,h4,h5,h6,th{font-weight:500!important}
 .top,.v2s,.v2f,.bnav{background:#071a3a!important;border-color:#ffffff24!important}
-.top a.on,.sptd a.on,.v2s a.on{background:#1d6fe8!important;color:#fff!important;border-radius:4px!important}
+.top a.on,.sptd a.on,.v2s a.on{background:var(--ac2)!important;color:#fff!important;border-radius:4px!important}
 .v2s{background:linear-gradient(180deg,#0f3d78,#08203f)!important}
 .box,.lg,.lu,.note,.g3>*,.v2c,.card,.cd,section.box{background:linear-gradient(135deg,#ffffff1c,#ffffff0a)!important;border:1px solid #ffffff24!important;border-radius:4px!important;box-shadow:none!important}
 .box h4,.lg h3,.tb{background:#12305c!important;color:#e8eef9!important;text-transform:uppercase;font-size:12.5px!important;letter-spacing:.04em!important}
-.pf-top{display:flex;align-items:center;gap:6px;padding:0 18px;height:52px;background:#071a3a;border-bottom:1px solid #ffffff24;position:sticky;top:0;z-index:20}.pf-top a{padding:7px 12px;color:#c7d6ee;border-radius:4px}.pf-top a.on{background:#1d6fe8;color:#fff}.pf-lg{margin-right:14px;font-size:20px;color:#fff!important;padding:0!important}.pf-lg img{height:26px;display:block}.pf-q{margin-left:auto}.pf-q input{width:300px;background:#ffffff14;border:1px solid #ffffff24;color:#fff;padding:8px 12px;border-radius:4px}
-.pf-sd{display:flex;flex-direction:column;gap:1px;padding:8px;border:1px solid #ffffff24;border-radius:4px;background:linear-gradient(180deg,#0f3d78,#08203f);align-self:start;position:sticky;top:62px}.pf-sd a{display:flex;gap:9px;align-items:center;padding:8px 10px;border-radius:4px;color:#c7d6ee}.pf-sd a.on{background:#1d6fe8;color:#fff}.pf-sd a img{width:16px;height:16px;object-fit:contain}.pf-sd h4{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#7dd3fc;padding:10px 10px 3px}
+.pf-top{display:flex;align-items:center;gap:6px;padding:0 18px;height:52px;background:#071a3a;border-bottom:1px solid #ffffff24;position:sticky;top:0;z-index:20}.pf-top a{padding:7px 12px;color:#c7d6ee;border-radius:4px}.pf-top a.on{background:var(--ac2);color:#fff}.pf-lg{margin-right:14px;font-size:20px;color:#fff!important;padding:0!important}.pf-lg img{height:26px;display:block}.pf-q{margin-left:auto}.pf-q input{width:300px;background:#ffffff14;border:1px solid #ffffff24;color:#fff;padding:8px 12px;border-radius:4px}
+.pf-sd{display:flex;flex-direction:column;gap:1px;padding:8px;border:1px solid #ffffff24;border-radius:4px;background:linear-gradient(180deg,#0f3d78,#08203f);align-self:start;position:sticky;top:62px}.pf-sd a{display:flex;gap:9px;align-items:center;padding:8px 10px;border-radius:4px;color:#c7d6ee}.pf-sd a.on{background:var(--ac2);color:#fff}.pf-sd a img{width:16px;height:16px;object-fit:contain}.pf-sd h4{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#7dd3fc;padding:10px 10px 3px}
 body:has(.pf-top) .pg.v2g{display:grid!important;grid-template-columns:210px minmax(0,1fr);gap:12px;padding:12px;max-width:1700px;margin:0 auto}body:has(.pf-top) .pg.v2g>.w{max-width:none!important;padding:0!important;margin:0!important}
 body:has(.pf-top) .bnav,body:has(.pf-top) .v2f{display:none!important}
 .lg h3,.lg .hd,section.lg>h3{padding:9px 12px;margin:0;font-size:12.5px!important}table.tb{width:100%}table.tb th{color:#9fb3d1;font-weight:400!important;text-transform:uppercase;font-size:11px}table.tb td,table.tb th{padding:7px 10px;border-top:1px solid #ffffff1a}
 .rw,.mrow,.gr>a{background:#f1f5fb!important;color:#0b1b33!important;border-top:1px solid #dbe3f0}
 .pn,.side,main{min-width:0}
 button,.btn,input,select,.f+label,.chip,.pill,a.main,.main{border-radius:4px!important}
-.main,button.main,.on:not(a){background:#1d6fe8!important;color:#fff!important}
+.main,button.main,.on:not(a){background:var(--ac2)!important;color:#fff!important}
 .v2s h5,.v2s .hd,.v2s>b,.v2s>strong,.v2s a:first-child{color:#e8eef9!important}.v2s [class*=h],.v2s div>b{background:#12305c!important;color:#7dd3fc!important;border-radius:4px!important}
 .lg h3,.lu h3{color:#7dd3fc!important}a.all,.v2s a[href='/ligas']{color:#7dd3fc!important}
 `
@@ -1336,7 +1336,7 @@ body:has(.refx)::before{content:'';position:fixed;inset:0;z-index:-1;pointer-eve
 <link rel="icon" href="${esc(fav)}"><link rel="shortcut icon" href="${esc(fav)}"><link rel="apple-touch-icon" href="${esc(u2(st.favicon) || '/icon-192.png')}"><link rel="canonical" href="${origin}${esc(path)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc).slice(0, 200)}"><meta property="og:type" content="website"><meta property="og:url" content="${origin}${esc(path)}"><meta property="og:site_name" content="${name}"><meta property="og:locale" content="es_LA">${ogImg ? `<meta property="og:image" content="${esc(ogImg)}">${og && card ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : ''}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(ogImg)}">` : '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc).slice(0, 200)}"><meta name="theme-color" content="#0f172a">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>${head}
-<style>:root{--ac:${esc(c.accent || '#2fb59a')}}</style><link rel="stylesheet" href="/portal.css?v=${BUILD}">${st.designOld === true ? '' : `<style>${V2CSS}</style>${REFON() && !own ? `<style>${SKINCSS}</style>` : ''}<style>:root{--ulg:${(+st.uiLogo || 100) / 100};--utm:${(+st.uiTeam || 100) / 100};--utx:${(+st.uiText || 100) / 100}}
+<style>:root{--ac:${esc(c.accent || '#2fb59a')}}</style><link rel="stylesheet" href="/portal.css?v=${BUILD}">${st.designOld === true ? '' : `<style>${V2CSS}</style>${REFON() && !own ? `<style>:root{--ac2:${/^#[0-9a-f]{6}$/i.test(st.portAccent || '') ? st.portAccent : '#1d6fe8'}}${SKINCSS}</style>` : ''}<style>:root{--ulg:${(+st.uiLogo || 100) / 100};--utm:${(+st.uiTeam || 100) / 100};--utx:${(+st.uiText || 100) / 100}}
 .v2g .rw .tm img,.v2g .rw .tm .lo{width:calc(38px*var(--ulg))!important;height:calc(38px*var(--ulg))!important}
 .v2g .cv-t img,.v2g .cv-t .cr{width:calc(34px*var(--ulg))!important;height:calc(34px*var(--ulg))!important}
 .v2g .lp-tm img,.v2g .lp-tm .ph,.v2g .lp-tm .lo{width:calc(64px*var(--ulg))!important;height:calc(64px*var(--ulg))!important}
@@ -1769,7 +1769,7 @@ ${stTabs.length && !sportF ? `<div class="cd wt"><h3>Clasificaciones<a href="/li
 ${scDay.length && !sportF ? `<div class="cd"><h3>Goleadores<a href="/ligas">Ver más</a></h3>${scDay.slice(0, 3).map(x => `<div class="gp"><span class="pbc" style="--s:30px"><i>${esc(String(x.p).split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase())}</i>${x.ph ? `<img src="${esc(x.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span>${esc(x.p)}<small>${esc(tn(x.team))}</small></span><em>${x.g}</em></div>`).join('')}</div>` : ''}
 ${gTot && !sportF ? `<div class="cd"><h3>Goles por día<a href="#">Últimos 7 días</a></h3><div class="ch2"><b>${gd[6].g}</b><small> goles hoy · media ${gd[6].n ? (gd[6].g / gd[6].n).toFixed(2) : '0.00'}</small></div><div style="padding:0 10px 4px">${gchart}</div></div>` : ''}
 <div class="cd wt fill"><h3>Partidos por deporte<a href="/partidos/todos">${allRows.length} hoy</a></h3><div style="padding:4px 11px">${spRows}</div></div></div></div>
-<div class="ft"><span class="lg">${brand || nm}</span><span><a href="/partidos">Resultados</a> · <a href="/ligas">Ligas</a> · <a href="/">Mapa</a> · <a href="/terminos">Términos de uso</a> · <a href="/privacidad">Privacidad</a></span><span>© ${new Date().getFullYear()} ${nm}</span></div>
+<div class="ft"><span class="lg">${brand || nm}</span><span>${String(stg.portFooter || 'Resultados|/partidos\nLigas|/ligas\nMapa|/\nTérminos de uso|/terminos\nPrivacidad|/privacidad').split('\n').map(x => x.split('|')).filter(x => x[1]).map(x => `<a href="${esc(x[1])}">${esc(x[0])}</a>`).join(' · ')}</span><span>© ${new Date().getFullYear()} ${nm}</span></div>
 <script>(function(){var D=document,t=D.getElementById('pb-sl'),x=0,p=false;function w(){return t?t.scrollWidth/2+3.5:0}
 if(t&&!t.classList.contains('st')){var v=t.parentNode;v.addEventListener('mouseenter',function(){p=true});v.addEventListener('mouseleave',function(){p=false});(function f(){var W=w();if(W>0){if(!p)x-=.4;if(x<=-W)x+=W;if(x>0)x-=W;t.style.transform='translateX('+x+'px)'}requestAnimationFrame(f)})();D.querySelectorAll('.lv2 .ar').forEach(function(b){b.addEventListener('click',function(){x+=(b.getAttribute('data-d')==='l'?1:-1)*221})})}
 D.querySelectorAll('[data-pbt]').forEach(function(b){b.addEventListener('click',function(){var i=b.getAttribute('data-pbt');D.querySelectorAll('[data-pbt]').forEach(function(e){e.classList.toggle('on',e===b)});D.querySelectorAll('[data-pbp]').forEach(function(e){e.style.display=e.getAttribute('data-pbp')===i?'':'none'})})});
@@ -2003,6 +2003,7 @@ ${rows.length ? chipsBar(gs) : ''}
     return `<div class="pitch court" style="background:${c.bg}"><svg viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true">${c.svg}</svg>${dots}</div>`
   }
   async function sportMatchPage(r) {
+    if (REFON()) return dayPage(r.day, r.day === dayOf(now()), true, false, r)
     r = withVenue(r)
     const cfg = SP[r.sport] || { es: 'Deporte' }, canonical = matchUrl(r), title = `${tn(r.home)} ${r.gh == null ? 'vs' : r.gh + ' - ' + r.ga} ${tn(r.away)}`
     const det = await detail(r).catch(() => null)
