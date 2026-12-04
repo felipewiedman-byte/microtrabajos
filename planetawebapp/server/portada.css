@@ -437,3 +437,6 @@ table{display:block;overflow-x:auto;max-width:100%}
 .inx .tabs label,.inx .tabs a,.inx .bar2 label,.inx .bar2 a,.inx .bar2 button,.inx button,.inx .grp label,.inx .rs a,.inx .rs button{transition:background .15s,color .15s,transform .15s,filter .15s;cursor:pointer}
 .inx .tabs label:hover,.inx .tabs a:hover,.inx .bar2 label:hover,.inx .bar2 a:hover,.inx .bar2 button:hover,.inx .grp label:hover,.inx .rs a:hover,.inx .rs button:hover,.inx button:hover{background:color-mix(in srgb,var(--ac2) 45%,#0b1b33)!important;color:#fff!important;transform:translateY(-1px)}
 .rf-nr:hover,.rf-bx a:hover,.bx a.rw:hover,.rf-chips button:hover,.fl button:hover,.fl a:hover{background:#dbeafe!important;color:#0b1b33!important}
+.inx .gsp{display:flex!important;align-items:center;gap:8px;min-width:0}.inx .gsp em{position:relative!important;display:block!important;width:30px!important;height:30px!important;flex:none;border-radius:50%;overflow:hidden;background:#2a3441}
+.inx .gsp em i,.inx .gsp em img{position:absolute!important;inset:0;width:100%!important;height:100%!important;display:grid;place-items:center;font:800 10px Poppins,sans-serif;font-style:normal;color:#c7d3e2}.inx .gsp em img{object-fit:cover;object-position:top;z-index:1}
+.inx .gsp b{white-space:normal;line-height:1.15}
