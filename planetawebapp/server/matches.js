@@ -1712,7 +1712,7 @@ ap();
 D.querySelectorAll('.rf-kp b,.rf-big').forEach(function(e){var t=e.firstChild&&e.firstChild.nodeType===3?e.firstChild:null;if(!t)return;var v=parseFloat(t.nodeValue);if(isNaN(v))return;var d=(t.nodeValue.split('.')[1]||'').length,t0=Date.now();(function f(){var k=Math.min(1,(Date.now()-t0)/900);t.nodeValue=(v*(1-Math.pow(1-k,3))).toFixed(d);if(k<1)requestAnimationFrame(f)})()});
 setInterval(function(){if(D.hidden||!D.querySelector('.rf-lv'))return;fetch(location.pathname,{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){var d=new DOMParser().parseFromString(h,'text/html');['rf-ban','rf-list','rf-live','rf-box'].forEach(function(id){var a=D.getElementById(id),b=d.getElementById(id);if(a&&b)a.innerHTML=b.innerHTML});ap()}).catch(function(){})},40000)})()</script>`
       // ===== PORTADA con el diseño aprobado (maqueta final): página propia con datos reales =====
-      if (!allView && hub) {
+      if (hub) {
         const icp = require('./preview').ic, stg = S(), lgu = x => /^(https:\/\/|\/)[^\s"'<>]{1,300}$/.test(x || '') ? x : '', lgoI = lgu(stg.logoDark || stg.logoLight), brand = lgoI ? `<img class="lgi" src="${esc(lgoI)}" alt="">` : null, nm = esc(stg.name || 'PLANETA'), dstr = x => dayOf(Date.parse(day + 'T12:00:00Z') + x * 864e5), dlink = x => dstr(x) === dayOf(now()) ? '/partidos' : '/partidos/' + dstr(x)
         const wk = x => { const d = new Date(Date.parse(day + 'T12:00:00Z') + x * 864e5); return d.toLocaleDateString('es', { weekday: 'short', timeZone: 'UTC' }).replace('.', '') + ' ' + d.getUTCDate() }
         const dlab = x => x === -1 ? 'Ayer' : x === 0 ? 'Hoy' : x === 1 ? 'Mañana' : wk(x)
