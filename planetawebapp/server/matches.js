@@ -899,6 +899,13 @@ b,strong,h1,h2,h3,h4,h5,h6,th{font-weight:500!important}
 .pf-sd{display:flex;flex-direction:column;gap:1px;padding:8px;border:1px solid #ffffff24;border-radius:4px;background:linear-gradient(180deg,#0f3d78,#08203f);align-self:start;position:sticky;top:62px}.pf-sd a{display:flex;gap:9px;align-items:center;padding:8px 10px;border-radius:4px;color:#c7d6ee}.pf-sd a.on{background:var(--ac2);color:#fff}.pf-sd a img{width:16px;height:16px;object-fit:contain}.pf-sd h4{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#7dd3fc;padding:10px 10px 3px}
 body:has(.pf-top) .pg.v2g{display:grid!important;grid-template-columns:210px minmax(0,1fr);gap:12px;padding:12px;max-width:1700px;margin:0 auto}body:has(.pf-top) .pg.v2g>.w{max-width:none!important;padding:0!important;margin:0!important}
 body:has(.pf-top) .bnav,body:has(.pf-top) .v2f{display:none!important}
+body:has(.pf-top){min-height:100vh;display:flex;flex-direction:column}body:has(.pf-top) .pg{flex:1;width:100%}body:has(.pf-top) footer{background:#050f22!important;border-top:1px solid #ffffff24!important;color:#9fb3d1!important}
+body:has(.pf-top) .hrow h1,body:has(.pf-top) .pg h1{display:block!important;font-size:20px!important;font-weight:500!important;margin:0 0 6px}
+body:has(.pf-top) .tabs label{background:#ffffff12!important;color:#cfdcf1!important}body:has(.pf-top) label[for=pr-w],body:has(.pf-top) label[for=pr-a],body:has(.pf-top) label[for=pr-m]{border-bottom:2px solid transparent}
+body:has(#pr-w:checked) label[for=pr-w],body:has(#pr-a:checked) label[for=pr-a],body:has(#pr-m:checked) label[for=pr-m]{background:var(--ac2)!important;color:#fff!important}
+.rg a,.rg>a{background:linear-gradient(135deg,#ffffff1c,#ffffff0a)!important;border:1px solid #ffffff24!important;border-radius:4px!important}
+a:hover{cursor:pointer}
+body:has(.pf-top) .rg{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))!important;gap:8px!important}
 .lg h3,.lg .hd,section.lg>h3{padding:9px 12px;margin:0;font-size:12.5px!important}table.tb{width:100%}table.tb th{color:#9fb3d1;font-weight:400!important;text-transform:uppercase;font-size:11px}table.tb td,table.tb th{padding:7px 10px;border-top:1px solid #ffffff1a}
 .rw,.mrow,.gr>a{background:#f1f5fb!important;color:#0b1b33!important;border-top:1px solid #dbe3f0}
 .pn,.side,main{min-width:0}
