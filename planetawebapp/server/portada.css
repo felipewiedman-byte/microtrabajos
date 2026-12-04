@@ -495,3 +495,13 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 @media(min-width:1001px){.rf-mm.nl>.rf-pc{aspect-ratio:1000/386!important;height:auto!important;min-height:0!important;flex:none!important;position:relative}.rf-mm.nl>.rf-pc .lp{position:absolute!important;inset:0;height:100%!important}.rf-mm.nl{flex:none!important;height:auto!important;min-height:0!important}}
 /* Barra de fechas y estado: nunca se sale de su columna (antes la caja de la derecha tapaba "Programados") */
 .bar{flex-wrap:wrap;row-gap:4px;gap:3px;min-width:0}.bar a,.bar .ar2{padding:6px 5px!important}.bar .tb{gap:4px}.bar .tb a{padding:7px 9px!important}
+
+/* Encabezado del partido en una línea: cada equipo con su gol al lado (sin recuadros); tiempo y EN VIVO al centro */
+.b2h{display:flex!important;justify-content:center;align-items:center;gap:22px!important;padding:4px 0}
+.b2h .t{font-size:21px!important;gap:12px!important;min-width:0}.b2h .t>div small{display:none!important}
+.b2h .pbc{--s:46px!important}.b2h .t i.cr{width:46px!important;height:46px!important}
+.b2h .gl{font:800 40px Inter,Poppins,sans-serif;line-height:1;min-width:26px;text-align:center}
+.b2h .sc2{display:flex!important;flex-direction:column;align-items:center;gap:4px;font-size:12px!important;white-space:nowrap;line-height:1.2}
+.b2h .sc2 .vs{font:800 26px Inter,Poppins,sans-serif}
+.b2h .sc2 small{margin:0!important;font-size:12px!important;font-weight:700;color:#cfe0ff}.b2h .sc2 em{font-size:10px!important;padding:3px 9px!important}
+@media(max-width:700px){.b2h{gap:8px!important}.b2h .t{font-size:13px!important;gap:6px!important}.b2h .pbc{--s:30px!important}.b2h .t i.cr{width:30px!important;height:30px!important}.b2h .gl{font-size:26px}.b2h .sc2 small{font-size:10px!important;white-space:normal;text-align:center}}
