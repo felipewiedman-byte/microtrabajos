@@ -522,7 +522,8 @@ function livePitch() {
   const teamHd = (u, nm, side) => `<div class="lp-tm${side ? ' a' : ''}">${u ? `<img src="${esc2(u)}" alt="" data-n="${esc2(nm)}">` : crestOf(nm).outerHTML}<div><b>${esc2(nm)}</b><small>${esc2(d.dataset.cty || d.dataset.lg || '')}</small></div></div>`
   const plat = (() => { const [ax, ay] = proj(0, H), [bx2, by2] = proj(W, H); return `<polygon points="${ax},${ay} ${bx2},${by2} ${bx2 - 4},${by2 + 16} ${ax + 4},${ay + 16}" fill="#0e3a20"/><polygon points="${ax + 4},${ay + 16} ${bx2 - 4},${by2 + 16} ${bx2 - 10},${by2 + 22} ${ax + 10},${ay + 22}" fill="#0006"/>` })()
   // estadio: público desenfocado con luces, cancha con marco oscuro y vallas (estilo transmisión)
-  const arena = (() => { const [ax, ay, aw] = proj(0, 0), [bx2] = proj(W, 0), rr = (a, b) => a + Math.random() * (b - a)
+  const arena = (() => { if (d.dataset.bg) return `<image href="${esc2(d.dataset.bg)}" x="0" y="0" width="${VW}" height="${VH + 24}" preserveAspectRatio="none"/>`
+    const [ax, ay, aw] = proj(0, 0), [bx2] = proj(W, 0), rr = (a, b) => a + Math.random() * (b - a)
     const bokeh = Array.from({ length: 34 }, () => `<circle cx="${rr(0, VW).toFixed(0)}" cy="${rr(6, 92).toFixed(0)}" r="${rr(3, 11).toFixed(1)}" fill="#dfeaff" opacity="${rr(.07, .3).toFixed(2)}" filter="url(#lpbo)"/>`).join('')
     const fl = Array.from({ length: 40 }, () => `<circle class="lp-fl" cx="${rr(40, 960).toFixed(0)}" cy="${rr(24, 96).toFixed(0)}" r="${rr(1, 2).toFixed(1)}" style="animation-delay:${rr(0, 4).toFixed(2)}s;animation-duration:${rr(1.6, 4).toFixed(1)}s"/>`).join('')
     const lamp = x => `<g><circle cx="${x}" cy="10" r="120" fill="url(#lpgw)"/><g stroke="#fff" stroke-opacity=".5" stroke-width="1.2">${[0, 30, 60, 90, 120, 150].map(a => `<line x1="${x - 70 * Math.cos(a * Math.PI / 180)}" y1="${10 - 70 * Math.sin(a * Math.PI / 180)}" x2="${x + 70 * Math.cos(a * Math.PI / 180)}" y2="${10 + 70 * Math.sin(a * Math.PI / 180)}"/>`).join('')}</g>${[-12, -4, 4, 12].map(o => `<circle cx="${x + o}" cy="10" r="3.4" fill="#fff"/>`).join('')}</g>`
@@ -545,7 +546,7 @@ function livePitch() {
   <pattern id="lpcr2" width="7" height="6" patternUnits="userSpaceOnUse"><rect width="7" height="6" fill="#26405f"/><circle cx="1.8" cy="1.6" r="1.6" fill="#8fb0d8"/><circle cx="5.2" cy="2.2" r="1.5" fill="#c9d6e8"/><circle cx="3.4" cy="4.6" r="1.6" fill="#5b7fb0"/><circle cx="6.2" cy="5" r="1" fill="#e8c9a0"/></pattern>
   <filter id="lpbo" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3.5"/></filter><filter id="lpbl2"><feGaussianBlur stdDeviation=".9"/></filter>
   <radialGradient id="lpbl" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#e9e9e9"/><stop offset="1" stop-color="#9a9a9a"/></radialGradient></defs>
-  ${arena}${plat}${stripes}<polygon points="${quad(0, 0, W, H)}" fill="url(#lpgl)"/><g stroke="#ffffffc0" stroke-width="2" fill="none">${lns}</g>${goal(0)}${goal(W)}${flags}
+  ${arena}${d.dataset.bg ? '' : `${plat}${stripes}<polygon points="${quad(0, 0, W, H)}" fill="url(#lpgl)"/><g stroke="#ffffffc0" stroke-width="2" fill="none">${lns}</g>${goal(0)}${goal(W)}${flags}`}
   ${P.map((p, i) => shirt(i, p)).join('')}
   <g class="pl rf"><ellipse cx="0" cy="1" rx="10" ry="3.2" fill="#0007"/><g class="fig">
     <rect x="-5" y="-13" width="4" height="12" rx="1" fill="#111"/><rect x="1" y="-13" width="4" height="12" rx="1" fill="#111"/><rect x="-6.5" y="-19.5" width="13" height="8" rx="1.6" fill="#111"/>
@@ -561,7 +562,6 @@ function livePitch() {
   <div class="lp-tl"></div>
   <div class="lp-c">${live ? 'Animación ilustrativa · goles, tarjetas y marcador reales' : 'Así forman los equipos · empieza a las ' + esc2(d.dataset.ko)}</div></div>${xi('a', ap, as2)}</div>`
   ;($('.mh') || d).after(box)
-  if (d.dataset.bg) { const fb = $('.lp-f', box); fb.classList.add('img'); fb.style.backgroundImage = 'url("' + d.dataset.bg.split('"').join('').split('\\').join('') + '")' }
   const dots = $$('.pl', box), ball = $('.bl', box), spin = $('.bs', box), ov = $('.lp-ov', box), small = $('.lp-sc small', box), score = $('.lp-sc b', box), tl = $('.lp-tl', box)
   // colores de camiseta desde el escudo (si no se puede leer: azul y rojo; si se parecen, el visitante cambia)
   const lum = c => { const [r, g, b] = c.match(/\w\w/g).map(h => parseInt(h, 16)); return 0.299 * r + 0.587 * g + 0.114 * b }
