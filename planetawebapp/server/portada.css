@@ -302,3 +302,5 @@ body:has(.lpw){height:auto!important;min-height:100vh!important;overflow:visible
 .rf-pc .lp{padding:0!important;margin:0!important;background:#06122a!important;border-radius:0!important;max-width:none;height:100%;display:flex;align-items:center}
 .rf-pc .lp>:not(.lp-g){display:none!important}.rf-pc .lp-g{display:block!important;width:100%}.rf-pc .lp-g>.lp-x{display:none!important}
 .rf-pc .lp-m>:not(.lp-f){display:none!important}.rf-pc .lp-f{margin:0!important}.rf-pc .lp svg{width:100%;height:auto;max-height:100%}
+@media(max-width:1500px){.rf-mm{flex:none!important;height:auto!important;min-height:0!important;grid-template-columns:150px minmax(0,1fr) 150px;align-items:stretch}.rf-pc{aspect-ratio:2/1;min-height:0}.rf-ll{contain:size;overflow:hidden}.rf-ll li{font-size:10.5px}.rf-ll h4{margin-bottom:2px}.rf-pc .lp,.rf-pc .lp-g,.rf-pc .lp-m,.rf-pc .lp-f{height:100%}.rf-pc .lp svg{height:100%;width:100%}}
+@media(max-width:1500px){.bn{min-height:0!important}.rf-mm{grid-template-columns:172px minmax(0,1fr) 172px}}
