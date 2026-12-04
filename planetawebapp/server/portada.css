@@ -357,3 +357,10 @@ body:has(#l-cla:checked) #q-cla,body:has(#l-res:checked) #q-res,body:has(#l-nxt:
 body:has(#l-cla:checked) label[for=l-cla],body:has(#l-res:checked) label[for=l-res],body:has(#l-nxt:checked) label[for=l-nxt],body:has(#l-gol:checked) label[for=l-gol],body:has(#l-tar:checked) label[for=l-tar],body:has(#l-equ:checked) label[for=l-equ]{background:var(--ac2)!important;color:#fff!important}
 .inx .g3{grid-template-columns:200px minmax(0,1fr) 260px}.inx .g3>.left,.inx .g3>aside.left{min-width:0}
 .inx .rw{height:auto;min-height:32px;background:#f1f5fb;color:#0b1b33}
+.inx{overflow:visible}.mn:has(.inx){overflow:auto;min-height:0}
+.inx .g3{grid-template-columns:minmax(0,1fr) 270px!important}.inx .g3>aside.left{display:none}
+.inx .tabs{margin:0!important;position:relative!important;z-index:1}
+.inx .gr details>summary,.inx .gr summary.rw{display:grid;grid-template-columns:44px 74px 1fr 56px 1fr 24px;align-items:center;gap:6px;padding:6px 10px;list-style:none}
+.inx .rw .tm{display:flex;align-items:center;gap:6px;min-width:0}.inx .rw .tm.h{justify-content:flex-end;text-align:right}.inx .rw .tm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inx .rw .sc{text-align:center}.inx details[open]>.dt,.inx details .dt{background:#0f2547;color:#e8eef9;padding:10px 12px}
+.inx .side .lg,.inx .side .box{overflow:hidden}.inx .side table.tb td,.inx .side table.tb th{padding:5px 6px}.inx .side .gl,.inx .side td:nth-child(3){max-width:90px;overflow:hidden;text-overflow:ellipsis}
