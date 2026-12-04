@@ -887,7 +887,7 @@ details.lg>summary .lvc{white-space:nowrap}
 .v2hero{height:112px;margin:0 -12px 10px;background:radial-gradient(ellipse at 78% 40%,#e9f3ff 0,#9ec6e8 6%,#1f6a55 22%,#0b2f3a 52%,#050c14),repeating-linear-gradient(90deg,#0a3a2c 0 40px,#0c4331 40px 80px);display:flex;align-items:center;padding:0 22px;position:relative;overflow:hidden}
 .v2hero i{font-weight:900;font-size:34px;letter-spacing:-1px;display:block}.v2hero h1{font-size:19px;font-weight:900;line-height:1.1;margin:2px 0 0;max-width:300px}.v2hero svg{width:96px;height:96px;position:absolute;right:12%;top:50%;transform:translateY(-50%);color:#e9f3ff;opacity:.9}
 .lg,.box,.rp,.note{border-radius:12px;border:1px solid #ffffff12}footer{display:none}
-.v2hub>.w{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-content:start}:where(.v2hub>.w>*,.v2hub .g2>main>*,.v2hub .g2>aside>*){grid-column:span 12;order:20;min-width:0}
+.v2hub>.w{grid-auto-flow:row dense;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-content:start}:where(.v2hub>.w>*,.v2hub .g2>main>*,.v2hub .g2>aside>*){grid-column:span 12;order:20;min-width:0}
 .v2hub .g2,.v2hub .g2>main,.v2hub .g2>aside{display:contents}
 .v2hub .v2hero{order:0;margin:0 -12px}.v2hub .hrow{order:1}.v2hub #live-wrap{order:3}.v2hub .bar2{order:4}.v2hub [data-spchips]{order:5}.v2hub .lp{order:6;margin:0;width:100%;max-width:none;box-sizing:border-box;padding:10px 12px 8px;border:1px solid #ffffff12;border-radius:12px;background:linear-gradient(180deg,#0a2a3c,#07121e)}.v2hub .lp-g{grid-template-columns:200px minmax(0,1fr) 200px}.v2hub .lp-f svg{max-height:none;margin:0}.v2hub .lp-x{max-height:330px;overflow:hidden}
 .v2hub .v2tabs{order:7;display:flex;gap:20px;border-bottom:1px solid #ffffff12;padding:0 6px;overflow-x:auto}.v2tabs a{padding:9px 0;color:#8da0b8;font-weight:700;white-space:nowrap}.v2tabs a.on{color:#1fe07a;border-bottom:2px solid #1fe07a}
@@ -935,6 +935,10 @@ body:has(#rt-t:checked) label[for=rt-t],body:has(#rt-g:checked) label[for=rt-g],
 /* sin alineaciones publicadas: la cancha ocupa todo el ancho, sin columnas vacias */
 .v2hub .lp-g:has(.lp-x .na){grid-template-columns:minmax(0,1fr)!important}.v2hub .lp-x:has(.na){display:none}
 .v2hub .lp-g>.lp-m{min-width:0}
+/* alineaciones en vidrio */
+.v2hub .lp-x{background:#ffffff0c;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border:1px solid #ffffff14;box-shadow:0 10px 30px #00000055,inset 0 1px 0 #ffffff14;border-radius:8px}
+.v2hub .lp-x h4{color:#1fe07a}.v2hub .lp-x li b{background:#ffffff12;color:#1fe07a}.v2hub .lp-x li span{background:#ffffff09}.v2hub .lp-x h5{color:#8da0b8}
+.v2hub .lp{background:linear-gradient(180deg,#0a1830,#14284a 45%,#0a1624)!important}.v2hub .lp-f svg{overflow:visible}.v2hub .lp-x,.v2hub .lp-top,.v2hub .lp-hd{position:relative;z-index:3}.v2hub .lp-f{z-index:1}.v2hub .lp-tl,.v2hub .lp-c{position:relative;z-index:3}
 /* fila de 3 cajas iguales */
 .v2hub .v2cl,.v2hub .v2sc,.v2hub .v2res{align-self:stretch!important;margin:0!important;display:flex;flex-direction:column}.v2hub .v2sc>.tb,.v2hub .v2cl>.rp,.v2hub .v2cl>.lg{flex:1}.v2hub .kpx{grid-template-columns:1fr 1fr!important;flex:1}
 /* sin goleadores: dos cajas de la mitad cada una, sin hueco */

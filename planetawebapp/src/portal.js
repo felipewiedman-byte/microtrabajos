@@ -524,15 +524,15 @@ function livePitch() {
   // estadio: público desenfocado con luces, cancha con marco oscuro y vallas (estilo transmisión)
   const arena = (() => { if (d.dataset.bg) return `<image href="${esc2(d.dataset.bg)}" x="0" y="0" width="${VW}" height="${VH + 24}" preserveAspectRatio="none"/>`
     const [ax, ay, aw] = proj(0, 0), [bx2] = proj(W, 0), rr = (a, b) => a + Math.random() * (b - a)
-    const bokeh = Array.from({ length: 34 }, () => `<circle cx="${rr(0, VW).toFixed(0)}" cy="${rr(6, 92).toFixed(0)}" r="${rr(3, 11).toFixed(1)}" fill="#dfeaff" opacity="${rr(.07, .3).toFixed(2)}" filter="url(#lpbo)"/>`).join('')
-    const fl = Array.from({ length: 40 }, () => `<circle class="lp-fl" cx="${rr(40, 960).toFixed(0)}" cy="${rr(24, 96).toFixed(0)}" r="${rr(1, 2).toFixed(1)}" style="animation-delay:${rr(0, 4).toFixed(2)}s;animation-duration:${rr(1.6, 4).toFixed(1)}s"/>`).join('')
+    const bokeh = Array.from({ length: 34 }, () => `<circle cx="${rr(-700, VW + 700).toFixed(0)}" cy="${rr(6, 92).toFixed(0)}" r="${rr(3, 11).toFixed(1)}" fill="#dfeaff" opacity="${rr(.07, .3).toFixed(2)}" filter="url(#lpbo)"/>`).join('')
+    const fl = Array.from({ length: 40 }, () => `<circle class="lp-fl" cx="${rr(-600, 1600).toFixed(0)}" cy="${rr(24, 96).toFixed(0)}" r="${rr(1, 2).toFixed(1)}" style="animation-delay:${rr(0, 4).toFixed(2)}s;animation-duration:${rr(1.6, 4).toFixed(1)}s"/>`).join('')
     const lamp = x => `<g><circle cx="${x}" cy="10" r="120" fill="url(#lpgw)"/><g stroke="#fff" stroke-opacity=".5" stroke-width="1.2">${[0, 30, 60, 90, 120, 150].map(a => `<line x1="${x - 70 * Math.cos(a * Math.PI / 180)}" y1="${10 - 70 * Math.sin(a * Math.PI / 180)}" x2="${x + 70 * Math.cos(a * Math.PI / 180)}" y2="${10 + 70 * Math.sin(a * Math.PI / 180)}"/>`).join('')}</g>${[-12, -4, 4, 12].map(o => `<circle cx="${x + o}" cy="10" r="3.4" fill="#fff"/>`).join('')}</g>`
     const names = Array.from({ length: 7 }, (_, k) => { const x1 = ax - 14 + (bx2 - ax + 28) * k / 7, x2 = ax - 14 + (bx2 - ax + 28) * (k + 1) / 7, y0 = ay - 3, h = 11 * aw
       return `<polygon points="${x1.toFixed(1)},${y0.toFixed(1)} ${x2.toFixed(1)},${y0.toFixed(1)} ${x2.toFixed(1)},${(y0 - h).toFixed(1)} ${x1.toFixed(1)},${(y0 - h).toFixed(1)}" fill="${k % 2 ? '#101722' : '#172233'}"/><text x="${((x1 + x2) / 2).toFixed(1)}" y="${(y0 - h * .3).toFixed(1)}" text-anchor="middle" font-size="${(8.5 * aw).toFixed(1)}" font-weight="800" font-family="system-ui,sans-serif" fill="${k % 2 ? '#1fe07a' : '#fff'}" letter-spacing="1">${k % 2 ? '●' : 'WORBITA'}</text>` }).join('')
-    return `<rect width="${VW}" height="${VH + 24}" fill="url(#lpsk)"/>
-    ${d.dataset.bg ? `<image href="${esc2(d.dataset.bg)}" x="0" y="0" width="${VW}" height="${ay + 6}" preserveAspectRatio="xMidYMid slice"/><rect y="0" width="${VW}" height="${ay + 6}" fill="#06101e" opacity=".28"/>` : `<g filter="url(#lpbl2)"><rect y="0" width="${VW}" height="${ay + 4}" fill="url(#lpcr2)"/></g><rect y="0" width="${VW}" height="${ay + 4}" fill="url(#lpdk)" opacity=".55"/>`}
-    ${d.dataset.bg ? '' : bokeh}${fl}<rect width="${VW}" height="16" fill="#04070d" opacity=".7"/>${lamp(190)}${lamp(500)}${lamp(810)}
-    <polygon points="${quad(-4.5, -4.5, W + 4.5, H + 4.5)}" fill="#1b212b"/>${names}` })()
+    return `<rect x="-1500" width="4000" height="${VH + 24}" fill="url(#lpsk)"/>
+    <rect x="-1500" y="0" width="4000" height="${ay + 4}" fill="url(#lpcr2)"/><rect x="-1500" y="0" width="4000" height="${ay + 4}" fill="url(#lpdk)" opacity=".55"/>
+    ${bokeh}${fl}<rect x="-1500" width="4000" height="16" fill="#04070d" opacity=".7"/>${[-500, -150, 190, 500, 810, 1150, 1500].map(lamp).join('')}
+    <rect x="-1500" y="${ay - 3}" width="4000" height="${VH + 24 - ay + 3}" fill="#0b1626"/><polygon points="${quad(-4.5, -4.5, W + 4.5, H + 4.5)}" fill="#1b212b"/>${names}` })()
   box.innerHTML = `${head}<div class="lp-g">${xi('h', hp, hs)}<div class="lp-m">
   <div class="lp-top">${teamHd(d.dataset.hl, d.dataset.hn, 0)}<div class="lp-sc"><b>${live ? gh + '<i></i>' + ga : 'VS'}</b><small></small></div>${teamHd(d.dataset.al, d.dataset.an, 1)}</div>
   <div class="lp-f"><svg viewBox="0 0 ${VW} ${VH + 24}" aria-hidden="true"><defs>
@@ -544,7 +544,7 @@ function livePitch() {
   <linearGradient id="lpbm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
   <radialGradient id="lpgl" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
   <pattern id="lpcr2" width="7" height="6" patternUnits="userSpaceOnUse"><rect width="7" height="6" fill="#26405f"/><circle cx="1.8" cy="1.6" r="1.6" fill="#8fb0d8"/><circle cx="5.2" cy="2.2" r="1.5" fill="#c9d6e8"/><circle cx="3.4" cy="4.6" r="1.6" fill="#5b7fb0"/><circle cx="6.2" cy="5" r="1" fill="#e8c9a0"/></pattern>
-  <filter id="lpbo" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3.5"/></filter><filter id="lpbl2"><feGaussianBlur stdDeviation=".9"/></filter>
+  <filter id="lpbo" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3.5"/></filter><filter id="lpbl2" filterUnits="userSpaceOnUse" x="-1500" y="0" width="4000" height="260"><feGaussianBlur stdDeviation=".9"/></filter>
   <radialGradient id="lpbl" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#e9e9e9"/><stop offset="1" stop-color="#9a9a9a"/></radialGradient></defs>
   ${arena}${d.dataset.bg ? '' : `${plat}${stripes}<polygon points="${quad(0, 0, W, H)}" fill="url(#lpgl)"/><g stroke="#ffffffc0" stroke-width="2" fill="none">${lns}</g>${goal(0)}${goal(W)}${flags}`}
   ${P.map((p, i) => shirt(i, p)).join('')}
