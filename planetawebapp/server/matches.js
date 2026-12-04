@@ -888,11 +888,11 @@ details.lg>summary .lvc{white-space:nowrap}
 .lg,.box,.rp,.note{border-radius:12px;border:1px solid #16283d}footer{display:none}
 .v2hub>.w{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-content:start}:where(.v2hub>.w>*,.v2hub .g2>main>*,.v2hub .g2>aside>*){grid-column:span 12;order:20;min-width:0}
 .v2hub .g2,.v2hub .g2>main,.v2hub .g2>aside{display:contents}
-.v2hub .v2hero{order:0;margin:0 -12px}.v2hub .hrow{order:1}.v2hub #live-wrap{order:3}.v2hub .bar2{order:4}.v2hub [data-spchips]{order:5}.v2hub .lp{order:6}
+.v2hub .v2hero{order:0;margin:0 -12px}.v2hub .hrow{order:1}.v2hub #live-wrap{order:3}.v2hub .bar2{order:4}.v2hub [data-spchips]{order:5}.v2hub .lp{order:6;margin:0;width:100%;max-width:none;box-sizing:border-box;padding:10px 12px 8px;border:1px solid #16283d;border-radius:12px;background:linear-gradient(180deg,#0a2a3c,#07121e)}.v2hub .lp-g{grid-template-columns:200px minmax(0,1fr) 200px}.v2hub .lp-f svg{max-height:330px;margin:0 auto}.v2hub .lp-x{max-height:330px;overflow:hidden}
 .v2hub .v2tabs{order:7;display:flex;gap:20px;border-bottom:1px solid #16283d;padding:0 6px;overflow-x:auto}.v2tabs a{padding:9px 0;color:#8da0b8;font-weight:700;white-space:nowrap}.v2tabs a.on{color:#1fe07a;border-bottom:2px solid #1fe07a}
-.v2hub .v2lv{order:8;grid-column:span 7;overflow-x:auto}.v2hub .v2res,.v2hub .v2cl,.v2hub .v2sc{align-self:start}.v2hub .v2nx{order:8;grid-column:span 5;overflow-x:auto;align-self:start}
+.v2hub .v2lv{order:8;grid-column:span 6;overflow-x:auto}.v2hub .v2res,.v2hub .v2cl,.v2hub .v2sc{align-self:start}.v2hub .v2nx{order:8;grid-column:span 6;overflow-x:auto;align-self:start}
 .v2hub .v2cl{order:9;grid-column:span 7}.v2hub .v2sc{order:9;grid-column:span 5}
-.v2hub .mbig{order:10}.v2hub .v2res{order:11;grid-column:span 5}.v2hub .lgt{order:11;grid-column:span 7}
+.v2hub .mbig{order:10}.v2hub .v2res{order:9;grid-column:span 5}.v2hub .lgt{order:11;grid-column:span 12}
 .v2hub .g2>aside>.box:not(.v2cl):not(.v2res):not(.v2sc){order:30}
 .v2hub .v2hero+*{margin-top:0}
 @media(max-width:1000px){.v2hub>.w{display:block}.v2hub .g2,.v2hub .g2>main,.v2hub .g2>aside{display:block}}
