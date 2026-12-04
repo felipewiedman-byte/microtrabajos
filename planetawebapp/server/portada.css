@@ -314,3 +314,8 @@ body:has(.lpw){height:auto!important;min-height:100vh!important;overflow:visible
 .rf-st3>div:last-child{border-right:0!important}
 .rf-st3 b{font-size:17px!important}.rf-st3 span{font-size:10px!important}.rf-st3 u{height:5px!important}
 .rf-pc .lp{background:linear-gradient(180deg,#0a1328 0%,#0d1b36 100%)!important}.rf-pc .lp svg{display:block}
+.rf-pc{position:relative}
+.rf-top{position:absolute;z-index:3;top:7px;left:8px;right:8px;display:flex;gap:6px;overflow:hidden;pointer-events:none}
+.rf-top span{display:inline-flex;align-items:center;gap:5px;background:#04101fd9;border:1px solid #ffffff2a;border-radius:4px;padding:3px 8px;font:700 11px Inter,system-ui,sans-serif;white-space:nowrap;color:#fff}
+.rf-top .v{margin-right:auto;color:#a9c4ea;font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.rf-top i{width:9px;height:9px;border-radius:50%;background:#fff;display:inline-block}.rf-top .y i{width:7px;height:10px;border-radius:1px;background:#facc15}.rf-top .r i{width:7px;height:10px;border-radius:1px;background:#ef4444}.rf-top .g i{background:radial-gradient(circle,#fff 40%,#222 41%,#222 55%,#fff 56%)}
