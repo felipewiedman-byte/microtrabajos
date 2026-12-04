@@ -242,7 +242,7 @@ async function checkSource(sourceId) {
 
   await db.query(
     'UPDATE sources SET status = ?, last_error = NULL, last_value = ?, last_label = ?, last_checked_at = NOW() WHERE id = ?',
-    ['active', String(newValue), label, sourceId]
+    ['active', newValue != null ? String(newValue) : null, label, sourceId]
   );
 }
 
