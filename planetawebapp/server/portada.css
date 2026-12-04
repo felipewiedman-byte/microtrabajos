@@ -493,3 +493,5 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 
 /* En vivo sin alineaciones: la cancha va completa, a todo el ancho */
 @media(min-width:1001px){.rf-mm.nl>.rf-pc{aspect-ratio:1000/386!important;height:auto!important;min-height:0!important;flex:none!important;position:relative}.rf-mm.nl>.rf-pc .lp{position:absolute!important;inset:0;height:100%!important}.rf-mm.nl{flex:none!important;height:auto!important;min-height:0!important}}
+/* Barra de fechas y estado: nunca se sale de su columna (antes la caja de la derecha tapaba "Programados") */
+.bar{flex-wrap:wrap;row-gap:4px;gap:3px;min-width:0}.bar a,.bar .ar2{padding:6px 5px!important}.bar .tb{gap:4px}.bar .tb a{padding:7px 9px!important}
