@@ -196,7 +196,7 @@ const tenis = () => {
     k += dt * .85; if (k >= 1) { sx = ex; sy = ey; dir = 1 - dir; ex = dir ? 1000 - R(160, 260) : R(160, 260); ey = 210 + R(-120, 120); k = 0 }
     const x = sx + (ex - sx) * k, y = sy + (ey - sy) * k, h = Math.sin(k * Math.PI) * 55
     A.go(cl(dir ? sx : ex, 110, 360), cl(dir ? sy : ey, 70, 350)); B.go(cl(dir ? ex : sx, 640, 890), cl(dir ? ey : sy, 70, 350)); A.step(dt); B.step(dt)
-    drawAll(g, [A, B].filter(p => p.x < 500)); const [nx, ny, nw] = P(500, 210); g.fillStyle = '#ffffffcc'; const [l0, l1] = [P(500, 50), P(500, 370)]
+    drawAll(g, [A, B].filter(p => p.x < 500));  g.fillStyle = '#ffffffcc'; const [l0, l1] = [P(500, 50), P(500, 370)]
     g.beginPath(); g.moveTo(l0[0], l0[1]); g.lineTo(l1[0], l1[1]); g.lineTo(l1[0], l1[1] - 30 * l1[2]); g.lineTo(l0[0], l0[1] - 30 * l0[2]); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.stroke()
     drawAll(g, [A, B].filter(p => p.x >= 500)); ball3(g, x, y, 6 + h, 5, '#d7f34a')
   })
