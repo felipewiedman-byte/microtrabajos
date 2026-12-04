@@ -440,3 +440,13 @@ table{display:block;overflow-x:auto;max-width:100%}
 .inx .gsp{display:flex!important;align-items:center;gap:8px;min-width:0}.inx .gsp em{position:relative!important;display:block!important;width:30px!important;height:30px!important;flex:none;border-radius:50%;overflow:hidden;background:#2a3441}
 .inx .gsp em i,.inx .gsp em img{position:absolute!important;inset:0;width:100%!important;height:100%!important;display:grid;place-items:center;font:800 10px Poppins,sans-serif;font-style:normal;color:#c7d3e2}.inx .gsp em img{object-fit:cover;object-position:top;z-index:1}
 .inx .gsp b{white-space:normal;line-height:1.15}
+/* glass + iconos + goleadores */
+.mini .ms{flex:none;color:#fff}.mini .mn2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:#9fb6d8}.mini .pbc{--s:18px;flex:none}.mini em{flex:none}
+.inx .box,.inx .lg,.inx .note{backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px 0 #ffffff44,0 10px 28px #02102844}
+.inx .rp>a,.inx .box>a,.inx .box>.rules>div,.inx .gr>a{background:linear-gradient(135deg,#ffffff1f,#ffffff0a)!important;color:#eaf2ff!important;border-top:1px solid #ffffff1c!important}
+.inx .box>a small,.inx .rp>a small{color:#9fb6d8!important}
+.inx .rp>a:hover,.inx .box>a:hover,.inx .rg a:hover{background:linear-gradient(135deg,#ffffff38,#ffffff1a)!important;color:#fff!important}
+.inx .rp>a:hover *{color:#fff!important}
+.inx .rules .ri{display:inline-grid;vertical-align:middle;margin-right:8px;color:#22d3ee}.inx .rules .ri-tc{color:#facc15}.inx .rules .ri-red{color:#ef4444}.inx .rules .ri-pen{color:#a78bfa}.inx .rules .ri-score{color:#fbbf24}.inx .rules b{color:#22d3ee}
+.inx .side .tb{table-layout:fixed;width:100%}.inx .side .tb th:nth-child(3),.inx .side .tb td:nth-child(3){display:none}.inx .side .tb th:nth-child(1),.inx .side .tb td:nth-child(1){width:26px}.inx .side .tb th:nth-child(4),.inx .side .tb td:nth-child(4){width:32px}.inx .side .tb th:last-child,.inx .side .tb td:last-child{width:62px;white-space:nowrap;text-align:center}.inx .side .tb td.tn{overflow:hidden}
+.inx .lgx{overflow:hidden!important}.inx .lgx .tb td.p{white-space:nowrap}
