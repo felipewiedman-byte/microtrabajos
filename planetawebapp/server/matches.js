@@ -1375,11 +1375,11 @@ ${!hasPl && !singles ? `<div class="pt1">${courtOf(r.sport, [], false)}</div><di
   async function page(pathname) {
     if (S().partidosOn === false) return null
     let m
-    if ((pathname === '/partidos' || pathname === '/partidos/') && S().designOld === true) return dayPage(dayOf(now()), true, true)
+    if (pathname === '/partidos' || pathname === '/partidos/') return dayPage(dayOf(now()), true, true)
     if (pathname === '/partidos/futbol' || pathname === '/partidos/futbol/') return dayPage(dayOf(now()), true, false)
     if (pathname === '/ligas' || pathname === '/ligas/') return leaguesPage()
     if (pathname === '/partidos/clasico' || pathname === '/partidos/clasico/') return dayPage(dayOf(now()), true, true)
-    if (pathname === '/partidos/vista-previa' || pathname === '/partidos/vista-previa/' || ((pathname === '/partidos' || pathname === '/partidos/') && S().designOld !== true)) {
+    if (pathname === '/partidos/vista-previa' || pathname === '/partidos/vista-previa/'){
       const t = now(), rows = db.prepare('SELECT ' + COLS + ' FROM match_archive WHERE kickoff > ? AND kickoff < ? ORDER BY kickoff LIMIT 300').all(t - 14 * 3600e3, t + 30 * 3600e3)
       const D = { matches: rows.map(x => ({ id: x.id, sp: x.sport || 'futbol', slug: x.slug, lg: lgName(x), h: tn(x.home), a: tn(x.away), hl: img(x.hl), al: img(x.al), gh: x.gh ?? 0, ga: x.ga ?? 0, k: x.kickoff, live: LIVE.includes(x.status), done: DONE.includes(x.status), url: matchUrl(x), venue: x.venue || '' })), posts: [], rank: [], main: null, tabla: null, scor: [], cards: 0 }
       try { D.posts = db.prepare('SELECT title, image, city FROM posts ORDER BY created_at DESC LIMIT 3').all().map(p => ({ title: p.title, image: img(p.image), city: p.city })) } catch { /* sin posts */ }
