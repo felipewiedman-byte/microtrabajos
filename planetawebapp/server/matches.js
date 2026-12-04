@@ -1637,7 +1637,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
       const bgi = /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(png|jpg|webp)$|\/media\/)[^\s"'<>]*$/.test(st.heroImage || st.stadiumImage || '') ? (st.heroImage || st.stadiumImage) : ''
       const bpos = k => { const pl = (bdet?.lineups?.[k]?.players || []).filter(x => x.st), g = { G: [], D: [], M: [], F: [] }
         pl.forEach(x => { const q = String(x.pos || ''); g[/^G/i.test(q) ? 'G' : /^(DM|CM|AM|LM|RM|M)/i.test(q) ? 'M' : /^(C?[DB]|LB|RB|SW|WB)/i.test(q) ? 'D' : /^(F|ST|CF|LW|RW|LF|RF|S)/i.test(q) ? 'F' : 'M'].push(x) })
-        let L = [g.G, g.D, g.M, g.F]; if (pl.length !== 11 || !g.G.length) L = [] } return L }
+        let L = [g.G, g.D, g.M, g.F]; if (pl.length !== 11 || !g.G.length) L = []; return L }
       // ---- campo 3D del banner (datos reales: alineaciones de este partido) ----
       const rfSeed = (s0 => () => (s0 = (s0 * 1664525 + 1013904223) >>> 0) / 4294967296)(7)
       const rfPitch = wide => {
