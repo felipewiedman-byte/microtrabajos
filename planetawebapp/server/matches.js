@@ -876,6 +876,21 @@ details.lg>summary .lvc{white-space:nowrap}
   const KW_BASE = ['resultados de fútbol', 'marcadores en vivo', 'partidos de hoy', 'tabla de posiciones', 'goleadores', 'ligas de fútbol', 'estadísticas de fútbol', 'fútbol en vivo', 'resultados en vivo', 'calendario de partidos']
   // rediseño: paleta oscura de la referencia, menú izquierdo con íconos planos y banner. Solo estilo y marco: el contenido de cada página no cambia. Se apaga con designOld: true
   const dupv = h => S().designOld === true ? h : h + `<span class="dup" aria-hidden="true" style="display:contents">${h.replace(/<a /g, '<a tabindex="-1" ')}</span>`
+  const SKINCSS = `@font-face{font-family:Poppins;font-weight:100 599;font-display:swap;src:url(/fonts/poppins-latin-400-normal.woff2) format('woff2')}@font-face{font-family:Poppins;font-weight:600 900;font-display:swap;src:url(/fonts/poppins-latin-500-normal.woff2) format('woff2')}
+html:root,html:root[data-theme]{--bg:#06142e;--sf:#0f2547;--tx:#e8eef9;--mu:#9fb3d1;--ln:#ffffff24;--lk:#38bdf8;--soft:#12305c;--sel:#1d6fe8;--selx:#fff;--hl:#ffffff12;--ac:#22d3ee;--win:#22d3ee;--r:4px}
+html,body,body *{font-family:Poppins,system-ui,sans-serif!important;letter-spacing:0!important}
+body{background:radial-gradient(900px 420px at 55% -60px,#1d4ed866,transparent),#06142e!important;font-weight:400}
+b,strong,h1,h2,h3,h4,h5,h6,th{font-weight:500!important}
+.top,.v2s,.v2f,.bnav{background:#071a3a!important;border-color:#ffffff24!important}
+.top a.on,.sptd a.on,.v2s a.on{background:#1d6fe8!important;color:#fff!important;border-radius:4px!important}
+.v2s{background:linear-gradient(180deg,#0f3d78,#08203f)!important}
+.box,.lg,.lu,.note,.g3>*,.v2c,.card,.cd,section.box{background:linear-gradient(135deg,#ffffff1c,#ffffff0a)!important;border:1px solid #ffffff24!important;border-radius:4px!important;box-shadow:none!important}
+.box h4,.lg h3,.tb{background:#12305c!important;color:#e8eef9!important;text-transform:uppercase;font-size:12.5px!important;letter-spacing:.04em!important}
+button,.btn,input,select,.f+label,.chip,.pill,a.main,.main{border-radius:4px!important}
+.main,button.main,.on:not(a){background:#1d6fe8!important;color:#fff!important}
+.v2s h5,.v2s .hd,.v2s>b,.v2s>strong,.v2s a:first-child{color:#e8eef9!important}.v2s [class*=h],.v2s div>b{background:#12305c!important;color:#7dd3fc!important;border-radius:4px!important}
+.lg h3,.lu h3{color:#7dd3fc!important}a.all,.v2s a[href='/ligas']{color:#7dd3fc!important}
+`
   const V2CSS = `html:root,html:root[data-theme]{color-scheme:dark;--bg:#050c14;--sf:#0a1624;--tx:#eaf1f9;--mu:#8da0b8;--ln:#ffffff0d;--lk:#1fe07a;--soft:#0e1d2f;--sel:#1fe07a;--selx:#04200f;--hl:rgba(255,255,255,.07);--sh:none;--ac:#1fe07a;--win:#1fe07a;--r:12px}
 .top{background:#050c14;border-bottom:1px solid #ffffff12;box-shadow:none}.top .w{max-width:none;padding:0 18px;height:54px}
 .sptd a,.tlk{color:#c7d3e2;font-weight:600}.sptd a.on,.tlk.on{color:#1fe07a}
@@ -1305,7 +1320,7 @@ body:has(.refx)::before{content:'';position:fixed;inset:0;z-index:-1;pointer-eve
 <link rel="icon" href="${esc(fav)}"><link rel="shortcut icon" href="${esc(fav)}"><link rel="apple-touch-icon" href="${esc(u2(st.favicon) || '/icon-192.png')}"><link rel="canonical" href="${origin}${esc(path)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc).slice(0, 200)}"><meta property="og:type" content="website"><meta property="og:url" content="${origin}${esc(path)}"><meta property="og:site_name" content="${name}"><meta property="og:locale" content="es_LA">${ogImg ? `<meta property="og:image" content="${esc(ogImg)}">${og && card ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : ''}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(ogImg)}">` : '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc).slice(0, 200)}"><meta name="theme-color" content="#0f172a">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>${head}
-<style>:root{--ac:${esc(c.accent || '#2fb59a')}}</style><link rel="stylesheet" href="/portal.css?v=${BUILD}">${st.designOld === true ? '' : `<style>${V2CSS}</style><style>:root{--ulg:${(+st.uiLogo || 100) / 100};--utm:${(+st.uiTeam || 100) / 100};--utx:${(+st.uiText || 100) / 100}}
+<style>:root{--ac:${esc(c.accent || '#2fb59a')}}</style><link rel="stylesheet" href="/portal.css?v=${BUILD}">${st.designOld === true ? '' : `<style>${V2CSS}</style>${REFON() && !own ? `<style>${SKINCSS}</style>` : ''}<style>:root{--ulg:${(+st.uiLogo || 100) / 100};--utm:${(+st.uiTeam || 100) / 100};--utx:${(+st.uiText || 100) / 100}}
 .v2g .rw .tm img,.v2g .rw .tm .lo{width:calc(38px*var(--ulg))!important;height:calc(38px*var(--ulg))!important}
 .v2g .cv-t img,.v2g .cv-t .cr{width:calc(34px*var(--ulg))!important;height:calc(34px*var(--ulg))!important}
 .v2g .lp-tm img,.v2g .lp-tm .ph,.v2g .lp-tm .lo{width:calc(64px*var(--ulg))!important;height:calc(64px*var(--ulg))!important}
