@@ -1576,7 +1576,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x')
     if (url.pathname.startsWith('/api/')) return await api(req, res, url)
-    if (url.pathname.startsWith('/ir/apuesta/')) return await api(req, res, url)   // salida a la casa de apuestas (cuenta el clic)
+    if (url.pathname.startsWith('/ir/apuesta/') || url.pathname === '/ir/patrocinador') return await api(req, res, url)   // salida a la casa de apuestas (cuenta el clic)
     const t = /^\/tiles\/(osm|night|sat|labels)\/(\d+)\/(\d+)\/(\d+)\.(?:png|jpg)$/.exec(url.pathname)
     if (t) return await tile(res, t[1], +t[2], +t[3], +t[4])
     if (url.pathname === '/portal.css' && SPORTS && SPORTS.ARCH) {
