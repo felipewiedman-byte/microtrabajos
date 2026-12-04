@@ -85,10 +85,10 @@ export default function Sell({ kind, user, onClose, onAuth, onProfile, onKind })
   if (kind === 'planes') return <div className="sheet-bg" onClick={onClose}><div className="auth sell" onClick={e => e.stopPropagation()}>
     <div className="row"><h2 className="grow" style={{ margin: 0 }}>Planes</h2><button className="icon" onClick={onClose} aria-label="Cerrar"><X size={16} /></button></div>
     <p className="meta" style={{ display: 'block', margin: '4px 0 12px' }}>Pagas en línea con {opts?.providers?.length ? opts.providers.map(p => PROV[p]).join(', ') : 'Mercado Pago o PayPal'} y se activa al instante.</p>
-    <div className="plan"><div className="row"><Megaphone size={18} color="#4cc9a0" /><b className="grow">{site.planPost?.name || 'Publicación patrocinada'}</b><span className="plan-p">{priceTxt(site, 'post')}</span></div>
+    {opts?.post?.on !== false && <div className="plan"><div className="row"><Megaphone size={18} color="#4cc9a0" /><b className="grow">{site.planPost?.name || 'Publicación patrocinada'}</b><span className="plan-p">{priceTxt(site, 'post')}</span></div>
       <ul className="sell-list">{(site.planPost?.perks || []).map((x, i) => <li key={i}>{x}</li>)}<li>{site.planPost?.days || 7} días por publicación</li></ul>
-      <button className="btn block" onClick={() => onKind('post')}>Patrocinar una publicación</button></div>
-    {opts?.plus?.on !== false && <div className="plan"><div className="row"><Star size={18} color="#b48cff" /><b className="grow">{site.planPlus?.name || 'PLANETA+'}</b><span className="plan-p">{priceTxt(site, 'plus')}</span></div>
+      <button className="btn block" onClick={() => onKind('post')}>Patrocinar una publicación</button></div>}
+    {opts?.plus?.on === true && <div className="plan"><div className="row"><Star size={18} color="#b48cff" /><b className="grow">{site.planPlus?.name || 'PLANETA+'}</b><span className="plan-p">{priceTxt(site, 'plus')}</span></div>
       <ul className="sell-list">{(site.planPlus?.perks || []).map((x, i) => <li key={i}>{x}</li>)}<li>{site.planPlus?.days || 30} días</li></ul>
       <button className="btn block" onClick={() => onKind('plus')}>Activar PLANETA+</button></div>}
     <div className="plan"><div className="row"><Megaphone size={18} color="#b48cff" /><b className="grow">{site.planEvento?.name || 'Promociona tu evento'}</b><span className="plan-p">{priceTxt(site, 'evento')}</span></div>

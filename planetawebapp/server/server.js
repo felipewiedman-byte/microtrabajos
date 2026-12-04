@@ -862,7 +862,7 @@ async function api(req, res, url) {
   }
   // ---------- ventas: emisoras y negocios pagan solos ----------
   if (p === '/api/pay/options' && method === 'GET') {
-    const st = S(); return send(res, 200, { providers: PAY.available(), currency: st.currency, radio: { amount: +st.radioAmount, usd: +st.radioUSD }, evento: { amount: +st.eventAmount, usd: +st.eventUSD }, post: { amount: +st.postAmount, usd: +st.postUSD }, packs: st.bizPacks || [], plus: { on: st.plusOn !== false, amount: +st.plusAmount, usd: +st.plusUSD }, biz: { amount: +st.bizAmount, usd: +st.bizUSD } })
+    const st = S(); return send(res, 200, { providers: PAY.available(), currency: st.currency, radio: { amount: +st.radioAmount, usd: +st.radioUSD }, evento: { amount: +st.eventAmount, usd: +st.eventUSD }, post: { on: st.postOn !== false, amount: +st.postAmount, usd: +st.postUSD }, packs: st.bizPacks || [], plus: { on: st.plusOn === true, amount: +st.plusAmount, usd: +st.plusUSD }, biz: { amount: +st.bizAmount, usd: +st.bizUSD } })
   }
   if (p === '/api/my/stations' && method === 'GET') { need(); return send(res, 200, { stations: db.prepare('SELECT id, name, city, country, lat, lon, genre, stream, logo, website, paid_until FROM stations WHERE owner_id = ? ORDER BY id DESC').all(me.id) }) }
   if ((p === '/api/my/stations' && method === 'POST') || ((m = /^\/api\/my\/stations\/(\d+)$/.exec(p)) && method === 'PUT')) {
@@ -875,7 +875,7 @@ async function api(req, res, url) {
   }
   if (p === '/api/pay' && method === 'POST') {
     need(); if (limited('payc:' + me.id, 20, 3600e3)) return send(res, 429, { error: 'Demasiados intentos de pago seguidos. Espera un rato y vuelve a intentarlo.' })
-    const b = await readBody(req), st = S(), item = b.item === 'radio' ? 'radio' : b.item === 'biz' ? 'biz' : b.item === 'evento' ? 'evento' : b.item === 'plus' && st.plusOn !== false ? 'plus' : b.item === 'post' ? 'post' : null, provider = String(b.provider || '')
+    const b = await readBody(req), st = S(), item = b.item === 'radio' ? 'radio' : b.item === 'biz' ? 'biz' : b.item === 'evento' ? 'evento' : b.item === 'plus' && st.plusOn === true ? 'plus' : b.item === 'post' && st.postOn !== false ? 'post' : null, provider = String(b.provider || '')
     if (!item) return send(res, 400, { error: 'Servicio no válido.' })
     if (!PAY.available().includes(provider)) return send(res, 400, { error: 'Ese medio de pago no está activo.' })
     let title, target
