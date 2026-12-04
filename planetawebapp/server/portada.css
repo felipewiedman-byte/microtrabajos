@@ -324,3 +324,4 @@ body:has(.lpw){height:auto!important;min-height:100vh!important;overflow:visible
 
 *{font-family:Poppins,system-ui,sans-serif!important}
 body{letter-spacing:0}
+.rf-nop{display:grid;place-items:center;align-content:center;gap:6px;height:100%;min-height:230px;font:500 30px Poppins;color:#dbe7fb;background:radial-gradient(500px 220px at 50% 40%,#1d6fe855,transparent),#081a38;text-transform:uppercase;letter-spacing:.08em}.rf-nop small{font-size:13px;color:#9fb3d1;letter-spacing:0;text-transform:none}
