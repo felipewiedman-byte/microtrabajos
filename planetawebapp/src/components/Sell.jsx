@@ -10,11 +10,11 @@ async function req(method, url, body) {
 }
 const until = t => new Date(t).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })
 
-function PayButtons({ opts, item, targetId, label }) {
+export function PayButtons({ opts, item, targetId, label }) {
   const [busy, setBusy] = useState(''), [err, setErr] = useState('')
   const go = async prov => { setErr(''); setBusy(prov); try { const d = await req('POST', '/api/pay', { item, targetId, provider: prov }); if (!d.url) throw new Error('La pasarela no devolvió el enlace de pago.'); location.href = d.url } catch (e) { setErr(e.message); setBusy('') } }
   if (!opts.providers.length) return <div className="banner">Los pagos en línea aún no están activos. Vuelve pronto.</div>
-  const n = new Intl.NumberFormat('es-CO'), price = item === 'radio' ? opts.radio : item === 'plus' ? (opts.plus || {}) : item === 'post' ? (opts.post || {}) : item === 'evento' ? (opts.evento || {}) : opts.biz
+  const n = new Intl.NumberFormat('es-CO'), price = item === 'radio' ? opts.radio : item === 'servicio' ? (opts.servicio || {}) : item === 'plus' ? (opts.plus || {}) : item === 'post' ? (opts.post || {}) : item === 'evento' ? (opts.evento || {}) : opts.biz
   return <div className="sell-pay">
     <div className="meta" style={{ display: 'block' }}>{label}</div>
     {opts.providers.map(p => <button key={p} type="button" className={'btn block' + (p === opts.providers[0] ? '' : ' ghost')} disabled={!!busy} onClick={() => go(p)}>

@@ -84,6 +84,9 @@ const BIZ_FOREVER = 253402300799000
 let bizListCache = null   // lista de negocios activos (se renueva cada 20 s o al cambiar un negocio)
 try { db.exec('ALTER TABLE users ADD COLUMN biz_until INTEGER'); db.prepare('UPDATE users SET biz_until = ? WHERE biz = 1 AND is_example = 0').run(Date.now() + 30 * 864e5); db.prepare('UPDATE users SET biz_until = ? WHERE biz = 1 AND is_example = 1').run(BIZ_FOREVER) } catch { /* ya existe */ }
 try { db.exec('ALTER TABLE users ADD COLUMN plus_until INTEGER') } catch { /* ya existe */ }
+db.exec(`CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, title TEXT NOT NULL, cat TEXT NOT NULL, text TEXT NOT NULL, price INTEGER NOT NULL DEFAULT 0, city TEXT, country TEXT, whatsapp TEXT NOT NULL, created_at INTEGER NOT NULL, active_until INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS services_act ON services(active_until, cat)`)
+const SVC_CATS = { hogar: 'Hogar y reparaciones', belleza: 'Belleza y bienestar', clases: 'Clases y tutorías', tecnologia: 'Tecnología', foto: 'Foto y video', eventos: 'Eventos y fiestas', transporte: 'Transporte y mudanzas', otros: 'Otros' }
 const bizOn = u => !!u && !!u.biz && (u.biz_until || 0) > Date.now()
 // nombres que parecen de empresa (palabras completas, para no confundir a las personas): la cuenta se crea, pero no puede publicar hasta que se active como negocio o la revises
 const BIZ_WORDS = /(^|[^a-záéíóúñ])(s\.?a\.?s\.?|s\.?a\.?|ltda|ltd|inc|llc|corp|gmbh|restaurante|restaurant|tienda|store|shop|boutique|hotel|hostal|hostel|cafeter[ií]a|pizzer[ií]a|panader[ií]a|droguer[ií]a|farmacia|cl[ií]nica|consultorio|inmobiliaria|constructora|agencia|ferreter[ií]a|supermercado|ventas|tours?|travel|oficial)([^a-záéíóúñ]|$)/i
@@ -862,7 +865,7 @@ async function api(req, res, url) {
   }
   // ---------- ventas: emisoras y negocios pagan solos ----------
   if (p === '/api/pay/options' && method === 'GET') {
-    const st = S(); return send(res, 200, { providers: PAY.available(), currency: st.currency, radio: { amount: +st.radioAmount, usd: +st.radioUSD }, evento: { amount: +st.eventAmount, usd: +st.eventUSD }, post: { on: st.postOn !== false, amount: +st.postAmount, usd: +st.postUSD }, packs: st.bizPacks || [], plus: { on: st.plusOn === true, amount: +st.plusAmount, usd: +st.plusUSD }, biz: { amount: +st.bizAmount, usd: +st.bizUSD } })
+    const st = S(); return send(res, 200, { providers: PAY.available(), currency: st.currency, radio: { amount: +st.radioAmount, usd: +st.radioUSD }, evento: { amount: +st.eventAmount, usd: +st.eventUSD }, post: { on: st.postOn !== false, amount: +st.postAmount, usd: +st.postUSD }, packs: st.bizPacks || [], servicio: { on: st.servicesOn === true, amount: +st.svcAmount, usd: +st.svcUSD, days: +st.planServicio?.days || 30 }, plus: { on: st.plusOn === true, amount: +st.plusAmount, usd: +st.plusUSD }, biz: { amount: +st.bizAmount, usd: +st.bizUSD } })
   }
   if (p === '/api/my/stations' && method === 'GET') { need(); return send(res, 200, { stations: db.prepare('SELECT id, name, city, country, lat, lon, genre, stream, logo, website, paid_until FROM stations WHERE owner_id = ? ORDER BY id DESC').all(me.id) }) }
   if ((p === '/api/my/stations' && method === 'POST') || ((m = /^\/api\/my\/stations\/(\d+)$/.exec(p)) && method === 'PUT')) {
@@ -875,17 +878,18 @@ async function api(req, res, url) {
   }
   if (p === '/api/pay' && method === 'POST') {
     need(); if (limited('payc:' + me.id, 20, 3600e3)) return send(res, 429, { error: 'Demasiados intentos de pago seguidos. Espera un rato y vuelve a intentarlo.' })
-    const b = await readBody(req), st = S(), item = b.item === 'radio' ? 'radio' : b.item === 'biz' ? 'biz' : b.item === 'evento' ? 'evento' : b.item === 'plus' && st.plusOn === true ? 'plus' : b.item === 'post' && st.postOn !== false ? 'post' : b.item === 'liga' && LIGAS ? 'liga' : null, provider = String(b.provider || '')
+    const b = await readBody(req), st = S(), item = b.item === 'radio' ? 'radio' : b.item === 'biz' ? 'biz' : b.item === 'evento' ? 'evento' : b.item === 'plus' && st.plusOn === true ? 'plus' : b.item === 'post' && st.postOn !== false ? 'post' : b.item === 'liga' && LIGAS ? 'liga' : b.item === 'servicio' && st.servicesOn === true ? 'servicio' : null, provider = String(b.provider || '')
     if (!item) return send(res, 400, { error: 'Servicio no válido.' })
     if (!PAY.available().includes(provider)) return send(res, 400, { error: 'Ese medio de pago no está activo.' })
     let title, target, ligaRow = null
     if (item === 'radio') { const x = db.prepare('SELECT id, name FROM stations WHERE id = ? AND owner_id = ?').get(+b.targetId, me.id); if (!x) return send(res, 404, { error: 'Esa emisora no es tuya.' }); target = x.id; title = `Emisora "${x.name}" en ${st.name} · 1 mes` }
     else if (item === 'evento') { const x = db.prepare('SELECT id, title, cat FROM posts WHERE id = ? AND user_id = ?').get(+b.targetId, me.id); if (!x) return send(res, 404, { error: 'Esa publicación no es tuya.' }); if (x.cat !== 'eventos') return send(res, 400, { error: 'Solo se pueden promocionar publicaciones de la categoría Eventos.' }); target = x.id; title = `Evento "${String(x.title).slice(0, 60)}" promocionado en ${st.name} · ${+st.planEvento?.days || 7} días` }
+    else if (item === 'servicio') { const x = db.prepare('SELECT id, title FROM services WHERE id = ? AND user_id = ?').get(+b.targetId, me.id); if (!x) return send(res, 404, { error: 'Ese servicio no es tuyo.' }); target = x.id; title = `Servicio "${String(x.title).slice(0, 60)}" en ${st.name} · ${+st.planServicio?.days || 30} días` }
     else if (item === 'liga') { const o = LIGAS.payable(me, b.targetId); if (o.error) return send(res, 400, { error: o.error }); ligaRow = o.league; target = ligaRow.id; title = `Entrada a la liga "${String(ligaRow.name).slice(0, 50)}" en ${st.name}` }
     else if (item === 'post') { const x = db.prepare('SELECT id, title FROM posts WHERE id = ? AND user_id = ?').get(+b.targetId, me.id); if (!x) return send(res, 404, { error: 'Esa publicación no es tuya.' }); target = x.id; title = `Publicación patrocinada "${String(x.title).slice(0, 60)}" en ${st.name} · ${+st.planPost?.days || 7} días` }
     else if (item === 'plus') { target = me.id; title = `PLANETA+ en ${st.name} · ${+st.planPlus?.days || 30} días` }
     else { if (!me.biz) return send(res, 400, { error: 'Primero activa "Es un negocio" en tu perfil.' }); target = me.id; title = `Negocio destacado "${me.biz_name || me.name}" en ${st.name} · 1 mes` }
-    const amount = +(ligaRow ? ligaRow.fee : item === 'radio' ? st.radioAmount : item === 'evento' ? st.eventAmount : item === 'plus' ? st.plusAmount : item === 'post' ? st.postAmount : st.bizAmount), usd = +(ligaRow ? Math.max(0.5, Math.round(ligaRow.fee * (+st.bizUSD || 0) / (+st.bizAmount || 1) * 100) / 100) : item === 'radio' ? st.radioUSD : item === 'evento' ? st.eventUSD : item === 'plus' ? st.plusUSD : item === 'post' ? st.postUSD : st.bizUSD), currency = provider === 'paypal' ? 'USD' : String(st.currency || 'COP').toUpperCase()
+    const amount = +(ligaRow ? ligaRow.fee : item === 'radio' ? st.radioAmount : item === 'evento' ? st.eventAmount : item === 'plus' ? st.plusAmount : item === 'post' ? st.postAmount : item === 'servicio' ? st.svcAmount : st.bizAmount), usd = +(ligaRow ? Math.max(0.5, Math.round(ligaRow.fee * (+st.bizUSD || 0) / (+st.bizAmount || 1) * 100) / 100) : item === 'radio' ? st.radioUSD : item === 'evento' ? st.eventUSD : item === 'plus' ? st.plusUSD : item === 'post' ? st.postUSD : item === 'servicio' ? st.svcUSD : st.bizUSD), currency = provider === 'paypal' ? 'USD' : String(st.currency || 'COP').toUpperCase()
     if (!(amount > 0) || (provider === 'paypal' && !(usd > 0))) return send(res, 400, { error: 'El precio aún no está configurado.' })
     const ref = 'PL' + Date.now().toString(36) + crypto.randomBytes(5).toString('hex')
     const origin = (req.headers['x-forwarded-proto'] || 'http') + '://' + (req.headers['x-forwarded-host'] || req.headers.host)
@@ -1094,6 +1098,36 @@ async function api(req, res, url) {
     }
     if (p === '/api/pred/picks' && method === 'GET' && PR) { if (!me) return send(res, 200, {}); const ids = String(url.searchParams.get('ids') || '').split(',').map(Number).filter(n => Number.isInteger(n)).slice(0, 120); return send(res, 200, PR.picks(me.id, ids)) }
     if (p === '/api/pred/me' && method === 'GET' && PR) return me ? send(res, 200, PR.mine(me.id)) : send(res, 401, { error: 'Entra a tu cuenta.' })
+  }
+  // ---------- servicios (marketplace de microservicios) ----------
+  if (p === '/api/services' && method === 'GET') {
+    const st = S(); if (st.servicesOn !== true) return send(res, 200, { on: false, cats: SVC_CATS, services: [] })
+    const cat = String(url.searchParams.get('cat') || ''), q = clean(url.searchParams.get('q'), 60).toLowerCase(), city = clean(url.searchParams.get('city'), 60).toLowerCase()
+    const rows = db.prepare(`SELECT s.id, s.title, s.cat, s.text, s.price, s.city, s.country, s.whatsapp, s.created_at, s.active_until, u.name, u.handle, u.avatar, u.hue, u.verified FROM services s JOIN users u ON u.id = s.user_id
+      WHERE s.active_until > ? AND u.suspended = 0 AND (? = '' OR s.cat = ?) AND (? = '' OR LOWER(s.title || ' ' || s.text) LIKE '%' || ? || '%') AND (? = '' OR LOWER(COALESCE(s.city, '')) LIKE '%' || ? || '%') ORDER BY s.created_at DESC LIMIT 80`).all(now(), cat, cat, q, q, city, city)
+    return send(res, 200, { on: true, cats: SVC_CATS, services: rows.map(r => ({ ...r, mine: me?.id === r.user_id })) }, { 'Cache-Control': 'no-store' })
+  }
+  if (p === '/api/my/services' && method === 'GET') { need(); return send(res, 200, { services: db.prepare('SELECT id, title, cat, text, price, city, whatsapp, created_at, active_until FROM services WHERE user_id = ? ORDER BY id DESC').all(me.id) }) }
+  if (p === '/api/services' && method === 'POST') {
+    need(); const st = S(); if (st.servicesOn !== true) return send(res, 403, { error: 'Los servicios no están activos todavía.' })
+    if (limited('svc:' + me.id, 8, 3600e3)) return send(res, 429, { error: 'Demasiados intentos. Espera un rato.' })
+    const b = await readBody(req), title = clean(b.title, 70), text = clean(b.text, 600), cat = SVC_CATS[b.cat] ? b.cat : '', wa = String(b.whatsapp || '').replace(/\D/g, ''), price = Math.max(0, Math.min(1e9, Math.round(+b.price || 0))), city = clean(b.city || me.city, 60)
+    if (title.length < 8) return send(res, 400, { error: 'El título es muy corto: di qué ofreces (mínimo 8 letras).' })
+    if (text.length < 30) return send(res, 400, { error: 'Cuenta un poco más: qué incluye, cómo trabajas y dónde (mínimo 30 letras).' })
+    if (!cat) return send(res, 400, { error: 'Elige una categoría.' })
+    if (wa.length < 8 || wa.length > 15) return send(res, 400, { error: 'Pon tu WhatsApp con el código del país (ejemplo 573001234567).' })
+    if (!city) return send(res, 400, { error: 'Pon tu ciudad.' })
+    const bad = String(st.bannedWords || '').split(/[,\n]+/).map(x => x.trim().toLowerCase()).filter(x => x.length > 2); const low = (title + ' ' + text).toLowerCase(); if (bad.some(w => low.includes(w))) return send(res, 400, { error: 'El texto contiene palabras no permitidas.' })
+    if (db.prepare('SELECT 1 FROM services WHERE user_id = ? AND LOWER(title) = ?').get(me.id, title.toLowerCase())) return send(res, 400, { error: 'Ya publicaste un servicio con ese título.' })
+    if (db.prepare('SELECT COUNT(*) n FROM services WHERE user_id = ?').get(me.id).n >= 5) return send(res, 400, { error: 'Máximo 5 servicios por cuenta. Borra alguno para publicar otro.' })
+    const free = Math.max(0, Math.min(60, Math.round(+st.svcFreeDays || 0))) * 864e5, t = now()
+    const r = db.prepare('INSERT INTO services (user_id, title, cat, text, price, city, country, whatsapp, created_at, active_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(me.id, title, cat, text, price, city, me.country || CITY_COUNTRY[me.city] || '', wa, t, t + free)
+    return send(res, 200, { id: Number(r.lastInsertRowid), freeDays: free / 864e5 })
+  }
+  if ((m = /^\/api\/services\/(\d+)$/.exec(p)) && method === 'DELETE') {
+    need(); const x = db.prepare('SELECT user_id FROM services WHERE id = ?').get(+m[1]); if (!x) return send(res, 404, { error: 'No existe ese servicio.' })
+    if (x.user_id !== me.id && !['admin', 'mod'].includes(me.role)) return send(res, 403, { error: 'Ese servicio no es tuyo.' })
+    db.prepare('DELETE FROM services WHERE id = ?').run(+m[1]); return send(res, 200, { ok: true })
   }
   // ---------- ligas de pronósticos ----------
   if (p.startsWith('/api/ligas') && LIGAS) {
@@ -1762,16 +1796,17 @@ function applyPayment(pay) {
   try {
   const ok = db.prepare("UPDATE payments SET status = 'paid', paid_at = ? WHERE id = ? AND status != 'paid'").run(now(), pay.id).changes
   if (!ok) { db.exec('ROLLBACK'); return }
-  const st = S(), month = (+(pay.item === 'radio' ? st.planRadio : pay.item === 'evento' ? st.planEvento : pay.item === 'plus' ? st.planPlus : pay.item === 'post' ? st.planPost : st.planBiz)?.days || 30) * 864e5
+  const st = S(), month = (+(pay.item === 'radio' ? st.planRadio : pay.item === 'evento' ? st.planEvento : pay.item === 'plus' ? st.planPlus : pay.item === 'post' ? st.planPost : pay.item === 'servicio' ? st.planServicio : st.planBiz)?.days || 30) * 864e5
   if (pay.item === 'radio') { const st = db.prepare('SELECT paid_until FROM stations WHERE id = ?').get(pay.target_id); if (st) db.prepare('UPDATE stations SET paid_until = ? WHERE id = ?').run(Math.max(now(), st.paid_until || 0) + month, pay.target_id); stCache = null; broadcast({ type: 'stations' }) }
   else if (pay.item === 'plus') { const u = db.prepare('SELECT plus_until FROM users WHERE id = ?').get(pay.target_id); if (u) db.prepare('UPDATE users SET plus_until = ? WHERE id = ?').run(Math.max(now(), u.plus_until || 0) + month, pay.target_id) }
+  else if (pay.item === 'servicio') { const x = db.prepare('SELECT active_until FROM services WHERE id = ?').get(pay.target_id); if (x) db.prepare('UPDATE services SET active_until = ? WHERE id = ?').run(Math.max(now(), x.active_until || 0) + month, pay.target_id) }
   else if (pay.item === 'liga') { if (LIGAS) LIGAS.paidEntry(pay.user_id, pay.target_id) }
   else if (pay.item === 'evento' || pay.item === 'post') { const x = db.prepare('SELECT promo_until FROM posts WHERE id = ?').get(pay.target_id); if (x) { const hasta = Math.max(now(), x.promo_until || 0) + month; db.prepare('UPDATE posts SET promo_until = ?, expires_at = CASE WHEN expires_at IS NULL THEN NULL ELSE MAX(expires_at, ?) END WHERE id = ?').run(hasta, hasta, pay.target_id) } }
   else { const u = db.prepare('SELECT featured_until, biz_until FROM users WHERE id = ?').get(pay.target_id); if (u) { db.prepare('UPDATE users SET featured_until = ?, biz_until = ?, biz_flag = 0 WHERE id = ?').run(Math.max(now(), u.featured_until || 0) + month, Math.min(BIZ_FOREVER, Math.max(now(), u.biz_until || 0) + month), pay.target_id); placesCache.clear(); bizListCache = null } broadcast({ type: 'post' }) }
   db.exec('COMMIT')
   } catch (e) { try { db.exec('ROLLBACK') } catch { /* nada */ } console.error('Pago aprobado pero NO se pudo activar (se reintenta):', pay.ref, e.message); return }
   console.log('Pago aprobado:', pay.ref, pay.item, pay.amount, pay.currency, pay.provider)
-  try { notify(pay.user_id, 'bizexp', null, pay.item === 'evento' || pay.item === 'post' ? pay.target_id : null, pay.item === 'radio' ? 'Pago aprobado. Tu emisora ya está activa.' : pay.item === 'evento' ? 'Pago aprobado. Tu evento ya está promocionado.' : pay.item === 'liga' ? 'Pago aprobado. ¡Ya estás dentro de la liga!' : pay.item === 'post' ? 'Pago aprobado. Tu publicación ya está patrocinada.' : pay.item === 'plus' ? 'Pago aprobado. ¡Ya tienes PLANETA+!' : 'Pago aprobado. Tu negocio ya está destacado.') } catch { /* el aviso es un extra */ }
+  try { notify(pay.user_id, 'bizexp', null, pay.item === 'evento' || pay.item === 'post' ? pay.target_id : null, pay.item === 'radio' ? 'Pago aprobado. Tu emisora ya está activa.' : pay.item === 'evento' ? 'Pago aprobado. Tu evento ya está promocionado.' : pay.item === 'servicio' ? 'Pago aprobado. Tu servicio ya está publicado.' : pay.item === 'liga' ? 'Pago aprobado. ¡Ya estás dentro de la liga!' : pay.item === 'post' ? 'Pago aprobado. Tu publicación ya está patrocinada.' : pay.item === 'plus' ? 'Pago aprobado. ¡Ya tienes PLANETA+!' : 'Pago aprobado. Tu negocio ya está destacado.') } catch { /* el aviso es un extra */ }
 }
 // por si alguien paga y no vuelve a la web: cada 2 min se revisan los pagos recientes (últimas 3 h) y, rotando, todos los pendientes de los últimos 7 días
 // (los pagos en efectivo tardan días; y si hay muchos cobros abandonados, un pago real nunca queda sin revisar)

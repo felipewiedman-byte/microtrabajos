@@ -25,6 +25,7 @@ const DeskEditor = lazy(() => import('./components/DeskEditor'))
 const DESK_EDIT = (() => { try { const q = new URLSearchParams(location.search); return q.has('preview') && q.has('desk') } catch { return false } })()
 import Sell from './components/Sell'
 import Ligas, { LigasRail } from './components/Ligas'
+import Servicios, { ServiciosRail } from './components/Servicios'
 import { WalkPanel, LiveWalksStrip, StartWalk } from './components/Walks'
 import { useWalks } from './walks'
 import { useLive } from './live'
@@ -152,7 +153,7 @@ export default function App() {
     history.replaceState(null, '', '/')
     let tries = 0
     const check = () => fetch('/api/pay/verify?ref=' + encodeURIComponent(ref)).then(r => r.json()).then(d => {
-      if (d.status === 'paid') { flash(d.item === 'radio' ? 'Pago aprobado. Tu emisora ya está sonando.' : d.item === 'liga' ? '¡Pago aprobado! Ya estás dentro de la liga.' : d.item === 'plus' ? '¡Pago aprobado! Ya tienes PLANETA+.' : d.item === 'evento' ? 'Pago aprobado. Tu evento ya está promocionado.' : 'Pago aprobado. Tu negocio ya está destacado.'); api.me().then(x => setUser(x.user)).catch(() => {}); load() }
+      if (d.status === 'paid') { flash(d.item === 'radio' ? 'Pago aprobado. Tu emisora ya está sonando.' : d.item === 'servicio' ? '¡Pago aprobado! Tu servicio ya está publicado.' : d.item === 'liga' ? '¡Pago aprobado! Ya estás dentro de la liga.' : d.item === 'plus' ? '¡Pago aprobado! Ya tienes PLANETA+.' : d.item === 'evento' ? 'Pago aprobado. Tu evento ya está promocionado.' : 'Pago aprobado. Tu negocio ya está destacado.'); api.me().then(x => setUser(x.user)).catch(() => {}); load() }
       else if (++tries < 4) setTimeout(check, 4000)
       else flash('Tu pago aún no aparece aprobado. Si pagaste, se activará solo en unos minutos.')
     }).catch(() => flash('No pudimos confirmar el pago. Si pagaste, se activará solo en unos minutos.'))
@@ -234,6 +235,7 @@ export default function App() {
       {mobile && <NotificationsButton user={user} className="notif-mobile" onOpenPost={id => setOpen(id)} onOpenChat={openChat} />}
       {adminOpen && isStaff && <Suspense fallback={<div className="toast">Cargando panel…</div>}><Admin user={user} flash={flash} onSettings={st => { applyLists(st); setSite(st); applyTheme(st) }} onClose={() => { history.replaceState(null, '', location.pathname); window.dispatchEvent(new Event('planeta:hashsync')); setAdminOpen(false) }} /></Suspense>}
       <Ligas user={user} onAuth={m => setAuth(m)} />
+      <Servicios user={user} onAuth={m => setAuth(m)} />
       {sell && <Sell kind={sell} onKind={setSell} user={user} flash={flash} onClose={() => setSell(null)} onAuth={m => { setSell(null); setAuth(m) }} onProfile={() => { setSell(null); setProfileOpen(true) }} />}
       <GoalAlert onOpen={id => id && setOpen(id)} />
       <MatchEventAlert />
@@ -875,6 +877,7 @@ function Sidebar({ bizOpen, onBiz, sitesOpen, onSites, tvOpen, onTv, eventsOpen,
     <nav className="side-nav">{NAV.map(([id, Icon, label]) => <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)} aria-label={label} data-tip={label}><Icon size={20} strokeWidth={1.75} />{id === 'mensajes' && unread > 0 && <i className="badge">{unread}</i>}</button>)}
       <button className="rail-pub" onClick={goPublish} aria-label="Publicar" data-tip="Publicar"><Plus size={20} /></button>
       <LigasRail />
+      <ServiciosRail />
       <button className="rail-plans" onClick={() => openSell('planes')} aria-label="Planes y precios" data-tip="Planes y precios"><Star size={20} strokeWidth={1.75} /></button>
       {isStaff && <button onClick={onAdmin} aria-label="Panel de administración" data-tip="Panel de administración"><ShieldCheck size={20} strokeWidth={1.75} /></button>}</nav>
     <div className="rail-notif">{notif}</div>
