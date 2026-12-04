@@ -54,23 +54,53 @@ async function computeStats(userId) {
     error: sources.filter((s) => s.status === 'error').length,
     changesToday,
     pendingAlerts: events.filter((e) => e.type === 'change' && !e.is_read).length,
-    dailyChanges: last7DaysCounts(events),
+    dailyChanges: last7DaysSeries(events),
     typeDistribution: sourceTypeDistribution(sources),
+    topSources: topSourcesByActivity(sources, events),
+    changesTodayTrend: trendVsYesterday(events, 'change'),
+    errorsTodayTrend: trendVsYesterday(events, 'error'),
   };
 }
 
-// Builds a 7-day (oldest -> newest) series of real "change" event counts, for the activity chart.
-function last7DaysCounts(events) {
+// Builds a 7-day (oldest -> newest) series of real "change" and "error" event counts.
+function last7DaysSeries(events) {
   const days = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
     const key = d.toISOString().slice(0, 10);
     const label = d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' });
-    const count = events.filter((e) => e.type === 'change' && String(e.created_at).slice(0, 10) === key).length;
-    days.push({ key, label, count });
+    const changes = events.filter((e) => e.type === 'change' && String(e.created_at).slice(0, 10) === key).length;
+    const errors = events.filter((e) => e.type === 'error' && String(e.created_at).slice(0, 10) === key).length;
+    days.push({ key, label, count: changes, changes, errors });
   }
   return days;
+}
+
+// Real change-count ranking of sources (top 5), for a "most active" list.
+function topSourcesByActivity(sources, events) {
+  const counts = {};
+  for (const e of events) {
+    if (e.type === 'change') counts[e.source_id] = (counts[e.source_id] || 0) + 1;
+  }
+  return sources
+    .map((s) => ({ ...s, changeCount: counts[s.id] || 0 }))
+    .filter((s) => s.changeCount > 0)
+    .sort((a, b) => b.changeCount - a.changeCount)
+    .slice(0, 5);
+}
+
+// % change today vs yesterday for a given event type, or null if there's nothing to compare.
+function trendVsYesterday(events, type) {
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const yesterdayKey = y.toISOString().slice(0, 10);
+  const today = events.filter((e) => e.type === type && String(e.created_at).slice(0, 10) === todayKey).length;
+  const yesterday = events.filter((e) => e.type === type && String(e.created_at).slice(0, 10) === yesterdayKey).length;
+  if (yesterday === 0) return today > 0 ? { pct: 100, up: true } : null;
+  const pct = Math.round(((today - yesterday) / yesterday) * 100);
+  return { pct: Math.abs(pct), up: pct >= 0 };
 }
 
 // Real counts of how many sources are of each monitoring type, for the donut chart.

@@ -13,43 +13,114 @@
         <h1 style="margin:0;font-size:21px;font-weight:800">Dashboard</h1>
         <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px">Datos en vivo de tu cuenta — <%= stats.totalSources %> fuentes registradas</p>
       </div>
-      <a class="btn-primary" href="/radar">+ Nuevo seguimiento</a>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="status" style="background:rgba(95,227,163,0.12);color:#5fe3a3"><span class="dot" style="background:#5fe3a3"></span>Motor activo</span>
+        <a class="btn-primary" href="/radar">+ Nuevo seguimiento</a>
+      </div>
     </div>
 
+    <% const statIcons = {
+         sources: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>',
+         changes: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 16l5-5 4 4 7-8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+         alerts: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 3.6v6.4c0 5-3.3 8-8 9.8-4.7-1.8-8-4.8-8-9.8V6.6L12 3z" stroke="currentColor" stroke-width="1.6"/></svg>',
+         error: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10.3 3.9L2.5 17.5c-.5.9.1 2 1.1 2h16.8c1 0 1.6-1.1 1.1-2L13.7 3.9c-.5-.9-1.9-.9-2.4 0z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+       };
+       function sparkline(series, color) {
+         const max = Math.max(1, ...series);
+         const w = 72, h = 26, step = w / Math.max(series.length - 1, 1);
+         const pts = series.map((v, i) => `${Math.round(i*step)},${Math.round(h - (v/max)*(h-4) - 2)}`);
+         return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+       }
+       const changesSeries = stats.dailyChanges.map(d => d.changes);
+       const errorsSeries = stats.dailyChanges.map(d => d.errors);
+    %>
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">
-      <div class="card" style="padding:18px"><p class="statlabel">FUENTES VIGILADAS</p><p style="margin:8px 0 0;font-size:26px;font-weight:800"><%= stats.totalSources %></p></div>
-      <div class="card" style="padding:18px"><p class="statlabel">CAMBIOS HOY</p><p style="margin:8px 0 0;font-size:26px;font-weight:800;color:#5fe3a3"><%= stats.changesToday %></p></div>
-      <div class="card" style="padding:18px"><p class="statlabel">ALERTAS SIN LEER</p><p style="margin:8px 0 0;font-size:26px;font-weight:800;color:#f5b94a"><%= stats.pendingAlerts %></p></div>
-      <div class="card" style="padding:18px"><p class="statlabel">CON ERROR</p><p style="margin:8px 0 0;font-size:26px;font-weight:800;color:#f5564a"><%= stats.error %></p></div>
+      <div class="card" style="padding:18px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div style="width:30px;height:30px;border-radius:9px;background:rgba(113,126,255,0.14);color:#93b1ff;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><%- statIcons.sources %></div>
+            <p class="statlabel">FUENTES VIGILADAS</p>
+            <p style="margin:6px 0 0;font-size:26px;font-weight:800"><%= stats.totalSources %></p>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="padding:18px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div style="width:30px;height:30px;border-radius:9px;background:rgba(95,227,163,0.14);color:#5fe3a3;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><%- statIcons.changes %></div>
+            <p class="statlabel">CAMBIOS HOY</p>
+            <p style="margin:6px 0 0;font-size:26px;font-weight:800;color:#5fe3a3"><%= stats.changesToday %>
+              <% if (stats.changesTodayTrend) { %><span style="font-size:11px;font-weight:700;color:<%= stats.changesTodayTrend.up ? '#5fe3a3' : '#f5564a' %>;vertical-align:middle"> <%= stats.changesTodayTrend.up ? '▲' : '▼' %><%= stats.changesTodayTrend.pct %>%</span><% } %>
+            </p>
+          </div>
+          <%- sparkline(changesSeries, '#5fe3a3') %>
+        </div>
+      </div>
+      <div class="card" style="padding:18px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div style="width:30px;height:30px;border-radius:9px;background:rgba(245,185,74,0.14);color:#f5b94a;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><%- statIcons.alerts %></div>
+            <p class="statlabel">ALERTAS SIN LEER</p>
+            <p style="margin:6px 0 0;font-size:26px;font-weight:800;color:#f5b94a"><%= stats.pendingAlerts %></p>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="padding:18px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div style="width:30px;height:30px;border-radius:9px;background:rgba(245,86,74,0.14);color:#f5564a;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><%- statIcons.error %></div>
+            <p class="statlabel">CON ERROR</p>
+            <p style="margin:6px 0 0;font-size:26px;font-weight:800;color:#f5564a"><%= stats.error %>
+              <% if (stats.errorsTodayTrend) { %><span style="font-size:11px;font-weight:700;color:<%= stats.errorsTodayTrend.up ? '#f5564a' : '#5fe3a3' %>;vertical-align:middle"> <%= stats.errorsTodayTrend.up ? '▲' : '▼' %><%= stats.errorsTodayTrend.pct %>%</span><% } %>
+            </p>
+          </div>
+          <%- sparkline(errorsSeries, '#f5564a') %>
+        </div>
+      </div>
     </div>
 
-    <% const maxDaily = Math.max(1, ...stats.dailyChanges.map(d => d.count));
-       const chartW = 560, chartH = 160, stepX = chartW / (stats.dailyChanges.length - 1);
-       const points = stats.dailyChanges.map((d, i) => {
-         const x = Math.round(i * stepX);
-         const y = Math.round(chartH - 12 - (d.count / maxDaily) * (chartH - 24));
-         return { x, y, d };
-       });
-       const linePath = points.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' ');
-       const areaPath = linePath + ` L${chartW},${chartH} L0,${chartH} Z`;
-       const totalWeek = stats.dailyChanges.reduce((a, d) => a + d.count, 0);
+    <% const maxDaily = Math.max(1, ...stats.dailyChanges.map(d => Math.max(d.changes, d.errors)));
+       const chartW = 560, chartH = 170, stepX = chartW / (stats.dailyChanges.length - 1);
+       function toPoints(key) {
+         return stats.dailyChanges.map((d, i) => {
+           const x = Math.round(i * stepX);
+           const y = Math.round(chartH - 14 - (d[key] / maxDaily) * (chartH - 28));
+           return { x, y, d };
+         });
+       }
+       const changePoints = toPoints('changes');
+       const errorPoints = toPoints('errors');
+       const path = (pts) => pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' ');
+       const changeLine = path(changePoints);
+       const changeArea = changeLine + ` L${chartW},${chartH} L0,${chartH} Z`;
+       const errorLine = path(errorPoints);
+       const totalWeek = stats.dailyChanges.reduce((a, d) => a + d.changes, 0);
+       const totalWeekErrors = stats.dailyChanges.reduce((a, d) => a + d.errors, 0);
     %>
     <div style="display:flex;gap:14px;flex-wrap:wrap">
       <div class="card" style="flex:2;min-width:360px;padding:20px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
-          <h3 style="margin:0;font-size:14px;font-weight:700">Cambios detectados — últimos 7 días</h3>
+          <div>
+            <h3 style="margin:0;font-size:14px;font-weight:700">Actividad — últimos 7 días</h3>
+            <div style="display:flex;gap:14px;margin-top:6px">
+              <span style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#9aa0b4"><span style="width:8px;height:8px;border-radius:50%;background:#93b1ff;display:inline-block"></span>Cambios</span>
+              <span style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#9aa0b4"><span style="width:8px;height:8px;border-radius:50%;background:#f5564a;display:inline-block"></span>Errores</span>
+            </div>
+          </div>
           <div style="text-align:right">
-            <p style="margin:0;font-size:20px;font-weight:800"><%= totalWeek %></p>
-            <p style="margin:0;font-size:11px;color:#6b7086">cambios reales esta semana</p>
+            <p style="margin:0;font-size:20px;font-weight:800"><%= totalWeek %> <span style="font-size:12px;color:#6b7086;font-weight:600">cambios</span></p>
+            <p style="margin:0;font-size:11px;color:#6b7086"><%= totalWeekErrors %> errores esta semana</p>
           </div>
         </div>
         <svg width="100%" height="<%= chartH %>" viewBox="0 0 <%= chartW %> <%= chartH %>" preserveAspectRatio="none" style="margin-top:12px">
           <defs><linearGradient id="dashArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#717eff" stop-opacity="0.38"/><stop offset="1" stop-color="#717eff" stop-opacity="0"/></linearGradient></defs>
           <line x1="0" y1="<%= chartH*0.25 %>" x2="<%= chartW %>" y2="<%= chartH*0.25 %>" stroke="rgba(255,255,255,0.05)"/>
           <line x1="0" y1="<%= chartH*0.6 %>" x2="<%= chartW %>" y2="<%= chartH*0.6 %>" stroke="rgba(255,255,255,0.05)"/>
-          <path d="<%= areaPath %>" fill="url(#dashArea)"/>
-          <path d="<%= linePath %>" fill="none" stroke="#93b1ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <% points.forEach(function(p) { %><circle cx="<%= p.x %>" cy="<%= p.y %>" r="3" fill="#93b1ff"/><% }); %>
+          <path d="<%= changeArea %>" fill="url(#dashArea)"/>
+          <path d="<%= changeLine %>" fill="none" stroke="#93b1ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="<%= errorLine %>" fill="none" stroke="#f5564a" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round" stroke-linejoin="round"/>
+          <% changePoints.forEach(function(p) { %><circle cx="<%= p.x %>" cy="<%= p.y %>" r="3" fill="#93b1ff"/><% }); %>
+          <% errorPoints.forEach(function(p) { if (p.d.errors > 0) { %><circle cx="<%= p.x %>" cy="<%= p.y %>" r="2.6" fill="#f5564a"/><% } }); %>
         </svg>
         <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:#6b7086">
           <% stats.dailyChanges.forEach(function(d) { %><span><%= d.label %></span><% }); %>
@@ -83,7 +154,7 @@
             <% stats.typeDistribution.forEach(function(t) { %>
               <div style="display:flex;justify-content:space-between;align-items:center">
                 <span class="legend" style="display:flex;align-items:center;gap:7px;font-size:12px;color:#9aa0b4"><span style="width:8px;height:8px;border-radius:2px;background:<%= t.color %>;display:inline-block"></span><%= t.label %></span>
-                <span style="font-size:12.5px;font-weight:700"><%= t.count %></span>
+                <span style="font-size:12.5px;font-weight:700"><%= t.count %> <span style="color:#6b7086;font-weight:600">· <%= t.pct %>%</span></span>
               </div>
             <% }); %>
           </div>
@@ -91,26 +162,58 @@
       </div>
     </div>
 
-    <div class="card" style="padding:20px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <h3 style="margin:0;font-size:14px;font-weight:700">Últimas novedades</h3>
-        <a href="/alertia" style="font-size:12.5px">Ver todas →</a>
-      </div>
-      <% if (!recentEvents.length) { %>
-        <p style="color:#6b7086;font-size:13px;padding:20px 0">Todavía no hay novedades. Añade una fuente en <a href="/radar">Mi Radar</a> para empezar a vigilar.</p>
-      <% } %>
-      <% recentEvents.forEach(function(e) {
-           const source = stats.sources.find(s => s.id === e.source_id);
-           const isErr = e.type === 'error';
-      %>
-        <div style="display:flex;align-items:center;gap:14px;padding:12px 6px;border-bottom:1px solid rgba(255,255,255,0.05)">
-          <span class="tag" style="background:<%= isErr ? 'rgba(245,86,74,0.14)' : 'rgba(95,227,163,0.12)' %>;color:<%= isErr ? '#f5564a' : '#5fe3a3' %>"><%= isErr ? 'ERROR' : 'CAMBIO' %></span>
-          <div style="flex:1">
-            <p style="margin:0;font-size:13.5px;font-weight:600"><%= e.message %></p>
-            <p style="margin:2px 0 0;font-size:11.5px;color:#6b7086"><%= source ? source.name : 'Fuente eliminada' %> · <%= new Date(e.created_at).toLocaleString('es-CO') %></p>
-          </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <div class="card" style="flex:1;min-width:320px;padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h3 style="margin:0;font-size:14px;font-weight:700">Fuentes con más actividad</h3>
+          <a href="/radar" style="font-size:12px">Ver todas →</a>
         </div>
-      <% }); %>
+        <% if (!stats.topSources.length) { %>
+          <p style="color:#6b7086;font-size:12.5px;padding:10px 0">Aún no hay cambios suficientes para rankear fuentes.</p>
+        <% } else {
+             const maxChange = Math.max(...stats.topSources.map(s => s.changeCount));
+             const barColors = ['#5fe3a3','#93b1ff','#f5b94a','#c084fc','#f5564a'];
+        %>
+          <div style="display:flex;flex-direction:column;gap:11px">
+            <% stats.topSources.forEach(function(s, i) { %>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px">
+                  <span style="font-weight:600"><%= s.name %></span>
+                  <span style="font-weight:700;color:#6b7086"><%= s.changeCount %></span>
+                </div>
+                <div style="height:6px;border-radius:999px;background:#1a1f33;overflow:hidden">
+                  <div style="height:100%;border-radius:999px;background:<%= barColors[i % barColors.length] %>;width:<%= Math.max(6, Math.round((s.changeCount/maxChange)*100)) %>%"></div>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
+      </div>
+
+      <div class="card" style="flex:1.4;min-width:360px;padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="margin:0;font-size:14px;font-weight:700">Últimas novedades</h3>
+          <a href="/alertia" style="font-size:12.5px">Ver todas →</a>
+        </div>
+        <% if (!recentEvents.length) { %>
+          <p style="color:#6b7086;font-size:13px;padding:20px 0">Todavía no hay novedades. Añade una fuente en <a href="/radar">Mi Radar</a> para empezar a vigilar.</p>
+        <% } %>
+        <% recentEvents.forEach(function(e) {
+             const source = stats.sources.find(s => s.id === e.source_id);
+             const isErr = e.type === 'error';
+        %>
+          <div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <div style="width:28px;height:28px;border-radius:9px;background:<%= isErr ? 'rgba(245,86,74,0.14)' : 'rgba(95,227,163,0.14)' %>;color:<%= isErr ? '#f5564a' : '#5fe3a3' %>;display:flex;align-items:center;justify-content:center;flex:0 0 auto">
+              <% if (isErr) { %><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10.3 3.9L2.5 17.5c-.5.9.1 2 1.1 2h16.8c1 0 1.6-1.1 1.1-2L13.7 3.9c-.5-.9-1.9-.9-2.4 0z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              <% } else { %><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 16l5-5 4 4 7-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><% } %>
+            </div>
+            <div style="flex:1;min-width:0">
+              <p style="margin:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><%= e.message %></p>
+              <p style="margin:2px 0 0;font-size:11.5px;color:#6b7086"><%= source ? source.name : 'Fuente eliminada' %> · <%= new Date(e.created_at).toLocaleString('es-CO') %></p>
+            </div>
+          </div>
+        <% }); %>
+      </div>
     </div>
   </main>
 </div>
