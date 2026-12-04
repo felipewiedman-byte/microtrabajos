@@ -737,6 +737,12 @@ async function api(req, res, url) {
     const houses = country ? (st.bets || []).filter(h => h.url && (h.countries.includes(country) || h.countries.includes('ALL'))).map(h => ({ id: h.id, name: h.name, color: h.color })) : []
     return send(res, 200, { on: true, country, houses }, { 'Cache-Control': 'private, max-age=600' })
   }
+  if (p === '/ir/patrocinador' && method === 'GET') {
+    const sp = S().sponsor
+    if (!sp || !sp.on || !sp.url) { res.writeHead(302, { Location: '/partidos' }); return res.end() }
+    if (!limited('spc:' + ipOf(req), 30, 60e3)) { try { db.prepare('INSERT INTO bet_clicks (day, house, n) VALUES (?, ?, 1) ON CONFLICT(day, house) DO UPDATE SET n = n + 1').run(new Date().toISOString().slice(0, 10), 'patrocinador') } catch { /* sin conteo */ } }
+    res.writeHead(302, { Location: sp.url, 'Cache-Control': 'no-store' }); return res.end()
+  }
   // salida a la casa de apuestas: cuenta el clic (por día y casa) y redirige SOLO a un enlace guardado en el panel
   if ((m = /^\/ir\/apuesta\/([a-z0-9-]{1,30})$/.exec(p)) && method === 'GET') {
     const st = S(), h = st.betsOn && (st.bets || []).find(x => x.id === m[1] && x.url)

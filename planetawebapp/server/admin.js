@@ -18,7 +18,7 @@ const DEFAULTS = {
   planBiz: { name: 'Negocio destacado', days: 30, perks: ['Pin dorado en el mapa, visible antes que los demás', 'Tus ofertas y publicaciones salen primero', 'Ficha con fotos, horario, WhatsApp y "Cómo llegar"'] },
   legalTerms: '', legalPrivacy: '',
   festivalsOn: true, holidaysOn: false, festivalsCustom: [],
-  hereOn: false, tvOn: true,  quakesOn: true, quakeHours: 6, cityReal: 'admin', cityPeople: 'admin', betsOn: false, bets: [],
+  hereOn: false, tvOn: true,  quakesOn: true, quakeHours: 6, cityReal: 'admin', cityPeople: 'admin', betsOn: false, bets: [], sponsor: { on: false, name: '', text: '', url: '', matchId: '' },
   sportsOn: false, sportsAll: false, partidosOn: true, pronosOn: true, fillOn: true, fillMax: 30, partidosSports: true, partidosTitle: '', partidosDesc: '', partidosKeywords: '', partidosOg: '', archiveDays: 40, archiveDaysTop: 365, matchSound: true, matchSoundScope: 'all', matchCrowd: true, sportsEspnOnly: false, sportsTodayOnly: true, otherSportsOnMap: true, espnLeaguesOff: [], espnTeamsOff: [], sportsMinorZoom: 0, sportsProvider: 'apifootball', sportsTeams2: [], sportsLeagues: [], sportsLeagues2: [], sportsDailyMax: 90, sportsLiveMin: 10, sportsDetailMin: 5,
   sportsTeams: ['Real Madrid', 'Barcelona', 'Atletico Madrid', 'Manchester City', 'Manchester United', 'Liverpool', 'Arsenal', 'Chelsea', 'Tottenham', 'Bayern Munchen', 'Bayern Munich', 'Borussia Dortmund', 'Paris Saint Germain', 'Juventus', 'Inter', 'AC Milan', 'Napoli', 'Benfica', 'FC Porto', 'Ajax', 'Boca Juniors', 'River Plate', 'Flamengo', 'Palmeiras', 'Atletico Nacional', 'Millonarios', 'America de Cali', 'Junior', 'Independiente Santa Fe', 'Deportivo Cali', 'Independiente Medellin', 'Club America', 'Guadalajara Chivas', 'Cruz Azul', 'Inter Miami', 'Colombia', 'Argentina', 'Brazil', 'Spain', 'France', 'England', 'Germany', 'Portugal', 'Mexico', 'USA'],
   sizes: {}, textColors: {}, weights: {}, postTTLHours: 24,
@@ -84,6 +84,7 @@ function init(db, DATA) {
       hereOn: v => !!v, tvOn: v => !!v, cityReal: v => ['off', 'admin', 'all'].includes(v) ? v : 'admin', cityPeople: v => ['off', 'admin', 'all'].includes(v) ? v : 'admin',
       // apuestas (afiliados): solo enlaces https; países con código de 2 letras (o ALL); como mucho 10 casas
       betsOn: v => !!v,
+      sponsor: v => ({ on: !!v?.on, name: str(v?.name, 40), text: str(v?.text, 90), url: /^https:\/\/[^\s"'<>]{4,500}$/.test(String(v?.url || '')) ? String(v.url) : '', matchId: str(v?.matchId, 40) }),
       bets: v => (Array.isArray(v) ? v : []).slice(0, 10).map(h => ({ id: String(h?.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30),
         name: str(h?.name, 40), url: /^https:\/\/[^\s"'<>]{4,500}$/.test(String(h?.url || '')) ? String(h.url) : '', color: /^#[0-9a-f]{6}$/i.test(String(h?.color || '')) ? h.color : '#1f8a4c',
         countries: [...new Set((Array.isArray(h?.countries) ? h.countries : String(h?.countries || '').split(/[\s,;]+/)).map(c => String(c).trim().toUpperCase()).filter(c => /^([A-Z]{2}|ALL)$/.test(c)))].slice(0, 40) })).filter(h => h.id && h.name),  quakesOn: v => !!v, quakeHours: v => Math.max(1, Math.min(24, Math.round(+v) || 6)),

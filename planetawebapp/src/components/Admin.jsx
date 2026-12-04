@@ -788,9 +788,19 @@ function BetsTab({ draft, setDraft, save }) {
   const list = draft.bets || [], set = (i, k, v) => setDraft({ ...draft, bets: list.map((h, j) => j === i ? { ...h, [k]: v } : h) })
   const [clicks, setClicks] = useState(null)
   useEffect(() => { req('GET', '/api/admin/bets/clicks').then(d => setClicks(d.rows)).catch(() => setClicks([])) }, [])
-  const out = () => save({ betsOn: !!draft.betsOn, bets: list.map(h => ({ ...h, countries: Array.isArray(h.countries) ? h.countries : String(h.countries || '').split(/[\s,;]+/) })) })
+  const sp = draft.sponsor || {}, setSp = (k, v) => setDraft({ ...draft, sponsor: { ...sp, [k]: v } })
+  const out = () => save({ betsOn: !!draft.betsOn, sponsor: sp, bets: list.map(h => ({ ...h, countries: Array.isArray(h.countries) ? h.countries : String(h.countries || '').split(/[\s,;]+/) })) })
   return <Section title="Apuestas (afiliados)" sub="Pega aquí el enlace de afiliado que te dio cada casa de apuestas y los países donde tiene licencia (códigos de 2 letras, por ejemplo CO, PE, MX; ALL = todos). Si el país de la persona no coincide o no se puede saber, no se muestra nada." actions={<button className="btn" onClick={out}>Guardar</button>}>
     <label className="toggle"><span><b>Mostrar botones de apuestas</b><br /><small className="meta">Solo en partidos en vivo o por jugar, con «+18 · Juega con responsabilidad».</small></span><input type="checkbox" checked={!!draft.betsOn} onChange={e => setDraft({ ...draft, betsOn: e.target.checked })} /><i /></label>
+    <div className="adm-card" style={{ margin: '12px 0' }}>
+      <label className="toggle"><span><b>Patrocinio «Partido del día presentado por…»</b><br /><small className="meta">Franja arriba del partido. Se cobra aparte a la marca; los clics salen en la lista de abajo como «patrocinador».</small></span><input type="checkbox" checked={!!sp.on} onChange={e => setSp('on', e.target.checked)} /></label>
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap', margin: '8px 0' }}>
+        <input className="field" style={{ width: 160 }} placeholder="Marca" value={sp.name || ''} onChange={e => setSp('name', e.target.value)} />
+        <input className="field grow" style={{ minWidth: 200 }} placeholder="Frase corta (opcional)" value={sp.text || ''} onChange={e => setSp('text', e.target.value)} />
+        <input className="field grow" style={{ minWidth: 200 }} placeholder="https://… enlace de la marca" value={sp.url || ''} onChange={e => setSp('url', e.target.value)} />
+        <input className="field" style={{ width: 170 }} placeholder="ID del partido (vacío = todos)" value={sp.matchId || ''} onChange={e => setSp('matchId', e.target.value)} />
+      </div>
+    </div>
     {list.map((h, i) => <div key={i} className="row" style={{ gap: 8, flexWrap: 'wrap', margin: '10px 0', alignItems: 'center' }}>
       <input className="field" style={{ width: 150 }} placeholder="Nombre (BetPlay)" value={h.name || ''} onChange={e => set(i, 'name', e.target.value)} />
       <input className="field grow" style={{ minWidth: 220 }} placeholder="https://… tu enlace de afiliado" value={h.url || ''} onChange={e => set(i, 'url', e.target.value)} />
