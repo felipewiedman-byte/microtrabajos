@@ -1224,11 +1224,18 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
     if (need.length) { await Promise.race([Promise.all(need.map(r => detail(r).catch(() => null))), new Promise(ok => setTimeout(ok, 4000))]); rows = db.prepare('SELECT * FROM match_archive WHERE day = ? AND sport = \'futbol\' ORDER BY kickoff, id').all(day) }
     // la página principal junta todos los deportes: en vivo, últimos resultados y lo de cada deporte
     const otherRows = hub ? db.prepare("SELECT " + COLS + " FROM match_archive WHERE sport != 'futbol' AND day = ? ORDER BY kickoff, id").all(day) : []
-    const allRows = [...rows, ...otherRows]
+    // partidos que siguen en vivo y empezaron antes de la medianoche (su dia es el de ayer): se siguen mostrando hoy
+    let rows2 = rows, other2 = otherRows
+    if (isToday) { const prevDay = dayOf(Date.parse(day + 'T12:00:00Z') - 864e5)
+      const pl = db.prepare(`SELECT ${COLS} FROM match_archive WHERE day = ? AND status IN (${LIVE.map(() => '?').join(',')}) ORDER BY kickoff, id`).all(prevDay, ...LIVE)
+      const dup = new Set([...rows, ...otherRows].map(r => r.id)), nw = pl.filter(r => !dup.has(r.id))
+      rows2 = [...nw.filter(r => (r.sport || 'futbol') === 'futbol'), ...rows]; other2 = hub ? [...nw.filter(r => (r.sport || 'futbol') !== 'futbol'), ...otherRows] : otherRows }
+    rows = rows2
+    const allRows = [...rows, ...other2]
     const nextDays = hub ? [1, 2].map(i => { const d = dayOf(now() + i * 864e5); return { d, rows: db.prepare(`SELECT ${COLS} FROM match_archive WHERE day = ? AND status NOT IN ('FT','AET','PEN','PST','CANC','ABD','AWD','WO') ORDER BY (CASE WHEN sport = 'futbol' AND slug IN (${ESPN.TOP.map(() => '?').join(',')}) THEN 0 ELSE 1 END), kickoff LIMIT 40`).all(d, ...ESPN.TOP) } }) : []
     const recent = hub ? db.prepare(`SELECT ${COLS} FROM match_archive WHERE status IN (${DONE.map(() => '?').join(',')}) AND kickoff > ? ORDER BY kickoff DESC LIMIT 24`).all(...DONE, now() - 24 * 3600e3) : []
     const nLive = allRows.filter(isLive).length, nFin = allRows.filter(isDone).length, nNx = allRows.length - nLive - nFin
-    const gs = groups(rows), live = allRows.filter(isLive), st = S()
+    const gs = groups(rows2), live = allRows.filter(isLive), st = S()
     // lado derecho: clasificación y goleadores de la liga más importante del día
     let feat = null; const fl = gs.find(g => LG[g.slug]); if (fl) { const all = leagueRows(fl.slug); const t = await tablaDe(fl.slug, all, 2500); if (t) feat = { slug: fl.slug, name: fl.league, t: t.groups[0], sc: scorers(all) } }
     const upc = rows.filter(r => !isLive(r) && !isDone(r)).slice(0, 10)
