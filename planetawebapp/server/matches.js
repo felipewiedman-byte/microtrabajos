@@ -1542,7 +1542,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
   const scorersBox = (list, n = 8) => list.length ? `<table class="tb"><thead><tr><th>#</th><th class="tn">Jugador</th><th>Equipo</th><th>PJ</th><th>Goles</th></tr></thead><tbody>${list.slice(0, n).map((x, i) => `<tr><td class="rk">${i + 1}</td><td class="tn"><span class="gsp"><em><i>${esc(String(x.p).split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase())}</i>${x.ph ? `<img src="${esc(x.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</em><b>${esc(x.p)}</b></span></td><td>${esc(tn(x.team))}</td><td>${x.pj}</td><td class="p">${x.g}${x.pen ? ` <span class="mu" style="font-weight:500">(${x.pen}p)</span>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Todavía no hay goleadores registrados en el archivo.</div>'
 
   const REFON = () => S().designRef === true || process.env.PLANETA_REF === '1'
-  async function dayPage(day, isToday, hub = false, allView = false) {
+  async function dayPage(day, isToday, hub = false, allView = false, force = null) {
     warmLogos().catch(() => {})
     let rows = db.prepare('SELECT * FROM match_archive WHERE day = ? AND sport = \'futbol\' ORDER BY kickoff, id').all(day)
     const need = isToday ? rows.filter(r => isLive(r) && r.eid && (r.gh || r.ga) && evOf(r).length < (r.gh || 0) + (r.ga || 0)).slice(0, 12) : []
@@ -1605,8 +1605,8 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
     const REF = hub && (st.designRef === true || process.env.PLANETA_REF === '1')
     let bodyRef = '', PORT = ''
     if (REF) {
-      const bm = (mainM && isLive(mainM)) ? mainM : (allRows.find(isLive) || mainM || allRows[0] || null)
-      const bdet = bm ? (bm === mainM ? mainDet : await Promise.race([detail(bm).catch(() => null), new Promise(ok => setTimeout(() => ok(null), 1500))])) : null
+      const bm = force ? force : (mainM && isLive(mainM)) ? mainM : (allRows.find(isLive) || mainM || allRows[0] || null)
+      const bdet = bm ? (bm === mainM ? mainDet : await Promise.race([detail(bm).catch(() => null), new Promise(ok => setTimeout(() => ok(null), force ? 4000 : 1500))])) : null
       const bigL = (u, n) => img(u) ? `<img src="${esc(img(u))}" alt="" loading="lazy" data-n="${esc(n || '')}">` : crest(n)
       // foto de un jugador del equipo: primero la alineación de este partido; si no hay, la de sus partidos anteriores guardados
       const teamPh = tm => { try { for (const r of db.prepare("SELECT home, away, detail FROM match_archive WHERE (home = ? OR away = ?) AND detail != '' AND detail IS NOT NULL ORDER BY kickoff DESC LIMIT 8").all(tm, tm)) { const d = JSON.parse(r.detail || '{}'), pl = d?.lineups?.[r.home === tm ? 'home' : 'away']?.players || [], p = pl.find(x => x.ph && x.st && /^(F|FW|ST|CF|LW|RW|AM|G|C)/i.test(x.pos || '')) || pl.find(x => x.ph && x.st) || pl.find(x => x.ph); if (p) return p } } catch { /* sin foto */ } return null }
@@ -1774,13 +1774,14 @@ ${gs.length > 1 ? `<div class="box v2xt" style="grid-column:span ${xspan(extra.l
     const body = REF ? bodyRef : bodyOld
     const t = isToday && hub && st.partidosTitle ? String(st.partidosTitle) : hub ? 'Resultados deportivos en vivo: fútbol, baloncesto, tenis y más' : isToday ? 'Resultados de fútbol de hoy: marcadores en vivo' : `Resultados del ${longDay(day)}`
     const d = isToday && hub && st.partidosDesc ? String(st.partidosDesc) : hub ? 'Marcadores en vivo y últimos resultados de fútbol, baloncesto, béisbol, hockey, fútbol americano, tenis y MMA, con tablas, goleadores y tarjetas.' : `Resultados, marcadores en vivo, goles, tarjetas y tablas de posiciones de los partidos de fútbol del ${longDay(day)}.`
-    return { status: 200, cache: isToday ? 30 : 600, html: shell({ title: t, desc: d, path: hub ? (isToday ? '/partidos' : '/partidos/' + day) : isToday ? '/partidos/futbol' : '/partidos/' + day, body, nav: 'p', live: isToday, sp: hub ? 'inicio' : 'futbol', noindex: !allRows.length, kw: gs.slice(0, 8).map(g => g.league), ref: REF, own: PORT }) }
+    return { status: 200, cache: isToday ? 30 : 600, html: shell({ title: force ? `${tn(force.home)} ${force.gh == null ? 'vs' : force.gh + ' - ' + force.ga} ${tn(force.away)}${isLive(force) ? ' · en vivo' : isDone(force) ? ' · resultado final' : ''}` : t, desc: force ? `${tn(force.home)} vs ${tn(force.away)} (${lgName(force)}): marcador, goles, tarjetas, alineaciones y estadísticas.` : d, path: force ? matchUrl(force) : hub ? (isToday ? '/partidos' : '/partidos/' + day) : isToday ? '/partidos/futbol' : '/partidos/' + day, body, nav: 'p', live: isToday, sp: hub ? 'inicio' : 'futbol', noindex: !allRows.length, kw: gs.slice(0, 8).map(g => g.league), ref: REF, own: PORT }) }
   }
   const EVL = e => e.type === 'Goal' ? (e.d === 'Own Goal' ? 'Autogol' : e.d === 'Penalty' ? 'Gol de penal' : e.d === 'Missed Penalty' ? 'Penal fallado' : 'Gol') : e.type === 'Card' ? (/red/i.test(e.d) ? 'Tarjeta roja' : 'Tarjeta amarilla') : ''
   const sv = x => { const n = parseFloat(String(x).replace('%', '').replace(',', '.')); return Number.isFinite(n) ? n : 0 }
   async function matchPage(r) {
     r = withVenue(r)
     if (r.sport && r.sport !== 'futbol') return sportMatchPage(r)
+    if (REFON()) return dayPage(r.day, r.day === dayOf(now()), true, false, r)
     let ev = evOf(r).filter(e => EVL(e))
     const [det, tabla] = await Promise.all([detail(r).catch(() => null), r.slug ? tablaDe(r.slug, leagueRows(r.slug), 3000) : null])
     const tline = [...ev.map(e => ({ ...e, t: e.t, o: e.t * 100 + (e.x || 0) })), ...((det?.subs || []).map(x => ({ sub: 1, t: x.t, o: x.t * 100, inn: x.inn, out: x.out, team: x.team })))].sort((a, b) => a.o - b.o)
