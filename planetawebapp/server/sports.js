@@ -724,6 +724,24 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
           if (FILL.isEmpty(d)) ARCH.fillMark(r.id, false, afid); else { ARCH.fillSave(r.id, d); n++ }
         } catch (e) { state.lastError = 'Completar: ' + e.message; if (/L[ií]mite|llave/i.test(e.message)) break }
       }
+      // fotos: con la alineación de ESPN ya guardada, API-Football aporta el id de cada jugador por camiseta (1 consulta por partido)
+      for (const c of ARCH.photoCandidates(3)) {
+        if (fillUsed() >= max) break
+        const r = c.row, d = c.d, date = new Date(r.kickoff).toISOString().slice(0, 10)
+        try {
+          let list = fillCache.get(date); if (!list || now() - list.t > 45 * 60e3) { fillBump(); list = { t: now(), v: await api('/fixtures?date=' + date + '&timezone=UTC') }; fillCache.set(date, list) }
+          const f = FILL.findFixture(list.v, r); if (!f) { ARCH.photoSave(r.id, d, false); continue }
+          if (fillUsed() >= max) break
+          fillBump(); const lu = await api('/fixtures/lineups?fixture=' + f.id)
+          let got = 0
+          for (const t of lu || []) {
+            const side = FILL.sameTeam(t.team?.name, r.home) ? (f.swapped ? 'away' : 'home') : FILL.sameTeam(t.team?.name, r.away) ? (f.swapped ? 'home' : 'away') : null; if (!side) continue
+            const byN = new Map(); for (const p of [...(t.startXI || []), ...(t.substitutes || [])]) if (p.player?.id && p.player?.number != null) byN.set(String(p.player.number), p.player.id)
+            for (const p of d.lineups?.[side]?.players || []) { const id = byN.get(String(p.n)); if (id) { p.ph = 'https://media.api-sports.io/football/players/' + (+id) + '.png'; got++ } }
+          }
+          ARCH.photoSave(r.id, d, got > 0)
+        } catch (e) { state.lastError = 'Fotos: ' + e.message; if (/L[ií]mite|llave/i.test(e.message)) break }
+      }
     } finally { filling = false; if (fillCache.size > 6) fillCache.delete(fillCache.keys().next().value) }
     return n
   }

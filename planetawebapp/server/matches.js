@@ -194,6 +194,24 @@ module.exports = function matches({ db, S, now, broadcast }) {
     }
     return out.sort((a, b) => a.pri - b.pri).slice(0, limit)
   }
+  // fotos: partidos de fútbol en vivo o recién terminados con alineación de ESPN a los que aún no se les completó la foto de cada jugador
+  db.exec('CREATE TABLE IF NOT EXISTS photo_log (mid INTEGER PRIMARY KEY, tries INTEGER DEFAULT 0, last INTEGER DEFAULT 0)')
+  const qPhLog = db.prepare('SELECT * FROM photo_log WHERE mid = ?')
+  function photoCandidates(limit = 3) {
+    const rows = db.prepare("SELECT * FROM match_archive WHERE sport = 'futbol' AND kickoff > ? AND kickoff < ? ORDER BY kickoff DESC LIMIT 300").all(now() - 20 * 3600e3, now() + 10 * 60e3), out = []
+    for (const r of rows) {
+      if (!LIVE.includes(r.status) && !DONE.includes(r.status)) continue
+      let d = null; try { d = r.detail ? JSON.parse(r.detail) : null } catch { /* nada */ }
+      if (!d || d.phx || d.src === 'af' || !((d.lineups?.home?.players?.length || 0) + (d.lineups?.away?.players?.length || 0))) continue
+      const lg = qPhLog.get(r.id) || { tries: 0, last: 0 }; if (lg.tries >= 3 || now() - lg.last < 15 * 60e3) continue
+      out.push({ row: r, d, pri: (/^col\./.test(r.slug) ? 0 : LG[r.slug] ? 1 : 2) * 2 + (LIVE.includes(r.status) ? 0 : 1) })
+    }
+    return out.sort((x, y) => x.pri - y.pri).slice(0, limit)
+  }
+  function photoSave(mid, d, ok) {
+    const o = qPhLog.get(mid) || { tries: 0 }; db.prepare('INSERT OR REPLACE INTO photo_log (mid, tries, last) VALUES (?, ?, ?)').run(mid, o.tries + 1, now())
+    if (ok) { d.phx = 1; db.prepare('UPDATE match_archive SET detail = ? WHERE id = ?').run(JSON.stringify(d), mid) }
+  }
   // partidos de ejemplo para la prueba del panel: primero los de Colombia
   const fillSample = (n = 4) => db.prepare("SELECT * FROM match_archive WHERE sport = 'futbol' AND kickoff > ? AND kickoff < ? ORDER BY CASE WHEN slug LIKE 'col.%' THEN 0 ELSE 1 END, kickoff DESC LIMIT ?").all(now() - 30 * 3600e3, now() + 6 * 3600e3, n)
   const fillInfo = mid => qFillLog.get(mid) || null
@@ -2118,5 +2136,5 @@ ${!hasPl && !singles ? `<div class="pt1">${courtOf(r.sport, [], false)}</div><di
     return u.join('')
   }
   const hasLive = () => !!db.prepare(`SELECT 1 FROM match_archive WHERE status IN (${LIVE.map(() => '?').join(',')}) AND kickoff > ? LIMIT 1`).get(...LIVE, now() - 5 * 3600e3)
-  return { markShared, postMatch, goneInfo, PRED, save, hide, page, sitemapUrls, finalizeOld, purgeOld, dayOf, hasLive, syncSports, cardKey, cardTokOk, fillCandidates, fillSave, fillMark, fillSample, fillInfo, fillReset, cardPayloadById, css: () => CSS, build: BUILD }
+  return { markShared, postMatch, goneInfo, PRED, save, hide, page, sitemapUrls, finalizeOld, purgeOld, dayOf, hasLive, syncSports, cardKey, cardTokOk, fillCandidates, fillSave, fillMark, photoCandidates, photoSave, fillSample, fillInfo, fillReset, cardPayloadById, css: () => CSS, build: BUILD }
 }
