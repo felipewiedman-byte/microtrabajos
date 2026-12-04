@@ -937,7 +937,7 @@ body:has(#rt-t:checked) label[for=rt-t],body:has(#rt-g:checked) label[for=rt-g],
 .v2hub .lp-g>.lp-m{min-width:0}
 .sp-stage{order:6;margin:0;padding:10px 12px 8px;border-radius:12px;border:1px solid #ffffff12;background:linear-gradient(180deg,#0a1830,#14284a 45%,#0a1624);color:#fff;min-width:0}
 .sp-hd{text-align:center;font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:#cfd8e6;margin-bottom:6px}.sp-hd a{color:#1fe07a;margin-left:8px}
-.sp-cv{display:block;width:100%;aspect-ratio:1000/420;border-radius:8px;margin-top:8px}.sp-note{text-align:center;font-size:11px;color:#8da0b8;margin-top:6px}
+.sp-cv{display:block;width:100%;aspect-ratio:1000/524;border-radius:8px;margin-top:8px}.sp-note{text-align:center;font-size:11px;color:#8da0b8;margin-top:6px}
 body.has-stage .lp{display:none!important}
 /* alineaciones en vidrio */
 .v2hub .lp-x{background:#ffffff0c;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border:1px solid #ffffff14;box-shadow:0 10px 30px #00000055,inset 0 1px 0 #ffffff14;border-radius:8px}

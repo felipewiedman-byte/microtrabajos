@@ -1,144 +1,177 @@
-// Escenarios animados por deporte (baloncesto, hockey, fútbol americano, tenis, béisbol, MMA).
+// Escenarios animados por deporte, en perspectiva y con estadio, igual que la cancha de fútbol.
 // Es una animación ilustrativa dibujada en canvas: el marcador, los equipos y el estado son los reales del partido; los movimientos son simulados.
-const W = 1000, H = 420
+const VW = 1000, VH = 524, WW = 1000, WH = 420            // lienzo y mundo (coordenadas del juego)
+const D = 130, HF = 68, wFar = D / (D + HF), TOP = 104, BOT = 488
 const R = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v))
-const HOME = '#2f6fe0', AWAY = '#e0443a'
+const HOME = '#2f6fe0', AWAY = '#d93a3a'
+// perspectiva: x,y del mundo -> pantalla (w es la escala por profundidad)
+const P = (x, y) => { const w = D / (D + (HF - y * HF / WH)); return [VW / 2 + (x - WW / 2) * 0.98 * w, TOP + (BOT - TOP) * (w - wFar) / (1 - wFar), w] }
 
 class Ent {
   constructor(x, y, team, n, sp = 1) { this.x = x; this.y = y; this.tx = x; this.ty = y; this.team = team; this.n = n; this.sp = sp }
   go(x, y) { this.tx = x; this.ty = y }
   step(dt) { const dx = this.tx - this.x, dy = this.ty - this.y, d = Math.hypot(dx, dy); if (d < 1) return; const m = Math.min(d, this.sp * dt * 60); this.x += dx / d * m; this.y += dy / d * m }
 }
-const dot = (g, e, r = 11) => {
-  g.fillStyle = '#0006'; g.beginPath(); g.ellipse(e.x + 2, e.y + 4, r, r * .55, 0, 0, 7); g.fill()
-  g.fillStyle = e.team ? AWAY : HOME; g.beginPath(); g.arc(e.x, e.y, r, 0, 7); g.fill()
-  g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke()
-  g.fillStyle = '#fff'; g.font = '700 ' + Math.round(r * .95) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.n, e.x, e.y + 1)
+
+// ---------- dibujo en perspectiva ----------
+const poly = (g, pts, fill, stroke, lw = 2) => { g.beginPath(); pts.forEach(([x, y], i) => { const [a, b] = P(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b) }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill() } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke() } }
+const quad = (g, x1, y1, x2, y2, fill, stroke, lw) => poly(g, [[x1, y1], [x2, y1], [x2, y2], [x1, y2]], fill, stroke, lw)
+const seg = (g, x1, y1, x2, y2, c = '#fff', lw = 2.2) => { const [a, b, w] = P(x1, y1), [c2, d] = P(x2, y2); g.strokeStyle = c; g.lineWidth = lw * (0.6 + w * .5); g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.stroke() }
+const ring = (g, cx, cy, rx, ry, c = '#fff', a0 = 0, a1 = Math.PI * 2, lw = 2.2) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); for (let i = 0; i <= 40; i++) { const a = a0 + (a1 - a0) * i / 40, [x, y] = P(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry); i ? g.lineTo(x, y) : g.moveTo(x, y) } g.stroke() }
+const post = (g, x, y, h, c = '#fff', lw = 3) => { const [a, b, w] = P(x, y); g.strokeStyle = c; g.lineWidth = lw * w; g.beginPath(); g.moveTo(a, b); g.lineTo(a, b - h * w); g.stroke() }
+const rrectPts = (x1, y1, x2, y2, r) => { const o = []; [[x1 + r, y1 + r, Math.PI, 1.5 * Math.PI], [x2 - r, y1 + r, 1.5 * Math.PI, 2 * Math.PI], [x2 - r, y2 - r, 0, .5 * Math.PI], [x1 + r, y2 - r, .5 * Math.PI, Math.PI]].forEach(([cx, cy, a0, a1]) => { for (let i = 0; i <= 8; i++) { const a = a0 + (a1 - a0) * i / 8; o.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * .7]) } }); return o }
+
+// muñeco (camiseta, short, cabeza) escalado por profundidad
+const SKIN = ['#e0ac69', '#c68642', '#f1c27d', '#8d5524']
+const fig = (g, e, k = 1.22) => {
+  const [x, y, w] = P(e.x, e.y), s = w * k, col = e.team ? AWAY : HOME, sk = SKIN[e.n % 4]
+  g.fillStyle = '#0007'; g.beginPath(); g.ellipse(x, y + 1, 10 * s, 3.2 * s, 0, 0, 7); g.fill()
+  g.fillStyle = '#111'; g.fillRect(x - 5 * s, y - 13 * s, 4 * s, 12 * s); g.fillRect(x + 1 * s, y - 13 * s, 4 * s, 12 * s)
+  g.fillStyle = e.team ? '#f2f2f2' : '#f2f2f2'; g.fillRect(x - 6.5 * s, y - 19 * s, 13 * s, 7 * s)
+  g.fillStyle = col; g.beginPath(); g.moveTo(x - 7.5 * s, y - 33 * s); g.quadraticCurveTo(x, y - 35.5 * s, x + 7.5 * s, y - 33 * s); g.lineTo(x + 10.8 * s, y - 30 * s); g.lineTo(x + 8.6 * s, y - 26 * s); g.lineTo(x + 7 * s, y - 27 * s); g.lineTo(x + 7 * s, y - 18.5 * s); g.lineTo(x - 7 * s, y - 18.5 * s); g.lineTo(x - 7 * s, y - 27 * s); g.lineTo(x - 8.6 * s, y - 26 * s); g.lineTo(x - 10.8 * s, y - 30 * s); g.closePath(); g.fill()
+  g.fillStyle = sk; g.beginPath(); g.arc(x, y - 39 * s, 5.2 * s, 0, 7); g.fill(); g.fillStyle = '#222'; g.beginPath(); g.arc(x, y - 41 * s, 5.2 * s, Math.PI, 0); g.fill()
+  g.fillStyle = '#fff'; g.font = '700 ' + (7.5 * s).toFixed(1) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.n, x, y - 26 * s)
 }
-const ball = (g, x, y, r, col = '#f5f5f5', h = 0) => {
-  g.fillStyle = '#0005'; g.beginPath(); g.ellipse(x + 2, y + 5, r, r * .5, 0, 0, 7); g.fill()
-  g.fillStyle = col; g.beginPath(); g.arc(x, y - h, r, 0, 7); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 1.2; g.stroke()
+const ball3 = (g, bx, by, h = 0, r = 7, col = '#f5f5f5', line = '#222') => {
+  const [x, y, w] = P(bx, by), s = w * 1.25
+  g.fillStyle = '#0007'; g.beginPath(); g.ellipse(x, y + 1, r * 1.1 * s, r * .35 * s, 0, 0, 7); g.fill()
+  g.fillStyle = col; g.beginPath(); g.arc(x, y - (r + h) * s, r * s, 0, 7); g.fill(); g.strokeStyle = line; g.lineWidth = Math.max(.8, s); g.stroke()
 }
-const line = (g, x1, y1, x2, y2, w = 3, c = '#fff') => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke() }
-const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h) }
-const vignette = g => { const v = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, W * .62); v.addColorStop(0, 'rgba(255,255,255,.10)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = v; g.fillRect(0, 0, W, H) }
+const drawAll = (g, ents) => ents.slice().sort((a, b) => a.y - b.y).forEach(e => fig(g, e))
+
+// ---------- estadio de fondo (se dibuja una sola vez) ----------
+const stadium = () => {
+  const c = document.createElement('canvas'); c.width = VW; c.height = VH; const g = c.getContext('2d')
+  const sky = g.createLinearGradient(0, 0, 0, VH); sky.addColorStop(0, '#0a1830'); sky.addColorStop(.55, '#2a4670'); sky.addColorStop(1, '#0b1a2c'); g.fillStyle = sky; g.fillRect(0, 0, VW, VH)
+  const cr = document.createElement('canvas'); cr.width = VW; cr.height = VH; const h = cr.getContext('2d')
+  for (let i = 0; i < 2600; i++) { const x = Math.random() * VW, y = 14 + Math.random() * (TOP - 12), t = Math.random(); h.fillStyle = t < .3 ? '#8fb0d8' : t < .55 ? '#c9d6e8' : t < .8 ? '#5b7fb0' : '#e8c9a0'; h.beginPath(); h.arc(x, y, 1.7, 0, 7); h.fill() }
+  g.filter = 'blur(1.1px)'; g.drawImage(cr, 0, 0); g.filter = 'none'
+  const sh = g.createLinearGradient(0, 0, 0, TOP + 4); sh.addColorStop(0, 'rgba(5,10,18,.9)'); sh.addColorStop(1, 'rgba(5,10,18,.2)'); g.fillStyle = sh; g.fillRect(0, 0, VW, TOP + 4)
+  const bk = document.createElement('canvas'); bk.width = VW; bk.height = VH; const q = bk.getContext('2d'); for (let i = 0; i < 26; i++) { q.fillStyle = 'rgba(223,234,255,' + R(.08, .3).toFixed(2) + ')'; q.beginPath(); q.arc(Math.random() * VW, R(8, 92), R(3, 10), 0, 7); q.fill() } g.filter = 'blur(4px)'; g.drawImage(bk, 0, 0); g.filter = 'none'
+  g.fillStyle = 'rgba(4,7,13,.7)'; g.fillRect(0, 0, VW, 16)
+  ;[190, 500, 810].forEach(x => { const gl = g.createRadialGradient(x, 10, 0, x, 10, 120); gl.addColorStop(0, 'rgba(255,255,255,.55)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(x, 10, 120, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1.2; for (let a = 0; a < 180; a += 30) { const r = a * Math.PI / 180; g.beginPath(); g.moveTo(x - 70 * Math.cos(r), 10 - 70 * Math.sin(r)); g.lineTo(x + 70 * Math.cos(r), 10 + 70 * Math.sin(r)); g.stroke() } g.fillStyle = '#fff'; [-12, -4, 4, 12].forEach(o => { g.beginPath(); g.arc(x + o, 10, 3.4, 0, 7); g.fill() }) })
+  g.fillStyle = '#0b1626'; g.fillRect(0, TOP - 3, VW, VH - TOP + 3)
+  return c
+}
+// marco oscuro y vallas del lado lejano
+const frame = (g, text) => {
+  const [a, b] = P(-18, -14), [c, d] = P(WW + 18, -14), [e, f] = P(WW + 18, WH + 24), [h, i] = P(-18, WH + 24)
+  g.fillStyle = '#1b212b'; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.lineTo(e, f); g.lineTo(h, i); g.closePath(); g.fill()
+  const [fx0, fy, fw] = P(0, 0), [fx1] = P(WW, 0), n = 7
+  for (let k = 0; k < n; k++) { const x1 = fx0 - 14 + (fx1 - fx0 + 28) * k / n, x2 = fx0 - 14 + (fx1 - fx0 + 28) * (k + 1) / n, hh = 11 * fw; g.fillStyle = k % 2 ? '#101722' : '#172233'; g.fillRect(x1, fy - 3 - hh, x2 - x1, hh); g.fillStyle = k % 2 ? '#1fe07a' : '#fff'; g.font = '800 ' + (8.5 * fw).toFixed(1) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k % 2 ? '●' : text, (x1 + x2) / 2, fy - 3 - hh * .45) }
+}
+const vignette = g => { const v = g.createRadialGradient(VW / 2, 330, 80, VW / 2, 330, 560); v.addColorStop(0, 'rgba(255,255,255,.10)'); v.addColorStop(1, 'rgba(0,0,0,.38)'); g.fillStyle = v; g.fillRect(0, TOP, VW, VH - TOP) }
+
+const scene = (draw, ads = 'WORBITA') => { let bg; return (g, dt) => { bg ||= stadium(); g.drawImage(bg, 0, 0); frame(g, ads); draw(g, dt); vignette(g) } }
 
 // ---------- baloncesto ----------
 const basket = () => {
-  const P = Array.from({ length: 10 }, (_, i) => new Ent(250 + (i % 5) * 110, 80 + Math.floor(i / 5) * 60 + (i % 5) * 40, i >= 5 ? 1 : 0, (i % 5) + 4, 2.2))
-  let hold = 0, t = 0, shot = null, att = 0
-  const resetPlay = () => { att = 1 - att; hold = P.findIndex((p, i) => p.team === att && i % 5 === 0); shot = null }
-  resetPlay()
-  return (g, dt) => {
-    g.fillStyle = '#b9803f'; g.fillRect(0, 0, W, H); for (let x = 0; x < W; x += 50) { g.fillStyle = x % 100 ? '#c08847' : '#b27b3a'; g.fillRect(x, 0, 50, H) }
-    g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(20, 20, W - 40, H - 40); line(g, W / 2, 20, W / 2, H - 20); g.beginPath(); g.arc(W / 2, H / 2, 55, 0, 7); g.stroke()
-    ;[0, 1].forEach(s => { const x = s ? W - 20 : 20, d = s ? -1 : 1; g.strokeRect(s ? W - 20 - 190 : 20, H / 2 - 80, 190, 160); g.beginPath(); g.arc(x + d * 190, H / 2, 55, -Math.PI / 2 * d, Math.PI / 2 * d, d < 0); g.stroke(); g.beginPath(); g.arc(x + d * 52, H / 2, 210, -1.15 * d + (d < 0 ? Math.PI : 0), 1.15 * d + (d < 0 ? Math.PI : 0), false); g.stroke()
-      g.fillStyle = '#ff6b2b'; g.beginPath(); g.arc(x + d * 38, H / 2, 9, 0, 7); g.fill(); line(g, x + d * 18, H / 2 - 22, x + d * 18, H / 2 + 22, 4) })
-    t += dt
-    const gx = att ? 58 : W - 58
-    P.forEach((p, i) => { if (p.team === att) { if (i === hold) p.go(clamp3(p.x + (gx - p.x) * .02), p.y + (H / 2 - p.y) * .02); else if (Math.random() < .02) p.go(cl(gx + (att ? 1 : -1) * R(80, 330), 50, W - 50), R(60, H - 60)) } else if (Math.random() < .03) { const q = P[hold]; p.go(cl(q.x + R(-70, 70), 40, W - 40), cl(q.y + R(-70, 70), 40, H - 40)) } p.step(dt) })
-    if (!shot && t > 1.2) { t = 0; if (Math.hypot(P[hold].x - gx, P[hold].y - H / 2) < 260 && Math.random() < .5) shot = { x: P[hold].x, y: P[hold].y, k: 0 }; else { const mates = P.map((p, i) => [p, i]).filter(([p, i]) => p.team === att && i !== hold); hold = mates[Math.floor(Math.random() * mates.length)][1] } }
-    P.forEach(p => dot(g, p)); const b = P[hold]
-    if (shot) { shot.k += dt * 1.1; const k = Math.min(shot.k, 1), x = shot.x + (gx - shot.x) * k, y = shot.y + (H / 2 - shot.y) * k; ball(g, x, y, 7, '#ff8a2b', Math.sin(k * Math.PI) * 70); if (shot.k > 1.4) resetPlay() } else ball(g, b.x + 12, b.y + 8, 7, '#ff8a2b')
-    vignette(g)
-  }
+  const E = Array.from({ length: 10 }, (_, i) => new Ent(250 + (i % 5) * 110, 80 + Math.floor(i / 5) * 60 + (i % 5) * 40, i >= 5 ? 1 : 0, (i % 5) + 4, 2.2))
+  let hold = 0, t = 0, shot = null, att = 1
+  const next = () => { att = 1 - att; hold = E.findIndex((p, i) => p.team === att && i % 5 === 0); shot = null }
+  next()
+  return scene((g, dt) => {
+    for (let x = 20; x < 980; x += 60) quad(g, x, 20, x + 60, 400, ((x - 20) / 60) % 2 ? '#c08847' : '#b27b3a')
+    quad(g, 20, 20, 980, 400, null, '#fff', 2.5); seg(g, 500, 20, 500, 400); ring(g, 500, 210, 55, 50)
+    ;[0, 1].forEach(s => { const d = s ? -1 : 1, x = s ? 980 : 20; quad(g, x, 130, x + d * 190, 290, null, '#fff', 2.2); ring(g, x + d * 190, 210, 55, 50, '#fff', -Math.PI / 2 * d + (d < 0 ? Math.PI : 0), Math.PI / 2 * d + (d < 0 ? Math.PI : 0)); ring(g, x + d * 52, 210, 300, 190, '#fff', -1.0 + (d < 0 ? Math.PI : 0), 1.0 + (d < 0 ? Math.PI : 0)) })
+    ;[40, 960].forEach(x => { post(g, x, 210, 34, '#e5e5e5', 4); const [a, b, w] = P(x + (x < 500 ? 22 : -22), 210); g.strokeStyle = '#ff6b2b'; g.lineWidth = 3 * w; g.beginPath(); g.ellipse(a, b - 36 * w, 9 * w, 3.5 * w, 0, 0, 7); g.stroke() })
+    t += dt; const gx = att ? 60 : 940
+    E.forEach((p, i) => { if (p.team === att) { if (i === hold) p.go(cl(p.x + (gx - p.x) * .02, 30, 970), p.y + (210 - p.y) * .02); else if (Math.random() < .02) p.go(cl(gx + (att ? 1 : -1) * R(80, 330), 50, 950), R(60, 360)) } else if (Math.random() < .03) { const q = E[hold]; p.go(cl(q.x + R(-70, 70), 40, 960), cl(q.y + R(-70, 70), 40, 380)) } p.step(dt) })
+    if (!shot && t > 1.2) { t = 0; if (Math.hypot(E[hold].x - gx, E[hold].y - 210) < 280 && Math.random() < .5) shot = { x: E[hold].x, y: E[hold].y, k: 0 }; else { const m = E.map((p, i) => [p, i]).filter(([p, i]) => p.team === att && i !== hold); hold = m[Math.floor(Math.random() * m.length)][1] } }
+    drawAll(g, E); const b = E[hold]
+    if (shot) { shot.k += dt * 1.1; const k = Math.min(shot.k, 1); ball3(g, shot.x + (gx - shot.x) * k, shot.y + (210 - shot.y) * k, 20 + Math.sin(k * Math.PI) * 70, 6, '#ff8a2b'); if (shot.k > 1.4) next() } else ball3(g, b.x + 14, b.y + 4, 14, 6, '#ff8a2b')
+  })
 }
-const clamp3 = v => cl(v, 30, W - 30)
 
 // ---------- hockey ----------
 const hockey = () => {
-  const P = Array.from({ length: 12 }, (_, i) => new Ent(220 + (i % 6) * 110, 90 + Math.floor(i / 6) * 150, i >= 6 ? 1 : 0, (i % 6) + 8, 2.6))
-  let hold = 0, t = 0, shot = null, att = 0
-  const next = () => { att = 1 - att; hold = P.findIndex((p, i) => p.team === att && i % 6 === 2); shot = null }
-  next()
-  return (g, dt) => {
-    const ice = g.createLinearGradient(0, 0, 0, H); ice.addColorStop(0, '#e9f6ff'); ice.addColorStop(1, '#cfe6f7'); g.fillStyle = '#0a1624'; g.fillRect(0, 0, W, H); g.fillStyle = ice; rrect(g, 20, 20, W - 40, H - 40, 90); g.fill()
-    g.save(); rrect(g, 20, 20, W - 40, H - 40, 90); g.clip(); line(g, W / 2, 20, W / 2, H - 20, 6, '#d33'); line(g, W / 2 - 150, 20, W / 2 - 150, H - 20, 6, '#2b6fd6'); line(g, W / 2 + 150, 20, W / 2 + 150, H - 20, 6, '#2b6fd6')
-    g.strokeStyle = '#d33'; g.lineWidth = 3; g.beginPath(); g.arc(W / 2, H / 2, 55, 0, 7); g.stroke(); line(g, 70, 20, 70, H - 20, 3, '#d33'); line(g, W - 70, 20, W - 70, H - 20, 3, '#d33')
-    ;[[250, 120], [250, H - 120], [W - 250, 120], [W - 250, H - 120]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 38, 0, 7); g.stroke() }); g.restore()
-    ;[70, W - 70].forEach(x => { g.fillStyle = '#d33'; g.fillRect(x - 6, H / 2 - 24, 12, 48) })
-    t += dt; const gx = att ? 70 : W - 70
-    P.forEach((p, i) => { if (p.team === att) { if (i === hold) p.go(p.x + (gx - p.x) * .03, p.y + (H / 2 - p.y) * .02); else if (Math.random() < .03) p.go(cl(gx + (att ? 1 : -1) * R(60, 360), 50, W - 50), R(60, H - 60)) } else if (Math.random() < .04) { const q = P[hold]; p.go(cl(q.x + R(-80, 80), 45, W - 45), cl(q.y + R(-80, 80), 45, H - 45)) } p.step(dt) })
-    if (!shot && t > .9) { t = 0; if (Math.abs(P[hold].x - gx) < 330 && Math.random() < .55) shot = { x: P[hold].x, y: P[hold].y, k: 0 }; else { const m = P.map((p, i) => [p, i]).filter(([p, i]) => p.team === att && i !== hold); hold = m[Math.floor(Math.random() * m.length)][1] } }
-    P.forEach(p => dot(g, p, 12)); const b = P[hold]
-    if (shot) { shot.k += dt * 2.2; const k = Math.min(shot.k, 1); ball(g, shot.x + (gx - shot.x) * k, shot.y + (H / 2 + R(-1, 1) - shot.y) * k, 5, '#111'); if (shot.k > 1.5) next() } else ball(g, b.x + 12, b.y + 6, 5, '#111')
-    vignette(g)
-  }
+  const E = Array.from({ length: 12 }, (_, i) => new Ent(220 + (i % 6) * 110, 90 + Math.floor(i / 6) * 150, i >= 6 ? 1 : 0, (i % 6) + 8, 2.6))
+  let hold = 0, t = 0, shot = null, att = 1
+  const next = () => { att = 1 - att; hold = E.findIndex((p, i) => p.team === att && i % 6 === 2); shot = null }
+  next(); const rink = rrectPts(20, 20, 980, 400, 90)
+  return scene((g, dt) => {
+    poly(g, rink, '#e3f2fd', '#9fc4e0', 3); seg(g, 500, 20, 500, 400, '#d33', 4); seg(g, 350, 20, 350, 400, '#2b6fd6', 4); seg(g, 650, 20, 650, 400, '#2b6fd6', 4); ring(g, 500, 210, 55, 45, '#d33')
+    seg(g, 70, 30, 70, 390, '#d33', 2); seg(g, 930, 30, 930, 390, '#d33', 2); ;[[250, 110], [250, 310], [750, 110], [750, 310]].forEach(([x, y]) => ring(g, x, y, 38, 32, '#d33'))
+    ;[70, 930].forEach(x => { quad(g, x - 10, 185, x + 10, 235, '#d33'); post(g, x - 10, 185, 18, '#fff', 3); post(g, x - 10, 235, 18, '#fff', 3) })
+    t += dt; const gx = att ? 70 : 930
+    E.forEach((p, i) => { if (p.team === att) { if (i === hold) p.go(p.x + (gx - p.x) * .03, p.y + (210 - p.y) * .02); else if (Math.random() < .03) p.go(cl(gx + (att ? 1 : -1) * R(60, 360), 50, 950), R(60, 360)) } else if (Math.random() < .04) { const q = E[hold]; p.go(cl(q.x + R(-80, 80), 45, 955), cl(q.y + R(-80, 80), 45, 375)) } p.step(dt) })
+    if (!shot && t > .9) { t = 0; if (Math.abs(E[hold].x - gx) < 330 && Math.random() < .55) shot = { x: E[hold].x, y: E[hold].y, k: 0 }; else { const m = E.map((p, i) => [p, i]).filter(([p, i]) => p.team === att && i !== hold); hold = m[Math.floor(Math.random() * m.length)][1] } }
+    drawAll(g, E); const b = E[hold]
+    if (shot) { shot.k += dt * 2.2; const k = Math.min(shot.k, 1); ball3(g, shot.x + (gx - shot.x) * k, shot.y + (210 - shot.y) * k, 2, 4.5, '#111', '#000'); if (shot.k > 1.5) next() } else ball3(g, b.x + 14, b.y + 4, 0, 4.5, '#111', '#000')
+  })
 }
 
 // ---------- fútbol americano ----------
 const nfl = () => {
-  const O = Array.from({ length: 11 }, (_, i) => new Ent(0, 0, 0, i + 1, 2)), D = Array.from({ length: 11 }, (_, i) => new Ent(0, 0, 1, i + 1, 2))
-  let phase = 0, t = 0, los = 300, dir = 1, bx = 300, by = H / 2
-  const lineup = () => { dir = Math.random() < .5 ? 1 : -1; los = dir > 0 ? R(200, 450) : R(550, 800); O.forEach((p, i) => { const row = i < 5 ? 0 : i < 8 ? 1 : 2; p.x = los - dir * (row ? 22 + row * 18 : 10); p.y = row === 0 ? H / 2 - 80 + i * 40 : H / 2 + (i - 6.5) * 55; p.tx = p.x; p.ty = p.y })
-    D.forEach((p, i) => { const row = i < 4 ? 0 : i < 8 ? 1 : 2; p.x = los + dir * (14 + row * 34); p.y = row === 0 ? H / 2 - 70 + i * 46 : H / 2 + ((i - 6) * 48); p.tx = p.x; p.ty = p.y }); bx = los - dir * 14; by = H / 2; phase = 0; t = 0 }
+  const O = Array.from({ length: 11 }, (_, i) => new Ent(0, 0, 0, i + 1, 2)), Dd = Array.from({ length: 11 }, (_, i) => new Ent(0, 0, 1, i + 1, 2))
+  let phase = 0, t = 0, los = 300, dir = 1, bx = 300, by = 210
+  const lineup = () => { dir = Math.random() < .5 ? 1 : -1; los = dir > 0 ? R(200, 450) : R(550, 800)
+    O.forEach((p, i) => { const row = i < 5 ? 0 : i < 8 ? 1 : 2; p.x = los - dir * (row ? 22 + row * 18 : 10); p.y = row === 0 ? 130 + i * 40 : 210 + (i - 6.5) * 55; p.tx = p.x; p.ty = p.y })
+    Dd.forEach((p, i) => { const row = i < 4 ? 0 : i < 8 ? 1 : 2; p.x = los + dir * (14 + row * 34); p.y = row === 0 ? 140 + i * 46 : 210 + (i - 6) * 48; p.tx = p.x; p.ty = p.y }); bx = los - dir * 14; by = 210; phase = 0; t = 0 }
   lineup()
-  return (g, dt) => {
-    g.fillStyle = '#2d7c3a'; g.fillRect(0, 0, W, H); for (let x = 0; x < W; x += 80) { g.fillStyle = (x / 80) % 2 ? '#2f8240' : '#2a7536'; g.fillRect(x, 0, 80, H) }
-    g.fillStyle = '#1b3f8a'; g.fillRect(0, 0, 70, H); g.fillStyle = '#8a1b1b'; g.fillRect(W - 70, 0, 70, H)
-    for (let x = 70; x <= W - 70; x += 86) line(g, x, 0, x, H, 2, '#ffffffaa'); line(g, los, 0, los, H, 4, '#3b82f6'); line(g, los + dir * 110, 0, los + dir * 110, H, 4, '#ffd34d')
+  return scene((g, dt) => {
+    for (let x = 70; x < 930; x += 86) quad(g, x, 20, x + 86, 400, ((x - 70) / 86) % 2 ? '#2f8240' : '#2a7536')
+    quad(g, 20, 20, 70, 400, '#1b3f8a'); quad(g, 930, 20, 980, 400, '#8a1b1b'); quad(g, 20, 20, 980, 400, null, '#fff', 2.5)
+    for (let x = 70; x <= 930; x += 86) seg(g, x, 20, x, 400, '#ffffffaa', 1.8); seg(g, los, 20, los, 400, '#3b82f6', 3.5); seg(g, los + dir * 110, 20, los + dir * 110, 400, '#ffd34d', 3.5)
+    ;[20, 980].forEach(x => { post(g, x, 185, 40, '#ffd34d', 3); post(g, x, 235, 40, '#ffd34d', 3) })
     t += dt
     if (phase === 0 && t > 1) { phase = 1; t = 0 }
-    if (phase === 1) { O.forEach((p, i) => { if (i < 5) p.go(p.x + dir * 6, p.y); else if (i === 5) p.go(los - dir * 60, H / 2); else p.go(los + dir * R(150, 300), R(40, H - 40)) }); D.forEach((p, i) => p.go(i < 4 ? p.x - dir * 8 : cl(los - dir * 40, 80, W - 80), i < 4 ? p.y : H / 2 + R(-90, 90))); bx += (los - dir * 60 - bx) * .08; by += (H / 2 - by) * .08; if (t > 1.4) { phase = 2; t = 0 } }
-    if (phase === 2) { const run = O[5]; run.go(run.x + dir * 90, run.y + R(-40, 40)); D.forEach(p => p.go(run.x, run.y)); bx = run.x; by = run.y; if (t > 1.8) lineup() }
-    ;[...O, ...D].forEach(p => { p.step(dt) }); [...O, ...D].forEach(p => dot(g, p, 10)); ball(g, bx, by, 7, '#8a4b1f'); vignette(g)
-  }
+    if (phase === 1) { O.forEach((p, i) => { if (i < 5) p.go(p.x + dir * 6, p.y); else if (i === 5) p.go(los - dir * 60, 210); else p.go(los + dir * R(150, 300), R(40, 380)) }); Dd.forEach((p, i) => p.go(i < 4 ? p.x - dir * 8 : cl(los - dir * 40, 80, 920), i < 4 ? p.y : 210 + R(-90, 90))); bx += (los - dir * 60 - bx) * .08; by += (210 - by) * .08; if (t > 1.4) { phase = 2; t = 0 } }
+    if (phase === 2) { const run = O[5]; run.go(run.x + dir * 90, run.y + R(-40, 40)); Dd.forEach(p => p.go(run.x, run.y)); bx = run.x; by = run.y; if (t > 1.8) lineup() }
+    ;[...O, ...Dd].forEach(p => p.step(dt)); drawAll(g, [...O, ...Dd]); ball3(g, bx, by, 18, 6, '#8a4b1f', '#fff')
+  })
 }
 
 // ---------- tenis ----------
 const tenis = () => {
-  const A = new Ent(120, H / 2, 0, 1, 3), B = new Ent(W - 120, H / 2, 1, 2, 3); let bx = 200, by = H / 2, dir = 1, k = 0, fx = 0, fy = 0, sx = 200, sy = H / 2, ex = 800, ey = H / 2
-  const serve = () => { dir = 1 - dir; sx = dir ? 130 : W - 130; sy = H / 2 + R(-90, 90); ex = dir ? W - 160 : 160; ey = H / 2 + R(-120, 120); k = 0 }
-  serve()
-  return (g, dt) => {
-    g.fillStyle = '#2d6a4f'; g.fillRect(0, 0, W, H); g.fillStyle = '#2f77c4'; g.fillRect(70, 40, W - 140, H - 80)
-    g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(70, 40, W - 140, H - 80); g.strokeRect(70, 90, W - 140, H - 180); line(g, 250, 90, 250, H - 90); line(g, W - 250, 90, W - 250, H - 90); line(g, 250, H / 2, W - 250, H / 2)
-    line(g, W / 2, 28, W / 2, H - 28, 6, '#f4f4f4'); line(g, W / 2, 28, W / 2, H - 28, 1, '#0006')
-    k += dt * .85; if (k >= 1) { sx = ex; sy = ey; dir = 1 - dir; ex = dir ? W - R(150, 260) : R(150, 260); ey = H / 2 + R(-130, 130); k = 0 }
-    const t = k, x = sx + (ex - sx) * t, y = sy + (ey - sy) * t, h = Math.sin(t * Math.PI) * 55
-    A.go(cl(dir ? sx : ex, 90, 330), cl(dir ? sy : ey, 60, H - 60)); B.go(cl(dir ? ex : sx, W - 330, W - 90), cl(dir ? ey : sy, 60, H - 60)); A.step(dt); B.step(dt)
-    dot(g, A, 13); dot(g, B, 13); ball(g, x, y, 6, '#d7f34a', h); vignette(g)
-  }
+  const A = new Ent(120, 210, 0, 1, 3), B = new Ent(880, 210, 1, 2, 3); let dir = 0, k = 0, sx = 130, sy = 210, ex = 800, ey = 210
+  return scene((g, dt) => {
+    quad(g, 20, 20, 980, 400, '#2d6a4f'); quad(g, 100, 50, 900, 370, '#2f77c4', '#fff', 2.5); quad(g, 100, 90, 900, 330, null, '#fff', 2); seg(g, 280, 90, 280, 330); seg(g, 720, 90, 720, 330); seg(g, 280, 210, 720, 210)
+    k += dt * .85; if (k >= 1) { sx = ex; sy = ey; dir = 1 - dir; ex = dir ? 1000 - R(160, 260) : R(160, 260); ey = 210 + R(-120, 120); k = 0 }
+    const x = sx + (ex - sx) * k, y = sy + (ey - sy) * k, h = Math.sin(k * Math.PI) * 55
+    A.go(cl(dir ? sx : ex, 110, 360), cl(dir ? sy : ey, 70, 350)); B.go(cl(dir ? ex : sx, 640, 890), cl(dir ? ey : sy, 70, 350)); A.step(dt); B.step(dt)
+    drawAll(g, [A, B].filter(p => p.x < 500)); const [nx, ny, nw] = P(500, 210); g.fillStyle = '#ffffffcc'; const [l0, l1] = [P(500, 50), P(500, 370)]
+    g.beginPath(); g.moveTo(l0[0], l0[1]); g.lineTo(l1[0], l1[1]); g.lineTo(l1[0], l1[1] - 30 * l1[2]); g.lineTo(l0[0], l0[1] - 30 * l0[2]); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.stroke()
+    drawAll(g, [A, B].filter(p => p.x >= 500)); ball3(g, x, y, 6 + h, 5, '#d7f34a')
+  })
 }
 
 // ---------- béisbol ----------
 const beisbol = () => {
-  const cx = W / 2, hy = H - 70, bs = [[cx, hy], [cx + 150, hy - 150], [cx, hy - 300], [cx - 150, hy - 150]]
-  const F = [[cx, hy - 150, 'P'], [cx + 220, hy - 190], [cx, hy - 290], [cx - 220, hy - 190], [cx + 70, hy - 230], [cx - 70, hy - 230], [cx + 340, hy - 330], [cx, hy - 380], [cx - 340, hy - 330]].map(([x, y], i) => new Ent(x, y, 0, i + 1, 2))
-  let phase = 0, t = 0, bx = cx, by = hy - 150, tx = 0, ty = 0, run = new Ent(cx + 12, hy, 1, 9, 1.8), base = 0
-  const reset = () => { phase = 0; t = 0; base = 0; run.x = cx + 12; run.y = hy; run.tx = run.x; run.ty = run.y; bx = cx; by = hy - 150; F.forEach((p, i) => { p.tx = p.x }) }
-  return (g, dt) => {
-    g.fillStyle = '#2f7d3b'; g.fillRect(0, 0, W, H); g.fillStyle = '#c99a5b'; g.beginPath(); g.moveTo(cx, hy); g.lineTo(cx + 175, hy - 150); g.lineTo(cx, hy - 300); g.lineTo(cx - 175, hy - 150); g.closePath(); g.fill()
-    g.fillStyle = '#34843f'; g.beginPath(); g.moveTo(cx, hy - 20); g.lineTo(cx + 120, hy - 150); g.lineTo(cx, hy - 280); g.lineTo(cx - 120, hy - 150); g.closePath(); g.fill()
-    line(g, cx, hy, cx + 520, hy - 520, 3); line(g, cx, hy, cx - 520, hy - 520, 3); bs.forEach(([x, y]) => { g.fillStyle = '#fff'; g.fillRect(x - 9, y - 9, 18, 18) })
+  const bs = [[500, 380], [680, 280], [500, 180], [320, 280]]
+  const F = [[500, 280, 1], [690, 260, 2], [500, 190, 3], [310, 260, 4], [600, 230, 5], [400, 230, 6], [800, 150, 7], [500, 70, 8], [200, 150, 9]].map(([x, y, n]) => new Ent(x, y, 0, n, 2))
+  const run = new Ent(512, 380, 1, 10, 1.8); let phase = 0, t = 0, bx = 500, by = 280, tx = 0, ty = 0, base = 0
+  const reset = () => { phase = 0; t = 0; base = 0; run.x = 512; run.y = 380; run.tx = run.x; run.ty = run.y; bx = 500; by = 280 }
+  return scene((g, dt) => {
+    quad(g, 20, 20, 980, 400, '#2f7d3b'); poly(g, [[500, 395], [700, 280], [500, 165], [300, 280]], '#c99a5b'); poly(g, [[500, 365], [650, 280], [500, 195], [350, 280]], '#34843f')
+    seg(g, 500, 395, 980, 20, '#fff', 2.5); seg(g, 500, 395, 20, 20, '#fff', 2.5); bs.forEach(([x, y]) => quad(g, x - 11, y - 8, x + 11, y + 8, '#fff'))
     t += dt
-    if (phase === 0 && t > 1.2) { phase = 1; t = 0; tx = cx + R(-260, 260); ty = hy - R(200, 420) }
-    if (phase === 1) { const k = Math.min(t / 1.1, 1); bx = cx + (tx - cx) * k; by = hy - 150 + (ty - hy + 150) * k; const f = F.slice(1).sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty))[0]; f.go(tx, ty); base = Math.min(3, Math.floor(t * 2.2)); const [x, y] = bs[base + 1] || bs[0]; run.go(x, y); if (t > 1.6) { phase = 2; t = 0 } }
-    if (phase === 2) { run.go(...bs[0]); bx += (cx - bx) * .06; by += (hy - 150 - by) * .06; if (t > 1.2) reset() }
-    F.forEach(p => { p.step(dt); dot(g, p, 10) }); run.step(dt); dot(g, run, 10); ball(g, bx, by, 6, '#fff', phase === 1 ? Math.sin(Math.min(t / 1.1, 1) * Math.PI) * 60 : 0); vignette(g)
-  }
+    if (phase === 0 && t > 1.2) { phase = 1; t = 0; tx = 500 + R(-300, 300); ty = R(60, 220) }
+    if (phase === 1) { const k = Math.min(t / 1.1, 1); bx = 500 + (tx - 500) * k; by = 280 + (ty - 280) * k; const f = F.slice(1).sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty))[0]; f.go(tx, ty); base = Math.min(3, Math.floor(t * 2.2)); const [x, y] = bs[(base + 1) % 4]; run.go(x, y); if (t > 1.6) { phase = 2; t = 0 } }
+    if (phase === 2) { run.go(...bs[0]); bx += (500 - bx) * .06; by += (280 - by) * .06; if (t > 1.2) reset() }
+    F.forEach(p => p.step(dt)); run.step(dt); drawAll(g, [...F, run]); ball3(g, bx, by, phase === 1 ? 10 + Math.sin(Math.min(t / 1.1, 1) * Math.PI) * 60 : 12, 5, '#fff', '#c33')
+  })
 }
 
 // ---------- MMA ----------
 const mma = () => {
-  const A = new Ent(380, H / 2, 0, 1, 1.4), B = new Ent(620, H / 2, 1, 2, 1.4); let t = 0, hit = 0
-  return (g, dt) => {
-    g.fillStyle = '#10151e'; g.fillRect(0, 0, W, H); const cx = W / 2, cy = H / 2, r = 190
-    g.fillStyle = '#3b3f48'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; g.lineTo(cx + Math.cos(a) * r * 1.5, cy + Math.sin(a) * r) } g.closePath(); g.fill(); g.strokeStyle = '#ef4444'; g.lineWidth = 6; g.stroke()
-    t += dt; if (t > .5) { t = 0; A.go(cx + R(-140, 40), cy + R(-100, 100)); B.go(A.x + R(60, 130), A.y + R(-50, 50)); hit = Math.random() < .4 ? .3 : 0 }
-    A.step(dt); B.step(dt); dot(g, A, 14); dot(g, B, 14); if (hit > 0) { hit -= dt; g.fillStyle = '#ffd34d'; g.beginPath(); g.arc((A.x + B.x) / 2, (A.y + B.y) / 2, 10 + hit * 40, 0, 7); g.fill() } vignette(g)
-  }
+  const A = new Ent(400, 210, 0, 1, 1.4), B = new Ent(600, 210, 1, 2, 1.4); let t = 0, hit = 0
+  return scene((g, dt) => {
+    poly(g, [[260, 60], [740, 60], [880, 150], [880, 270], [740, 360], [260, 360], [120, 270], [120, 150]], '#4a4f59', '#ef4444', 3.5)
+    ring(g, 500, 210, 80, 60, '#ffffff55')
+    t += dt; if (t > .5) { t = 0; A.go(500 + R(-140, 40), 210 + R(-100, 100)); B.go(A.x + R(60, 130), A.y + R(-50, 50)); hit = Math.random() < .4 ? .3 : 0 }
+    A.step(dt); B.step(dt); drawAll(g, [A, B]); if (hit > 0) { hit -= dt; const [x, y] = P((A.x + B.x) / 2, (A.y + B.y) / 2); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(x, y - 30, 10 + hit * 40, 0, 7); g.fill() }
+  })
 }
 
 export const SPORT_TITLES = { baloncesto: 'Baloncesto', hockey: 'Hockey', nfl: 'Fútbol americano', tenis: 'Tenis', beisbol: 'Béisbol', mma: 'MMA' }
 const MAKE = { baloncesto: basket, hockey, nfl, tenis, beisbol, mma }
-
 export const hasStage = sp => !!MAKE[sp]
 
 // arranca la animación en un canvas; devuelve una función que la detiene
 export const startStage = (cv, sport) => {
   const draw = MAKE[sport](), g = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2)
-  cv.width = W * dpr; cv.height = H * dpr; g.scale(dpr, dpr)
+  cv.width = VW * dpr; cv.height = VH * dpr; g.scale(dpr, dpr)
   let last = performance.now(), raf = 0, on = true
   const loop = now => { if (!on) return; const dt = Math.min(.05, (now - last) / 1000); last = now; if (!document.hidden && cv.isConnected) draw(g, dt); raf = requestAnimationFrame(loop) }
   raf = requestAnimationFrame(loop)
