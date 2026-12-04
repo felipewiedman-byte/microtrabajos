@@ -483,3 +483,8 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 .cd.wt .pl b{flex:1 1 0!important;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:center;padding:3px 4px!important;font-size:10px!important}
 .cd.wt .stw{scrollbar-width:thin;scrollbar-color:#14325f33 transparent}
 .cd.wt .stw::-webkit-scrollbar{width:4px}.cd.wt .stw::-webkit-scrollbar-track{background:transparent}.cd.wt .stw::-webkit-scrollbar-thumb{background:#14325f33;border-radius:4px}
+.cd.wt .stw{overflow-x:hidden!important}
+.cd.wt .stw table{width:100%!important;min-width:0!important;table-layout:fixed}
+.cd.wt .stw th:nth-child(1),.cd.wt .stw td:nth-child(1){width:26px}
+.cd.wt .stw th:nth-child(n+3),.cd.wt .stw td:nth-child(n+3){width:34px}
+.cd.wt .stw td:nth-child(2){overflow:hidden}.cd.wt .stw .tnn{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
