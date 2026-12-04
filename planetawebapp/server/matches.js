@@ -953,12 +953,20 @@ body.has-stage .lp{display:none!important}
 /* logos de equipos mas grandes en todas las filas */
 .v2g .rw .tm img,.v2g .rw .tm .lo{width:28px;height:28px}.v2g .rw .tm .lo.ini{font-size:10px}.v2g .rw .tm>span:not(.lo){font-size:14px;font-weight:700}
 .v2g .cv-t img,.v2g .cv-t .cr{width:28px;height:28px}
+.gsp{display:flex;align-items:center;gap:8px;min-width:0}.gsp b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:0;font-size:13px}
+.gsp em{position:relative;width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;background:#ffffff14;display:block}
+.gsp em i,.gsp em img{position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#c7d3e2}
+.gsp em img{object-fit:cover;object-position:top}
+.v2sc .tb{table-layout:fixed;width:100%}.v2sc .tb th:nth-child(1),.v2sc .tb td:nth-child(1){width:26px}.v2sc .tb th:nth-child(3),.v2sc .tb td:nth-child(3){width:25%;overflow:hidden;text-overflow:ellipsis}.v2sc .tb th:nth-child(4),.v2sc .tb td:nth-child(4){width:28px}.v2sc .tb th:nth-child(5),.v2sc .tb td:nth-child(5){width:44px}
+.v2sc .tb td{padding:5px 4px}
+.v2g .rw .tm img,.v2g .rw .tm .lo{width:38px;height:38px}.v2g .rw .tm .lo.ini{font-size:12px}.v2g .rw{min-height:60px}.v2g .rw .tm>span:not(.lo){font-size:15px}
+.v2g .cv-t img,.v2g .cv-t .cr{width:34px;height:34px}
 /* alineaciones en vidrio */
 .v2hub .lp-x{background:#ffffff0c;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border:1px solid #ffffff14;box-shadow:0 10px 30px #00000055,inset 0 1px 0 #ffffff14;border-radius:8px}
 .v2hub .lp-x h4{color:#1fe07a}.v2hub .lp-x li b{background:#ffffff12;color:#1fe07a}.v2hub .lp-x li span{background:#ffffff09}.v2hub .lp-x h5{color:#8da0b8}
 .v2hub .lp{background:linear-gradient(180deg,#0a1830,#14284a 45%,#0a1624)!important}.v2hub .lp-f svg{overflow:visible}.v2hub .lp-x,.v2hub .lp-top,.v2hub .lp-hd{position:relative;z-index:3}.v2hub .lp-f{z-index:1}.v2hub .lp-tl,.v2hub .lp-c{position:relative;z-index:3}
 /* fila de 3 cajas iguales */
-.v2hub .v2cl,.v2hub .v2sc,.v2hub .v2res{align-self:stretch!important;margin:0!important;display:flex;flex-direction:column}.v2hub .v2sc>.tb,.v2hub .v2cl>.rp,.v2hub .v2cl>.lg{flex:1}.v2hub .kpx{grid-template-columns:1fr 1fr!important;flex:1}
+.v2hub .v2cl,.v2hub .v2sc,.v2hub .v2res{align-self:stretch!important;margin:0!important;display:flex;flex-direction:column}.v2hub .v2cl>.rp,.v2hub .v2cl>.lg{flex:1}.v2hub .kpx{grid-template-columns:1fr 1fr!important;flex:1}
 /* sin goleadores: dos cajas de la mitad cada una, sin hueco */
 .v2hub:not(:has(.v2sc)) .v2cl{grid-column:span 6}.v2hub:not(:has(.v2sc)) .v2res{grid-column:span 6}.v2hub:not(:has(.v2sc)) .kpx{grid-template-columns:repeat(3,1fr)!important}
 @media(max-width:1000px){.v2hub .v2cl,.v2hub .v2sc,.v2hub .v2res{grid-column:auto!important}}
@@ -1185,9 +1193,13 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
     }
     return [...t.values()].filter(x => x.team).sort((a, b) => b.pts - a.pts || (b.gf - b.gc) - (a.gf - a.gc) || b.gf - a.gf)
   }
+  // foto del jugador: sale de las alineaciones de ESPN guardadas con el partido
+  const phCache = new Map()
+  const qDet = db.prepare('SELECT detail FROM match_archive WHERE id = ?')
+  const phOf = (r, name) => { try { let m = phCache.get(r.id + ':' + (r.fetched || 0)); if (!m) { m = new Map(); const d = JSON.parse(r.detail || qDet.get(r.id)?.detail || '{}'); for (const k of ['home', 'away']) for (const p of d?.lineups?.[k]?.players || []) if (p.name && p.ph) m.set(p.name, p.ph); if (phCache.size > 800) phCache.clear(); phCache.set(r.id + ':' + (r.fetched || 0), m) } return m.get(name) || '' } catch { return '' } }
   function scorers(rows) {
     const m = new Map()
-    for (const r of rows) for (const e of evOf(r)) if (e.type === 'Goal' && e.d !== 'Missed Penalty' && e.d !== 'Own Goal' && e.p) { const k = e.p + '|' + e.team; const o = m.get(k) || { p: e.p, team: e.team, g: 0, pen: 0, n: new Set() }; o.g++; if (e.d === 'Penalty') o.pen++; o.n.add(r.id); m.set(k, o) }
+    for (const r of rows) for (const e of evOf(r)) if (e.type === 'Goal' && e.d !== 'Missed Penalty' && e.d !== 'Own Goal' && e.p) { const k = e.p + '|' + e.team; const o = m.get(k) || { p: e.p, team: e.team, g: 0, pen: 0, n: new Set(), ph: '' }; if (!o.ph) o.ph = phOf(r, e.p); o.g++; if (e.d === 'Penalty') o.pen++; o.n.add(r.id); m.set(k, o) }
     return [...m.values()].map(o => ({ ...o, pj: o.n.size })).sort((a, b) => b.g - a.g || a.pen - b.pen || a.p.localeCompare(b.p))
   }
   function carders(rows) {
@@ -1215,7 +1227,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
     const t = await standings(slug, ms); if (t && t.length) return { groups: t, calc: false }
     const a = teamAgg(rows); return a.length ? { groups: [{ name: '', rows: a.map((x, i) => ({ team: x.team, pj: x.pj, g: x.g, e: x.e, p: x.p, gf: x.gf, gc: x.gc, dg: x.gf - x.gc, pts: x.pts, rank: i + 1 })) }], calc: true } : null
   }
-  const scorersBox = (list, n = 8) => list.length ? `<table class="tb"><thead><tr><th>#</th><th class="tn">Jugador</th><th>Equipo</th><th>PJ</th><th>Goles</th></tr></thead><tbody>${list.slice(0, n).map((x, i) => `<tr><td class="rk">${i + 1}</td><td class="tn">${esc(x.p)}</td><td>${esc(tn(x.team))}</td><td>${x.pj}</td><td class="p">${x.g}${x.pen ? ` <span class="mu" style="font-weight:500">(${x.pen}p)</span>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Todavía no hay goleadores registrados en el archivo.</div>'
+  const scorersBox = (list, n = 8) => list.length ? `<table class="tb"><thead><tr><th>#</th><th class="tn">Jugador</th><th>Equipo</th><th>PJ</th><th>Goles</th></tr></thead><tbody>${list.slice(0, n).map((x, i) => `<tr><td class="rk">${i + 1}</td><td class="tn"><span class="gsp"><em><i>${esc(String(x.p).split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase())}</i>${x.ph ? `<img src="${esc(x.ph)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</em><b>${esc(x.p)}</b></span></td><td>${esc(tn(x.team))}</td><td>${x.pj}</td><td class="p">${x.g}${x.pen ? ` <span class="mu" style="font-weight:500">(${x.pen}p)</span>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Todavía no hay goleadores registrados en el archivo.</div>'
 
   async function dayPage(day, isToday, hub = false) {
     warmLogos().catch(() => {})
@@ -1242,7 +1254,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
     const others = gs.filter(g => g.slug && LG[g.slug] && g.slug !== feat?.slug).slice(0, 2)
     const extra = (await Promise.all(others.map(async g => { const all = leagueRows(g.slug); const t = await tablaDe(g.slug, all, 2500); return t ? { slug: g.slug, name: g.league, t: t.groups[0], calc: t.calc } : null }))).filter(Boolean)
     const allEv = rows.flatMap(evOf), withScore = rows.filter(r => r.gh != null && r.ga != null), goalsDay = withScore.reduce((a, r) => a + r.gh + r.ga, 0)
-    const yel = allEv.filter(e => e.type === 'Card' && !/red/i.test(e.d)).length, red = allEv.filter(e => e.type === 'Card' && /red/i.test(e.d)).length, scDay = scorers(rows)
+    const yel = allEv.filter(e => e.type === 'Card' && !/red/i.test(e.d)).length, red = allEv.filter(e => e.type === 'Card' && /red/i.test(e.d)).length, scDay0 = scorers(rows), scDay = scDay0.length >= 8 ? scDay0 : scorers(db.prepare("SELECT * FROM match_archive WHERE sport = 'futbol' AND day >= ? AND day <= ? AND ev != '[]' ORDER BY kickoff DESC LIMIT 300").all(dayOf(Date.parse(day + 'T12:00:00Z') - 6 * 864e5), day))
     const bucket = (id, title, list, newest) => list.length ? `<section class="bk${title === 'Por jugar hoy' ? ' v2nx' : ''}${title === 'En juego ahora' ? ' v2lv' : ''}" data-b="${id}"><h2 class="sph" style="--c:${id === 'live' ? '#ff4d6a' : id === 'fin' ? '#8e949c' : '#2fb59a'}">${title} · ${list.length}</h2><div class="lg flat"><div class="gr">${[...list].sort((x, y) => newest ? y.kickoff - x.kickoff : x.kickoff - y.kickoff).map(r => matchRow(r, true)).join('')}</div></div></section>` : ''
     const spKeys = Object.keys(SPN).filter(k => allRows.some(r => (r.sport || 'futbol') === k))
     const spChips = `<div class="chips" data-spchips><button type="button" class="chip on" data-sp="all">Todos los deportes <b class="n">${allRows.length}</b></button>${spKeys.map(k => `<button type="button" class="chip" data-sp="${k}" style="--c:${SPN[k][1]}">${S().designOld === true ? '' : require('./preview').ic(k, 15)}${esc(SPN[k][0])} <b class="n">${allRows.filter(r => (r.sport || 'futbol') === k).length}</b></button>`).join('')}</div>`
@@ -1286,7 +1298,7 @@ ${hub && recent.length ? `<section class="livebox res"><h2>Últimos resultados �
 <div class="rp" id="rp-g">${feat ? `<div class="rh">${esc(feat.name)}</div>${scorersBox(feat.sc, 8)}<a href="/liga/${esc(feat.slug)}">Ver todos ›</a>` : '<div class="empty">Sin goleadores todavía.</div>'}</div>
 <div class="rp" id="rp-p">${upc.length ? upc.map(x => `<a href="${esc(matchUrl(x))}"><span>${esc(tn(x.home))} – ${esc(tn(x.away))}</span><small>${esc(hhmm(x.kickoff))}</small></a>`).join('') : '<div class="empty">No hay más partidos por jugar hoy.</div>'}</div></div>
 ${rows.length ? `<div class="box v2res"><h4>Resumen del día</h4><div class="kp2 kpx"><div style="--c:#38bdf8"><i>${require('./preview').ic('calendario',16)}</i><b>${rows.length}</b><span>Partidos</span></div><div style="--c:#1fe07a"><i>${require('./preview').ic('futbol',16)}</i><b>${goalsDay}</b><span>Goles</span></div><div style="--c:#a78bfa"><i>${require('./preview').ic('trofeo',16)}</i><b>${withScore.length ? (goalsDay / withScore.length).toFixed(2) : '–'}</b><span>Goles por partido</span></div><div style="--c:#fbbf24"><i>${require('./preview').ic('tarjeta',16)}</i><b>${yel}</b><span>Amarillas</span></div><div style="--c:#f87171"><i>${require('./preview').ic('tarjeta',16)}</i><b>${red}</b><span>Rojas</span></div><div style="--c:#fb7185"><i>${require('./preview').ic('vivo',16)}</i><b>${nLive}</b><span>En vivo</span></div></div></div>` : ''}
-${scDay.length ? `<div class="box v2sc"><h4>Goleadores de hoy</h4>${scorersBox(scDay, 8)}</div>` : ''}
+${scDay.length ? `<div class="box v2sc"><h4>${scDay0.length >= 8 ? 'Goleadores de hoy' : 'Goleadores · últimos 7 días'}</h4>${scorersBox(scDay, 8)}</div>` : ''}
 ${extra.map(x => `<div class="box"><h4>Clasificación · ${esc(x.name)}</h4>${stTable(x.slug, x.t, { mini: true }).replace(/^<div class="lg lgx">/, '<div class="lgx">')}${x.calc ? '<div class="sub" style="padding:6px 12px">Calculada con los partidos guardados.</div>' : ''}<a href="/liga/${esc(x.slug)}">Tabla completa <small>›</small></a></div>`).join('')}
 ${gs.length > 1 ? `<div class="box"><h4>Ligas con partidos hoy</h4>${gs.slice(0, 14).map(g => `<a href="${g.slug ? '/liga/' + esc(g.slug) : '#'}"><span>${esc(g.league)}</span><small>${g.rows.length}</small></a>`).join('')}</div>` : ''}
 <div class="box"><h4>Compartir página</h4><div style="padding:6px 10px">${shareBar(hub ? '/partidos' : isToday ? '/partidos/futbol' : '/partidos/' + day, hub ? 'Resultados deportivos de hoy' : isToday ? 'Resultados de fútbol de hoy' : 'Resultados del ' + longDay(day), null)}</div></div></aside></div>`

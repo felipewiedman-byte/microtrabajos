@@ -83,9 +83,9 @@ const basket = () => {
     ;[40, 960].forEach(x => { post(g, x, 210, 34, '#e5e5e5', 4); const [a, b, w] = P(x + (x < 500 ? 22 : -22), 210); g.strokeStyle = '#ff6b2b'; g.lineWidth = 3 * w; g.beginPath(); g.ellipse(a, b - 36 * w, 9 * w, 3.5 * w, 0, 0, 7); g.stroke() })
     t += dt; const gx = att ? 60 : 940
     E.forEach((p, i) => { if (p.team === att) { if (i === hold) p.go(cl(p.x + (gx - p.x) * .02, 30, 970), p.y + (210 - p.y) * .02); else if (Math.random() < .02) p.go(cl(gx + (att ? 1 : -1) * R(80, 330), 50, 950), R(60, 360)) } else if (Math.random() < .03) { const q = E[hold]; p.go(cl(q.x + R(-70, 70), 40, 960), cl(q.y + R(-70, 70), 40, 380)) } p.step(dt) })
-    if (!shot && t > 1.2) { t = 0; if (Math.hypot(E[hold].x - gx, E[hold].y - 210) < 280 && Math.random() < .5) shot = { x: E[hold].x, y: E[hold].y, k: 0 }; else { const m = E.map((p, i) => [p, i]).filter(([p, i]) => p.team === att && i !== hold); hold = m[Math.floor(Math.random() * m.length)][1] } }
+    if (!shot && t > 1.2) { t = 0; if (Math.hypot(E[hold].x - gx, E[hold].y - 210) < 280 && Math.random() < .5) shot = { x: E[hold].x, y: E[hold].y, k: 0, m: (Math.random() < .5 ? -1 : 1) * R(52, 85) }; else { const m = E.map((p, i) => [p, i]).filter(([p, i]) => p.team === att && i !== hold); hold = m[Math.floor(Math.random() * m.length)][1] } }
     drawAll(g, E); const b = E[hold]
-    if (shot) { shot.k += dt * 1.1; const k = Math.min(shot.k, 1); ball3(g, shot.x + (gx - shot.x) * k, shot.y + (210 - shot.y) * k, 20 + Math.sin(k * Math.PI) * 70, 6, '#ff8a2b'); if (shot.k > 1.4) next() } else ball3(g, b.x + 14, b.y + 4, 14, 6, '#ff8a2b')
+    if (shot) { shot.k += dt * 1.1; const k = Math.min(shot.k, 1); ball3(g, shot.x + (gx - shot.x) * k, shot.y + (210 + shot.m - shot.y) * k, 20 + Math.sin(k * Math.PI) * 70, 6, '#ff8a2b'); if (shot.k > 1.4) next() } else ball3(g, b.x + 14, b.y + 4, 14, 6, '#ff8a2b')
   })
 }
 
@@ -101,9 +101,9 @@ const hockey = () => {
     ;[70, 930].forEach(x => { quad(g, x - 10, 185, x + 10, 235, '#d33'); post(g, x - 10, 185, 18, '#fff', 3); post(g, x - 10, 235, 18, '#fff', 3) })
     t += dt; const gx = att ? 70 : 930
     E.forEach((p, i) => { if (p.team === att) { if (i === hold) p.go(p.x + (gx - p.x) * .03, p.y + (210 - p.y) * .02); else if (Math.random() < .03) p.go(cl(gx + (att ? 1 : -1) * R(60, 360), 50, 950), R(60, 360)) } else if (Math.random() < .04) { const q = E[hold]; p.go(cl(q.x + R(-80, 80), 45, 955), cl(q.y + R(-80, 80), 45, 375)) } p.step(dt) })
-    if (!shot && t > .9) { t = 0; if (Math.abs(E[hold].x - gx) < 330 && Math.random() < .55) shot = { x: E[hold].x, y: E[hold].y, k: 0 }; else { const m = E.map((p, i) => [p, i]).filter(([p, i]) => p.team === att && i !== hold); hold = m[Math.floor(Math.random() * m.length)][1] } }
+    if (!shot && t > .9) { t = 0; if (Math.abs(E[hold].x - gx) < 330 && Math.random() < .55) shot = { x: E[hold].x, y: E[hold].y, k: 0, m: (Math.random() < .5 ? -1 : 1) * R(48, 75) }; else { const m = E.map((p, i) => [p, i]).filter(([p, i]) => p.team === att && i !== hold); hold = m[Math.floor(Math.random() * m.length)][1] } }
     drawAll(g, E); const b = E[hold]
-    if (shot) { shot.k += dt * 2.2; const k = Math.min(shot.k, 1); ball3(g, shot.x + (gx - shot.x) * k, shot.y + (210 - shot.y) * k, 2, 4.5, '#111', '#000'); if (shot.k > 1.5) next() } else ball3(g, b.x + 14, b.y + 4, 0, 4.5, '#111', '#000')
+    if (shot) { shot.k += dt * 2.2; const k = Math.min(shot.k, 1); ball3(g, shot.x + (gx - shot.x) * k, shot.y + (210 + shot.m - shot.y) * k, 2, 4.5, '#111', '#000'); if (shot.k > 1.5) next() } else ball3(g, b.x + 14, b.y + 4, 0, 4.5, '#111', '#000')
   })
 }
 
