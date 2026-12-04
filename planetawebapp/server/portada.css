@@ -452,3 +452,4 @@ table{display:block;overflow-x:auto;max-width:100%}
 .inx .lgx{overflow:hidden!important}.inx .lgx .tb td.p{white-space:nowrap}
 .kpi{display:inline-flex;align-items:center;gap:8px}.kpi svg{color:#2f6fdc;flex:none}
 .spi{display:inline-flex!important;align-items:center;gap:6px}.spi svg{color:var(--c,#2f6fdc);flex:none}
+.sb>span,.rf-sb>span{white-space:nowrap!important}

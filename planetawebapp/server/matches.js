@@ -36,7 +36,7 @@ const SP = {
   tenis: { es: 'Tenis', lg: [['tennis', 'atp', 'ATP'], ['tennis', 'wta', 'WTA']] },
   mma: { es: 'MMA', lg: [['mma', 'ufc', 'UFC']] }
 }
-const SPN = { futbol: ['Fútbol', '#2fb59a'], baloncesto: ['Baloncesto', '#f59e0b'], beisbol: ['Béisbol', '#3b82f6'], hockey: ['Hockey', '#06b6d4'], nfl: ['F. americano', '#b45309'], tenis: ['Tenis', '#84cc16'], mma: ['MMA', '#ef4444'] }
+const SPN = { futbol: ['Fútbol', '#2fb59a'], baloncesto: ['Baloncesto', '#f59e0b'], beisbol: ['Béisbol', '#3b82f6'], hockey: ['Hockey', '#06b6d4'], nfl: ['NFL', '#b45309'], tenis: ['Tenis', '#84cc16'], mma: ['MMA', '#ef4444'] }
 // estado en vivo de otros deportes, en español (ESPN lo manda en inglés: «3rd», «Bot 7th», «7:55 - 1st»)
 const infoEs = (sport, t) => {
   let x = String(t || '').trim(); if (!x) return ''
