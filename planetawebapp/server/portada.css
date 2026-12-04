@@ -488,3 +488,5 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 .cd.wt .stw th:nth-child(1),.cd.wt .stw td:nth-child(1){width:26px}
 .cd.wt .stw th:nth-child(n+3),.cd.wt .stw td:nth-child(n+3){width:34px}
 .cd.wt .stw td:nth-child(2){overflow:hidden}.cd.wt .stw .tnn{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Partidos destacados: misma altura que fecha+filtros+tira en vivo, para que Clasificaciones arranque a la altura del banner */
+@media(min-width:1181px){.sdr>.cd:first-child{height:186px;display:flex;flex-direction:column;overflow:hidden}.sdr>.cd:first-child .ds{flex:1 1 0;min-height:0;padding-top:3px;padding-bottom:3px}.sdr>.cd:first-child .ds>span{min-width:0}.sdr>.cd:first-child .ds b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
