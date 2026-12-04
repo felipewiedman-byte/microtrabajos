@@ -476,7 +476,7 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 /* Clasificaciones: pestañas en una sola línea (deslizan solas) y tabla completa con scroll */
 .cd.wt .pl{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding:6px 10px!important;gap:4px!important}.cd.wt .pl::-webkit-scrollbar{display:none}
 .cd.wt .pl b{flex:none;white-space:nowrap;padding:3px 9px!important;font-size:10.5px!important;line-height:1.3;height:auto!important;min-height:0!important}
-.cd.wt .stw{max-height:236px;overflow-y:auto;scrollbar-width:thin}.cd.wt .stw thead th{position:sticky;top:0;background:#eef2f9;z-index:1}
+.cd.wt .stw{max-height:112px;overflow-y:auto;scrollbar-width:thin}.cd.wt .stw thead th{position:sticky;top:0;background:#eef2f9;z-index:1}
 
 /* Clasificaciones: sin scroll horizontal (las pestañas se reparten el ancho); barra vertical muy sutil */
 .cd.wt .pl{overflow:hidden!important}
@@ -488,7 +488,3 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 .cd.wt .stw th:nth-child(1),.cd.wt .stw td:nth-child(1){width:26px}
 .cd.wt .stw th:nth-child(n+3),.cd.wt .stw td:nth-child(n+3){width:34px}
 .cd.wt .stw td:nth-child(2){overflow:hidden}.cd.wt .stw .tnn{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-/* Fila inferior del inicio: se estira hasta el pie, sin hueco vacío */
-@media(min-width:1181px){.refx .rf-main>.rf-r3:not(.rf-r3b){flex:1 1 auto!important}.refx .rf-r3:not(.rf-r3b) .rf-bx{display:flex;flex-direction:column}}
-@media(min-width:1181px){.mn>#rf-box{flex:1 1 auto;align-items:stretch}}

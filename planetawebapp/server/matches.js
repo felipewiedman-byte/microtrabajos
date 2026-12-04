@@ -1731,7 +1731,7 @@ ${rfTL()}<div class="rf-mm${(bdet?.lineups?.home?.players?.length || bdet?.lineu
       const SPC = { futbol: '#22c55e', baloncesto: '#fb923c', beisbol: '#f87171', hockey: '#7dd3fc', nfl: '#f97316', tenis: '#a3e635', mma: '#e879f9' }
       const wcard = r => `<a class="rf-wc" href="${esc(matchUrl(r))}"><small>${esc(lgName(r))}</small><span class="r3"><span>${bigL(r.hl, r.home)}${esc(tn(r.home))}</span><b>${r.gh == null ? 'vs' : esc(r.gh) + ' - ' + esc(r.ga)}<em>${isLive(r) ? esc(stLabel(r)) : esc(hhmm(r.kickoff))}</em></b><span>${bigL(r.al, r.away)}${esc(tn(r.away))}</span></span>${isLive(r) ? '<i class="lv">● EN VIVO</i>' : '<i>' + (isDone(r) ? 'Final' : 'Próximo') + '</i>'}</a>`
       const strip = [...live, ...sorted.filter(r => !isLive(r) && !isDone(r))].slice(0, Math.max(5, live.length))
-      const resR = sorted.filter(r => isLive(r) || isDone(r)).slice(0, 6), nxR = sorted.filter(r => !isLive(r) && !isDone(r) && top(r)).slice(0, 6)
+      const resR = sorted.filter(r => isLive(r) || isDone(r)).slice(0, 5), nxR = sorted.filter(r => !isLive(r) && !isDone(r) && top(r)).slice(0, 5)
       const rrow = r => `<a class="rf-rr" href="${esc(matchUrl(r))}"><span>${esc(tn(r.home))}</span>${bigL(r.hl, r.home)}<b>${r.gh == null ? '–' : esc(r.gh) + ' - ' + esc(r.ga)}</b>${bigL(r.al, r.away)}<span>${esc(tn(r.away))}</span><em>${isLive(r) ? esc(stLabel(r)) : ''}</em></a>`
       const nrow = r => `<a class="rf-nr" href="${esc(matchUrl(r))}">${bigL(r.hl, r.home)}<span>${esc(tn(r.home))} vs ${esc(tn(r.away))}</span><small>${esc(hhmm(r.kickoff))}</small></a>`
       const kpi = (a2, b2) => `<div class="rf-kp"><span>${a2}</span><b>${b2}</b></div>`
