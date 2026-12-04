@@ -490,3 +490,6 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 .cd.wt .stw td:nth-child(2){overflow:hidden}.cd.wt .stw .tnn{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Partidos destacados: misma altura que fecha+filtros+tira en vivo, para que Clasificaciones arranque a la altura del banner */
 @media(min-width:1181px){.sdr>.cd:first-child{height:186px;display:flex;flex-direction:column;overflow:hidden}.sdr>.cd:first-child .ds{flex:1 1 0;min-height:0;padding-top:3px;padding-bottom:3px}.sdr>.cd:first-child .ds>span{min-width:0}.sdr>.cd:first-child .ds b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+
+/* En vivo sin alineaciones: la cancha va completa, a todo el ancho */
+@media(min-width:1001px){.rf-mm.nl>.rf-pc{aspect-ratio:1000/386!important;height:auto!important;min-height:0!important;flex:none!important;position:relative}.rf-mm.nl>.rf-pc .lp{position:absolute!important;inset:0;height:100%!important}.rf-mm.nl{flex:none!important;height:auto!important;min-height:0!important}}
