@@ -92,6 +92,34 @@ function extractPrice(text) {
   return Number.isFinite(value) ? value : null;
 }
 
+// Many e-commerce sites (Mercado Libre included) render the visible price
+// with the currency symbol and amount in separate DOM nodes, so it never
+// appears as plain "$123" text. They still publish the machine-readable
+// price in standard metadata for SEO/rich-snippets, which we check first.
+function extractPriceFromMeta(html) {
+  const metaPatterns = [
+    /<meta[^>]+itemprop=["']price["'][^>]+content=["']([\d.,]+)["']/i,
+    /<meta[^>]+content=["']([\d.,]+)["'][^>]+itemprop=["']price["']/i,
+    /<meta[^>]+property=["']product:price:amount["'][^>]+content=["']([\d.,]+)["']/i,
+    /<meta[^>]+content=["']([\d.,]+)["'][^>]+property=["']product:price:amount["']/i,
+    /<meta[^>]+name=["']twitter:data1["'][^>]+content=["'][^\d]*([\d.,]+)/i,
+  ];
+  for (const re of metaPatterns) {
+    const m = html.match(re);
+    if (m) {
+      const value = parseFloat(normalizeNumberString(m[1]));
+      if (Number.isFinite(value)) return value;
+    }
+  }
+  // JSON-LD structured data: {"@type":"Offer", ... "price": "1500000" }
+  const jsonLdMatch = html.match(/"price"\s*:\s*"?([\d]+(?:[.,]\d+)*)"?/i);
+  if (jsonLdMatch) {
+    const value = parseFloat(normalizeNumberString(jsonLdMatch[1]));
+    if (Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
 function hashContent(text) {
   return crypto.createHash('sha256').update(text).digest('hex');
 }
@@ -149,7 +177,7 @@ async function checkSource(sourceId) {
   const text = stripHtml(html);
   let newValue, kind, label;
   if (source.type === 'price') {
-    newValue = extractPrice(text);
+    newValue = extractPriceFromMeta(html) ?? extractPrice(text);
     kind = 'price';
     label = newValue != null ? `$${newValue.toFixed(2)}` : 'sin precio detectado';
   } else if (source.type === 'title') {
@@ -243,6 +271,7 @@ module.exports = {
   checkSource,
   runDueChecks,
   extractPrice,
+  extractPriceFromMeta,
   extractTitle,
   stripHtml,
   assertSafeUrl,
