@@ -1378,6 +1378,13 @@ ${!hasPl && !singles ? `<div class="pt1">${courtOf(r.sport, [], false)}</div><di
     if (pathname === '/partidos' || pathname === '/partidos/') return dayPage(dayOf(now()), true, true)
     if (pathname === '/partidos/futbol' || pathname === '/partidos/futbol/') return dayPage(dayOf(now()), true, false)
     if (pathname === '/ligas' || pathname === '/ligas/') return leaguesPage()
+    if (pathname === '/partidos/vista-previa' || pathname === '/partidos/vista-previa/') {
+      const t = now(), rows = db.prepare('SELECT ' + COLS + ' FROM match_archive WHERE kickoff > ? AND kickoff < ? ORDER BY kickoff LIMIT 300').all(t - 14 * 3600e3, t + 30 * 3600e3)
+      const D = { matches: rows.map(x => ({ sp: x.sport || 'futbol', lg: lgName(x), h: tn(x.home), a: tn(x.away), hl: img(x.hl), al: img(x.al), gh: x.gh ?? 0, ga: x.ga ?? 0, k: x.kickoff, live: LIVE.includes(x.status), done: DONE.includes(x.status), url: matchUrl(x), venue: x.venue || '' })), posts: [], rank: [] }
+      try { D.posts = db.prepare('SELECT title, image, city FROM posts ORDER BY created_at DESC LIMIT 6').all().map(p => ({ title: p.title, image: img(p.image), city: p.city })) } catch { /* sin posts */ }
+      try { D.rank = PRED.top('week').slice(0, 5).map(r => ({ name: r.name, pts: r.pts })) } catch { /* sin ranking */ }
+      return { status: 200, cache: 0, html: require('./preview')(D, { name: S().siteName || 'WORBITA', leaguesOn: S().leaguesOn === true }) }
+    }
     if (pathname === '/partidos/amigos' || pathname === '/partidos/amigos/') {
       if (S().leaguesOn !== true) return notFound(pathname, 'Ligas de amigos', 'Las ligas de amigos no están activas todavía.')
       const body = `<div class="hrow"><h1>🏆 Ligas de amigos</h1><span class="sub">Compite con tus amigos: gana quien más puntos sume con sus pronósticos</span></div><div class="box" style="padding:14px"><div id="lg-app"><div class="empty">Cargando…</div></div></div>`
