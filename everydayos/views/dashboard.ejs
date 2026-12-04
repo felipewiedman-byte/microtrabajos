@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><title>Mi vida — EVERYDAY OS</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div style="width:100%;display:flex;min-height:100vh">
+  <%- include('partials/sidebar', { active: 'dashboard', user }) %>
+  <main style="flex:1;min-width:0;padding:22px 30px;display:flex;flex-direction:column;gap:16px">
+    <div>
+      <h1 style="margin:0;font-size:22px;font-weight:800">Hola, <%= user.name.split(' ')[0] %> 👋</h1>
+      <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px"><%= new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }) %> · tu resumen real de hoy</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px">
+      <div class="card" style="padding:18px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="margin:0;font-size:14px;font-weight:700">Tareas de hoy</h3>
+          <a href="/tareas" style="font-size:11.5px;color:#818cff">Ver todas</a>
+        </div>
+        <% if (!stats.todaysTasks.length) { %>
+          <p style="color:#6b7086;font-size:12.5px;margin:0">No tienes tareas con fecha para hoy.</p>
+        <% } else { %>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <% stats.todaysTasks.slice(0,5).forEach(function(t) { %>
+              <div style="display:flex;align-items:center;gap:10px">
+                <span style="width:8px;height:8px;border-radius:50%;background:<%= t.is_done ? '#5fe3a3' : '#818cff' %>;flex:0 0 8px"></span>
+                <span style="font-size:13px;<%= t.is_done ? 'text-decoration:line-through;color:#6b7086' : '' %>"><%= t.title %></span>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
+        <% if (stats.overdueTasks.length) { %>
+          <p style="margin:12px 0 0;font-size:11.5px;color:#f5564a">⚠ <%= stats.overdueTasks.length %> tarea(s) vencida(s) sin completar</p>
+        <% } %>
+      </div>
+
+      <div class="card" style="padding:18px">
+        <h3 style="margin:0 0 10px;font-size:14px;font-weight:700">Esta semana</h3>
+        <p style="margin:0;font-size:28px;font-weight:800"><%= stats.doneThisWeekCount %></p>
+        <p style="margin:2px 0 0;color:#6b7086;font-size:11.5px">tareas completadas</p>
+        <p style="margin:14px 0 0;font-size:28px;font-weight:800"><%= stats.pendingTasks.length %></p>
+        <p style="margin:2px 0 0;color:#6b7086;font-size:11.5px">pendientes en total</p>
+      </div>
+
+      <div class="card" style="padding:18px">
+        <h3 style="margin:0 0 10px;font-size:14px;font-weight:700">Finanzas del mes</h3>
+        <p style="margin:0;font-size:24px;font-weight:800;color:<%= stats.balance >= 0 ? '#5fe3a3' : '#f5564a' %>">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
+        <p style="margin:2px 0 0;color:#6b7086;font-size:11.5px"><%= stats.balance >= 0 ? 'balance positivo' : 'balance negativo' %></p>
+        <div style="display:flex;gap:14px;margin-top:12px">
+          <div><p style="margin:0;font-size:11px;color:#6b7086">Ingresos</p><p style="margin:0;font-size:13px;font-weight:700;color:#5fe3a3">$<%= stats.income.toLocaleString('es-CO') %></p></div>
+          <div><p style="margin:0;font-size:11px;color:#6b7086">Gastos</p><p style="margin:0;font-size:13px;font-weight:700;color:#f5564a">$<%= stats.expense.toLocaleString('es-CO') %></p></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div class="card" style="padding:18px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="margin:0;font-size:14px;font-weight:700">Próximos eventos</h3>
+          <a href="/calendario" style="font-size:11.5px;color:#818cff">Ver calendario</a>
+        </div>
+        <% if (!stats.upcomingEvents.length) { %>
+          <p style="color:#6b7086;font-size:12.5px;margin:0">No tienes eventos próximos agendados.</p>
+        <% } else { %>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <% stats.upcomingEvents.forEach(function(e) { %>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div>
+                  <p style="margin:0;font-size:13px;font-weight:600"><%= e.title %></p>
+                  <p style="margin:1px 0 0;font-size:11px;color:#6b7086"><%= e.category || 'General' %></p>
+                </div>
+                <p style="margin:0;font-size:11.5px;color:#9aa0b4;white-space:nowrap"><%= new Date(e.event_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><%= e.event_time ? ' · ' + e.event_time.slice(0,5) : '' %></p>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
+      </div>
+
+      <div class="card" style="padding:18px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="margin:0;font-size:14px;font-weight:700">Dónde se va el dinero</h3>
+          <a href="/finanzas" style="font-size:11.5px;color:#818cff">Ver finanzas</a>
+        </div>
+        <% if (!stats.topCategories.length) { %>
+          <p style="color:#6b7086;font-size:12.5px;margin:0">Aún no has registrado gastos este mes.</p>
+        <% } else {
+          const maxTotal = Math.max(...stats.topCategories.map(c => c.total));
+        %>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <% stats.topCategories.forEach(function(c) { %>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+                  <span><%= c.category %></span><span style="color:#9aa0b4">$<%= c.total.toLocaleString('es-CO') %></span>
+                </div>
+                <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden">
+                  <div style="height:100%;width:<%= Math.round((c.total/maxTotal)*100) %>%;background:linear-gradient(90deg,#93b1ff,#4650d6)"></div>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

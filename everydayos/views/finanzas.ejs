@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><title>Finanzas — EVERYDAY OS</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div style="width:100%;display:flex;min-height:100vh">
+  <%- include('partials/sidebar', { active: 'finanzas', user }) %>
+  <main style="flex:1;min-width:0;padding:22px 30px;display:flex;flex-direction:column;gap:16px">
+    <div>
+      <h1 style="margin:0;font-size:21px;font-weight:800">Finanzas personales</h1>
+      <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px">Ingresos, gastos y a dónde se va tu plata, este mes</p>
+    </div>
+
+    <% if (flash) { %><div class="flash"><%= flash %></div><% } %>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
+      <div class="card" style="padding:18px">
+        <p style="margin:0;color:#6b7086;font-size:11.5px">Balance del mes</p>
+        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:<%= balance >= 0 ? '#5fe3a3' : '#f5564a' %>">$<%= balance.toLocaleString('es-CO') %></p>
+      </div>
+      <div class="card" style="padding:18px">
+        <p style="margin:0;color:#6b7086;font-size:11.5px">Ingresos del mes</p>
+        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:#5fe3a3">$<%= income.toLocaleString('es-CO') %></p>
+      </div>
+      <div class="card" style="padding:18px">
+        <p style="margin:0;color:#6b7086;font-size:11.5px">Gastos del mes</p>
+        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:#f5564a">$<%= expense.toLocaleString('es-CO') %></p>
+      </div>
+    </div>
+
+    <form method="post" action="/finanzas" class="card" style="padding:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <select name="type" style="flex:0 0 110px">
+        <option value="gasto">Gasto</option>
+        <option value="ingreso">Ingreso</option>
+      </select>
+      <input type="number" step="0.01" min="0" name="amount" placeholder="Monto" required style="flex:0 0 130px">
+      <input type="text" name="category" placeholder="Categoría (ej: Comida)" required style="flex:0 0 170px">
+      <input type="text" name="description" placeholder="Descripción (opcional)" style="flex:1;min-width:160px">
+      <input type="date" name="txDate" value="<%= new Date().toISOString().slice(0,10) %>" style="flex:0 0 150px">
+      <button class="btn-primary" type="submit">Registrar</button>
+    </form>
+
+    <% if (!transactions.length) { %>
+      <div class="card" style="padding:30px;text-align:center">
+        <p style="color:#6b7086;font-size:13.5px;margin:0">No has registrado movimientos todavía.</p>
+      </div>
+    <% } %>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <% transactions.forEach(function(t) { %>
+        <div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:14px">
+          <span style="width:36px;height:36px;border-radius:10px;background:<%= t.type === 'ingreso' ? 'rgba(95,227,163,0.14)' : 'rgba(245,86,74,0.14)' %>;display:flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 36px"><%= t.type === 'ingreso' ? '↑' : '↓' %></span>
+          <div style="flex:1;min-width:0">
+            <p style="margin:0;font-size:13.5px;font-weight:600"><%= t.description || t.category %></p>
+            <p style="margin:2px 0 0;font-size:11px;color:#6b7086"><%= t.category %> · <%= new Date(t.tx_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>
+          </div>
+          <p style="margin:0;font-size:14.5px;font-weight:700;color:<%= t.type === 'ingreso' ? '#5fe3a3' : '#f5564a' %>"><%= t.type === 'ingreso' ? '+' : '-' %>$<%= Number(t.amount).toLocaleString('es-CO') %></p>
+          <form method="post" action="/finanzas/<%= t.id %>/delete"><button class="btn-ghost" type="submit">Eliminar</button></form>
+        </div>
+      <% }); %>
+    </div>
+  </main>
+</div>
+</body>
+</html>

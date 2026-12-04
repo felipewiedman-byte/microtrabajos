@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><title>Calendario — EVERYDAY OS</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div style="width:100%;display:flex;min-height:100vh">
+  <%- include('partials/sidebar', { active: 'calendario', user }) %>
+  <main style="flex:1;min-width:0;padding:22px 30px;display:flex;flex-direction:column;gap:16px">
+    <div>
+      <h1 style="margin:0;font-size:21px;font-weight:800">Calendario</h1>
+      <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px">Citas, reuniones y compromisos, todos juntos</p>
+    </div>
+
+    <% if (flash) { %><div class="flash"><%= flash %></div><% } %>
+
+    <form method="post" action="/calendario" class="card" style="padding:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <input type="text" name="title" placeholder="Título del evento" required style="flex:2;min-width:200px">
+      <input type="date" name="eventDate" required style="flex:0 0 150px">
+      <input type="time" name="eventTime" style="flex:0 0 120px">
+      <input type="text" name="category" placeholder="Categoría (ej: Médico)" style="flex:0 0 170px">
+      <button class="btn-primary" type="submit">Añadir evento</button>
+    </form>
+
+    <% if (!events.length) { %>
+      <div class="card" style="padding:30px;text-align:center">
+        <p style="color:#6b7086;font-size:13.5px;margin:0">No tienes eventos agendados todavía.</p>
+      </div>
+    <% } %>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <% events.forEach(function(e) { %>
+        <div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:14px">
+          <div style="width:52px;height:52px;border-radius:10px;background:rgba(129,140,255,0.12);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 52px">
+            <span style="font-size:10px;color:#818cff;text-transform:uppercase;font-weight:700"><%= new Date(e.event_date).toLocaleDateString('es-CO', {month:'short'}) %></span>
+            <span style="font-size:17px;font-weight:800"><%= new Date(e.event_date).getDate() %></span>
+          </div>
+          <div style="flex:1;min-width:0">
+            <p style="margin:0;font-size:13.5px;font-weight:600"><%= e.title %></p>
+            <p style="margin:2px 0 0;font-size:11px;color:#6b7086"><%= e.category || 'General' %><% if (e.event_time) { %> · <%= e.event_time.slice(0,5) %><% } %></p>
+          </div>
+          <form method="post" action="/calendario/<%= e.id %>/delete"><button class="btn-ghost" type="submit">Eliminar</button></form>
+        </div>
+      <% }); %>
+    </div>
+  </main>
+</div>
+</body>
+</html>

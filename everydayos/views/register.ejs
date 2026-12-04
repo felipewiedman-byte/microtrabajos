@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><title>Crear cuenta — EVERYDAY OS</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px">
+  <div class="card" style="width:100%;max-width:400px;padding:36px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:28px;justify-content:center">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="9" fill="url(#g)"/><path d="M16 8l6 3.5v9L16 24l-6-3.5v-9L16 8z" stroke="#fff" stroke-width="1.6"/><circle cx="16" cy="16" r="2" fill="#fff"/><defs><linearGradient id="g" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#93b1ff"/><stop offset="1" stop-color="#4650d6"/></linearGradient></defs></svg>
+      <span style="font-weight:800;font-size:17px">EVERYDAY OS</span>
+    </div>
+    <h1 style="margin:0 0 20px;font-size:19px;font-weight:700;text-align:center">Crear cuenta gratis</h1>
+    <% if (error) { %><div class="flash err" style="margin-bottom:16px"><%= error %></div><% } %>
+    <form method="post" action="/register" style="display:flex;flex-direction:column;gap:12px">
+      <input type="text" name="name" placeholder="Tu nombre" required>
+      <input type="email" name="email" placeholder="correo@ejemplo.com" required>
+      <input type="password" name="password" placeholder="Contraseña (mínimo 6 caracteres)" required>
+      <button class="btn-primary" type="submit" style="justify-content:center;margin-top:6px">Crear cuenta</button>
+    </form>
+    <p style="text-align:center;margin-top:18px;font-size:13px;color:#6b7086">¿Ya tienes cuenta? <a href="/login">Inicia sesión</a></p>
+  </div>
+</body>
+</html>

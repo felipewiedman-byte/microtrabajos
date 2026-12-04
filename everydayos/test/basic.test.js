@@ -1,0 +1,69 @@
+const assert = require('assert');
+const path = require('path');
+const ejs = require('ejs');
+
+function render(file, data) {
+  return ejs.renderFile(path.join(__dirname, '..', 'views', file), data, { views: [path.join(__dirname, '..', 'views')] });
+}
+
+const fakeUser = { name: 'Ana Pérez', plan: 'free' };
+
+async function run() {
+  await render('login.ejs', { error: null });
+  console.log('ok - login.ejs renders');
+
+  await render('register.ejs', { error: null });
+  console.log('ok - register.ejs renders');
+
+  const stats = {
+    todaysTasks: [{ title: 'Llamar al banco', is_done: 0 }],
+    overdueTasks: [],
+    doneThisWeekCount: 3,
+    pendingTasks: [{ id: 1 }],
+    balance: 150000,
+    income: 500000,
+    expense: 350000,
+    upcomingEvents: [{ title: 'Dentista', category: 'Salud', event_date: '2026-12-10', event_time: '09:00:00' }],
+    topCategories: [{ category: 'Comida', total: 200000 }],
+  };
+  await render('dashboard.ejs', { user: fakeUser, stats });
+  console.log('ok - dashboard.ejs renders with real-shaped data');
+
+  await render('tareas.ejs', {
+    user: fakeUser,
+    flash: null,
+    tasks: [{ id: 1, title: 'Pagar arriendo', is_done: 0, priority: 'alta', area: 'Hogar', due_date: '2026-12-05' }],
+  });
+  console.log('ok - tareas.ejs renders');
+
+  await render('calendario.ejs', {
+    user: fakeUser,
+    flash: null,
+    events: [{ id: 1, title: 'Reunión', category: 'Trabajo', event_date: '2026-12-10', event_time: '10:00:00' }],
+  });
+  console.log('ok - calendario.ejs renders');
+
+  await render('finanzas.ejs', {
+    user: fakeUser,
+    flash: null,
+    balance: 50000,
+    income: 100000,
+    expense: 50000,
+    transactions: [{ id: 1, type: 'gasto', amount: 50000, category: 'Comida', description: 'Mercado', tx_date: '2026-12-01' }],
+  });
+  console.log('ok - finanzas.ejs renders');
+
+  // empty-state variants (no tasks/events/transactions) must not throw
+  await render('dashboard.ejs', {
+    user: fakeUser,
+    stats: { todaysTasks: [], overdueTasks: [], doneThisWeekCount: 0, pendingTasks: [], balance: 0, income: 0, expense: 0, upcomingEvents: [], topCategories: [] },
+  });
+  console.log('ok - dashboard.ejs renders with empty state');
+
+  console.log('Todos los tests pasaron.');
+}
+
+run().catch((err) => {
+  console.error('FALLÓ:', err);
+  process.exit(1);
+});
