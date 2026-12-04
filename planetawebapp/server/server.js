@@ -404,6 +404,11 @@ async function putExternalImage(url, folder) {
   if (r2) return await putR2(`media/${folder}/${id}.${ext}`, buf, 'image/' + (ext === 'jpg' ? 'jpeg' : ext))
   fs.writeFileSync(path.join(UPLOADS, id + '.' + ext), buf); return '/uploads/' + id + '.' + ext
 }
+const FPKNOWN = new Set()
+async function fpFetch(k, id) {
+  const r = await fetch(`https://media.api-sports.io/football/${k}/${id}.png`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('foto ' + r.status)
+  const buf = Buffer.from(await r.arrayBuffer()); if (buf.length < 200 || buf.length > 400e3) throw new Error('tamaño no permitido'); return buf
+}
 async function saveLogo(url) {
   try {
     let cur = String(url || ''), r = null
@@ -1625,6 +1630,22 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/ir/apuesta/') || url.pathname === '/ir/patrocinador') return await api(req, res, url)   // salida a la casa de apuestas (cuenta el clic)
     const t = /^\/tiles\/(osm|night|sat|labels)\/(\d+)\/(\d+)\/(\d+)\.(?:png|jpg)$/.exec(url.pathname)
     if (t) return await tile(res, t[1], +t[2], +t[3], +t[4])
+    // fotos de jugadores y escudos de API-Football: se bajan UNA vez, se guardan (Cloudflare R2 o disco) y de ahí se sirven siempre
+    { const m = /^\/fp\/([pt])\/(\d{1,9})$/.exec(url.pathname); if (m && req.method === 'GET') {
+      const k = m[1] === 'p' ? 'players' : 'teams', id = m[2], key = `media/sports/${k}/${id}.png`, file = path.join(UPLOADS, `fp-${m[1]}-${id}.png`)
+      try {
+        if (r2) {
+          if (!FPKNOWN.has(key)) {
+            let ok = false; try { ok = (await fetch(r2.publicUrl + '/' + key, { method: 'HEAD', signal: AbortSignal.timeout(5000) })).ok } catch {}
+            if (!ok) { const b = await fpFetch(k, id); await putR2(key, b, 'image/png') }
+            FPKNOWN.add(key)
+          }
+          res.writeHead(302, { location: r2.publicUrl + '/' + key, 'cache-control': 'public, max-age=86400' }); return res.end()
+        }
+        if (!fs.existsSync(file)) fs.writeFileSync(file, await fpFetch(k, id))
+        res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=2592000' }); return fs.createReadStream(file).pipe(res)
+      } catch { res.writeHead(404, { 'cache-control': 'public, max-age=600' }); return res.end() }
+    } }
     if (url.pathname === '/portal.css' && SPORTS && SPORTS.ARCH) {
       if (!portalCss) { const raw = Buffer.from(SPORTS.ARCH.css()); portalCss = { raw, gz: zlib.gzipSync(raw, { level: 6 }) } }   // se comprime una sola vez (no cambia hasta reiniciar)
       const css = portalCss.raw, ae = String(req.headers['accept-encoding'] || ''), h = { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': url.searchParams.get('v') ? 'public, max-age=31536000, immutable' : 'no-cache', Vary: 'Accept-Encoding' }
