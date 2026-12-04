@@ -1606,7 +1606,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
     const REF = hub && (st.designRef === true || process.env.PLANETA_REF === '1')
     let bodyRef = '', PORT = ''
     if (REF) {
-      const bm = force ? force : (mainM && isLive(mainM)) ? mainM : (allRows.find(isLive) || mainM || allRows[0] || null)
+      const bm = force ? force : (mainM && isLive(mainM)) ? mainM : (() => { const ok = r => (r.sport || 'futbol') === 'futbol' && !/^TBD$/i.test(r.home) && !/^TBD$/i.test(r.away); return allRows.find(r => isLive(r) && ok(r)) || mainM || allRows.find(ok) || allRows.find(isLive) || allRows[0] || null })()
       const bdet = bm ? (bm === mainM ? mainDet : await Promise.race([detail(bm).catch(() => null), new Promise(ok => setTimeout(() => ok(null), force ? 4000 : 1500))])) : null
       const bigL = (u, n) => img(u) ? `<img src="${esc(img(u))}" alt="" loading="lazy" data-n="${esc(n || '')}">` : crest(n)
       // foto de un jugador del equipo: primero la alineación de este partido; si no hay, la de sus partidos anteriores guardados
