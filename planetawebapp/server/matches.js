@@ -65,7 +65,7 @@ module.exports = function matches({ db, S, now, broadcast }) {
   const tz = () => S().dailyTZ || 'America/Bogota'
   const dayOf = ms => new Date(ms).toLocaleDateString('en-CA', { timeZone: tz() })
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-  const img = u => { u = String(u || ''); const f = /^https:\/\/media\.api-sports\.io\/football\/(players|teams)\/(\d+)\.png$/.exec(u); if (f) return '/fp/' + f[1][0] + '/' + f[2]; return /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(png|jpg|webp)$)/.test(u) ? u : '' }
+  const img = u => { u = String(u || ''); const f = /^https:\/\/media\.api-sports\.io\/football\/(players|teams)\/(\d+)\.png$/.exec(u); if (f) return '/fp/' + f[1][0] + '/' + f[2]; const e = /^https:\/\/a\.espncdn\.com\/i\/headshots\/soccer\/players\/full\/(\d+)\.png$/.exec(u); if (e) return '/fp/e/' + e[1]; return /^(https:\/\/|\/uploads\/[a-f0-9]{24}\.(png|jpg|webp)$)/.test(u) ? u : '' }
   const slugify = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
   const tn = n => { const x = String(n || ''); if (TEAM_ES[x]) return TEAM_ES[x]; const m = /^(.+?)( (?:W|U\d{2}|Women))$/.exec(x); return m && TEAM_ES[m[1]] ? TEAM_ES[m[1]] + m[2] : x }
   const lgName = r => (LG[r.slug] && LG[r.slug][0]) || r.league || 'Otros partidos'

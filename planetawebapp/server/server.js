@@ -406,7 +406,7 @@ async function putExternalImage(url, folder) {
 }
 const FPKNOWN = new Set()
 async function fpFetch(k, id) {
-  const r = await fetch(`https://media.api-sports.io/football/${k}/${id}.png`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('foto ' + r.status)
+  const r = await fetch(k === 'espn' ? `https://a.espncdn.com/i/headshots/soccer/players/full/${id}.png` : `https://media.api-sports.io/football/${k}/${id}.png`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('foto ' + r.status)
   const buf = Buffer.from(await r.arrayBuffer()); if (buf.length < 200 || buf.length > 400e3) throw new Error('tamaño no permitido'); return buf
 }
 async function saveLogo(url) {
@@ -1631,8 +1631,8 @@ const server = http.createServer(async (req, res) => {
     const t = /^\/tiles\/(osm|night|sat|labels)\/(\d+)\/(\d+)\/(\d+)\.(?:png|jpg)$/.exec(url.pathname)
     if (t) return await tile(res, t[1], +t[2], +t[3], +t[4])
     // fotos de jugadores y escudos de API-Football: se bajan UNA vez, se guardan (Cloudflare R2 o disco) y de ahí se sirven siempre
-    { const m = /^\/fp\/([pt])\/(\d{1,9})$/.exec(url.pathname); if (m && req.method === 'GET') {
-      const k = m[1] === 'p' ? 'players' : 'teams', id = m[2], key = `media/sports/${k}/${id}.png`, file = path.join(UPLOADS, `fp-${m[1]}-${id}.png`)
+    { const m = /^\/fp\/([pte])\/(\d{1,9})$/.exec(url.pathname); if (m && req.method === 'GET') {
+      const k = m[1] === 'p' ? 'players' : m[1] === 'e' ? 'espn' : 'teams', id = m[2], key = `media/sports/${k}/${id}.png`, file = path.join(UPLOADS, `fp-${m[1]}-${id}.png`)
       try {
         if (r2) {
           if (!FPKNOWN.has(key)) {
