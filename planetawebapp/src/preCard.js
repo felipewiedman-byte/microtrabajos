@@ -63,7 +63,7 @@ function scene(sk, w, h) {
 }
 export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still = false, box = null, share = false, scale = 1 } = {}) {
   try { await Promise.all(['300 20px', '400 20px', '500 20px', '600 20px', '700 20px'].map(f => document.fonts.load(`${f} "Manrope Variable"`))) } catch { /* fuente de respaldo */ }
-  const [logo, ihome, iaway, ilogo] = await Promise.all([loadImg(site.logoDark || site.logoLight), loadImg(m.hl), loadImg(m.al), loadImg(site.logoDark || site.logoLight || '/icon.svg')])
+  const [logo, ihome, iaway, ilogo] = await Promise.all([loadImg(site.logoDark || site.logoLight), loadImg(m.hl), loadImg(m.al), loadImg(site.icon || '/icon.svg')])
   const w = 1200, h = 710; cv.width = w * scale; cv.height = h * scale; const c = cv.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, 0); c.imageSmoothingQuality = 'high'; const bg = scene(pre.sk || 'futbol', w + 80, h + 48)
   const LIVE = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'], DONE = ['FT', 'AET', 'PEN', 'AWD', 'WO'], nf = !!pre.nf
   let tag, fecha, hora, venue, live, done, ms = box?.dataset.m
@@ -87,7 +87,7 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
     c.save(); c.beginPath(); const x0 = side > 0 ? w + sk - e * (w + sk * 2) : -sk + e * (w + sk * 2)
     c.moveTo(side > 0 ? x0 : x0 - w - sk * 2, 0); c.lineTo(side > 0 ? w + sk * 2 : x0, 0); c.lineTo(side > 0 ? w + sk * 2 - sk : x0 - sk, h); c.lineTo(side > 0 ? x0 - sk : x0 - w - sk * 3, h); c.closePath()
     const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#04130c'); g.addColorStop(1, '#0a2a1d'); c.fillStyle = g; c.fill()
-    if (ilogo) { c.clip(); const lh = 120, lw = Math.min((ilogo.width || lh) * lh / (ilogo.height || lh), 460); c.globalAlpha = Math.min(1, p * 1.6); c.drawImage(ilogo, (w - lw) / 2, h / 2 - lh / 2, lw, lh) }   // el icono de la web va de intro sobre el panel
+    if (ilogo) { c.clip(); const iw = ilogo.naturalWidth || ilogo.width || 1, ih = ilogo.naturalHeight || ilogo.height || 1, k = 150 / Math.max(iw, ih), dw = iw * k, dh = ih * k; c.globalAlpha = Math.min(1, p * 1.6); c.drawImage(ilogo, (w - dw) / 2, (h - dh) / 2, dw, dh) }   // el icono de la web va de intro sobre el panel
     c.restore()
     const ex = side > 0 ? x0 : x0, ex2 = ex - sk * (side > 0 ? 1 : 1)
     c.save(); c.fillStyle = 'rgba(63,174,122,.95)'; c.beginPath(); c.moveTo(ex, 0); c.lineTo(ex + 14, 0); c.lineTo(ex + 14 - sk, h); c.lineTo(ex - sk, h); c.closePath(); c.fill()
