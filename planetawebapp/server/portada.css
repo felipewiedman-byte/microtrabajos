@@ -637,3 +637,13 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 .pbc,.rf-pc .lo,.rf-row .lo,.rf-row img{zoom:var(--ulg,1)}
 .b2h .t>div,.lc .n2,.rf-row .rf-n,.rf-row b{zoom:var(--utm,1)}
 .bx td,.bx li,.rf-row small,.lc small,.sd a{zoom:var(--utx,1)}
+/* apuestas: panel en el partido y cuotas en cada fila */
+.bpx{display:block!important;flex:none!important;width:100%;margin:10px 0!important;padding:0!important;overflow:hidden;border:1px solid #ffffff30;background:linear-gradient(135deg,#0c2a5be0,#071a3ae0)!important;border-radius:8px}
+.bpx .bph{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:linear-gradient(90deg,#16a34a,#0e7a37);font:800 13px Inter;letter-spacing:.08em;color:#fff}.bpx .bph small{font-weight:600;letter-spacing:.02em;opacity:.9}
+.bpx .bpb{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;padding:12px 14px}.bpx .bpr{margin:7px 0}.bpx .bpr div{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;color:#fff}.bpx .bpr i{display:block;height:8px;border-radius:4px;background:#ffffff20;overflow:hidden}.bpx .bpr u{display:block;height:100%}
+.bpo{display:flex;gap:8px}.bpo span,.rf-od span{flex:1;text-align:center;background:#16a34a22;border:1px solid #16a34a88;color:#7dffa8;border-radius:6px;padding:7px 4px;font:800 15px Inter}.bpo i,.rf-od i{display:block;font-style:normal;font-size:10px;color:#9fd0ff;letter-spacing:.08em}
+.bpx .bpr2 small{display:block;margin:8px 0;font-size:11.5px;color:#9fd0ff}.bpc{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.bpf{padding:7px 14px;font-size:11px;color:#9fb9ea;background:#0006}
+.rf-od{grid-column:1/-1;display:flex;gap:6px;margin-top:6px}.rf-od span{padding:3px 4px;font-size:12px;display:flex;gap:6px;justify-content:center;align-items:center}.rf-od i{display:inline}
+@media(max-width:700px){.bpx .bpb{grid-template-columns:1fr}}
+.pbr .rf-od{grid-column:auto;margin:0 0 0 8px;display:inline-flex;flex:none}.pbr .rf-od span{flex:none;padding:2px 6px;font-size:11px}
+.pbr .rf-od span{color:#0b5d2c;background:#16a34a22;border-color:#16a34a99}.pbr .rf-od i{color:#2f4f7f}

@@ -739,6 +739,17 @@ async function api(req, res, url) {
 
   // ---- apuestas (afiliados) ----
   // casas que se pueden mostrar a esta persona: país por Cloudflare o por la zona horaria del navegador; si no se sabe, ninguna
+  // cuotas 1X2 reales de los partidos (ids de ESPN, hasta 40): solo si las apuestas están activas
+  if (p === '/api/odds' && method === 'GET') {
+    if (!S().betsOn) return send(res, 200, { on: false }, { 'Cache-Control': 'public, max-age=300' })
+    const ids = [...new Set(String(url.searchParams.get('ids') || '').split(',').map(x => x.trim()).filter(x => /^\d{3,12}$/.test(x)))].slice(0, 40), out = {}
+    try {
+      const rows = ids.length ? db.prepare(`SELECT eid, slug, day FROM match_archive WHERE eid IN (${ids.map(() => '?').join(',')}) AND slug IS NOT NULL AND status IN ('NS','TBD','1H','2H','HT','LIVE','ET','P')`).all(...ids) : [], by = new Map()
+      for (const r of rows) { const k = r.slug + '|' + r.day; (by.get(k) || by.set(k, { slug: r.slug, day: r.day, e: [] }).get(k)).e.push(String(r.eid)) }
+      await Promise.all([...by.values()].slice(0, 12).map(async g => { try { const m = await require('./espn').odds(g.slug, g.day); for (const e of g.e) if (m[e]) out[e] = m[e] } catch { /* sin cuotas de esa liga */ } }))
+    } catch { /* nada */ }
+    return send(res, 200, { on: true, odds: out }, { 'Cache-Control': 'public, max-age=120' })
+  }
   if (p === '/api/bets' && method === 'GET') {
     const st = S(); if (!st.betsOn) return send(res, 200, { on: false }, { 'Cache-Control': 'public, max-age=300' })
     const cf = String(req.headers['cf-ipcountry'] || '').toUpperCase(), tz = String(url.searchParams.get('tz') || '').slice(0, 60)

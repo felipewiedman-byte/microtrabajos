@@ -550,11 +550,22 @@ paintF(); mineBox()
 let betsP = null
 const escB = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 function fillBets() {
-  const slots = $$('[data-bet]'); if (!slots.length || window.__plus) return
+  const slots = $$('[data-bet]'), ods = $$('[data-od]'); if ((!slots.length && !ods.length) || window.__plus) return
   betsP ||= fetch('/api/bets?tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || '')).then(r => r.json()).catch(() => ({ on: false }))
-  betsP.then(b => { if (!b.on || !b.houses?.length) return
-    const html = b.houses.slice(0, 2).map(h => `<button type="button" class="bet-go" data-go="${escB(h.id)}" style="--bc:${escB(h.color)}">Apostar en ${escB(h.name)}</button>`).join('') + '<span class="bet-18">+18 · Juega con responsabilidad</span>'
-    slots.forEach(el => { if (!el.childElementCount) el.innerHTML = html }) })
+  const ids = [...new Set([...ods.map(x => x.dataset.od), ...slots.map(x => x.dataset.eid).filter(Boolean)])].slice(0, 40)
+  const oddsP = ids.length ? fetch('/api/odds?ids=' + ids.join(',')).then(r => r.json()).catch(() => ({})) : Promise.resolve({})
+  Promise.all([betsP, oddsP]).then(([b, o]) => { if (!b.on) return
+    const od = o.odds || {}, hs = b.houses || []
+    const btn = h => `<button type="button" class="bet-go" data-go="${escB(h.id)}" style="--bc:${escB(h.color)}">Apostar en ${escB(h.name)}</button>`
+    ods.forEach(el => { const q = od[el.dataset.od]; if (!q || el.childElementCount) return
+      el.innerHTML = `<span><i>1</i>${q.h.toFixed(2)}</span>${q.d ? `<span><i>X</i>${q.d.toFixed(2)}</span>` : ''}<span><i>2</i>${q.a.toFixed(2)}</span>` })
+    slots.forEach(el => { if (el.childElementCount) return
+      const q = od[el.dataset.eid]
+      if (!q) { if (hs.length) el.innerHTML = hs.slice(0, 2).map(btn).join('') + '<span class="bet-18">+18 · Juega con responsabilidad</span>'; return }
+      const ip = [1 / q.h, q.d ? 1 / q.d : 0, 1 / q.a], sm = ip[0] + ip[1] + ip[2], pc = ip.map(x => Math.round(x / sm * 100)), nm = $('#mm')?.dataset || {}
+      const row = (lab, p, c) => `<div class="bpr"><div><span>${escB(lab)}</span><b>${p}%</b></div><i><u style="width:${p}%;background:${c}"></u></i></div>`
+      el.classList.add('bpx'); { const bn = el.closest('.bn'); const hd = bn?.querySelector('.b2h'); if (hd) hd.after(el); else if (bn && bn.parentNode) bn.after(el) }   // el panel va en su propio bloque, no dentro de la fila de pestañas
+      el.innerHTML = `<div class="bph"><span>💰 APUESTAS</span><small>Cuotas ${escB(q.prov || '')}</small></div><div class="bpb"><div class="bpl">${row((nm.h || 'Local') + ' gana', pc[0], '#3b82f6')}${q.d ? row('Empate', pc[1], '#9ca3af') : ''}${row((nm.a || 'Visitante') + ' gana', pc[2], '#ef4444')}</div><div class="bpr2"><div class="bpo"><span><i>1</i>${q.h.toFixed(2)}</span>${q.d ? `<span><i>X</i>${q.d.toFixed(2)}</span>` : ''}<span><i>2</i>${q.a.toFixed(2)}</span></div>${q.ou ? `<small>Más/menos goles: ${q.ou}</small>` : ''}<div class="bpc">${hs.slice(0, 3).map(btn).join('')}</div></div></div><div class="bpf">+18 · Juega con responsabilidad · Cuotas de referencia, pueden variar en cada casa</div>` }) })
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-go]'); if (!b) return; e.preventDefault(); e.stopPropagation()
   const mid = b.closest('[data-bet]')?.dataset.bet || ''; window.open('/ir/apuesta/' + encodeURIComponent(b.dataset.go) + (mid ? '?m=' + encodeURIComponent(mid) : ''), '_blank', 'noopener') }, true)

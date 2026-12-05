@@ -206,4 +206,16 @@ async function commentary(slug, id) {
   const d = await getJSON(`${BASE}/${encodeURIComponent(slug || 'all')}/summary?event=${encodeURIComponent(id)}`)
   return (d?.commentary || []).map(x => ({ seq: x.sequence, t: Number(x.time?.value) || 0, min: String(x.time?.displayValue || '').replace(/'/g, ''), text: String(x.text || ''), ptext: String(x.play?.text || ''), type: String(x.play?.type?.text || '') }))
 }
-module.exports = { usage, events, match, toFixture, topIds, sweep, commentary, summary, summaryPath, leagueSlugs, leagueName, teamsOf, TOP, ymd, _test: { status, plays, same } }
+// cuotas reales (DraftKings, vía ESPN) por liga: 1X2 en decimal; se guardan 5 min
+const oddsC = new Map()
+const dec = m => { m = Number(m); return m ? +(m > 0 ? 1 + m / 100 : 1 + 100 / -m).toFixed(2) : null }
+async function odds(slug, day) {
+  const k = slug + '|' + (day || ''), c = oddsC.get(k); if (c && Date.now() - c.t < 300e3) return c.m
+  const d = await getJSON(`${BASE}/${encodeURIComponent(slug)}/scoreboard${day ? '?dates=' + String(day).replace(/-/g, '') : ''}`), m = {}
+  for (const e of d?.events || []) { const o = e.competitions?.[0]?.odds?.[0]; if (!o) continue
+    const ml = k => { const q = o.moneyline?.[k]; const v = q?.current?.odds ?? q?.close?.odds ?? q?.open?.odds; return dec(String(v ?? '').toUpperCase() === 'EVEN' ? 100 : String(v ?? '').replace('+', '')) }
+    const h = ml('home') || dec(o.homeTeamOdds?.moneyLine), x = ml('draw') || dec(o.drawOdds?.moneyLine), a = ml('away') || dec(o.awayTeamOdds?.moneyLine); if (!h || !a) continue
+    m[e.id] = { h, d: x, a, ou: o.overUnder || null, prov: o.provider?.displayName || o.provider?.name || '' } }
+  oddsC.set(k, { t: Date.now(), m }); return m
+}
+module.exports = { odds, usage, events, match, toFixture, topIds, sweep, commentary, summary, summaryPath, leagueSlugs, leagueName, teamsOf, TOP, ymd, _test: { status, plays, same } }
