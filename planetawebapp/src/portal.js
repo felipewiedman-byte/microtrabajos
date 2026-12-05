@@ -132,6 +132,7 @@ const genCard = d => {
       const { matchOgBlob } = await import('./shareCard'), site = JSON.parse(document.body.dataset.site || '{}')
       let blob = await matchOgBlob({ m: d.m, city: d.city, site, link: d.link })
       let r = await fetch('/api/match-card/' + d.id + '?k=' + encodeURIComponent(d.k) + '&t=' + encodeURIComponent(d.t || ''), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob })
+      if (r.ok) { const im = $('.rf-pre-im img'); if (im && cardData && d.id === cardData.id) { im.src = URL.createObjectURL(blob); im.hidden = false } }   // partido sin empezar: esa misma imagen se ve en el recuadro
       if (r.status === 409) {   // el marcador cambió mientras se dibujaba (partido en vivo): se pide el dato actual y se dibuja otra vez
         const f = await fetch('/api/match-card/' + d.id); if (!f.ok) return
         d = await f.json(); if (!d.need) return
