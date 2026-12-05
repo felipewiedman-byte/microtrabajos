@@ -702,3 +702,13 @@ table .lo.ini,.lgx .lo.ini{width:20px!important;height:20px!important;min-width:
 .au-sw{background:none;border:0;color:#9fd0ff;font:600 13px Inter,sans-serif;cursor:pointer;text-align:center;text-decoration:none;padding:4px}
 @media(max-width:700px){.au-b{height:28px;padding:0 9px;font-size:12px}}
 .au-g[hidden]{display:none}
+/* apuestas: compacto, sin huecos */
+.bpx .bpc:empty{display:none}
+.bpx .bph{padding:6px 12px!important}
+.bpx .bpg{padding:8px 12px!important;gap:8px!important}
+.bpx .bpk{padding:4px 9px!important}
+.bpx .bpfree{padding:6px 12px!important;display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-size:12.5px}
+.bpx .bpfree h4{margin:0!important;padding:0!important;font:700 12px Inter,sans-serif!important;color:#9fd0ff!important;letter-spacing:.04em;white-space:nowrap}
+.bpx .bpfree .pq,.bpx .bpfree .pd,.bpx .bpfree .ok{margin:0!important;padding:0!important;font-size:12.5px!important;color:#e6efff}
+.bpx .bpfree .pr{margin:0!important;padding:0!important}
+.bpx .bpfree .go{margin:0!important;display:inline-block!important;width:auto!important;padding:3px 12px;border:1px solid #4f8cff;background:#1d5fd0;color:#fff;border-radius:4px;font-weight:700;font-size:12px;text-decoration:none}
