@@ -303,10 +303,24 @@ const mineEv = ev => { const mm = $('#mm'); if (!mm) return true
   const nT2 = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(fc|cf|sc|ac|cd|club|de|the)\b/g, '').replace(/[^a-z0-9]/g, '')
   const eq = (x, y) => { x = nT2(x); y = nT2(y); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)) }
   return eq(ev.h, mm.dataset.h) || eq(ev.a, mm.dataset.a) }
+// marcador en vivo: llega por el canal (≈100 bytes) y solo se cambian los números en pantalla, sin volver a pedir la página
+const applyScore = ev => {
+  const pre = ev.id < 0 ? 'e' + -ev.id : 's' + ev.id, gh = ev.gh == null ? null : String(ev.gh), ga = ev.ga == null ? null : String(ev.ga)
+  if (gh == null || ga == null) return
+  const put = (n, v) => { if (n && n.textContent !== v) { n.textContent = v; n.classList.add('flash'); setTimeout(() => n.classList.toggle('flash', false), 1600) } }
+  const ban = $(`#rf-ban[data-bm="${ev.id}"]`)
+  if (ban) { const g = $$('.b2h .sc2 .gl', ban); put(g[0], gh); put(g[1], ga); const ck = $('.ck', ban); if (ck && ev.el != null && /^(1H|2H|ET|P|LIVE)$/.test(ev.st || '')) ck.dataset.m = ev.el }
+  $$(`a[href^="/partido/${pre}-"]`).forEach(a => {
+    if (a.closest('#rf-ban')) return
+    const cv = $$('.cv-s', a); if (cv.length === 2) { put(cv[0], gh); put(cv[1], ga) }
+    $$('*', a).forEach(n => { if (n.children.length) return; const m = /^(\d+)(\s*[-–]\s*)(\d+)$/.exec(n.textContent.trim()); if (m) put(n, gh + m[2] + ga); else if (/^(vs|VS|–)$/.test(n.textContent.trim()) && /^(1H|2H|HT|ET|P|BT|LIVE|FT|AET|PEN)$/.test(ev.st || '')) put(n, gh + ' - ' + ga) })
+  })
+  if (ev.ch) { clearTimeout(applyScore.t); applyScore.t = setTimeout(() => { window.__rfr?.(); window.__rfl?.() }, 1200 + Math.random() * 2500) }   // cambió el estado (empezó, entretiempo, final): se renueva el resto una sola vez
+}
 if (document.body.dataset.live) {
   let es, rt = 0
   const conectar = () => {
-    try { es = new EventSource('/api/events'); es.onmessage = m => { let ev; try { ev = JSON.parse(m.data) } catch { return }; if (ev.type === 'goal' || ev.type === 'matchev') { if (!mineEv(ev)) return; onEvent(ev); window.__lpEvent?.(ev); clearTimeout(rt); rt = setTimeout(liveRefresh, 1500 + Math.random() * 6000) } else if (ev.type === 'post') { clearTimeout(rt); rt = setTimeout(liveRefresh, 1500 + Math.random() * 6000) } } } catch { /* sin avisos en vivo */ }
+    try { es = new EventSource('/api/events'); es.onmessage = m => { let ev; try { ev = JSON.parse(m.data) } catch { return }; if (ev.type === 'score') { applyScore(ev); return }; if (ev.type === 'goal' || ev.type === 'matchev') { if (!mineEv(ev)) return; onEvent(ev); window.__lpEvent?.(ev); clearTimeout(rt); rt = setTimeout(liveRefresh, 1500 + Math.random() * 6000) } else if (ev.type === 'post') { clearTimeout(rt); rt = setTimeout(liveRefresh, 1500 + Math.random() * 6000) } } } catch { /* sin avisos en vivo */ }
   }
   conectar()
   const tick = () => { if ($('.mx.lv') || $('.lc:not(.fin)') || $('.mh .st.lv')) liveRefresh(); setTimeout(tick, 40e3 + Math.random() * 25e3) }   // con un poco de azar para que miles de personas no pidan la página en el mismo segundo
