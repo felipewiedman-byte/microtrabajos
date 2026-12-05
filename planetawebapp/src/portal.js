@@ -224,6 +224,9 @@ const runQ = async () => {
   busyQ = false
 }
 const onEvent = ev => {
+  try { if (ev.kind === 'end' && $('#mm') && mineEv(ev) && !onEvent.nx) onEvent.nx = setTimeout(() => {   // terminó el partido que miras: pasa al siguiente en vivo (la tira ya viene ordenada por importancia)
+    const me = location.pathname, l = [...document.querySelectorAll('.lv2 a.lc')].find(x => x.querySelector('span.lv') && new URL(x.href, location.href).pathname !== me)
+    if (l) location.href = l.href; else onEvent.nx = 0 }, 25e3) } catch { /* nada */ }
   try { document.querySelector('.rf-sb')?._ev?.(ev.type === 'goal' ? { ...ev, kind: 'goal' } : ev) } catch { /* nada */ }
   const e = ev.type === 'goal' ? { ...ev, kind: 'goal' } : ev.type === 'matchev' ? ev : null; if (!e) return
   if ((siteCfg.scope || 'all') !== 'all' && e.imp === 0) return
