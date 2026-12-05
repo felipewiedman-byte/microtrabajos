@@ -21,23 +21,50 @@ const esHoy = ms => new Date(ms).toDateString() === new Date().toDateString()
 // Se dibuja en el navegador (no pide nada al servidor); se pausa cuando no está a la vista y usa pocos cuadros por segundo.
 const clamp01 = x => Math.max(0, Math.min(1, x)), eOut = x => 1 - Math.pow(1 - clamp01(x), 3)
 const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
-// césped de estadio desenfocado con la línea blanca de la cancha (se dibuja una sola vez; sin imágenes externas)
-function grass(w, h) {
+// fondo propio de cada deporte, desenfocado y dibujado por código (sin imágenes externas); se arma una sola vez
+const OVER = { futbol: 1, baloncesto: 1.1, hockey: 1.55, nfl: 1, tenis: 1.05, mma: .85, beisbol: 1 }
+function scene(sk, w, h) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'), r = rng(7)
-  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a8a38'); g.addColorStop(1, '#1f5226'); c.fillStyle = g; c.fillRect(0, 0, w, h)
-  c.save(); c.translate(w / 2, h / 2); c.rotate(-.28); for (let x = -w; x < w; x += 120) { c.fillStyle = (x / 120) % 2 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.05)'; c.fillRect(x, -h, 120, h * 2) } c.restore()
-  c.lineCap = 'round'; for (let n = 0; n < 7000; n++) { const x = r() * w, y = r() * h, a = -Math.PI / 2 + (r() - .5) * .9, l = 8 + r() * 16; c.strokeStyle = `hsla(${95 + r() * 30},${45 + r() * 25}%,${22 + r() * 26}%,${.12 + r() * .2})`; c.lineWidth = 1 + r() * 1.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke() }
+  const lg = (a, b) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, w, h) }
+  const bands = (wd, a1, a2, rot) => { c.save(); c.translate(w / 2, h / 2); c.rotate(rot); for (let x = -w; x < w; x += wd) { c.fillStyle = (x / wd) % 2 ? a1 : a2; c.fillRect(x, -h, wd, h * 2) } c.restore() }
+  const blades = n => { c.lineCap = 'round'; for (let k = 0; k < n; k++) { const x = r() * w, y = r() * h, a = -Math.PI / 2 + (r() - .5) * .9, l = 8 + r() * 16; c.strokeStyle = `hsla(${95 + r() * 30},${45 + r() * 25}%,${22 + r() * 26}%,${.12 + r() * .2})`; c.lineWidth = 1 + r() * 1.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke() } }
+  let lines
+  if (sk === 'baloncesto') {
+    lg('#c28a48', '#8c5a2a'); for (let x = 0; x < w; x += 56) { c.fillStyle = `hsla(${28 + r() * 8},${55 + r() * 15}%,${34 + r() * 16}%,.55)`; c.fillRect(x, 0, 56, h); c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(x, 0, 2, h) }
+    c.lineCap = 'round'; for (let k = 0; k < 2600; k++) { const x = r() * w, y = r() * h; c.strokeStyle = `rgba(${r() < .5 ? '60,30,10' : '255,220,170'},${.05 + r() * .08})`; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 20 + r() * 40, y + (r() - .5) * 2); c.stroke() }
+    lines = d => { d.strokeStyle = 'rgba(255,255,255,.78)'; d.lineWidth = 16; d.beginPath(); d.arc(w * .12, h * 1.05, h * .95, -Math.PI * .42, -Math.PI * .05); d.stroke(); d.lineWidth = 12; d.beginPath(); d.moveTo(w * .55, h + 40); d.lineTo(w * .9, -40); d.stroke() }
+  } else if (sk === 'hockey') {
+    lg('#e8f1f8', '#b6cadb'); c.lineCap = 'round'; for (let k = 0; k < 520; k++) { const x = r() * w, y = r() * h, l = 40 + r() * 160, a = (r() - .5) * .9; c.strokeStyle = r() < .6 ? `rgba(255,255,255,${.25 + r() * .4})` : `rgba(110,140,175,${.08 + r() * .12})`; c.lineWidth = 1 + r() * 1.5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y + (r() - .5) * 30, x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke() }
+    lines = d => { d.strokeStyle = 'rgba(205,45,55,.7)'; d.lineWidth = 60; d.beginPath(); d.moveTo(w * .7, -40); d.lineTo(w * .56, h + 40); d.stroke(); d.strokeStyle = 'rgba(55,105,195,.6)'; d.lineWidth = 12; d.beginPath(); d.arc(w * .2, h * .66, 150, 0, Math.PI * 2); d.stroke() }
+  } else if (sk === 'nfl') {
+    lg('#2f7d36', '#1b4a22'); bands(150, 'rgba(255,255,255,.05)', 'rgba(0,0,0,.06)', 0); blades(5000)
+    lines = d => { d.save(); d.translate(w / 2, h / 2); d.rotate(-.2); d.strokeStyle = 'rgba(255,255,255,.75)'; d.lineWidth = 14; for (let x = -w; x < w; x += 250) { d.beginPath(); d.moveTo(x, -h); d.lineTo(x, h); d.stroke() } d.lineWidth = 8; for (let x = -w + 125; x < w; x += 250) { d.beginPath(); d.moveTo(x, -h); d.lineTo(x, h); d.setLineDash([10, 46]); d.stroke(); d.setLineDash([]) } d.restore() }
+  } else if (sk === 'tenis') {
+    lg('#2f6fba', '#1c4a88'); c.fillStyle = 'rgba(40,120,70,.55)'; c.fillRect(0, h * .78, w, h); c.lineCap = 'round'; for (let k = 0; k < 4500; k++) { const x = r() * w, y = r() * h; c.fillStyle = `rgba(255,255,255,${.03 + r() * .07})`; c.fillRect(x, y, 2, 2) }
+    lines = d => { d.strokeStyle = 'rgba(255,255,255,.85)'; d.lineWidth = 14; d.beginPath(); d.moveTo(-40, h * .24); d.lineTo(w + 40, h * .52); d.stroke(); d.lineWidth = 12; d.beginPath(); d.moveTo(w * .62, h * .46); d.lineTo(w * .52, h + 40); d.stroke() }
+  } else if (sk === 'mma') {
+    lg('#242933', '#0e1015'); const sp = c.createRadialGradient(w / 2, 0, 20, w / 2, 0, h * 1.05); sp.addColorStop(0, 'rgba(255,238,205,.55)'); sp.addColorStop(1, 'rgba(255,238,205,0)'); c.fillStyle = sp; c.fillRect(0, 0, w, h)
+    c.fillStyle = 'rgba(150,25,32,.55)'; c.fillRect(0, h * .8, w, h); c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 3; for (let k = -h; k < w + h; k += 52) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + h, h); c.moveTo(k + h, 0); c.lineTo(k, h); c.stroke() }
+    lines = d => { d.strokeStyle = 'rgba(255,255,255,.45)'; d.lineWidth = 16; d.beginPath(); d.moveTo(-40, h * .8); d.lineTo(w + 40, h * .8); d.stroke() }
+  } else if (sk === 'beisbol') {
+    lg('#3b8a3a', '#1f5226'); bands(110, 'rgba(255,255,255,.05)', 'rgba(0,0,0,.06)', -.3); blades(4500)
+    c.fillStyle = 'rgba(166,112,64,.92)'; c.beginPath(); c.arc(w * .72, h * 1.25, 400, 0, Math.PI * 2); c.fill()
+    lines = d => { d.strokeStyle = 'rgba(255,255,255,.8)'; d.lineWidth = 14; d.beginPath(); d.moveTo(w * .72, h * 1.05); d.lineTo(w * .05, h * .1); d.stroke(); d.beginPath(); d.moveTo(w * .72, h * 1.05); d.lineTo(w + 40, h * .3); d.stroke() }
+  } else {
+    lg('#3a8a38', '#1f5226'); bands(120, 'rgba(255,255,255,.045)', 'rgba(0,0,0,.05)', -.28); blades(7000)
+    lines = d => { d.strokeStyle = 'rgba(255,255,255,.78)'; d.lineWidth = 72; d.lineCap = 'round'; d.beginPath(); d.moveTo(w + 80, h * .36); d.bezierCurveTo(w * .78, h * .52, w * .52, h * .66, w * .3, h + 90); d.stroke() }
+  }
   const o = document.createElement('canvas'); o.width = w; o.height = h; const d = o.getContext('2d'), soft = 'filter' in d
   if (soft) d.filter = 'blur(3px)'; d.drawImage(cv, 0, 0)
-  d.filter = soft ? 'blur(20px)' : 'none'; d.strokeStyle = 'rgba(255,255,255,.78)'; d.lineWidth = 72; d.lineCap = 'round'; d.beginPath(); d.moveTo(w + 80, h * .36); d.bezierCurveTo(w * .78, h * .52, w * .52, h * .66, w * .3, h + 90); d.stroke()
-  d.filter = 'none'; const v = d.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(5,8,13,.66)'); v.addColorStop(.42, 'rgba(5,8,13,.36)'); v.addColorStop(1, 'rgba(5,8,13,.84)'); d.fillStyle = v; d.fillRect(0, 0, w, h)
+  d.filter = soft ? 'blur(18px)' : 'none'; d.lineCap = 'round'; lines(d)
+  d.filter = 'none'; const k = OVER[sk] || 1, A = x => Math.min(.95, x * k), v = d.createLinearGradient(0, 0, 0, h); v.addColorStop(0, `rgba(5,8,13,${A(.66)})`); v.addColorStop(.42, `rgba(5,8,13,${A(.36)})`); v.addColorStop(1, `rgba(5,8,13,${A(.84)})`); d.fillStyle = v; d.fillRect(0, 0, w, h)
   const vg = d.createRadialGradient(w / 2, h / 2, h * .35, w / 2, h / 2, w * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.35)'); d.fillStyle = vg; d.fillRect(0, 0, w, h)
   return o
 }
 export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still = false, box = null } = {}) {
   try { await Promise.all(['300 20px', '400 20px', '500 20px', '600 20px', '700 20px'].map(f => document.fonts.load(`${f} "Manrope Variable"`))) } catch { /* fuente de respaldo */ }
   const [logo, ihome, iaway] = await Promise.all([loadImg(site.logoDark || site.logoLight), loadImg(m.hl), loadImg(m.al)])
-  const w = 1200, h = 710; cv.width = w; cv.height = h; const c = cv.getContext('2d'), bg = grass(w + 80, h + 48)
+  const w = 1200, h = 710; cv.width = w; cv.height = h; const c = cv.getContext('2d'), bg = scene(pre.sk || 'futbol', w + 80, h + 48)
   const LIVE = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'], DONE = ['FT', 'AET', 'PEN', 'AWD', 'WO'], nf = !!pre.nf
   let tag, fecha, hora, venue, live, done, ms = box?.dataset.m
   const derive = () => { live = LIVE.includes(m.st); done = DONE.includes(m.st); tag = live ? 'EN VIVO' : done ? 'FINAL' : esHoy(m.ko) ? 'HOY' : fechaLarga(m.ko).split(',')[0].toUpperCase(); fecha = fechaLarga(m.ko).replace(/^./, x => x.toUpperCase()); hora = horaCorta(m.ko); venue = [m.venue, city].filter(Boolean).join(' · ') }
