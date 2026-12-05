@@ -121,7 +121,7 @@ export function pitch3d(o) {
     else rt = [W / 2 + 6 * Math.sin(t / 3000), H / 2 + 5]
     refHid = (th >= 8 && th < 27.5) || (th < 8 && Math.hypot(RR.x - W / 2, RR.y - (H + 1.2)) < 2.5)
     att(RR, rt[0], rt[1], dt, 4.2)
-    const k = Math.min(1, dt * 3); ball.x += (W / 2 - ball.x) * k; ball.y += (H / 2 - ball.y) * k; ball.z = .22; ball.from = null; ball.tx = ball.x; ball.ty = ball.y
+    ball.x = W / 2; ball.y = H / 2; ball.z = .22; ball.from = null; ball.tx = ball.x; ball.ty = ball.y
   }
   // figura plana (vestuario y túnel): de pie o sentada, con brazos arriba si celebra
   const stick = (x, fy, s, shirt, shorts, o2 = {}) => {
@@ -300,7 +300,7 @@ export function pitch3d(o) {
     if (!visible() || document.hidden) return
     size(); if (!cv.width) return
     const tt = (t / 1000) % TT; setCam(!follow)
-    const goalOn = sim.force != null || sim.mode === 'celeb' || sim.mode === 'reset', ht = live && !pre && !goalOn && !!half(); if (ht && !htOn) htT0 = t; htOn = ht; const th = ((t - htT0) / 1000) % TH
+    const goalOn = sim.force != null || sim.mode === 'celeb' || sim.mode === 'reset', ht = live && !pre && !goalOn && !!half(); if (ht && !htOn) { htT0 = t; ball.x = W / 2; ball.y = H / 2; ball.z = .22 } htOn = ht; const th = ((t - htT0) / 1000) % TH
     const useSim = live && !pre && !ht && (!busy() || goalOn); if (useSim && !sim.on) simStart(); else if (!useSim) sim.on = false
     if (follow) { const tx = live ? Math.max(12, Math.min(W - 12, ball.x)) : pre ? (tt < 13 ? W / 2 + 22 * Math.sin(t / 3500) : W / 2) : W / 2 + 26 * Math.sin(t / 7000); camX += (tx - camX) * Math.min(1, dt * 2.4); F = 1900 * Wc / 1280 * Math.max(1, Math.min(1.7, 820 / Wc)) * zk; OFF = 0; camY += ((live ? H / 2 + (ball.y - H / 2) * .9 : H / 2) - camY) * Math.min(1, dt * 2); const q = pr(camX, camY, 0); OFF = Hc * .54 - q[1]; K = 1 }
     else { camX += (W / 2 - camX) * Math.min(1, dt * 4); F = FULLF; OFF = FULLOFF; K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(camX, H / 2, 0)[2]))) }
