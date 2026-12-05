@@ -179,12 +179,19 @@
       <% } else { %>
         <div class="flex flex-col divide-y divide-slate-100">
           <% rows.forEach(function(r) {
-               const icon = r.kind === 'evento' ? '📅' : r.kind === 'ingreso' ? '💼' : '🧾';
-               const iconBg = r.kind === 'evento' ? 'bg-indigo-50' : r.kind === 'ingreso' ? 'bg-emerald-50' : 'bg-rose-50';
+               const iconBg = r.kind === 'evento' ? 'bg-indigo-50 text-indigo-600' : r.kind === 'ingreso' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600';
                const rightColor = r.kind === 'evento' ? 'text-indigo-600' : r.kind === 'ingreso' ? 'text-emerald-600' : 'text-rose-600';
           %>
             <div class="flex items-center gap-3 py-2.5">
-              <span class="w-9 h-9 rounded-lg <%= iconBg %> flex items-center justify-center text-sm shrink-0"><%= icon %></span>
+              <span class="w-9 h-9 rounded-lg <%= iconBg %> flex items-center justify-center shrink-0">
+                <% if (r.kind === 'evento') { %>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6"/></svg>
+                <% } else if (r.kind === 'ingreso') { %>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="currentColor" stroke-width="1.7"/></svg>
+                <% } else { %>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="currentColor" stroke-width="1.7"/></svg>
+                <% } %>
+              </span>
               <div class="flex-1 min-w-0">
                 <p class="text-[13px] font-semibold truncate"><%= r.title %></p>
                 <p class="text-[11px] text-slate-400"><%= r.sub %> · <%= new Date(r.date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>

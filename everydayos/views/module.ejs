@@ -7,7 +7,7 @@
 <div class="flex flex-col lg:flex-row min-h-screen">
   <%- include('partials/sidebar', { active: mod, user }) %>
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
-  <%- include('partials/topbar', { title: cfg.icon + ' ' + cfg.title, subtitle: cfg.subtitle }) %>
+  <%- include('partials/topbar', { title: cfg.title, subtitle: cfg.subtitle }) %>
 
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
@@ -50,7 +50,9 @@
   <div class="bg-white rounded-2xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100">
     <% items.forEach(function(it) { %>
       <div class="flex items-center gap-3.5 py-3">
-        <span class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center text-base shrink-0"><%= cfg.icon %></span>
+        <span class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0 text-indigo-600">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><%- cfg.icon %></svg>
+        </span>
         <div class="flex-1 min-w-0">
           <p class="text-[13.5px] font-semibold truncate"><%= it.title %></p>
           <p class="mt-0.5 text-[11px] text-slate-400">
