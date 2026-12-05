@@ -6,13 +6,13 @@
 <body class="font-sans text-slate-900">
 <div class="flex min-h-screen">
   <%- include('partials/sidebar', { active: 'finanzas', user }) %>
-  <div class="flex-1 min-w-0 p-6 lg:p-9 max-w-[1500px]">
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px]">
   <%- include('partials/topbar', { title: 'Finanzas personales', subtitle: 'Ingresos, gastos y a dónde se va tu plata, este mes' }) %>
 
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
-    <div class="rounded-2xl shadow-lg shadow-slate-900/30 p-5 bg-gradient-to-br from-[#14172b] to-[#2a2560] text-white">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+    <div class="rounded-2xl shadow-lg shadow-slate-900/30 p-4 bg-gradient-to-br from-[#14172b] to-[#2a2560] text-white">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.6"/></svg>
@@ -21,7 +21,7 @@
       </div>
       <p class="text-[24px] font-extrabold tracking-tight">$<%= balance.toLocaleString('es-CO') %></p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-100">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="#10b981" stroke-width="1.6"/></svg>
@@ -30,7 +30,7 @@
       </div>
       <p class="text-[24px] font-extrabold tracking-tight text-slate-900">$<%= income.toLocaleString('es-CO') %></p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-100">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-9 h-9 rounded-xl bg-rose-50 flex items-center justify-center">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#e11d48" stroke-width="1.6"/></svg>
@@ -41,7 +41,7 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-5 mb-5 border border-slate-100">
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100">
     <div class="flex items-center gap-2.5 mb-4">
       <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-300 flex items-center justify-center">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="#fff" stroke-width="1.6"/></svg>

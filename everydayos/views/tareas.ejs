@@ -6,7 +6,7 @@
 <body class="font-sans text-slate-900">
 <div class="flex min-h-screen">
   <%- include('partials/sidebar', { active: 'tareas', user }) %>
-  <div class="flex-1 min-w-0 p-6 lg:p-9 max-w-[1500px]">
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px]">
   <%- include('partials/topbar', { title: 'Tareas', subtitle: 'Todo lo que tienes pendiente, en un solo lugar' }) %>
 
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
@@ -19,8 +19,8 @@
     const pctDone = tasks.length ? Math.round((doneTasks.length / tasks.length) * 100) : 0;
   %>
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
-    <div class="rounded-2xl shadow-lg shadow-slate-900/30 p-5 bg-gradient-to-br from-[#14172b] to-[#2a2560] text-white">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+    <div class="rounded-2xl shadow-lg shadow-slate-900/30 p-4 bg-gradient-to-br from-[#14172b] to-[#2a2560] text-white">
       <div class="flex items-center justify-between mb-3">
         <span class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.6"/><path d="M8 12h8" stroke="#fff" stroke-width="1.6"/></svg>
@@ -30,7 +30,7 @@
       <p class="text-white/50 text-[11.5px] font-semibold">Pendientes</p>
       <p class="mt-1.5 text-[26px] font-extrabold tracking-tight"><%= pendingTasks.length %></p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-100">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-9 h-9 rounded-xl bg-rose-50 flex items-center justify-center">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#e11d48" stroke-width="1.6"/><path d="M12 7v6l4 2" stroke="#e11d48" stroke-width="1.6"/></svg>
@@ -39,7 +39,7 @@
       </div>
       <p class="text-[26px] font-extrabold tracking-tight text-rose-600"><%= overdueTasks.length %></p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-100">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="#10b981" stroke-width="1.8"/></svg>
@@ -50,7 +50,7 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-5 mb-5 border border-slate-100">
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100">
     <div class="flex items-center gap-2.5 mb-4">
       <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-purple-300 flex items-center justify-center">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M9 11l2 2 4-4" stroke="#fff" stroke-width="2"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.7"/></svg>
