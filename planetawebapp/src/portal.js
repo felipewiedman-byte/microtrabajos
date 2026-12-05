@@ -440,10 +440,17 @@ const ligasPage = async () => {
     history.replaceState(null, '', '#liga-' + id)
   }
 
+  const how = c => {
+    const paid = c?.paid, st = [['1', 'Crea tu liga', 'Ponle nombre y elige cuánto dura: hasta el domingo o 30 días. También puedes retar a un amigo en un duelo 1 contra 1.'], ['2', 'Invita con el código', 'Al crearla recibes un código de 6 letras. Compártelo por WhatsApp: tus amigos entran con él (hasta 24 horas después de empezar).'], ['3', 'Pronostica partidos', 'Haz tus pronósticos de fútbol como siempre: resultado, marcador, goles, tarjetas y penales. Cada acierto suma puntos a tu liga.'], ['4', 'Gana el que más sume', paid ? 'Al terminar, gana quien tenga más puntos. En ligas con entrada el ganador se lleva el bote menos ' + c.commission + '% de la casa.' : 'Al terminar, gana quien tenga más puntos. Sube en la tabla y presume con tus amigos.']]
+    const w = el('div', 'lg-how', el('h3', '', 'Cómo funciona'), el('div', 'lg-st', ...st.map(x => el('div', 'lg-s', el('i', '', x[0]), el('b', '', x[1]), el('span', '', x[2])))))
+    w.append(el('div', 'lg-rl', paid ? '✔ Gratis o con entrada (de ' + n.format(c.min) + ' a ' + n.format(c.max) + ' ' + c.currency + ')  ✔ El bote es la suma de las entradas pagadas  ✔ El pago se hace con la pasarela segura de la web' : '✔ Es gratis y sin dinero  ✔ Solo cuentan los pronósticos hechos después de que empieza la liga  ✔ Los puntos se reparten solos cuando termina cada partido'))
+    return w
+  }
+
   async function home() {
     history.replaceState(null, '', '/partidos/amigos')
     try { cfg = await api('GET', '/api/ligas') } catch (e) {
-      if (e.status === 401) { box.replaceChildren(el('div', 'empty', 'Entra a tu cuenta para crear o unirte a una liga. '), Object.assign(el('a', 'lg-b', 'Entrar o crear cuenta'), { href: '/' })); return }
+      if (e.status === 401) { const lo = Object.assign(el('button', 'lg-b', 'Entrar o crear cuenta'), { type: 'button', onclick: () => window.__auth?.('register') }); box.replaceChildren(how(null), el('div', 'lg-card', el('h3', '', 'Para jugar necesitas una cuenta'), el('div', 'lg-meta', 'Es gratis y tarda un minuto.'), lo)); return }
       box.replaceChildren(el('div', 'empty', e.message)); return
     }
     if (!cfg.on) { box.replaceChildren(el('div', 'empty', 'Las ligas no están activas todavía.')); return }
@@ -458,7 +465,7 @@ const ligasPage = async () => {
     const mine = el('div', 'lg-card', el('h3', '', 'Mis ligas'))
     if (!cfg.leagues.length) mine.append(el('div', 'empty', 'Aún no estás en ninguna. Crea una o únete con un código.'))
     for (const l of cfg.leagues) { const a = el('button', 'lg-it', el('b', '', (l.duel ? '⚔️ ' : '') + l.name), el('span', '', (l.fee ? n.format(l.fee) + ' ' + cfg.currency : 'Gratis') + ' · ' + (l.status === 'open' ? (l.member || !l.fee ? 'en juego' : 'falta pagar tu entrada') : 'terminada'))); a.type = 'button'; a.onclick = () => detail(l.id); mine.append(a) }
-    box.replaceChildren(el('div', 'lg-msg'), el('div', 'lg-g', el('div', '', mk, join), mine))
+    box.replaceChildren(el('div', 'lg-msg'), how(cfg), el('div', 'lg-g', el('div', '', mk, join), mine))
   }
   const m = /^#liga-(\d+)$/.exec(location.hash)
   try { cfg = await api('GET', '/api/ligas') } catch { /* home lo explica */ }
@@ -563,11 +570,11 @@ function fillBets() {
     slots.forEach(el => { if (el.childElementCount) return
       const q = od[el.dataset.eid]
       if (!q) { if (!hs.length) return   // sin cuotas publicadas para este deporte: mismo panel, solo las casas
-        el.classList.add('bpx'); { const bn = el.closest('.bn'); const hd = bn?.querySelector('.b2h'); if (hd) hd.after(el); else if (bn && bn.parentNode) bn.after(el) }
+        el.classList.add('bpx'); { const st = $('.rf-st3'); if (st) st.after(el); else { const bn = el.closest('.bn'); const hd = bn?.querySelector('.b2h'); if (hd) hd.after(el); else if (bn && bn.parentNode) bn.after(el) } }
         el.innerHTML = `<div class="bph"><span>💰 APUESTAS</span><small>+18 · Juega con responsabilidad</small></div><div class="bpg"><div class="bpk bpq"><span class="n">Apuesta en este partido con tu casa de confianza</span></div><div class="bpc">${hs.slice(0, 3).map(h => `<button type="button" class="bet-go" data-go="${escB(h.id)}">${escB(h.name)}</button>`).join('')}</div></div>${el.dataset.osp === 'futbol' ? `<div class="box pred bpfree" id="pred" data-mid="${escB(el.dataset.bet)}" data-h="${escB($('#mm')?.dataset.h || '')}" data-a="${escB($('#mm')?.dataset.a || '')}" hidden></div>` : ''}`; if (el.dataset.osp === 'futbol') { const pb = el.querySelector('#pred'); predInit(pb).then(() => { if (/No hiciste/.test(pb.textContent)) pb.remove() }) } return }
       const ip = [1 / q.h, q.d ? 1 / q.d : 0, 1 / q.a], sm = ip[0] + ip[1] + ip[2], pc = ip.map(x => Math.round(x / sm * 100)), nm = $('#mm')?.dataset || {}
       const cell = (lab, v, p, c, bk) => `<div class="bpk"${bk ? ` title="Mejor cuota: ${escB(bk)}"` : ''}><span class="n">${escB(lab)} · ${p}%</span><b>${v.toFixed(2)}</b><i><u style="width:${p}%;background:${c}"></u></i></div>`
-      el.classList.add('bpx'); { const bn = el.closest('.bn'); const hd = bn?.querySelector('.b2h'); if (hd) hd.after(el); else if (bn && bn.parentNode) bn.after(el) }   // el panel va en su propio bloque, no dentro de la fila de pestañas
+      el.classList.add('bpx'); { const st = $('.rf-st3'); if (st) st.after(el); else { const bn = el.closest('.bn'); const hd = bn?.querySelector('.b2h'); if (hd) hd.after(el); else if (bn && bn.parentNode) bn.after(el) } }   // el panel va en su propio bloque, no dentro de la fila de pestañas
       el.innerHTML = `<div class="bph"><span>💰 APUESTAS · ${q.n ? 'MEJOR CUOTA DE ' + q.n + ' CASAS' : 'CUOTAS ' + escB((q.prov || '').toUpperCase())}</span><small>${q.ou ? 'Más/menos goles: ' + q.ou + ' · ' : ''}+18 · Juega con responsabilidad · cuotas de referencia</small></div><div class="bpg">${cell(nm.h || 'Local', q.h, pc[0], '#4f8cff', q.bk?.h)}${q.d ? cell('Empate', q.d, pc[1], '#8aa0c4', q.bk?.d) : ''}${cell(nm.a || 'Visitante', q.a, pc[2], '#2fb59a', q.bk?.a)}<div class="bpc">${hs.slice(0, 3).map(h => `<button type="button" class="bet-go" data-go="${escB(h.id)}">${escB(h.name)}</button>`).join('')}</div></div><div class="box pred bpfree" id="pred" data-mid="${escB(el.dataset.bet)}" data-h="${escB(nm.h || '')}" data-a="${escB(nm.a || '')}" hidden></div>`; { const pb = el.querySelector('#pred'); if (pb) predInit(pb).then(() => { if (/No hiciste/.test(pb.textContent)) pb.remove() }) } }) })
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-go]'); if (!b) return; e.preventDefault(); e.stopPropagation()
