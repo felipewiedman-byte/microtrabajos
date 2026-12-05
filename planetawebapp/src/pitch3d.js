@@ -2,7 +2,7 @@
 // con perspectiva real: césped con franjas, vallas, público, jugadores de pie con carrera animada, sombras y balón con vuelo.
 // No cambia la lógica de la jugada: solo lee P (jugadores), el balón y el árbitro, y los pinta suavizados a 60 fps.
 export function pitch3d(o) {
-  const { box, P, dots, ref, RF, W, H, getBall, visible, live, pre, busy } = o
+  const { box, P, dots, ref, RF, W, H, getBall, visible, live, pre, busy, half } = o
   const host = box.querySelector('.lp-f'); if (!host) return
   const cv = document.createElement('canvas'); cv.className = 'lp-3d'
   host.insertBefore(cv, host.firstChild); box.classList.add('l3d')
@@ -103,6 +103,26 @@ export function pitch3d(o) {
     if (tt < 13) { const a = 2 + Math.floor(tt / 1.4) % 4, k = Math.min(1, dt * 5); ball.x += (R[a].x + .6 - ball.x) * k; ball.y += (R[a].y - ball.y) * k } else { const k = Math.min(1, dt * 3); ball.x += (W / 2 - ball.x) * k; ball.y += (H / 2 - ball.y) * k }
     ball.z = .22; ball.from = null; ball.tx = ball.x; ball.ty = ball.y
   }
+  // entretiempo: los equipos se van al vestuario, charla, túnel y regresan a la cancha (se repite hasta que empiece el 2.º tiempo)
+  const TH = 50
+  const showHT = (t, th, dt) => {
+    P.forEach((p, i) => {
+      const j = rank[i], sg = p.t ? 1 : -1, en = [W / 2 + sg * .9, H + 1.2], s0 = 27 + j * .45
+      let tg, sp = 3, h = false
+      if (th < 8) { tg = en; sp = 4.6; h = Math.hypot(R[i].x - en[0], R[i].y - en[1]) < 2.5 }
+      else if (th < s0) { R[i].x = en[0]; R[i].y = en[1]; R[i].v = 0; tg = en; h = true }
+      else if (th < 38) { tg = [p.bx, p.by]; sp = 4.6 }
+      else tg = [p.bx + 3 * Math.cos(t / 2100 + i * 1.3), p.by + 2.6 * Math.sin(t / 1800 + i * .9)]
+      att(R[i], tg[0], tg[1], dt, sp); hid[i] = h
+    })
+    let rt
+    if (th < 8) rt = [W / 2, H + 1.2]
+    else if (th < 27) { RR.x = W / 2; RR.y = H + 1.2; RR.v = 0; rt = [RR.x, RR.y] }
+    else rt = [W / 2 + 6 * Math.sin(t / 3000), H / 2 + 5]
+    refHid = (th >= 8 && th < 27.5) || (th < 8 && Math.hypot(RR.x - W / 2, RR.y - (H + 1.2)) < 2.5)
+    att(RR, rt[0], rt[1], dt, 4.2)
+    const k = Math.min(1, dt * 3); ball.x += (W / 2 - ball.x) * k; ball.y += (H / 2 - ball.y) * k; ball.z = .22; ball.from = null; ball.tx = ball.x; ball.ty = ball.y
+  }
   // figura plana (vestuario y túnel): de pie o sentada, con brazos arriba si celebra
   const stick = (x, fy, s, shirt, shorts, o2 = {}) => {
     const b = o2.bob || 0, y0 = fy + b
@@ -120,8 +140,8 @@ export function pitch3d(o) {
   }
   const teamCol = tm => { const i = P.findIndex(q => q.t === tm && !q.gk); return [att0(dots[i].querySelector('.jb')), att0(dots[i].querySelector('.jo'))] }
   const tag = txt => { c.font = '600 ' + Math.max(10, Math.min(13, Wc / 60)) + 'px system-ui,Arial'; c.textAlign = 'left'; const w = c.measureText(txt).width + 18; const x0 = Wc - w - 8; c.fillStyle = '#071230d9'; c.fillRect(x0, 8, w, 22); c.fillStyle = '#fff'; c.fillText(txt, x0 + 9, 23) }
-  const drawRoom = (t, tt) => {
-    const ph = tt - 13, side = ph < 7 ? 0 : 1, lt = side ? ph - 7 : ph, huddle = lt > 4.6, [shirt, shorts] = teamCol(side)
+  const drawRoom = (t, ph) => {
+    const side = ph < 7 ? 0 : 1, lt = side ? ph - 7 : ph, huddle = lt > 4.6, [shirt, shorts] = teamCol(side)
     const g = c.createLinearGradient(0, 0, 0, Hc); g.addColorStop(0, '#1a2744'); g.addColorStop(.6, '#0e1630'); g.addColorStop(.6, '#2a3547'); g.addColorStop(1, '#121a29'); c.fillStyle = g; c.fillRect(0, 0, Wc, Hc)
     for (let k = 0; k < 3; k++) { const x = Wc * (.17 + .33 * k); c.fillStyle = '#e0f2fe'; c.fillRect(x - Wc * .07, Hc * .035, Wc * .14, Hc * .016); const gl = c.createRadialGradient(x, Hc * .04, 2, x, Hc * .04, Hc * .45); gl.addColorStop(0, '#9fd3ff40'); gl.addColorStop(1, '#0000'); c.fillStyle = gl; c.fillRect(0, 0, Wc, Hc * .6) }
     const pl = P.map((q, i) => i).filter(i => P[i].t === side), n = 12, lw = Wc / n
@@ -142,8 +162,8 @@ export function pitch3d(o) {
     } else pl.forEach((i, k) => { const x = Wc * .5 + (k - (pl.length - 1) / 2) * Math.min(Wc * .07, s * .5), fy = Hc * .97 - Math.abs(Math.sin(t * 6 + k)) * s * .1; stick(x, fy, s * 1.1, shirt, shorts, { up: true, ph: t * 7 + k, bob: 0 }) })
     tag('Vestuario · ' + (names[side] || ''))
   }
-  const drawTunnel = (t, tt) => {
-    const k = (tt - 27) / 5, vx = Wc / 2, vy = Hc * .44
+  const drawTunnel = (t, k) => {
+    const vx = Wc / 2, vy = Hc * .44
     const g = c.createLinearGradient(0, 0, 0, Hc); g.addColorStop(0, '#070b16'); g.addColorStop(1, '#0d1424'); c.fillStyle = g; c.fillRect(0, 0, Wc, Hc)
     for (let q = 0; q < 9; q++) { const z = (q / 9 + k * .15) % 1, sc = 1 - z * .9, hw = Wc * .55 * sc, hh = Hc * .52 * sc; c.strokeStyle = `rgba(120,170,255,${.5 * (1 - z)})`; c.lineWidth = 2; c.strokeRect(vx - hw, vy - hh * .9, hw * 2, hh * 1.7) }
     const lw = Wc * (.05 + .22 * Math.min(1, k * 1.2)), lg = c.createRadialGradient(vx, vy, 1, vx, vy, lw * 2.6); lg.addColorStop(0, '#ffffff'); lg.addColorStop(.35, '#bfe4ff90'); lg.addColorStop(1, '#0000'); c.fillStyle = lg; c.fillRect(0, 0, Wc, Hc); c.fillStyle = '#e9f6ff'; c.fillRect(vx - lw * .5, vy - lw * .38, lw, lw * .76)
@@ -266,26 +286,29 @@ export function pitch3d(o) {
   }
   box.__sim = { sim, ball, deadBall, R }
   box.__lp3d = { goal: (side, idx) => { if (!sim.on) return; sim.force = side; sim.fscorer = idx >= 0 && P[idx] && P[idx].t === side ? idx : -1; sim.ft = 0 } }
-  let last = 0
+  let last = 0, htT0 = 0, htOn = false
   const frame = t => {
     requestAnimationFrame(frame)
     const dt = Math.min(.05, (t - last) / 1000); last = t
     if (!visible() || document.hidden) return
     size(); if (!cv.width) return
     const tt = (t / 1000) % TT; setCam(!follow)
-    const goalOn = sim.force != null || sim.mode === 'celeb' || sim.mode === 'reset', useSim = live && !pre && (!busy() || goalOn); if (useSim && !sim.on) simStart(); else if (!useSim) sim.on = false
+    const goalOn = sim.force != null || sim.mode === 'celeb' || sim.mode === 'reset', ht = live && !pre && !goalOn && !!half(); if (ht && !htOn) htT0 = t; htOn = ht; const th = ((t - htT0) / 1000) % TH
+    const useSim = live && !pre && !ht && (!busy() || goalOn); if (useSim && !sim.on) simStart(); else if (!useSim) sim.on = false
     if (follow) { const tx = live ? Math.max(12, Math.min(W - 12, ball.x)) : pre ? (tt < 13 ? W / 2 + 22 * Math.sin(t / 3500) : W / 2) : W / 2 + 26 * Math.sin(t / 7000); camX += (tx - camX) * Math.min(1, dt * 2.4); F = 1900 * Wc / 1280 * Math.max(1, Math.min(1.7, 820 / Wc)) * zk; OFF = 0; camY += ((live ? H / 2 + (ball.y - H / 2) * .9 : H / 2) - camY) * Math.min(1, dt * 2); const q = pr(camX, camY, 0); OFF = Hc * .54 - q[1]; K = 1 }
     else { camX += (W / 2 - camX) * Math.min(1, dt * 4); F = FULLF; OFF = FULLOFF; K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(camX, H / 2, 0)[2]))) }
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, Hc)
     // objetivos
     const [bx, by] = pre ? [ball.x, ball.y] : getBall()
-    if (!pre && !sim.on && Math.abs(bx - ball.tx) > .01 || Math.abs(by - ball.ty) > .01) { ball.from = [ball.x, ball.y]; ball.tx = bx; ball.ty = by; ball.t = 0; const d = Math.hypot(bx - ball.from[0], by - ball.from[1]); ball.dur = Math.max(.35, Math.min(1.1, d / 26)); ball.h = Math.min(d * .09, 4.5) }
+    if (!pre && !sim.on && !ht && Math.abs(bx - ball.tx) > .01 || Math.abs(by - ball.ty) > .01) { ball.from = [ball.x, ball.y]; ball.tx = bx; ball.ty = by; ball.t = 0; const d = Math.hypot(bx - ball.from[0], by - ball.from[1]); ball.dur = Math.max(.35, Math.min(1.1, d / 26)); ball.h = Math.min(d * .09, 4.5) }
     if (pre) show(t, tt, dt)
+    else if (ht) showHT(t, th, dt)
     else if (sim.on) simStep(dt)
     else if (ball.from) { ball.t += dt; const k = Math.min(1, ball.t / ball.dur), e = k * k * (3 - 2 * k); ball.x = ball.from[0] + (ball.tx - ball.from[0]) * e; ball.y = ball.from[1] + (ball.ty - ball.from[1]) * e; ball.z = .22 + 4 * ball.h * k * (1 - k); if (k >= 1) ball.from = null } else { ball.x = ball.tx; ball.y = ball.ty; ball.z = .22 }
-    if (!pre && !sim.on) P.forEach((p, i) => { if (live) att(R[i], p.x, p.y, dt, p.gk ? 5 : 8.2); else att(R[i], p.x + Math.sin(t / 1300 + i * 1.7) * 1.8, p.y + Math.cos(t / 1700 + i * 2.3) * 1.5, dt, 1.6) })
-    if (!pre && !sim.on) att(RR, RF.x, RF.y, dt, 6)
-    if (pre && tt >= 13 && tt < 32) { const f = tt < 13.5 ? (tt - 13) / .5 : tt > 31.5 ? (32 - tt) / .5 : 1; if (tt < 27) drawRoom(t / 1000, tt); else drawTunnel(t / 1000, tt); if (f < 1) { c.fillStyle = `rgba(0,0,0,${1 - f})`; c.fillRect(0, 0, Wc, Hc) } vig(); return }
+    if (!pre && !sim.on && !ht) P.forEach((p, i) => { if (live) att(R[i], p.x, p.y, dt, p.gk ? 5 : 8.2); else att(R[i], p.x + Math.sin(t / 1300 + i * 1.7) * 1.8, p.y + Math.cos(t / 1700 + i * 2.3) * 1.5, dt, 1.6) })
+    if (!pre && !sim.on && !ht) att(RR, RF.x, RF.y, dt, 6)
+    if (pre && tt >= 13 && tt < 32) { const f = tt < 13.5 ? (tt - 13) / .5 : tt > 31.5 ? (32 - tt) / .5 : 1; if (tt < 27) drawRoom(t / 1000, tt - 13); else drawTunnel(t / 1000, (tt - 27) / 5); if (f < 1) { c.fillStyle = `rgba(0,0,0,${1 - f})`; c.fillRect(0, 0, Wc, Hc) } vig(); return }
+    if (ht && th >= 8 && th < 27) { const f = th < 8.5 ? (th - 8) / .5 : th > 26.5 ? (27 - th) / .5 : 1; if (th < 22) drawRoom(t / 1000, th - 8); else drawTunnel(t / 1000, (th - 22) / 5); if (f < 1) { c.fillStyle = `rgba(0,0,0,${1 - f})`; c.fillRect(0, 0, Wc, Hc) } vig(); return }
     drawScene(t / 1000)
     // jugador con el balón / cercanos
     const list = []
