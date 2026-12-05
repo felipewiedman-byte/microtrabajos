@@ -224,6 +224,7 @@ const runQ = async () => {
   busyQ = false
 }
 const onEvent = ev => {
+  try { document.querySelector('.rf-sb')?._ev?.(ev.type === 'goal' ? { ...ev, kind: 'goal' } : ev) } catch { /* nada */ }
   const e = ev.type === 'goal' ? { ...ev, kind: 'goal' } : ev.type === 'matchev' ? ev : null; if (!e) return
   if ((siteCfg.scope || 'all') !== 'all' && e.imp === 0) return
   if (voiceMine() && !(isF(e.h) || isF(e.a))) return   // el usuario eligió oír solo a sus equipos
