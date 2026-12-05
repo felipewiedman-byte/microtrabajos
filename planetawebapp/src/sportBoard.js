@@ -113,7 +113,8 @@ const CSS=`.rf-sb{position:relative;width:100%;aspect-ratio:1500/800;overflow:hi
 .rf-sb .st{position:absolute;left:0;top:0;width:1500px;height:800px;transform-origin:0 0}
 .rf-sb *{box-sizing:border-box;margin:0}
 .rf-sb svg.fl,.rf-sb canvas{position:absolute;left:0;top:0;width:1500px;height:800px}
-.rf-sb svg.fl.t3{transform:perspective(1600px) rotateX(42deg);transform-origin:50% 50%}
+.rf-sb svg.fl.t3,.rf-sb canvas.fc.t3{transform:perspective(1600px) rotateX(42deg);transform-origin:50% 50%}
+.rf-sb svg.fl.t3.sc,.rf-sb canvas.fc.t3.sc{transform:perspective(1600px) rotateX(42deg) scale(.86)}
 .rf-sb .cr{position:absolute;left:0;top:0;width:1500px;height:430px;background:radial-gradient(circle at 12% 30%,#fff9 0 3px,#fff0 40px),radial-gradient(circle at 38% 22%,#fff9 0 3px,#fff0 40px),radial-gradient(circle at 64% 26%,#fff9 0 3px,#fff0 40px),radial-gradient(circle at 88% 22%,#fff9 0 3px,#fff0 40px),radial-gradient(circle,#ffd54acc 0 1.6px,#0000 2px) 0 0/17px 13px,radial-gradient(circle,#ff5d5db0 0 1.6px,#0000 2px) 6px 5px/23px 17px,radial-gradient(circle,#9db8e8a0 0 1.5px,#0000 2px) 11px 8px/19px 15px,linear-gradient(#040b1c,#183b80)}
 .rf-sb .pill{position:absolute;background:rgba(5,12,32,.82);border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .rf-sb .evb{position:absolute;left:250px;right:250px;top:290px;padding:26px 0;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,0));text-align:center;font-weight:800;font-size:92px;letter-spacing:3px;text-shadow:0 4px 0 #000c,0 8px 30px #000;-webkit-text-stroke:2px #0008;opacity:0;pointer-events:none;text-transform:uppercase}
@@ -128,6 +129,7 @@ const R = Math.random, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) =>
 const COL = ['#2f6bf0', '#ef3b3b'], COL2 = ['#8fb8ff', '#ffa0a0'], COL3 = ['#1535a8', '#a51616']
 // ficha redonda (vista desde arriba)
 const tok = (c, x, y, num, team, r = 22, hl = false) => {
+  if (c.f3) { const w = c.f3.who(team); c.f3.q.push({ y, f: cb => disc3(cb, x, y, team, { num: w?.n ?? num, ph: w?.ph, ini: w?.ini, hl, rr: Math.max(20, Math.min(30, r * 1.1)) }) }); return }
   c.save(); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x + 3, y + r * .55, r * 1.05, r * .55, 0, 0, 7); c.fill()
   if (hl) { c.strokeStyle = '#ffd24a'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, r + 8, 0, 7); c.stroke() }
   const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, COL2[team]); g.addColorStop(.55, COL[team]); g.addColorStop(1, COL3[team])
@@ -138,6 +140,7 @@ const tok = (c, x, y, num, team, r = 22, hl = false) => {
 const BALL = { baloncesto: ['#ff8a1f', 12], hockey: ['#111', 9], nfl: ['#8b4a1f', 12], tenis: ['#d8f34a', 10], beisbol: ['#fff', 9], mma: ['#fff', 0] }
 const ballDraw = (c, x, y, sp, z = 0) => {
   const [col, r] = BALL[sp]; if (!r) return
+  if (c.f3) { c.f3.q.push({ y, f: cb => ball3(cb, x, y, sp, z, col) }); return }
   c.save(); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 2, y + 10, r, r * .5, 0, 0, 7); c.fill()
   const g = c.createRadialGradient(x, y - z, 2, x, y - z, 38); g.addColorStop(0, 'rgba(255,210,74,.55)'); g.addColorStop(1, 'rgba(255,210,74,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y - z, 38, 0, 7); c.fill()
   c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath()
@@ -148,14 +151,14 @@ const trailDraw = (c, tr) => { for (const t of tr) { c.save(); c.globalAlpha = M
 const NUMS = [[4, 15, 27, 3, 9], [7, 11, 44, 21, 2]]
 
 // ---- vista 3D (hockey y baloncesto): el suelo se inclina con CSS y las figuras se proyectan con la MISMA matemática ----
-const T3 = { A: 42 * Math.PI / 180, P: 1600 }
-const pj = (x, y, z = 0) => { const dy = y - 400, k = 1 / (1 - dy * Math.sin(T3.A) / T3.P); return [750 + (x - 750) * k, 400 + dy * Math.cos(T3.A) * k - z * k, k] }
+const T3 = { A: 42 * Math.PI / 180, P: 1600, S: 1 }
+const pj = (x, y, z = 0) => { const S = T3.S, dy = (y - 400) * S, k = 1 / (1 - dy * Math.sin(T3.A) / T3.P); return [750 + (x - 750) * S * k, 400 + dy * Math.cos(T3.A) * k - z * S * k, k * S] }
 // ficha de jugador: foto real en círculo con aro del equipo, tallo y sombra sobre el hielo / la cancha
 const IMG = new Map()
 const photo = u => { if (!u) return null; let m = IMG.get(u); if (!m) { m = new Image(); m.referrerPolicy = 'no-referrer'; m.decoding = 'async'; m.src = u; IMG.set(u, m); if (IMG.size > 80) IMG.delete(IMG.keys().next().value) } return m.complete && m.naturalWidth ? m : null }
 const initials = n => String(n || '').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()
 const disc3 = (c, x, y, team, o = {}) => {
-  const [sx, sy, k] = pj(x, y), r = (o.big ? 40 : 34) * k, cy = sy - r - 10 * k, im = photo(o.ph)
+  const [sx, sy, k] = pj(x, y), r = (o.rr ?? (o.big ? 40 : 34)) * k, cy = sy - r - 10 * k, im = photo(o.ph)
   c.save(); c.lineCap = 'round'
   c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(sx + r * .12, sy, r * .95, r * .33, 0, 0, 7); c.fill()
   c.strokeStyle = COL[team]; c.lineWidth = 3 * k; c.beginPath(); c.ellipse(sx, sy, r * .7, r * .24, 0, 0, 7); c.stroke()
@@ -169,6 +172,12 @@ const disc3 = (c, x, y, team, o = {}) => {
   c.strokeStyle = COL[team]; c.lineWidth = 3.4 * k; c.beginPath(); c.arc(sx, cy, r + 1 * k, 0, 7); c.stroke()
   if (o.num != null && o.num !== '') { const t = String(o.num), bw = (9 + t.length * 8) * k, bh = 17 * k; c.fillStyle = COL3[team]; c.strokeStyle = '#fff'; c.lineWidth = 1.6 * k; c.beginPath(); c.roundRect(sx + r * .45, cy + r * .5, bw, bh, 4 * k); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = `800 ${Math.round(12 * k)}px Inter,system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, sx + r * .45 + bw / 2, cy + r * .5 + bh / 2 + 1) }
   c.restore()
+}
+const ball3 = (c, x, y, sp, z, col) => {
+  const g0 = pj(x, y, 0), b0 = pj(x, y, z + 14), r = (sp === 'nfl' ? 15 : sp === 'tenis' ? 10 : 11) * b0[2]
+  c.save(); c.fillStyle = 'rgba(0,0,0,.34)'; c.beginPath(); c.ellipse(g0[0], g0[1], r * 1.1, r * .45, 0, 0, 7); c.fill()
+  const gl = c.createRadialGradient(b0[0], b0[1], 2, b0[0], b0[1], 40 * b0[2]); gl.addColorStop(0, 'rgba(255,210,74,.55)'); gl.addColorStop(1, 'rgba(255,210,74,0)'); c.fillStyle = gl; c.beginPath(); c.arc(b0[0], b0[1], 40 * b0[2], 0, 7); c.fill()
+  c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 2.2; c.beginPath(); if (sp === 'nfl') c.ellipse(b0[0], b0[1], r * 1.3, r * .8, .4, 0, 7); else c.arc(b0[0], b0[1], r, 0, 7); c.fill(); c.stroke(); c.restore()
 }
 const poly3 = (c, pts, fill, stroke) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); if (fill) { c.fillStyle = fill; c.fill() } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 2; c.stroke() } }
 
@@ -422,7 +431,7 @@ function baseSim(api) {
 export function mountBoard(host) {
   if (host._sb) return host._sb
   if (!document.getElementById('rf-sb-css')) { const s = document.createElement('style'); s.id = 'rf-sb-css'; s.textContent = CSS; document.head.append(s) }
-  let d = null, st, cv, cx, sim, raf = 0, lastT = 0, vis = true, last = null, ban
+  let d = null, st, cv, cx, cxF, sim, raf = 0, lastT = 0, vis = true, last = null, ban
   const fit = () => { if (st) st.style.transform = `scale(${host.clientWidth / 1500})` }
   new ResizeObserver(fit).observe(host)
   new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis && !raf) raf = requestAnimationFrame(loop) }).observe(host)
@@ -432,16 +441,19 @@ export function mountBoard(host) {
   const loop = ts => {
     raf = 0; if (!vis || document.hidden) return
     const dt = Math.min(.05, (ts - lastT) / 1000 || .016); lastT = ts
-    cx.clearRect(0, 0, 1500, 800); sim.step(dt); sim.draw(cx); raf = requestAnimationFrame(loop)
+    cx.clearRect(0, 0, 1500, 800); sim.step(dt)
+    if (cxF) { cxF.clearRect(0, 0, 1500, 800); const f = cxF.f3; f.q.length = 0; f.cnt[0] = f.cnt[1] = 0; sim.draw(cxF); f.q.sort((a, b) => a.y - b.y).forEach(o => o.f(cx)) } else sim.draw(cx)
+    raf = requestAnimationFrame(loop)
   }
   const build = () => {
     const sp = SP[d.sp] ? d.sp : 'baloncesto', two = d.gh == null || d.ga == null
-    const t3 = sp === 'hockey' || sp === 'baloncesto'; api.t3 = t3
-    host.innerHTML = `<div class="st">${t3 ? '<div class="cr"></div>' : ''}<svg class="fl${t3 ? ' t3' : ''}" viewBox="0 0 1500 800">${defs}${court(sp)}</svg><canvas></canvas>
+    const t3 = true, own3 = sp === 'hockey' || sp === 'baloncesto'; api.t3 = own3; T3.S = own3 ? 1 : .86
+    host.innerHTML = `<div class="st">${t3 ? '<div class="cr"></div>' : ''}<svg class="fl${t3 ? ' t3' : ''}${own3 ? '' : ' sc'}" viewBox="0 0 1500 800">${defs}${court(sp)}</svg>${own3 ? '' : '<canvas class="fc t3 sc"></canvas>'}<canvas></canvas>
 <div class="pill" style="left:24px;top:20px;padding:10px 16px;font-weight:700;font-size:21px;max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:#ff5252">●</span>&nbsp; EN VIVO &nbsp;<span style="color:#9fb9ea;font-weight:500">${esc(d.venue || d.lg)}</span></div>
 <div class="pill" style="left:50%;top:18px;transform:translateX(-50%);white-space:nowrap;height:58px;display:flex;overflow:hidden;font-weight:800;font-size:28px;align-items:center"><div style="background:${COL[0]};padding:0 18px;height:100%;display:grid;place-items:center">${esc(abbr(d.h))}</div>${two ? '' : '<div style="padding:0 16px" data-s="h"></div>'}<div style="background:#fff;color:#0a1d4a;padding:0 18px;height:100%;display:grid;place-items:center;font-size:23px" data-k="clk"></div>${two ? '' : '<div style="padding:0 16px" data-s="a"></div>'}<div style="background:${COL[1]};padding:0 18px;height:100%;display:grid;place-items:center">${esc(abbr(d.a))}</div></div>
 <div class="evb"></div></div>`
-    st = host.firstChild; cv = st.querySelector('canvas'); ban = st.querySelector('.evb'); cv.width = 2250; cv.height = 1200; cx = cv.getContext('2d'); cx.scale(1.5, 1.5)
+    st = host.firstChild; const cvs = st.querySelectorAll('canvas'); cv = cvs[cvs.length - 1]; ban = st.querySelector('.evb'); cv.width = 2250; cv.height = 1200; cx = cv.getContext('2d'); cx.scale(1.5, 1.5)
+    cxF = null; if (cvs.length > 1) { cvs[0].width = 2250; cvs[0].height = 1200; cxF = cvs[0].getContext('2d'); cxF.scale(1.5, 1.5); cxF.f3 = { q: [], cnt: [0, 0], who: T => { const L = d?.pl?.[T]; if (!L?.length) return null; const q = L[cxF.f3.cnt[T]++ % L.length]; return { n: q.n, ph: q.ph, ini: initials(q.nm) } } } }
     sim = sp === 'nfl' ? nflSim(api) : sp === 'tenis' ? tennisSim(api) : sp === 'mma' ? mmaSim(api, [abbr(d.h), abbr(d.a)]) : sp === 'beisbol' ? baseSim(api) : teamSim(sp, api)
     host.style.aspectRatio = '1500/800'; fit(); if (!raf) raf = requestAnimationFrame(loop)
   }
