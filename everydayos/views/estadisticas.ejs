@@ -9,32 +9,51 @@
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
   <%- include('partials/topbar', { title: 'Estadísticas', subtitle: 'Tu progreso general, con datos reales' }) %>
 
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <p class="text-slate-500 text-[11.5px] font-semibold mb-1.5">Tareas completadas</p>
-      <p class="text-[22px] font-extrabold text-slate-900"><%= stats.tasks.length - stats.pendingTasks.length %> <span class="text-[13px] text-slate-400 font-semibold">/ <%= stats.tasks.length %></span></p>
+  <div class="relative overflow-hidden rounded-2xl mb-4 p-5 fade-up" style="background:linear-gradient(120deg,#1e1b4b,#4338ca 45%,#0e7490 85%,#0f766e);background-size:200% 200%;animation:gradientShift 11s ease infinite;">
+    <div class="absolute -top-10 right-10 w-52 h-52 rounded-full bg-white/10 float-blob blur-xl"></div>
+    <div class="absolute -bottom-14 left-6 w-44 h-44 rounded-full bg-cyan-300/15 float-blob-rev blur-xl"></div>
+    <div class="relative z-10 flex items-center gap-2 mb-1">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 pulse-dot"></span>
+      <p class="text-[10.5px] font-bold text-white/70 tracking-wide">MÉTRICAS EN TIEMPO REAL</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <p class="text-slate-500 text-[11.5px] font-semibold mb-1.5">Racha de hábitos</p>
-      <p class="text-[22px] font-extrabold text-slate-900"><%= stats.habitStreak %> <span class="text-[13px] text-slate-400 font-semibold">días</span></p>
-    </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <p class="text-slate-500 text-[11.5px] font-semibold mb-1.5">Actividad vs. semana anterior</p>
-      <p class="text-[22px] font-extrabold <%= stats.activityChangePct === null ? 'text-slate-900' : (stats.activityChangePct >= 0 ? 'text-emerald-600' : 'text-rose-600') %>"><%= stats.activityChangePct === null ? '—' : (stats.activityChangePct >= 0 ? '+' : '') + stats.activityChangePct + '%' %></p>
-    </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <p class="text-slate-500 text-[11.5px] font-semibold mb-1.5">Balance del mes</p>
-      <p class="text-[20px] font-extrabold text-slate-900">$<%= stats.balance.toLocaleString('es-CO') %></p>
+    <h2 class="relative z-10 text-white text-[19px] font-extrabold mb-4">El pulso de tu vida, hoy</h2>
+    <div class="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="glass-card rounded-xl p-3.5">
+        <p class="text-white/70 text-[11px] font-semibold mb-1">Tareas completadas</p>
+        <p class="text-[22px] font-extrabold text-white count-pop"><%= stats.tasks.length - stats.pendingTasks.length %> <span class="text-[13px] text-white/50 font-semibold">/ <%= stats.tasks.length %></span></p>
+      </div>
+      <div class="glass-card rounded-xl p-3.5">
+        <p class="text-white/70 text-[11px] font-semibold mb-1">Racha de hábitos</p>
+        <p class="text-[22px] font-extrabold text-white count-pop">🔥 <%= stats.habitStreak %> <span class="text-[13px] text-white/50 font-semibold">días</span></p>
+      </div>
+      <div class="glass-card rounded-xl p-3.5">
+        <p class="text-white/70 text-[11px] font-semibold mb-1">Actividad vs. semana anterior</p>
+        <p class="text-[22px] font-extrabold count-pop <%= stats.activityChangePct === null ? 'text-white' : (stats.activityChangePct >= 0 ? 'text-emerald-300' : 'text-rose-300') %>"><%= stats.activityChangePct === null ? '—' : (stats.activityChangePct >= 0 ? '+' : '') + stats.activityChangePct + '%' %></p>
+      </div>
+      <div class="glass-card rounded-xl p-3.5">
+        <p class="text-white/70 text-[11px] font-semibold mb-1">Balance del mes</p>
+        <p class="text-[20px] font-extrabold text-white count-pop">$<%= stats.balance.toLocaleString('es-CO') %></p>
+      </div>
     </div>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-3 mb-4 fade-up fade-d1">
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <h3 class="font-bold text-[15px] mb-3">Hábitos registrados por día (esta semana)</h3>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg transition-shadow">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:linear-gradient(135deg,#6366f1,#06b6d4)">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M3 12h3l3-8 4 16 3-10 2 2h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <h3 class="font-bold text-[15px]">Hábitos registrados por día (esta semana)</h3>
+      </div>
       <canvas id="habitsWeekChart" height="90"></canvas>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <h3 class="font-bold text-[15px] mb-3">Estado de tareas</h3>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg transition-shadow">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:linear-gradient(135deg,#10b981,#f43f5e)">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/></svg>
+        </span>
+        <h3 class="font-bold text-[15px]">Estado de tareas</h3>
+      </div>
       <div class="flex items-center gap-4">
         <div class="w-[90px] h-[90px] relative shrink-0"><canvas id="taskStatusDonut"></canvas></div>
         <div class="flex-1 flex flex-col gap-1.5 text-[11.5px]">
@@ -47,24 +66,34 @@
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-3 mb-4 fade-up fade-d2">
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <h3 class="font-bold text-[15px] mb-3">Gastos por categoría (este mes)</h3>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg transition-shadow">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:linear-gradient(135deg,#f43f5e,#f59e0b)">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M3 3v18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="7" y="12" width="3" height="6" fill="currentColor"/><rect x="12" y="8" width="3" height="10" fill="currentColor"/><rect x="17" y="5" width="3" height="13" fill="currentColor"/></svg>
+        </span>
+        <h3 class="font-bold text-[15px]">Gastos por categoría (este mes)</h3>
+      </div>
       <% if (!stats.topCategories.length) { %>
         <p class="text-slate-400 text-[12.5px] text-center py-10">Sin gastos registrados este mes todavía.</p>
       <% } else { %>
         <canvas id="categoriesChart" height="90"></canvas>
       <% } %>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <h3 class="font-bold text-[15px] mb-3">Ingresos vs. gastos (este mes)</h3>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg transition-shadow">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:linear-gradient(135deg,#10b981,#4f46e5)">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 7l-5-5-5 5M7 17l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <h3 class="font-bold text-[15px]">Ingresos vs. gastos (este mes)</h3>
+      </div>
       <div class="flex items-end justify-around h-[110px] mb-2">
         <% const maxIE = Math.max(stats.income, stats.expense, 1); %>
         <div class="flex flex-col items-center gap-1.5">
-          <div class="w-10 rounded-t-lg bg-emerald-500" style="height:<%= Math.max((stats.income/maxIE)*90, 4) %>px"></div>
+          <div class="w-10 rounded-t-lg" style="background:linear-gradient(180deg,#34d399,#10b981);height:<%= Math.max((stats.income/maxIE)*90, 4) %>px;box-shadow:0 0 14px -2px rgba(16,185,129,.6)"></div>
           <span class="text-[10px] font-bold text-slate-400">Ingresos</span>
         </div>
         <div class="flex flex-col items-center gap-1.5">
-          <div class="w-10 rounded-t-lg bg-rose-500" style="height:<%= Math.max((stats.expense/maxIE)*90, 4) %>px"></div>
+          <div class="w-10 rounded-t-lg" style="background:linear-gradient(180deg,#fb7185,#f43f5e);height:<%= Math.max((stats.expense/maxIE)*90, 4) %>px;box-shadow:0 0 14px -2px rgba(244,63,94,.6)"></div>
           <span class="text-[10px] font-bold text-slate-400">Gastos</span>
         </div>
       </div>
@@ -76,24 +105,34 @@
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 fade-up fade-d3">
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <h3 class="font-bold text-[15px] mb-3">Objetivo actual</h3>
+    <div class="vivid-card bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg transition-shadow" style="--vc-grad:linear-gradient(135deg,#6366f1,#a855f7)">
+      <div class="flex items-center gap-2 mb-3 relative z-10">
+        <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:linear-gradient(135deg,#6366f1,#a855f7)">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+        </span>
+        <h3 class="font-bold text-[15px]">Objetivo actual</h3>
+      </div>
       <% if (stats.objectiveItem) { %>
-        <p class="text-[14px] font-extrabold text-slate-900 truncate"><%= stats.objectiveItem.title %></p>
+        <p class="text-[14px] font-extrabold text-slate-900 truncate relative z-10"><%= stats.objectiveItem.title %></p>
         <% if (stats.objectiveItem.number_value !== null) { %>
-          <div class="mt-3 flex items-center gap-2">
-            <div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-[#2457d6]" style="width:<%= Math.min(stats.objectiveItem.number_value,100) %>%"></div></div>
+          <div class="mt-3 flex items-center gap-2 relative z-10">
+            <div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full" style="background:linear-gradient(90deg,#6366f1,#a855f7);width:<%= Math.min(stats.objectiveItem.number_value,100) %>%"></div></div>
             <span class="text-[11px] font-bold text-slate-400"><%= stats.objectiveItem.number_value %>%</span>
           </div>
         <% } %>
       <% } else { %>
-        <p class="text-slate-400 text-[12.5px]">No tienes un objetivo activo. Crea uno en el módulo Objetivos.</p>
+        <p class="text-slate-400 text-[12.5px] relative z-10">No tienes un objetivo activo. Crea uno en el módulo Objetivos.</p>
       <% } %>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <h3 class="font-bold text-[15px] mb-3">Próximos eventos</h3>
-      <p class="text-[22px] font-extrabold text-slate-900"><%= stats.upcomingEvents.length %></p>
-      <p class="text-[11px] text-slate-400 font-semibold mt-1">Agendados en tu calendario</p>
+    <div class="vivid-card bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg transition-shadow" style="--vc-grad:linear-gradient(135deg,#0ea5e9,#06b6d4)">
+      <div class="flex items-center gap-2 mb-3 relative z-10">
+        <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:linear-gradient(135deg,#0ea5e9,#06b6d4)">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6"/></svg>
+        </span>
+        <h3 class="font-bold text-[15px]">Próximos eventos</h3>
+      </div>
+      <p class="text-[22px] font-extrabold text-slate-900 relative z-10 count-pop"><%= stats.upcomingEvents.length %></p>
+      <p class="text-[11px] text-slate-400 font-semibold mt-1 relative z-10">Agendados en tu calendario</p>
     </div>
   </div>
   </div>
@@ -103,7 +142,7 @@
     type: 'bar',
     data: {
       labels: <%- JSON.stringify(stats.weekdayNames7) %>,
-      datasets: [{ data: <%- JSON.stringify(stats.habitsByWeekday) %>, backgroundColor: '#4f46e5', borderRadius: 8, maxBarThickness: 40 }]
+      datasets: [{ data: <%- JSON.stringify(stats.habitsByWeekday) %>, backgroundColor: (ctx) => { const g = ctx.chart.ctx.createLinearGradient(0,0,0,200); g.addColorStop(0,'#06b6d4'); g.addColorStop(1,'#6366f1'); return g; }, borderRadius: 8, maxBarThickness: 40 }]
     },
     options: {
       plugins: { legend: { display: false } },
@@ -123,8 +162,10 @@
           <%= stats.overdueTasks.length %>,
           <%= Math.max(stats.pendingTasks.length - stats.overdueTasks.length, 0) %>
         ],
-        backgroundColor: ['#10b981', '#f43f5e', '#818cf8'],
-        borderWidth: 0
+        backgroundColor: ['#10b981', '#f43f5e', '#6366f1'],
+        borderWidth: 3,
+        borderColor: '#fff',
+        hoverOffset: 4
       }]
     },
     options: { cutout: '68%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
@@ -135,7 +176,7 @@
     type: 'bar',
     data: {
       labels: <%- JSON.stringify(stats.topCategories.map(c => c.category)) %>,
-      datasets: [{ data: <%- JSON.stringify(stats.topCategories.map(c => c.total)) %>, backgroundColor: '#f43f5e', borderRadius: 8, maxBarThickness: 40 }]
+      datasets: [{ data: <%- JSON.stringify(stats.topCategories.map(c => c.total)) %>, backgroundColor: (ctx) => { const g = ctx.chart.ctx.createLinearGradient(0,0,200,0); g.addColorStop(0,'#f59e0b'); g.addColorStop(1,'#f43f5e'); return g; }, borderRadius: 8, maxBarThickness: 40 }]
     },
     options: {
       indexAxis: 'y',
