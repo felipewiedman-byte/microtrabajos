@@ -557,13 +557,15 @@ paintF(); mineBox()
 let betsP = null
 const escB = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 window.__fb = () => fillBets()
+const oddsCache = new Map()   // las cuotas se piden como mucho cada 10 min por grupo de partidos
+const oddsGet = k => { const h = oddsCache.get(k); if (h && Date.now() - h.t < 600e3) return Promise.resolve(h.d); return fetch('/api/odds?ids=' + k).then(r => r.json()).then(d => { oddsCache.set(k, { t: Date.now(), d }); return d }) }
 function fillBets() {
   if ($$('[data-bet]').some(x => !x.classList.contains('bpx') && !x.childElementCount)) $$('.bpx').forEach(x => x.remove())   // la página se renovó sola: el panel viejo se quita y se arma el nuevo
   const slots = $$('[data-bet]'), ods = $$('[data-od]'); if ((!slots.length && !ods.length) || window.__plus) return
   betsP ||= fetch('/api/bets?tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || '')).then(r => r.json()).catch(() => ({ on: false }))
   const ids = [...new Set([...ods.map(x => x.dataset.od), ...slots.map(x => x.dataset.eid).filter(Boolean)])].slice(0, 400), parts = []
   for (let i = 0; i < ids.length; i += 40) parts.push(ids.slice(i, i + 40))
-  const oddsP = parts.length ? Promise.all(parts.map(c => fetch('/api/odds?ids=' + c.join(',')).then(r => r.json()).catch(() => ({})))).then(rs => ({ odds: Object.assign({}, ...rs.map(r => r.odds || {})) })) : Promise.resolve({})
+  const oddsP = parts.length ? Promise.all(parts.map(c => oddsGet(c.join(',')))).then(rs => ({ odds: Object.assign({}, ...rs.map(r => r.odds || {})) })) : Promise.resolve({})
   Promise.all([betsP, oddsP]).then(([b, o]) => { if (!b.on) return
     const od = o.odds || {}, hs = b.houses || []
     const btn = h => `<button type="button" class="bet-go" data-go="${escB(h.id)}" style="--bc:${escB(h.color)}">Apostar en ${escB(h.name)}</button>`
