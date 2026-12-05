@@ -6,7 +6,7 @@ const VOID_ST = ['PST', 'CANC', 'ABD', 'AWD', 'WO']
 
 module.exports = function pred({ db, S, now, DONE, LIVE, detail }) {
   db.exec(`CREATE TABLE IF NOT EXISTS pred (uid INTEGER NOT NULL, mid INTEGER NOT NULL, pick TEXT NOT NULL, at INTEGER NOT NULL, ko INTEGER NOT NULL, pts INTEGER NOT NULL DEFAULT 0, hit TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, mid));
-    CREATE INDEX IF NOT EXISTS pred_open ON pred(done, mid); CREATE INDEX IF NOT EXISTS pred_ko ON pred(done, ko, uid)`)
+    CREATE INDEX IF NOT EXISTS pred_open ON pred(done, mid); CREATE INDEX IF NOT EXISTS pred_mid ON pred(mid); CREATE INDEX IF NOT EXISTS pred_ko ON pred(done, ko, uid)`)
   const on = () => S().pronosOn !== false && S().partidosOn !== false
 
   // ---- validar lo que manda el usuario (nunca se confía en el navegador) ----

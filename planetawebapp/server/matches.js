@@ -58,7 +58,7 @@ module.exports = function matches({ db, S, now, broadcast }) {
     CREATE INDEX IF NOT EXISTS match_archive_slug ON match_archive(slug, kickoff);
     CREATE INDEX IF NOT EXISTS match_archive_ko ON match_archive(kickoff);`)
   for (const c of ['eid INTEGER', 'detail TEXT', 'fetched INTEGER', "sport TEXT DEFAULT 'futbol'", 'info TEXT']) { try { db.exec('ALTER TABLE match_archive ADD COLUMN ' + c) } catch { /* ya existe */ } }
-  try { db.exec('CREATE INDEX IF NOT EXISTS match_archive_sport_day ON match_archive(sport, day); CREATE INDEX IF NOT EXISTS match_archive_home ON match_archive(home, kickoff); CREATE INDEX IF NOT EXISTS match_archive_away ON match_archive(away, kickoff)') } catch { /* sin la columna todavía */ }
+  try { db.exec('CREATE INDEX IF NOT EXISTS match_archive_sport_day ON match_archive(sport, day); CREATE INDEX IF NOT EXISTS match_archive_home ON match_archive(home, kickoff); CREATE INDEX IF NOT EXISTS match_archive_away ON match_archive(away, kickoff); CREATE INDEX IF NOT EXISTS match_archive_eid ON match_archive(eid); CREATE INDEX IF NOT EXISTS match_archive_status ON match_archive(status, kickoff); CREATE INDEX IF NOT EXISTS match_archive_venue ON match_archive(venue)') } catch { /* sin la columna todavía */ }
   // las listas no necesitan el «detalle» (alineaciones y estadísticas, puede pesar decenas de KB por partido): solo se lee al abrir un partido
   const COLS = 'id, mkey, day, kickoff, status, league, slug, country, venue, city, home, away, hl, al, gh, ga, el, ev, updated, sport, info, eid'
   const LIVE = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT', 'SUSP'], DONE = ['FT', 'AET', 'PEN', 'AWD', 'WO']

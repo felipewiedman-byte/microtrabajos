@@ -705,7 +705,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
       for (const r of rows) {
         if ((comSkip.get(r.id) || 0) > now()) continue
         let items; try { items = await ESPN.commentary(r.slug, r.eid) } catch { continue }
-        if (!items.some(x => x.type === 'Foul' || /enalty/.test(x.text + x.ptext))) { comSkip.set(r.id, now() + 20 * 60e3); continue }   // esta liga solo publica goles y tarjetas
+        if (!items.some(x => x.type === 'Foul' || /enalty/.test(x.text + x.ptext))) { comSkip.set(r.id, now() + 20 * 60e3); if (comSkip.size > 500) for (const [kk, v] of comSkip) if (v < now()) comSkip.delete(kk); continue }   // esta liga solo publica goles y tarjetas
         const first = !comSeen.has(r.id), seen = comSeen.get(r.id) || new Set(); comSeen.set(r.id, seen)
         const fresh = items.filter(x => !seen.has(x.seq)); fresh.forEach(x => seen.add(x.seq))
         if (first || !fresh.length) continue   // lo que ya había al abrir el partido no se repite

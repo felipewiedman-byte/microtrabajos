@@ -21,6 +21,7 @@ const PORT = process.env.PORT || 3010
 const ROOT = path.join(__dirname, 'public')
 // política de contenido en modo «solo reportar»: avisa de lo que bloquearía, sin romper nada (se endurece cuando no haya avisos)
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: wss: blob: data:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://accounts.google.com/gsi/ https://www.youtube-nocookie.com https://www.youtube.com https://player.twitch.tv https://player.kick.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri /api/csp-report"
+const CSP_NOREPORT = CSP.replace(/;?\s*report-uri [^;]*/, '')
 const DATA = process.env.PLANETA_DATA || path.join(__dirname, 'data')
 const UPLOADS = path.join(DATA, 'uploads'), CARDS = path.join(DATA, 'cards')
 fs.mkdirSync(UPLOADS, { recursive: true })
@@ -334,6 +335,7 @@ function startSession(res, userId, extra) {
   db.prepare('INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)').run(token, userId, now())
   return { 'Set-Cookie': `planeta_s=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 90}${res.req?.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`, ...extra }
 }
+const oddsMemo = new Map()
 let THEODDS = null, TV = null, tilesCount = null, stCache = null, camsCache = null, SPORTS = null, LIGAS = null, WDEV = null, EXTRAS = null, FEST = null, SITES = null
 // fecha del reto del día en la zona horaria elegida en el panel
 const dayKey = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: S().dailyTZ || 'America/Bogota' }) } catch { return new Date().toISOString().slice(0, 10) } }
@@ -743,6 +745,8 @@ async function api(req, res, url) {
   if (p === '/api/odds' && method === 'GET') {
     if (!S().betsOn) return send(res, 200, { on: false }, { 'Cache-Control': 'public, max-age=300' })
     const ids = [...new Set(String(url.searchParams.get('ids') || '').split(',').map(x => x.trim()).filter(x => /^\d{3,12}$/.test(x)))].slice(0, 60), out = {}
+    const mk = ids.join(','), mh = oddsMemo.get(mk)   // la misma lista de partidos no se vuelve a calcular durante 60 s, la pidan 10 o 10.000 personas
+    if (mh && Date.now() - mh.t < 60e3) return send(res, 200, mh.d, { 'Cache-Control': 'public, max-age=120' })
     try {
       const rows = ids.length ? db.prepare(`SELECT id, eid, slug, day, sport, home, away, kickoff FROM match_archive WHERE eid IN (${ids.map(() => '?').join(',')}) AND slug IS NOT NULL AND status IN ('NS','TBD','1H','2H','HT','LIVE','ET','P')`).all(...ids) : []
       try { Object.assign(out, await (THEODDS ||= require('./theodds')({ db, secret: ADMIN.secret })).forRows(rows)) } catch { /* sin The Odds API */ }
@@ -750,6 +754,8 @@ async function api(req, res, url) {
       for (const r of rows) { if (out[r.eid] || (r.sport && r.sport !== 'futbol')) continue; const k = r.slug + '|' + r.day; (by.get(k) || by.set(k, { slug: r.slug, day: r.day, e: [] }).get(k)).e.push(String(r.eid)) }
       await Promise.all([...by.values()].slice(0, 40).map(async g => { try { const m = await require('./espn').odds(g.slug, g.day); for (const e of g.e) if (m[e]) out[e] = m[e] } catch { /* sin cuotas de esa liga */ } }))
     } catch { /* nada */ }
+    if (oddsMemo.size > 200) oddsMemo.clear()
+    oddsMemo.set(mk, { t: Date.now(), d: { on: true, odds: out } })
     return send(res, 200, { on: true, odds: out }, { 'Cache-Control': 'public, max-age=120' })
   }
   if (p === '/api/bets' && method === 'GET') {
@@ -1637,7 +1643,7 @@ function serveFile(req, res, file, cache) {
 }
 
 const server = http.createServer(async (req, res) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('X-Frame-Options', 'SAMEORIGIN'); res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin'); res.setHeader(S().cspEnforce ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only', CSP); res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()')
+  res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('X-Frame-Options', 'SAMEORIGIN'); res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin'); res.setHeader(S().cspEnforce ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only', S().cspEnforce || Math.random() < 0.03 ? CSP : CSP_NOREPORT);   // en modo de prueba solo ~3 % de las visitas envía reportes (antes cada página mandaba ~26) res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()')
   try {
     const url = new URL(req.url, 'http://x')
     if (url.pathname.startsWith('/api/')) return await api(req, res, url)
@@ -1652,6 +1658,7 @@ const server = http.createServer(async (req, res) => {
           if (!FPKNOWN.has(key)) {
             let ok = false; try { ok = (await fetch(r2.publicUrl + '/' + key, { method: 'HEAD', signal: AbortSignal.timeout(5000) })).ok } catch {}
             if (!ok) { const b = await fpFetch(k, id); await putR2(key, b, 'image/png') }
+            if (FPKNOWN.size > 5000) FPKNOWN.clear()
             FPKNOWN.add(key)
           }
           res.writeHead(302, { location: r2.publicUrl + '/' + key, 'cache-control': 'public, max-age=86400' }); return res.end()

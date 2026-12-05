@@ -216,6 +216,8 @@ async function odds(slug, day) {
     const ml = k => { const q = o.moneyline?.[k]; const v = q?.current?.odds ?? q?.close?.odds ?? q?.open?.odds; return dec(String(v ?? '').toUpperCase() === 'EVEN' ? 100 : String(v ?? '').replace('+', '')) }
     const h = ml('home') || dec(o.homeTeamOdds?.moneyLine), x = ml('draw') || dec(o.drawOdds?.moneyLine), a = ml('away') || dec(o.awayTeamOdds?.moneyLine); if (!h || !a) continue
     m[e.id] = { h, d: x, a, ou: o.overUnder || null, prov: o.provider?.displayName || o.provider?.name || '' } }
-  oddsC.set(k, { t: Date.now(), m }); return m
+  oddsC.set(k, { t: Date.now(), m })
+  if (oddsC.size > 300) for (const [kk, v] of oddsC) if (Date.now() - v.t > 600e3) oddsC.delete(kk)   // no crece sin límite
+  return m
 }
 module.exports = { odds, usage, events, match, toFixture, topIds, sweep, commentary, summary, summaryPath, leagueSlugs, leagueName, teamsOf, TOP, ymd, _test: { status, plays, same } }

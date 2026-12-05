@@ -8,7 +8,7 @@ module.exports = function ligas({ db, S, now, notify, PR, hasPay }) {
   db.exec(`CREATE TABLE IF NOT EXISTS leagues (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, owner INTEGER NOT NULL, fee INTEGER NOT NULL DEFAULT 0, period TEXT NOT NULL, starts INTEGER NOT NULL, ends INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', commission INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS league_members (league INTEGER NOT NULL, uid INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (league, uid));
     CREATE TABLE IF NOT EXISTS league_prizes (id INTEGER PRIMARY KEY AUTOINCREMENT, league INTEGER NOT NULL, uid INTEGER NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, paid_at INTEGER, note TEXT);
-    CREATE INDEX IF NOT EXISTS lm_uid ON league_members(uid)`)
+    CREATE INDEX IF NOT EXISTS lm_uid ON league_members(uid); CREATE INDEX IF NOT EXISTS lg_owner ON leagues(owner, status); CREATE INDEX IF NOT EXISTS lg_status ON leagues(status, ends)`)
   try { db.exec('ALTER TABLE leagues ADD COLUMN maxm INTEGER NOT NULL DEFAULT 0') } catch { /* ya existe */ }   // 0 = sin límite; 2 = duelo 1 contra 1
 
   const cfg = () => { const s = S(); return { on: s.leaguesOn === true, paid: s.leaguesOn === true && s.leaguesPaid === true, commission: Math.min(50, Math.max(0, +s.leagueCommission || 0)), min: Math.max(1000, +s.leagueMinFee || 5000), max: Math.max(1000, +s.leagueMaxFee || 100000), countries: String(s.leagueCountries || 'ALL').split(/[\s,;]+/).filter(Boolean).map(x => x.toLowerCase()), currency: String(s.currency || 'COP') } }

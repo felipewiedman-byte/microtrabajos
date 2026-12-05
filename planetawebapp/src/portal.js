@@ -116,7 +116,7 @@ const slideLoop = t => {
   }
   requestAnimationFrame(slideLoop)
 }
-slideMeasure(); addEventListener('resize', slideMeasure); addEventListener('load', slideMeasure); setInterval(() => { if (!document.hidden) slideMeasure() }, 2500)
+slideMeasure(); addEventListener('resize', slideMeasure); addEventListener('load', slideMeasure); setInterval(() => { if (!document.hidden && $('.v2hub')) slideMeasure() }, 2500)
 requestAnimationFrame(slideLoop)
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-slide]'); if (!b) return; const r = $('.lcs', b.parentElement); r?.scrollBy({ left: +b.dataset.slide * r.clientWidth * 0.8, behavior: 'smooth' }) })
 
@@ -266,7 +266,9 @@ window.__patch = patch
 // marcadores al día: se vuelve a pedir la página y se cambian solo las partes que se mueven (no se pierde lo que tengas abierto)
 let refreshing = false
 const liveRefresh = async () => {
-  if (refreshing || document.hidden) return; refreshing = true
+  if (refreshing || document.hidden) return
+  if (!$('#live-wrap') && !($('.mh') && $('.g3'))) return   // el diseño nuevo se actualiza con su propio ciclo: aquí no se vuelve a pedir la página completa
+  refreshing = true
   try {
     const r = await fetch(location.pathname + location.search, { cache: 'no-store' }); if (!r.ok) return
     const doc = new DOMParser().parseFromString(await r.text(), 'text/html')
@@ -568,7 +570,6 @@ function fillBets() {
   const oddsP = parts.length ? Promise.all(parts.map(c => oddsGet(c.join(',')))).then(rs => ({ odds: Object.assign({}, ...rs.map(r => r.odds || {})) })) : Promise.resolve({})
   Promise.all([betsP, oddsP]).then(([b, o]) => { if (!b.on) return
     const od = o.odds || {}, hs = b.houses || []
-    const btn = h => `<button type="button" class="bet-go" data-go="${escB(h.id)}" style="--bc:${escB(h.color)}">Apostar en ${escB(h.name)}</button>`
     ods.forEach(el => { const q = od[el.dataset.od]; if (!q || el.childElementCount) return
       el.innerHTML = `<span><i>1</i>${q.h.toFixed(2)}</span>${q.d ? `<span><i>X</i>${q.d.toFixed(2)}</span>` : ''}<span><i>2</i>${q.a.toFixed(2)}</span>` })
     slots.forEach(el => { if (el.childElementCount) return
@@ -892,10 +893,9 @@ function openAuth(mode = 'login') {
     const show = m => { err.textContent = m; err.hidden = !m }
     f.onsubmit = async e => { e.preventDefault(); show(''); go.disabled = true
       try {
-        let d
-        if (gcred) d = await authApi('/api/auth/google', { credential: gcred, birth: bi.value })
-        else if (reg) d = await authApi('/api/register', { name: nm.value, email: em.value, handle: em.value, password: pw.value, birth: bi.value })
-        else d = await authApi('/api/login', { handle: em.value, password: pw.value })
+        if (gcred) await authApi('/api/auth/google', { credential: gcred, birth: bi.value })
+        else if (reg) await authApi('/api/register', { name: nm.value, email: em.value, handle: em.value, password: pw.value, birth: bi.value })
+        else await authApi('/api/login', { handle: em.value, password: pw.value })
         location.reload()
       } catch (x) { show(x.message); go.disabled = false } }
     if (!gcred) googleId().then(gid => { if (!gid || !gb.isConnected) { gb.hidden = true; gb.previousElementSibling?.classList.contains('au-or') && gb.previousElementSibling.remove(); return }
