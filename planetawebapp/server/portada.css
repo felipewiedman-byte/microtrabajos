@@ -610,3 +610,10 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 .mn.all #pb-list .pbh{position:sticky;top:0;z-index:2;margin:0;padding:9px 12px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#9ec5ff;background:#0e2a5a;border-top:1px solid #ffffff1c;display:flex;justify-content:space-between}
 /* móvil: la fila de pestañas y los íconos de compartir no se cortan */
 @media(max-width:700px){.b2b{flex-wrap:wrap!important;justify-content:center!important;gap:8px 0;padding:0 6px!important;overflow:visible!important}.b2tabs{flex:0 0 100%;max-width:100%;flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;padding:0 2px}.b2b .rs{margin:0!important;flex:0 0 100%;justify-content:center}.b2tabs a{padding:6px 12px;font-size:12px}}
+/* móvil: la tarjeta solo muestra la parte de arriba (se lee bien) y los datos van en texto normal debajo */
+@media(max-width:700px){
+.rf-pc .rf-pre-im{aspect-ratio:1200/480!important}.rf-pre-im canvas,.rf-pre-im img{object-fit:cover;object-position:top}
+.rf-pre:has(.rf-pre-im :is(img,canvas):not([hidden])) .rf-pre-c{display:block!important;line-height:1.4;padding:10px 12px;font-size:14px}
+.rf-pre:has(.rf-pre-im :is(img,canvas):not([hidden])) .rf-pre-c{display:grid!important;grid-template-columns:1fr;gap:12px}
+.rf-pc:has(.rf-pre-im :is(img,canvas):not([hidden])){line-height:normal!important}
+}

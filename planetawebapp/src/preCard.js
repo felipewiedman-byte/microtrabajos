@@ -75,13 +75,9 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
   const fade = (t, d, dur = .8) => eOut((t - d) / dur)
   const crestAt = (img, name, cx, t, d, side) => {
     const a = fade(t, d, .7), dx = (1 - a) * 260 * side, cy = 262 + Math.sin(t * 1.3 + side) * 3
-    { const X = cx - dx; c.save(); c.globalAlpha = a; const gl = c.createRadialGradient(X, cy, 40, X, cy, 130); gl.addColorStop(0, 'rgba(160,255,215,.22)'); gl.addColorStop(1, 'rgba(160,255,215,0)'); c.fillStyle = gl; c.fillRect(X - 140, cy - 140, 280, 280)
-      c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.55)'; c.setLineDash([46, 24]); c.lineDashOffset = -t * 36 * side; c.beginPath(); c.arc(X, cy, 98, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); c.strokeStyle = 'rgba(63,174,122,.7)'; c.beginPath(); c.arc(X, cy, 108, t * side, t * side + 1.2); c.stroke(); c.restore() }
     c.save(); c.globalAlpha = a; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 18; c.shadowOffsetY = 8
     if (img) { const r = Math.min(150 / img.width, 150 / img.height), iw = img.width * r, ih = img.height * r; c.drawImage(img, cx - dx - iw / 2, cy - ih / 2, iw, ih); c.restore() }
     else { c.beginPath(); c.arc(cx - dx, cy, 66, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.10)'; c.fill(); c.restore(); c.save(); c.globalAlpha = a; txt(c, String(name).split(/\s+/).map(x => x[0]).slice(0, 3).join('').toUpperCase(), cx - dx, cy + 12, { size: 34, weight: 300, align: 'center', color: '#e8efe9', sp: 3 }); c.restore() }
-    c.save(); c.fillStyle = '#3fae7a'; c.globalAlpha = a; c.fillRect(cx - dx - 80 * a, 422, 160 * a, 3); c.restore()
-    c.save(); c.fillStyle = '#3fae7a'; c.globalAlpha = a; c.fillRect(cx - dx - 80 * a, 424, 160 * a, 3); c.restore()
     c.save(); c.globalAlpha = a; txt(c, name, cx - dx, 404, { size: 32, weight: 600, align: 'center', max: 400 }); c.restore()
   }
   const line = (x1, y1, x2, y2, a) => { c.fillStyle = W + a + ')'; c.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1)) }
@@ -100,9 +96,6 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
     const cyc = !still && !live && !done, t = cyc ? T % 9 : T
     upd(); c.clearRect(0, 0, w, h)
     const z = 1 + .03 * Math.min(1, T / 30), bx = (w - (w + 80) * z) / 2, by = (h - (h + 48) * z) / 2; c.drawImage(bg, bx, by, (w + 80) * z, (h + 48) * z)   // el césped se acerca muy despacio
-    c.save(); c.globalCompositeOperation = 'lighter'
-    for (let i = 0; i < 18; i++) { const x = (i * 131 + t * (6 + i % 5 * 5)) % w, y = h - ((i * 67 + t * (12 + i % 4 * 7)) % h), r = 2 + i % 3 * 1.6; c.globalAlpha = .12 + .2 * Math.abs(Math.sin(t * .8 + i)); c.fillStyle = '#d9fff0'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill() }
-    c.restore(); const vg = c.createRadialGradient(w / 2, h / 2, h * .35, w / 2, h / 2, h * .95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); c.fillStyle = vg; c.fillRect(0, 0, w, h)
     c.save(); c.globalAlpha = fade(t, 0, .6)
     if (logo) { const lh = 30, lw = Math.min(logo.width * lh / logo.height, 220); c.drawImage(logo, 48, 34, lw, lw * logo.height / logo.width) } else txt(c, site.name || 'Worbita.com', 48, 58, { size: 24, weight: 600 })
     txt(c, tag, w - 48, 58, { size: 14, weight: 600, align: 'right', sp: 5, color: live ? '#ff8a90' : '#d7dfd9' })
