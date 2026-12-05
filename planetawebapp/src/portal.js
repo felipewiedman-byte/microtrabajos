@@ -237,7 +237,8 @@ const onEvent = ev => {
 // actualización sin saltos: solo se tocan los nodos que cambian de verdad; lo que pintó el navegador (cancha 3D, botones de compartir, pronósticos) se respeta
 const KEEP = '.lp,.sp-stage,.rs[data-ok]'
 const patch = (o, n) => {
-  const oa = [...o.childNodes].filter(k => !(k.nodeType === 1 && k.matches(KEEP))), na = [...n.childNodes]
+  const keepRs = !!o.querySelector(':scope>.rs[data-ok]')
+  const oa = [...o.childNodes].filter(k => !(k.nodeType === 1 && k.matches(KEEP))), na = [...n.childNodes].filter(k => !(keepRs && k.nodeType === 1 && k.matches('.rs')))   // los íconos de compartir ya armados no se duplican
   if (!na.length && oa.some(k => k.nodeType === 1)) return
   if (oa.length === na.length && oa.every((k, i) => k.nodeType === na[i].nodeType && k.nodeName === na[i].nodeName)) {
     oa.forEach((k, i) => { const m = na[i]

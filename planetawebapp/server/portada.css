@@ -608,3 +608,5 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 .mn.all #pb-list h3{font-size:18px}
 .mn.all #pb-list .rw{min-height:44px;font-size:14px}
 .mn.all #pb-list .pbh{position:sticky;top:0;z-index:2;margin:0;padding:9px 12px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#9ec5ff;background:#0e2a5a;border-top:1px solid #ffffff1c;display:flex;justify-content:space-between}
+/* móvil: la fila de pestañas y los íconos de compartir no se cortan */
+@media(max-width:700px){.b2b{flex-wrap:wrap!important;justify-content:center!important;gap:8px 0;padding:0 6px!important;overflow:visible!important}.b2tabs{flex:0 0 100%;max-width:100%;flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;padding:0 2px}.b2b .rs{margin:0!important;flex:0 0 100%;justify-content:center}.b2tabs a{padding:6px 12px;font-size:12px}}
