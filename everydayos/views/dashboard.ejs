@@ -6,7 +6,7 @@
 <body class="font-sans text-slate-900">
 <div class="flex min-h-screen">
   <%- include('partials/sidebar', { active: 'dashboard', user }) %>
-  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px]">
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
   <%- include('partials/topbar', { title: 'Mi vida', subtitle: 'Tu panorama financiero y de tareas, con datos reales y notas automáticas.' }) %>
   <%
     const insight = stats.overdueTasks.length
