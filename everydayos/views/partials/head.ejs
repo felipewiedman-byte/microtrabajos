@@ -15,11 +15,7 @@
   }
 </script>
 <style>
-  body{background:
-    radial-gradient(1100px 600px at 8% -8%, #e4e2ff 0%, transparent 55%),
-    radial-gradient(900px 550px at 102% -2%, #d7f1ff 0%, transparent 52%),
-    radial-gradient(800px 500px at 50% 110%, #ffe6f3 0%, transparent 50%),
-    #f3f4fa; background-attachment:fixed;}
+  body{background:#f4f7fc;}
   input[type="date"]::-webkit-calendar-picker-indicator,
   input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(42%) sepia(60%) saturate(1900%) hue-rotate(226deg); cursor: pointer; }
   select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2394a3b8' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 0.9rem center; }
@@ -44,6 +40,8 @@
   .gradient-text { background:linear-gradient(90deg,#4f46e5,#06b6d4,#ec4899); -webkit-background-clip:text; background-clip:text; color:transparent; background-size:200% auto; animation: gradientShift 6s ease infinite; }
   .glass-card { background:rgba(255,255,255,.7); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.6); }
   .vivid-card { position:relative; overflow:hidden; }
-  .vivid-card::before { content:''; position:absolute; inset:0; opacity:.08; background:var(--vc-grad); pointer-events:none; }
-  .ring-spin { animation: gradientShift 4s linear infinite; }
+  .vivid-card::before { content:''; position:absolute; inset:0; opacity:.05; background:var(--vc-grad); pointer-events:none; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  }
 </style>
