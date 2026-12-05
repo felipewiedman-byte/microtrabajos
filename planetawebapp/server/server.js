@@ -1701,7 +1701,7 @@ const server = http.createServer(async (req, res) => {
         }
       }
       if (ent) {
-        const h = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': ent.status === 200 ? (ent.cache <= 60 ? 'public, max-age=0, must-revalidate' : 'public, max-age=' + ent.cache) : 'no-store', Vary: 'Accept-Encoding' }
+        const h = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': ent.status === 200 ? (ent.cache <= 60 ? 'public, max-age=0, s-maxage=5, must-revalidate' : 'public, max-age=' + ent.cache) : 'no-store', Vary: 'Accept-Encoding' }
         if (ent.status === 200) { ent.tag = ent.tag || 'W/"' + require('crypto').createHash('md5').update(ent.html).digest('base64url').slice(0, 16) + '"'; h.ETag = ent.tag; if (req.headers['if-none-match'] === ent.tag) { res.writeHead(304, h); return res.end() } }   // misma página = 304 sin cuerpo (ahorra el HTML completo en cada refresco)
         if (req.method === 'HEAD') { res.writeHead(ent.status, h); return res.end() }
         if (enc) { try { ent[enc] = ent[enc] || (enc === 'br' ? zlib.brotliCompressSync(ent.html, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }) : zlib.gzipSync(ent.html, { level: 6 })); h['Content-Encoding'] = enc; res.writeHead(ent.status, h); return res.end(ent[enc]) } catch { /* sin comprimir */ } }
