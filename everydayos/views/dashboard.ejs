@@ -97,13 +97,21 @@
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 flex flex-col items-center">
-      <span class="w-full text-slate-500 text-[12.5px] font-semibold mb-1">Desglose de gastos</span>
-      <div class="w-full h-[150px] flex items-center justify-center relative">
+      <span class="w-full text-slate-500 text-[12.5px] font-semibold mb-2">Desglose de gastos</span>
+      <div class="w-[118px] h-[118px] relative shrink-0">
         <canvas id="expenseDonut"></canvas>
-        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-6">
-          <span class="text-[9.5px] text-slate-400 font-semibold">Total</span>
-          <span class="text-[15px] font-extrabold text-slate-900">$<%= totalExpense.toLocaleString('es-CO') %></span>
+        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <span class="text-[9px] text-slate-400 font-semibold">Total</span>
+          <span class="text-[13px] font-extrabold text-slate-900 leading-tight">$<%= totalExpense.toLocaleString('es-CO') %></span>
         </div>
+      </div>
+      <div class="w-full mt-3 flex flex-col gap-1.5">
+        <% topCats.forEach(function(c, i) { %>
+          <div class="flex items-center gap-1.5 text-[10.5px] text-slate-500">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:<%= catColors[i] %>"></span>
+            <span class="truncate flex-1"><%= c.category %></span>
+          </div>
+        <% }); %>
       </div>
     </div>
   </div>
@@ -219,7 +227,8 @@
     },
     options: {
       cutout: '72%',
-      plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, font: { size: 10 }, padding: 10 } } }
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } }
     }
   });
 
