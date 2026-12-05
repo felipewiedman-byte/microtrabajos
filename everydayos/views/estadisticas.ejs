@@ -44,6 +44,7 @@
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M3 12h3l3-8 4 16 3-10 2 2h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
         <h3 class="font-bold text-[15px]">Hábitos registrados por día (esta semana)</h3>
+        <span class="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
       </div>
       <canvas id="habitsWeekChart" height="90"></canvas>
     </div>
@@ -53,6 +54,7 @@
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/></svg>
         </span>
         <h3 class="font-bold text-[15px]">Estado de tareas</h3>
+        <span class="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
       </div>
       <div class="flex items-center gap-4">
         <div class="w-[90px] h-[90px] relative shrink-0"><canvas id="taskStatusDonut"></canvas></div>
@@ -145,11 +147,13 @@
       datasets: [{ data: <%- JSON.stringify(stats.habitsByWeekday) %>, backgroundColor: (ctx) => { const g = ctx.chart.ctx.createLinearGradient(0,0,0,200); g.addColorStop(0,'#06b6d4'); g.addColorStop(1,'#6366f1'); return g; }, borderRadius: 8, maxBarThickness: 40 }]
     },
     options: {
-      plugins: { legend: { display: false } },
+      animation: { duration: 1400, easing: 'easeOutQuart', delay: (ctx) => ctx.dataIndex * 90 },
+      plugins: { legend: { display: false }, tooltip: { padding: 10, cornerRadius: 8, backgroundColor: '#1e1b4b' } },
       scales: {
         y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
         x: { grid: { display: false }, ticks: { font: { size: 10 } } }
-      }
+      },
+      onHover: (evt, els, chart) => { chart.canvas.style.cursor = els.length ? 'pointer' : 'default'; }
     }
   });
 
@@ -165,10 +169,14 @@
         backgroundColor: ['#10b981', '#f43f5e', '#6366f1'],
         borderWidth: 3,
         borderColor: '#fff',
-        hoverOffset: 4
+        hoverOffset: 8
       }]
     },
-    options: { cutout: '68%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    options: {
+      cutout: '68%', responsive: true, maintainAspectRatio: false,
+      animation: { duration: 1600, easing: 'easeOutBack', animateRotate: true, animateScale: true },
+      plugins: { legend: { display: false }, tooltip: { padding: 10, cornerRadius: 8, backgroundColor: '#1e1b4b' } }
+    }
   });
 
   <% if (stats.topCategories.length) { %>
@@ -180,7 +188,8 @@
     },
     options: {
       indexAxis: 'y',
-      plugins: { legend: { display: false } },
+      animation: { duration: 1400, easing: 'easeOutQuart', delay: (ctx) => ctx.dataIndex * 110 },
+      plugins: { legend: { display: false }, tooltip: { padding: 10, cornerRadius: 8, backgroundColor: '#1e1b4b' } },
       scales: {
         x: { beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#f1f5f9' } },
         y: { grid: { display: false }, ticks: { font: { size: 10.5 } } }
