@@ -56,6 +56,26 @@ async function run() {
   });
   console.log('ok - finanzas.ejs renders');
 
+  await render('salud.ejs', {
+    user: fakeUser,
+    flash: null,
+    logs: [{ id: 1, log_date: '2026-12-04', weight_kg: 70.5, sleep_hours: 7.5, mood: 'bien', notes: 'Buen día' }],
+    upcomingAppointments: [{ id: 1, title: 'Control odontólogo', specialty: 'Odontología', appt_date: '2026-12-10', appt_time: '09:00:00' }],
+    latest: { log_date: '2026-12-04', weight_kg: 70.5 },
+    avgSleep: 7.5,
+  });
+  console.log('ok - salud.ejs renders');
+
+  await render('salud.ejs', {
+    user: fakeUser,
+    flash: null,
+    logs: [],
+    upcomingAppointments: [],
+    latest: null,
+    avgSleep: null,
+  });
+  console.log('ok - salud.ejs renders with empty state');
+
   // empty-state variants (no tasks/events/transactions) must not throw
   await render('dashboard.ejs', {
     user: fakeUser,

@@ -70,3 +70,32 @@ CREATE TABLE IF NOT EXISTS budgets (
   CONSTRAINT fk_budgets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   UNIQUE KEY uq_budget_user_category (user_id, category)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 02. Salud y bienestar
+CREATE TABLE IF NOT EXISTS health_logs (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT NOT NULL,
+  log_date    DATE NOT NULL,
+  weight_kg   DECIMAL(5,2) NULL,
+  sleep_hours DECIMAL(4,2) NULL,
+  mood        ENUM('mal','regular','bien','excelente') NULL,
+  notes       VARCHAR(500) NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_health_logs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_health_logs_user (user_id),
+  INDEX idx_health_logs_date (log_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS medical_appointments (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT NOT NULL,
+  title       VARCHAR(255) NOT NULL,
+  specialty   VARCHAR(120) NULL,
+  appt_date   DATE NOT NULL,
+  appt_time   TIME NULL,
+  notes       VARCHAR(500) NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_medical_appointments_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_medical_appointments_user (user_id),
+  INDEX idx_medical_appointments_date (appt_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -5,13 +5,13 @@
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-<div style="width:100%;display:flex;min-height:100vh">
+<div style="width:100%;min-height:100vh;padding:22px 30px">
   <%- include('partials/sidebar', { active: 'dashboard', user }) %>
-  <main style="flex:1;min-width:0;padding:28px 34px;display:flex;flex-direction:column;gap:18px">
+  <main style="display:flex;flex-direction:column;gap:16px">
 
     <div>
-      <h1 style="margin:0;font-size:24px;font-weight:800">Dashboard Overview</h1>
-      <p style="margin:6px 0 0;color:#6b7086;font-size:13.5px">Tu vida de un vistazo, con datos reales de hoy.</p>
+      <h1 style="margin:0;font-size:23px;font-weight:800">Dashboard Overview</h1>
+      <p style="margin:6px 0 0;color:#6b7280;font-size:13px">Tu panorama real de hoy, con datos de tus propios módulos.</p>
     </div>
 
     <%
@@ -25,103 +25,103 @@
         if (pct === null || pct === undefined) return '';
         const up = pct >= 0;
         const color = up ? '#1a9f5c' : '#d8392c';
-        const bg = up ? 'rgba(26,159,92,0.1)' : 'rgba(216,57,44,0.1)';
+        const bg = up ? 'rgba(26,159,92,0.12)' : 'rgba(216,57,44,0.12)';
         return `<span class="badge" style="color:${color};background:${bg}">${up ? '↗' : '↘'} ${Math.abs(pct)}%</span>`;
       }
     %>
 
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
-      <div class="card" style="padding:18px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <span style="width:34px;height:34px;border-radius:50%;background:#1c1f2e;display:flex;align-items:center;justify-content:center">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <div class="card" style="padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <span class="iconbadge" style="background:linear-gradient(135deg,#1a9f5c,#3ec97f);box-shadow:0 8px 16px -4px rgba(26,159,92,.4)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.7"/></svg>
           </span>
           <%- pill(stats.balanceChangePct) %>
         </div>
-        <p style="margin:0;color:#6b7086;font-size:12px">Balance del mes</p>
-        <p style="margin:4px 0 0;font-size:28px;font-weight:800;color:<%= stats.balance >= 0 ? '#1a9f5c' : '#d8392c' %>">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
-        <p style="margin:6px 0 0;font-size:11.5px;color:#6b7086"><%= stats.balanceChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+        <p style="margin:0;color:#6b7280;font-size:12.5px;font-weight:600">Balance del mes</p>
+        <p style="margin:6px 0 0;font-size:26px;font-weight:800;color:<%= stats.balance >= 0 ? '#1a9f5c' : '#d8392c' %>">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
+        <p style="margin:8px 0 0;font-size:11.5px;color:#9aa0b4"><%= stats.balanceChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       </div>
 
-      <div class="card" style="padding:18px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <span style="width:34px;height:34px;border-radius:50%;background:#1c1f2e;display:flex;align-items:center;justify-content:center">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 13h6" stroke="#fff" stroke-width="1.7"/></svg>
+      <div class="card" style="padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <span class="iconbadge" style="background:linear-gradient(135deg,#2f80ed,#5aa0ff);box-shadow:0 8px 16px -4px rgba(47,128,237,.4)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="#fff" stroke-width="1.7"/></svg>
           </span>
           <%- pill(stats.incomeChangePct) %>
         </div>
-        <p style="margin:0;color:#6b7086;font-size:12px">Ingresos del mes</p>
-        <p style="margin:4px 0 0;font-size:28px;font-weight:800">$<%= stats.income.toLocaleString('es-CO') %></p>
-        <p style="margin:6px 0 0;font-size:11.5px;color:#6b7086"><%= stats.incomeChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+        <p style="margin:0;color:#6b7280;font-size:12.5px;font-weight:600">Ingresos del mes</p>
+        <p style="margin:6px 0 0;font-size:26px;font-weight:800">$<%= stats.income.toLocaleString('es-CO') %></p>
+        <p style="margin:8px 0 0;font-size:11.5px;color:#9aa0b4"><%= stats.incomeChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       </div>
 
-      <div class="card" style="padding:18px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <span style="width:34px;height:34px;border-radius:50%;background:#1c1f2e;display:flex;align-items:center;justify-content:center">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="card" style="padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <span class="iconbadge" style="background:linear-gradient(135deg,#e85d4a,#f08a6c);box-shadow:0 8px 16px -4px rgba(232,93,74,.4)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#fff" stroke-width="1.7"/></svg>
           </span>
           <%- pill(stats.expenseChangePct) %>
         </div>
-        <p style="margin:0;color:#6b7086;font-size:12px">Gastos del mes</p>
-        <p style="margin:4px 0 0;font-size:28px;font-weight:800">$<%= stats.expense.toLocaleString('es-CO') %></p>
-        <p style="margin:6px 0 0;font-size:11.5px;color:#6b7086"><%= stats.expenseChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+        <p style="margin:0;color:#6b7280;font-size:12.5px;font-weight:600">Gastos del mes</p>
+        <p style="margin:6px 0 0;font-size:26px;font-weight:800">$<%= stats.expense.toLocaleString('es-CO') %></p>
+        <p style="margin:8px 0 0;font-size:11.5px;color:#9aa0b4"><%= stats.expenseChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       </div>
 
-      <div class="card" style="padding:18px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <span style="width:34px;height:34px;border-radius:50%;background:#1c1f2e;display:flex;align-items:center;justify-content:center">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 11l2 2 4-4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="3" width="18" height="18" rx="3" stroke="#fff" stroke-width="1.6"/></svg>
+      <div class="card" style="padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <span class="iconbadge" style="background:linear-gradient(135deg,#9b6ae3,#c49bff);box-shadow:0 8px 16px -4px rgba(155,106,227,.4)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 11l2 2 4-4" stroke="#fff" stroke-width="2"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.6"/></svg>
           </span>
         </div>
-        <p style="margin:0;color:#6b7086;font-size:12px">Tareas pendientes</p>
-        <p style="margin:4px 0 0;font-size:28px;font-weight:800"><%= stats.pendingTasks.length %></p>
-        <p style="margin:6px 0 0;font-size:11.5px;color:#6b7086"><%= stats.doneThisWeekCount %> completadas esta semana</p>
+        <p style="margin:0;color:#6b7280;font-size:12.5px;font-weight:600">Tareas pendientes</p>
+        <p style="margin:6px 0 0;font-size:26px;font-weight:800"><%= stats.pendingTasks.length %></p>
+        <p style="margin:8px 0 0;font-size:11.5px;color:#9aa0b4"><%= stats.doneThisWeekCount %> completadas esta semana</p>
       </div>
     </div>
 
     <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px">
-      <div class="card" style="padding:20px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div class="card" style="padding:22px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
           <h3 style="margin:0;font-size:15px;font-weight:700">Tareas de hoy</h3>
-          <a href="/tareas" style="font-size:11.5px;color:#5146d6;font-weight:600">Ver todas →</a>
+          <a href="/tareas" style="font-size:11.5px;color:#5146d6;font-weight:700">Ver todas →</a>
         </div>
         <% if (!stats.todaysTasks.length) { %>
-          <p style="color:#6b7086;font-size:12.5px;margin:0">No tienes tareas con fecha para hoy.</p>
+          <p style="color:#9aa0b4;font-size:12.5px;margin:0">No tienes tareas con fecha para hoy.</p>
         <% } else { %>
-          <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:13px">
             <% stats.todaysTasks.slice(0,5).forEach(function(t) { %>
               <div style="display:flex;align-items:center;gap:10px">
                 <span style="width:8px;height:8px;border-radius:50%;background:<%= t.is_done ? '#1a9f5c' : '#5146d6' %>;flex:0 0 8px"></span>
-                <span style="font-size:13px;flex:1;<%= t.is_done ? 'text-decoration:line-through;color:#6b7086' : '' %>"><%= t.title %></span>
-                <span class="badge" style="color:<%= t.is_done ? '#1a9f5c' : '#5146d6' %>;background:<%= t.is_done ? 'rgba(26,159,92,0.1)' : 'rgba(81,70,214,0.1)' %>"><%= t.is_done ? 'HECHA' : 'PENDIENTE' %></span>
+                <span style="font-size:13px;flex:1;<%= t.is_done ? 'text-decoration:line-through;color:#9aa0b4' : '' %>"><%= t.title %></span>
+                <span class="badge" style="color:<%= t.is_done ? '#1a9f5c' : '#5146d6' %>;background:<%= t.is_done ? 'rgba(26,159,92,0.12)' : 'rgba(81,70,214,0.12)' %>"><%= t.is_done ? 'HECHA' : 'PENDIENTE' %></span>
               </div>
             <% }); %>
           </div>
         <% } %>
       </div>
 
-      <div class="card" style="padding:20px;background:linear-gradient(135deg,#5146d6,#7b85ff);color:#fff;display:flex;flex-direction:column;justify-content:space-between">
+      <div class="card" style="padding:22px;background:linear-gradient(135deg,#5146d6,#7b85ff);color:#fff;display:flex;flex-direction:column;justify-content:space-between">
         <div>
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-            <span style="width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+            <span style="width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7.2-6.3-4.5-6.3 4.5 2.3-7.2-6-4.4h7.6z" fill="#fff"/></svg>
             </span>
-            <span style="font-size:13px;font-weight:700">Insight</span>
+            <span style="font-size:13.5px;font-weight:700">Insight</span>
           </div>
-          <p style="margin:0;font-size:13.5px;line-height:1.5"><%= insight.text %></p>
+          <p style="margin:0;font-size:13.5px;line-height:1.6"><%= insight.text %></p>
         </div>
-        <a href="<%= insight.href %>" style="margin-top:14px;background:#fff;color:#5146d6;padding:8px 14px;border-radius:8px;font-size:12.5px;font-weight:700;display:inline-flex;align-self:flex-start">
+        <a href="<%= insight.href %>" style="margin-top:16px;background:#fff;color:#5146d6;padding:9px 15px;border-radius:10px;font-size:12.5px;font-weight:700;display:inline-flex;align-self:flex-start">
           <%= insight.cta %> →
         </a>
       </div>
 
-      <div class="card" style="padding:20px;display:flex;flex-direction:column;align-items:center">
+      <div class="card" style="padding:22px;display:flex;flex-direction:column;align-items:center">
         <h3 style="margin:0 0 14px;font-size:15px;font-weight:700;align-self:flex-start">Ingresos vs. gastos</h3>
         <% if (!stats.income && !stats.expense) { %>
-          <p style="color:#6b7086;font-size:12px;margin:auto 0;text-align:center">Sin movimientos este mes todavía.</p>
+          <p style="color:#9aa0b4;font-size:12px;margin:auto 0;text-align:center">Sin movimientos este mes todavía.</p>
         <% } else { %>
-          <div style="width:110px;height:110px;border-radius:50%;background:conic-gradient(#1a9f5c 0% <%= incomePct %>%, #d8392c <%= incomePct %>% 100%);display:flex;align-items:center;justify-content:center">
-            <div style="width:74px;height:74px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800"><%= incomePct %>%</div>
+          <div style="width:112px;height:112px;border-radius:50%;background:conic-gradient(#1a9f5c 0% <%= incomePct %>%, #d8392c <%= incomePct %>% 100%);display:flex;align-items:center;justify-content:center">
+            <div style="width:76px;height:76px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800"><%= incomePct %>%</div>
           </div>
           <div style="display:flex;gap:16px;margin-top:14px;font-size:11.5px">
             <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#1a9f5c;margin-right:5px"></span>Ingresos</span>
@@ -131,13 +131,13 @@
       </div>
     </div>
 
-    <div class="card" style="padding:20px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <div class="card" style="padding:22px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
         <h3 style="margin:0;font-size:15px;font-weight:700">Próximos eventos</h3>
-        <a href="/calendario" style="font-size:11.5px;color:#5146d6;font-weight:600">Ver calendario →</a>
+        <a href="/calendario" style="font-size:11.5px;color:#5146d6;font-weight:700">Ver calendario →</a>
       </div>
       <% if (!stats.upcomingEvents.length) { %>
-        <p style="color:#6b7086;font-size:12.5px;margin:0">No tienes eventos próximos agendados.</p>
+        <p style="color:#9aa0b4;font-size:12.5px;margin:0">No tienes eventos próximos agendados.</p>
       <% } else { %>
         <table style="width:100%;border-collapse:collapse">
           <thead>
@@ -150,11 +150,11 @@
           </thead>
           <tbody>
             <% stats.upcomingEvents.forEach(function(e) { %>
-              <tr style="border-top:1px solid #ecedf5">
-                <td style="padding:11px 0;font-size:13px;font-weight:600"><%= e.title %></td>
-                <td style="padding:11px 0;font-size:12.5px;color:#6b7086"><%= e.category || 'General' %></td>
-                <td style="padding:11px 0;font-size:12.5px;color:#6b7086"><%= new Date(e.event_date).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'numeric'}) %></td>
-                <td style="padding:11px 0;font-size:12.5px;color:#6b7086"><%= e.event_time ? e.event_time.slice(0,5) : '—' %></td>
+              <tr style="border-top:1px solid #eef1f6">
+                <td style="padding:12px 0;font-size:13px;font-weight:600"><%= e.title %></td>
+                <td style="padding:12px 0;font-size:12.5px;color:#6b7280"><%= e.category || 'General' %></td>
+                <td style="padding:12px 0;font-size:12.5px;color:#6b7280"><%= new Date(e.event_date).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'numeric'}) %></td>
+                <td style="padding:12px 0;font-size:12.5px;color:#6b7280"><%= e.event_time ? e.event_time.slice(0,5) : '—' %></td>
               </tr>
             <% }); %>
           </tbody>
