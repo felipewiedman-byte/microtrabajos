@@ -62,14 +62,14 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
       const d = .55 + i * .15, a = eOut((t - d) / .7), yo = (1 - a) * 28, y = PY + yo
       panel(PX[i], y, PW[i], PH, a); const cx = PX[i] + PW[i] / 2; c.save(); c.globalAlpha = a
       if (i === 1) {
-        txt(c, 'CARA A CARA', cx, y + 36, { size: 18, weight: 800, color: TEAL, align: 'center', sp: 4 })
-        if (!hh.length) txt(c, 'Sin enfrentamientos guardados', cx, y + 108, { size: 21, weight: 600, color: '#aeb9b2', align: 'center', max: 340 })
-        hh.forEach((x, n) => { const ra = eOut((t - d - .25 - n * .12) / .5); c.globalAlpha = a * ra; txt(c, `${x[0]}  ${x[1] ?? '–'} - ${x[2] ?? '–'}  ${x[3]}`, cx + (1 - ra) * 24, y + 84 + n * 42, { size: 20, weight: 700, align: 'center', max: 350 }); txt(c, x[4] || '', cx, y + 84 + n * 42 + 16, { size: 12, weight: 600, color: '#8fa097', align: 'center' }) })
+        txt(c, 'CARA A CARA', cx, y + 38, { size: 14, weight: 800, color: TEAL, align: 'center', sp: 4 })
+        if (!hh.length) txt(c, 'Sin enfrentamientos guardados', cx, y + 108, { size: 16, weight: 600, color: '#aeb9b2', align: 'center', max: 340 })
+        hh.forEach((x, n) => { const ra = eOut((t - d - .25 - n * .12) / .5), yy = y + 82 + n * 40; c.globalAlpha = a * ra; const dx = (1 - ra) * 20; txt(c, x[0], cx - 34 + dx, yy, { size: 16, weight: 700, align: 'right', max: 130 }); txt(c, `${x[1] ?? '–'} - ${x[2] ?? '–'}`, cx + dx, yy, { size: 18, weight: 800, color: TEAL, align: 'center' }); txt(c, x[3], cx + 34 + dx, yy, { size: 16, weight: 700, align: 'left', max: 130 }); txt(c, x[4] || '', cx + dx, yy + 14, { size: 11, weight: 600, color: '#8fa097', align: 'center' }) })
       } else {
         const f = (pre.f?.[i === 0 ? 0 : 1] || []).slice(0, 5)
-        txt(c, i === 0 ? m.h : m.a, cx, y + 40, { size: 24, weight: 800, align: 'center', max: 300 }); txt(c, 'ÚLTIMOS PARTIDOS', cx, y + 68, { size: 14, weight: 800, color: TEAL, align: 'center', sp: 3 })
-        if (!f.length) txt(c, 'Sin partidos guardados', cx, y + 128, { size: 20, weight: 600, color: '#aeb9b2', align: 'center' })
-        f.forEach((kk, n) => { const pa = eBack((t - d - .3 - n * .1) / .45), sc = Math.max(0, pa), x = cx + (n - (f.length - 1) / 2) * 56; c.save(); c.translate(x, y + 128); c.scale(sc, sc); c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.fillStyle = cols[kk] || '#556'; c.fill(); txt(c, lab[kk] || '', 0, 7, { size: 19, weight: 800, align: 'center' }); c.restore() })
+        txt(c, i === 0 ? m.h : m.a, cx, y + 38, { size: 20, weight: 800, align: 'center', max: 290 }); txt(c, 'ÚLTIMOS 5 PARTIDOS', cx, y + 64, { size: 12, weight: 800, color: TEAL, align: 'center', sp: 3 })
+        if (!f.length) txt(c, 'Sin partidos guardados', cx, y + 124, { size: 16, weight: 600, color: '#aeb9b2', align: 'center' })
+        f.forEach((kk, n) => { const pa = eBack((t - d - .3 - n * .1) / .45), sc = Math.max(0, pa), x = cx + (n - (f.length - 1) / 2) * 50; c.save(); c.translate(x, y + 124); c.scale(sc, sc); c.beginPath(); c.arc(0, 0, 18, 0, Math.PI * 2); c.fillStyle = cols[kk] || '#556'; c.fill(); txt(c, lab[kk] || '', 0, 6, { size: 15, weight: 800, align: 'center' }); c.restore() })
       }
       c.restore()
     })
