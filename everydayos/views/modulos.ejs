@@ -16,7 +16,7 @@
   ]; %>
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
     <% Object.keys(modules).forEach(function(key, i) { const m = modules[key]; const c = palette[i % palette.length]; %>
-      <a href="/<%= key %>" class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-md transition">
+      <a href="/<%= key %>" class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-md transition fade-up" style="animation-delay:<%= Math.min(i*0.04, 0.4) %>s">
         <span class="w-10 h-10 rounded-full <%= c[0] %> flex items-center justify-center text-white shrink-0" style="box-shadow:0 0 0 6px <%= c[1] %>">
           <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><%- m.icon.replace(/stroke="currentColor"/g, 'stroke="#fff"') %></svg>
         </span>

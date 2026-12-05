@@ -17,9 +17,13 @@
     const upcoming = events.filter(e => new Date(e.event_date).toISOString().slice(0,10) >= todayISO);
     const thisWeek = upcoming.filter(e => new Date(e.event_date).toISOString().slice(0,10) <= in7);
     const nextEvent = upcoming[0];
+
+    const weekdayNames = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+    const weekdayCounts = [0,0,0,0,0,0,0];
+    events.forEach(e => { weekdayCounts[new Date(e.event_date).getDay()]++; });
   %>
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 fade-up">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 6px rgba(99,102,241,0.12)">
@@ -50,7 +54,14 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100">
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold text-[15px]">Eventos por día de la semana</h3>
+    </div>
+    <canvas id="weekChart" height="90"></canvas>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
     <div class="flex items-center gap-2.5 mb-4">
       <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-300 flex items-center justify-center">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M3 10h18M8 3v4M16 3v4" stroke="#fff" stroke-width="1.6"/></svg>
@@ -81,11 +92,11 @@
   </div>
 
   <% if (!events.length) { %>
-    <div class="bg-white rounded-2xl shadow-sm p-8 text-center border border-slate-100">
+    <div class="bg-white rounded-2xl shadow-sm p-8 text-center border border-slate-100 fade-up fade-d3">
       <p class="text-slate-400 text-[13.5px]">No tienes eventos agendados todavía.</p>
     </div>
   <% } else { %>
-  <div class="bg-white rounded-2xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100">
+  <div class="bg-white rounded-2xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d3">
     <% events.forEach(function(e) { %>
       <div class="flex items-center gap-3.5 py-3">
         <div class="w-11 h-11 rounded-xl bg-indigo-50 flex flex-col items-center justify-center shrink-0">
@@ -103,5 +114,21 @@
   <% } %>
   </div>
 </div>
+<script>
+  new Chart(document.getElementById('weekChart'), {
+    type: 'bar',
+    data: {
+      labels: <%- JSON.stringify(weekdayNames) %>,
+      datasets: [{ data: <%- JSON.stringify(weekdayCounts) %>, backgroundColor: '#2457d6', borderRadius: 6, maxBarThickness: 30 }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+</script>
 </body>
 </html>

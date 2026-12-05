@@ -11,7 +11,16 @@
 
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+  <%
+    const catTotals = {};
+    transactions.filter(t => t.type === 'gasto').forEach(t => { catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount); });
+    const catEntries = Object.entries(catTotals).sort((a,b) => b[1]-a[1]).slice(0, 6);
+    const catLabels = catEntries.length ? catEntries.map(c => c[0]) : ['Sin datos'];
+    const catData = catEntries.length ? catEntries.map(c => c[1]) : [1];
+    const catColors = ['#2457d6', '#e0514a', '#f59e0b', '#8b5cf6', '#16a34a', '#0ea5e9'];
+  %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 fade-up">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 6px rgba(99,102,241,0.12)">
@@ -41,7 +50,32 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100">
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mb-4 fade-up fade-d1">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Desglose de gastos por categoría</h3>
+      <div class="flex items-center gap-4">
+        <div class="w-[100px] h-[100px] relative shrink-0">
+          <canvas id="catDonut"></canvas>
+        </div>
+        <div class="flex-1 flex flex-col gap-1.5 min-w-0">
+          <% catEntries.forEach(function(c, i) { %>
+            <div class="flex items-center gap-2 text-[11.5px] text-slate-600">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:<%= catColors[i] %>"></span>
+              <span class="truncate flex-1"><%= c[0] %></span>
+              <span class="font-bold text-slate-900">$<%= c[1].toLocaleString('es-CO') %></span>
+            </div>
+          <% }); %>
+          <% if (!catEntries.length) { %><p class="text-slate-400 text-[12px]">Sin gastos registrados aún.</p><% } %>
+        </div>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Ingresos vs. gastos</h3>
+      <canvas id="incExpBar" height="150"></canvas>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
     <div class="flex items-center gap-2.5 mb-4">
       <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-300 flex items-center justify-center">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="#fff" stroke-width="1.6"/></svg>
@@ -79,11 +113,11 @@
   </div>
 
   <% if (!transactions.length) { %>
-    <div class="bg-white rounded-2xl shadow-sm p-8 text-center border border-slate-100">
+    <div class="bg-white rounded-2xl shadow-sm p-8 text-center border border-slate-100 fade-up fade-d3">
       <p class="text-slate-400 text-[13.5px]">No has registrado movimientos todavía.</p>
     </div>
   <% } else { %>
-  <div class="bg-white rounded-2xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100">
+  <div class="bg-white rounded-2xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d3">
     <% transactions.forEach(function(t) { %>
       <div class="flex items-center gap-3.5 py-3">
         <span class="w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0 <%= t.type === 'ingreso' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600' %>"><%= t.type === 'ingreso' ? '↑' : '↓' %></span>
@@ -99,5 +133,30 @@
   <% } %>
   </div>
 </div>
+<script>
+  new Chart(document.getElementById('catDonut'), {
+    type: 'doughnut',
+    data: { labels: <%- JSON.stringify(catLabels) %>, datasets: [{ data: <%- JSON.stringify(catData) %>, backgroundColor: <%- JSON.stringify(catColors) %>, borderWidth: 0, hoverOffset: 6 }] },
+    options: { cutout: '68%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+
+  new Chart(document.getElementById('incExpBar'), {
+    type: 'bar',
+    data: {
+      labels: ['Este mes'],
+      datasets: [
+        { label: 'Ingresos', data: [<%= income %>], backgroundColor: '#16a34a', borderRadius: 8, maxBarThickness: 60 },
+        { label: 'Gastos', data: [<%= expense %>], backgroundColor: '#e11d48', borderRadius: 8, maxBarThickness: 60 },
+      ]
+    },
+    options: {
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 }, usePointStyle: true } } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 }, callback: v => '$' + v.toLocaleString('es-CO') } },
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+</script>
 </body>
 </html>

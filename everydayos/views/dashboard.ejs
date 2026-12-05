@@ -49,14 +49,35 @@
     const weekdayCounts = [0,0,0,0,0,0,0];
     stats.transactions.slice(0, 14).forEach(t => { weekdayCounts[new Date(t.tx_date).getDay()]++; });
     const totalExpense = catData.reduce((a,b) => a + b, 0);
+
+    const todaysDone = stats.todaysTasks.filter(t => t.is_done).length;
+    const todaysTotal = stats.todaysTasks.length;
+    const productivityPct = todaysTotal ? Math.round((todaysDone / todaysTotal) * 100) : null;
+    const firstName = (user.name || 'ahí').split(' ')[0];
   %>
 
-  <div class="flex items-center gap-2 bg-white rounded-full px-3.5 py-2 shadow-sm text-[12.5px] font-semibold w-fit mb-5 -mt-2">
-    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="#13161f" stroke-width="1.6"/><path d="M3 10h18" stroke="#13161f" stroke-width="1.6"/></svg>
-    <%= new Date().toLocaleDateString('es-CO', {month:'long', year:'numeric'}) %>
+  <div class="relative rounded-2xl overflow-hidden mb-4 fade-up" style="height:168px;background:linear-gradient(120deg,#0b1f4d 0%, #16306e 45%, rgba(22,48,110,.25) 75%), linear-gradient(200deg,#ffb37a 0%,#f08a5d 25%,#6b5b95 55%,#2b2d6e 85%);">
+    <div class="absolute w-64 h-64 rounded-full right-[-60px] bottom-[-90px] float-blob" style="background:radial-gradient(circle at 30% 30%, rgba(91,141,239,.55), rgba(91,141,239,0) 70%)"></div>
+    <div class="relative z-10 h-full flex items-center justify-between px-7">
+      <div class="max-w-[440px]">
+        <h1 class="text-white text-[22px] sm:text-[25px] font-extrabold tracking-tight">Hola, <%= firstName %> 👋</h1>
+        <p class="mt-1.5 text-[#dbe3f7] text-[13px] leading-relaxed">Este es tu panorama de hoy, <%= new Date().toLocaleDateString('es-CO', {weekday:'long', day:'numeric', month:'long'}) %>.</p>
+        <a href="/tareas" class="mt-4 inline-flex items-center gap-2 bg-[#2457d6] text-white px-4 py-2.5 rounded-xl text-[12.5px] font-bold">Ver mi día <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="#fff" stroke-width="2"/></svg></a>
+      </div>
+      <% if (productivityPct !== null) { %>
+      <div class="hidden sm:block bg-white rounded-2xl px-5 py-4 shadow-xl min-w-[190px]">
+        <div class="flex items-center gap-1.5 text-[11.5px] font-bold text-slate-600 mb-2">
+          <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+          Tu productividad hoy
+        </div>
+        <div class="text-[20px] font-extrabold text-slate-900 mb-1.5"><%= productivityPct %>%</div>
+        <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600" style="width:<%= productivityPct %>%"></div></div>
+      </div>
+      <% } %>
+    </div>
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up fade-d1">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center justify-between mb-4">
         <span class="w-11 h-11 rounded-full bg-indigo-600 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 7px rgba(99,102,241,0.12)">
@@ -116,7 +137,7 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-3 mb-4">
+  <div class="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-3 mb-4 fade-up fade-d2">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-bold text-[15px]">Flujo acumulado (ingresos vs. gastos)</h3>
@@ -139,7 +160,7 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.3fr] gap-3 mb-4">
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.3fr] gap-3 mb-4 fade-up fade-d3">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-bold text-[15px]">Actividad financiera (14 días)</h3>
@@ -155,20 +176,26 @@
       <% if (!stats.todaysTasks.length) { %>
         <p class="text-slate-400 text-[12.5px]">No tienes tareas con fecha para hoy.</p>
       <% } else { %>
-        <div class="flex flex-col gap-3">
-          <% stats.todaysTasks.slice(0,6).forEach(function(t) { %>
-            <div class="flex items-center gap-2.5">
-              <span class="w-2 h-2 rounded-full shrink-0 <%= t.is_done ? 'bg-emerald-500' : 'bg-indigo-600' %>"></span>
-              <span class="flex-1 text-[13px] <%= t.is_done ? 'line-through text-slate-400' : '' %>"><%= t.title %></span>
-              <span class="text-[10.5px] font-bold px-2.5 py-1 rounded-full <%= t.is_done ? 'text-emerald-600 bg-emerald-50' : 'text-indigo-600 bg-indigo-50' %>"><%= t.is_done ? 'HECHA' : 'PENDIENTE' %></span>
-            </div>
-          <% }); %>
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 relative shrink-0">
+            <canvas id="todayDonut"></canvas>
+            <div class="absolute inset-0 flex items-center justify-center text-[12px] font-extrabold text-slate-900"><%= productivityPct %>%</div>
+          </div>
+          <div class="flex-1 flex flex-col gap-2.5 min-w-0">
+            <% stats.todaysTasks.slice(0,5).forEach(function(t) { %>
+              <div class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full shrink-0 <%= t.is_done ? 'bg-emerald-500' : 'bg-indigo-600' %>"></span>
+                <span class="flex-1 text-[13px] truncate <%= t.is_done ? 'line-through text-slate-400' : '' %>"><%= t.title %></span>
+                <span class="text-[10.5px] font-bold px-2.5 py-1 rounded-full shrink-0 <%= t.is_done ? 'text-emerald-600 bg-emerald-50' : 'text-indigo-600 bg-indigo-50' %>"><%= t.is_done ? 'HECHA' : 'PENDIENTE' %></span>
+              </div>
+            <% }); %>
+          </div>
         </div>
       <% } %>
     </div>
   </div>
 
-  <div class="grid grid-cols-1 gap-3 mb-4">
+  <div class="grid grid-cols-1 gap-3 mb-4 fade-up fade-d4">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-bold text-[15px]">Próximos eventos y últimos movimientos</h3>
@@ -264,6 +291,15 @@
       }
     }
   });
+
+  const todayDonutCtx = document.getElementById('todayDonut');
+  if (todayDonutCtx) {
+    new Chart(todayDonutCtx, {
+      type: 'doughnut',
+      data: { datasets: [{ data: [<%= todaysDone %>, <%= Math.max(todaysTotal - todaysDone, 0) %>], backgroundColor: ['#16a34a', '#eef1f7'], borderWidth: 0 }] },
+      options: { cutout: '72%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, animation: { animateRotate: true, duration: 900 } }
+    });
+  }
 
   const actCtx = document.getElementById('activityChart');
   new Chart(actCtx, {
