@@ -1,7 +1,10 @@
 require('dotenv').config();
+const fs = require('fs');
+const crypto = require('crypto');
 const express = require('express');
 const session = require('express-session');
 const path = require('path');
+const multer = require('multer');
 
 const db = require('./lib/db');
 const { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById } = require('./lib/auth');
@@ -379,11 +382,12 @@ app.post('/nutricion/registro/:id/delete', requireAuth, async (req, res) => {
 app.get('/estudios', requireAuth, async (req, res, next) => {
   try {
     const uid = req.session.userId;
-    const [courses, sessions, notes, materials] = await Promise.all([
+    const [courses, sessions, notes, materials, goals] = await Promise.all([
       db.query('SELECT * FROM courses WHERE user_id = ? ORDER BY created_at DESC', [uid]),
       db.query('SELECT * FROM study_sessions WHERE user_id = ? ORDER BY session_date DESC, id DESC', [uid]),
       db.query('SELECT * FROM learning_notes WHERE user_id = ? ORDER BY created_at DESC LIMIT 10', [uid]),
       db.query('SELECT * FROM learning_materials WHERE user_id = ? ORDER BY created_at DESC LIMIT 10', [uid]),
+      db.query('SELECT * FROM learning_goals WHERE user_id = ? ORDER BY (due_date IS NULL), due_date ASC, id DESC', [uid]),
     ]);
     const courseIds = courses.map((c) => c.id);
     let lessonsByCourse = {};
@@ -412,6 +416,7 @@ app.get('/estudios', requireAuth, async (req, res, next) => {
       sessions: sessions.slice(0, 8),
       notes,
       materials,
+      goals,
       totalMinutes,
       minutesThisWeek,
       weekdayNames7,
@@ -506,7 +511,67 @@ app.post('/estudios/materiales/:id/delete', requireAuth, async (req, res) => {
   res.redirect('/estudios');
 });
 
+app.post('/estudios/objetivos', requireAuth, async (req, res) => {
+  const { title, description, courseId, startDate, dueDate } = req.body;
+  if (!title || !title.trim()) return res.redirect('/estudios');
+  await db.query(
+    'INSERT INTO learning_goals (user_id, course_id, title, description, start_date, due_date) VALUES (?, ?, ?, ?, ?, ?)',
+    [req.session.userId, courseId || null, title.trim(), (description || '').trim() || null, startDate || null, dueDate || null]
+  );
+  res.redirect('/estudios?flash=' + encodeURIComponent('Objetivo creado'));
+});
+
+app.post('/estudios/objetivos/:id/progreso', requireAuth, async (req, res) => {
+  const pct = Math.min(100, Math.max(0, parseInt(req.body.progressPct, 10) || 0));
+  await db.query('UPDATE learning_goals SET progress_pct = ? WHERE id = ? AND user_id = ?', [pct, req.params.id, req.session.userId]);
+  res.redirect('/estudios');
+});
+
+app.post('/estudios/objetivos/:id/estado', requireAuth, async (req, res) => {
+  const { status } = req.body;
+  if (!['activo', 'pausado', 'completado'].includes(status)) return res.redirect('/estudios');
+  await db.query('UPDATE learning_goals SET status = ? WHERE id = ? AND user_id = ?', [status, req.params.id, req.session.userId]);
+  res.redirect('/estudios');
+});
+
+app.post('/estudios/objetivos/:id/delete', requireAuth, async (req, res) => {
+  await db.query('DELETE FROM learning_goals WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/estudios');
+});
+
 // ---------- Documentos ----------
+const DOCS_UPLOAD_ROOT = path.join(__dirname, 'uploads', 'documents');
+const DOCS_ALLOWED_MIME = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain',
+  'text/csv',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+]);
+const DOCS_MAX_SIZE = 15 * 1024 * 1024; // 15 MB
+
+const docsUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => {
+      const dir = path.join(DOCS_UPLOAD_ROOT, String(req.session.userId));
+      fs.mkdir(dir, { recursive: true }, (err) => cb(err, dir));
+    },
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname).slice(0, 10);
+      cb(null, `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`);
+    },
+  }),
+  limits: { fileSize: DOCS_MAX_SIZE },
+  fileFilter: (req, file, cb) => {
+    cb(null, DOCS_ALLOWED_MIME.has(file.mimetype));
+  },
+});
+
 app.get('/documentos', requireAuth, async (req, res, next) => {
   try {
     const uid = req.session.userId;
@@ -551,14 +616,35 @@ app.post('/documentos/carpetas/:id/delete', requireAuth, async (req, res) => {
   res.redirect('/documentos');
 });
 
-app.post('/documentos', requireAuth, async (req, res) => {
-  const { title, category, fileUrl, expiresAt, notes, folderId } = req.body;
-  if (!title || !title.trim()) return res.redirect('/documentos');
-  await db.query(
-    'INSERT INTO documents (user_id, folder_id, title, category, file_url, expires_at, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [req.session.userId, folderId || null, title.trim(), (category || '').trim() || null, (fileUrl || '').trim() || null, expiresAt || null, (notes || '').trim() || null]
-  );
-  res.redirect('/documentos?flash=' + encodeURIComponent('Documento añadido'));
+app.post('/documentos', requireAuth, (req, res) => {
+  docsUpload.single('file')(req, res, async (err) => {
+    if (err instanceof multer.MulterError) {
+      const msg = err.code === 'LIMIT_FILE_SIZE' ? 'El archivo supera el límite de 15 MB' : 'No se pudo subir el archivo';
+      return res.redirect('/documentos?flash=' + encodeURIComponent(msg));
+    }
+    try {
+      const { title, category, fileUrl, expiresAt, notes, folderId } = req.body;
+      if (!title || !title.trim()) {
+        if (req.file) await fs.promises.unlink(req.file.path).catch(() => {});
+        return res.redirect('/documentos');
+      }
+      const filePath = req.file ? path.relative(DOCS_UPLOAD_ROOT, req.file.path) : null;
+      await db.query(
+        `INSERT INTO documents
+          (user_id, folder_id, title, category, file_url, expires_at, notes, file_path, file_original_name, file_mime, file_size)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          req.session.userId, folderId || null, title.trim(), (category || '').trim() || null,
+          (fileUrl || '').trim() || null, expiresAt || null, (notes || '').trim() || null,
+          filePath, req.file ? req.file.originalname : null, req.file ? req.file.mimetype : null, req.file ? req.file.size : null,
+        ]
+      );
+      res.redirect('/documentos?flash=' + encodeURIComponent('Documento añadido'));
+    } catch (error) {
+      if (req.file) await fs.promises.unlink(req.file.path).catch(() => {});
+      res.redirect('/documentos?flash=' + encodeURIComponent('No se pudo guardar el documento'));
+    }
+  });
 });
 
 app.post('/documentos/:id/favorito', requireAuth, async (req, res) => {
@@ -566,8 +652,25 @@ app.post('/documentos/:id/favorito', requireAuth, async (req, res) => {
   res.redirect('/documentos');
 });
 
+app.get('/documentos/:id/descargar', requireAuth, async (req, res, next) => {
+  try {
+    const [doc] = await db.query('SELECT * FROM documents WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+    if (!doc || !doc.file_path) return next();
+    const absPath = path.join(DOCS_UPLOAD_ROOT, String(req.session.userId), path.basename(doc.file_path));
+    if (!fs.existsSync(absPath)) return next();
+    res.download(absPath, doc.file_original_name || doc.title);
+  } catch (err) { next(err); }
+});
+
 app.post('/documentos/:id/delete', requireAuth, async (req, res) => {
-  await db.query('DELETE FROM documents WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  const [doc] = await db.query('SELECT * FROM documents WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  if (doc) {
+    await db.query('DELETE FROM documents WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+    if (doc.file_path) {
+      const absPath = path.join(DOCS_UPLOAD_ROOT, String(req.session.userId), path.basename(doc.file_path));
+      await fs.promises.unlink(absPath).catch(() => {});
+    }
+  }
   res.redirect('/documentos');
 });
 

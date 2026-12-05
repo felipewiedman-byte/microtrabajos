@@ -229,6 +229,7 @@ async function run() {
     sessions: [{ id: 1, minutes: 30, notes: 'Repaso', session_date: '2026-12-03' }],
     notes: [{ id: 1, title: 'Verbos irregulares' }],
     materials: [{ id: 1, title: 'Guía PDF', url: 'https://example.com/guia.pdf' }],
+    goals: [{ id: 1, title: 'Alcanzar nivel B2', description: 'Aprobar el examen', start_date: '2026-11-01', due_date: '2027-02-01', progress_pct: 40, status: 'activo' }],
     totalMinutes: 120,
     minutesThisWeek: 60,
     weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
@@ -244,6 +245,7 @@ async function run() {
     sessions: [],
     notes: [],
     materials: [],
+    goals: [],
     totalMinutes: 0,
     minutesThisWeek: 0,
     weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
@@ -255,7 +257,10 @@ async function run() {
     user: fakeUser,
     flash: null,
     folders: [{ id: 1, name: 'Contratos' }],
-    documents: [{ id: 1, title: 'Contrato arriendo', category: 'Legal', file_url: 'https://example.com/doc.pdf', is_favorite: 1, expires_at: '2027-01-01' }],
+    documents: [
+      { id: 1, title: 'Contrato arriendo', category: 'Legal', file_url: 'https://example.com/doc.pdf', file_path: null, file_size: null, is_favorite: 1, expires_at: '2027-01-01' },
+      { id: 2, title: 'Cédula escaneada', category: 'Identidad', file_url: null, file_path: '2/173-abc.pdf', file_size: 204800, is_favorite: 0, expires_at: null },
+    ],
     favorites: [{ id: 1, title: 'Contrato arriendo' }],
     recent: [{ id: 1, title: 'Contrato arriendo' }],
     currentFolder: null,
@@ -263,6 +268,21 @@ async function run() {
     q: '',
   });
   console.log('ok - documentos.ejs renders (grid)');
+
+  await render('documentos.ejs', {
+    user: fakeUser,
+    flash: null,
+    folders: [{ id: 1, name: 'Contratos' }],
+    documents: [
+      { id: 2, title: 'Cédula escaneada', category: 'Identidad', file_url: null, file_path: '2/173-abc.pdf', file_size: 204800, is_favorite: 0, expires_at: null },
+    ],
+    favorites: [],
+    recent: [],
+    currentFolder: { id: 1, name: 'Contratos' },
+    view: 'list',
+    q: '',
+  });
+  console.log('ok - documentos.ejs renders (list, con archivo subido)');
 
   await render('documentos.ejs', {
     user: fakeUser,

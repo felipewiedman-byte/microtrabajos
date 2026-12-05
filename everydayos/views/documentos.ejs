@@ -70,7 +70,8 @@
               <p class="text-[13px] font-semibold truncate"><%= d.title %></p>
               <p class="text-[10.5px] text-slate-400"><%= d.category || 'General' %><% if (d.expires_at) { %> · vence <%= new Date(d.expires_at).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %></p>
             </div>
-            <% if (d.file_url) { %><a href="<%= d.file_url %>" target="_blank" class="text-[11px] font-semibold text-indigo-600">Abrir</a><% } %>
+            <% if (d.file_path) { %><a href="/documentos/<%= d.id %>/descargar" class="text-[11px] font-semibold text-indigo-600">Descargar<% if (d.file_size) { %> (<%= Math.round(d.file_size/1024) %> KB)<% } %></a>
+            <% } else if (d.file_url) { %><a href="<%= d.file_url %>" target="_blank" class="text-[11px] font-semibold text-indigo-600">Abrir enlace</a><% } %>
             <form method="post" action="/documentos/<%= d.id %>/favorito"><button class="text-[13px]" type="submit"><%= d.is_favorite ? '⭐' : '☆' %></button></form>
             <form method="post" action="/documentos/<%= d.id %>/delete"><button class="text-[11px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
           </div>
@@ -80,11 +81,12 @@
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         <% documents.forEach(function(d) { %>
           <div class="rounded-xl border border-slate-100 p-3 flex flex-col">
-            <div class="h-16 rounded-lg bg-indigo-50 flex items-center justify-center text-[22px] mb-2">📄</div>
+            <div class="h-16 rounded-lg bg-indigo-50 flex items-center justify-center text-[22px] mb-2"><%= d.file_path ? '📎' : '📄' %></div>
             <p class="text-[12.5px] font-semibold truncate"><%= d.title %></p>
             <p class="text-[10px] text-slate-400 mb-2"><%= d.category || 'General' %></p>
             <div class="flex items-center justify-between mt-auto">
-              <% if (d.file_url) { %><a href="<%= d.file_url %>" target="_blank" class="text-[10.5px] font-semibold text-indigo-600">Abrir</a><% } else { %><span></span><% } %>
+              <% if (d.file_path) { %><a href="/documentos/<%= d.id %>/descargar" class="text-[10.5px] font-semibold text-indigo-600">Descargar</a>
+              <% } else if (d.file_url) { %><a href="<%= d.file_url %>" target="_blank" class="text-[10.5px] font-semibold text-indigo-600">Abrir</a><% } else { %><span></span><% } %>
               <div class="flex items-center gap-1.5">
                 <form method="post" action="/documentos/<%= d.id %>/favorito"><button class="text-[13px]" type="submit"><%= d.is_favorite ? '⭐' : '☆' %></button></form>
                 <form method="post" action="/documentos/<%= d.id %>/delete"><button class="text-[10px] text-slate-400 hover:text-rose-600" type="submit">✕</button></form>
@@ -98,19 +100,20 @@
 
   <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 fade-up fade-d2">
     <h3 class="font-bold text-[14.5px] mb-3">Nuevo documento</h3>
-    <form method="post" action="/documentos" class="bg-slate-50 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <form method="post" action="/documentos" enctype="multipart/form-data" class="bg-slate-50 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <input type="text" name="title" required placeholder="Título" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]">
       <input type="text" name="category" placeholder="Categoría" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]">
       <select name="folderId" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]">
         <option value="">Sin carpeta</option>
         <% folders.forEach(function(f) { %><option value="<%= f.id %>" <%= currentFolder && currentFolder.id===f.id ? 'selected' : '' %>><%= f.name %></option><% }); %>
       </select>
-      <input type="text" name="fileUrl" placeholder="Enlace al archivo (opcional)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px] lg:col-span-2">
+      <input type="file" name="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.webp" class="rounded-lg border border-slate-200 px-3 py-2 text-[12.5px] bg-white lg:col-span-2">
       <input type="date" name="expiresAt" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]">
-      <input type="text" name="notes" placeholder="Notas (opcional)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px] sm:col-span-2 lg:col-span-3">
+      <input type="text" name="fileUrl" placeholder="O enlace externo (opcional)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px] sm:col-span-2 lg:col-span-2">
+      <input type="text" name="notes" placeholder="Notas (opcional)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px] sm:col-span-1">
       <button class="sm:col-span-2 lg:col-span-3 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg" type="submit">Guardar</button>
     </form>
-    <p class="text-[10.5px] text-slate-400 mt-2">El campo de enlace guarda una URL a tu archivo (por ejemplo en una nube externa); NEXORA todavía no almacena archivos subidos directamente.</p>
+    <p class="text-[10.5px] text-slate-400 mt-2">Puedes subir un archivo (PDF, Word, Excel, imagen o texto, máx. 15 MB) guardado de forma privada para tu usuario, o bien dejar solo un enlace externo si prefieres.</p>
   </div>
   </div>
 </div>

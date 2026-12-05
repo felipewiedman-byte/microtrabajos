@@ -188,6 +188,34 @@ const MIGRATIONS = [
     CONSTRAINT fk_documents_folder FOREIGN KEY (folder_id) REFERENCES doc_folders(id) ON DELETE SET NULL,
     INDEX idx_documents_user (user_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  // ---------- Aprendizaje: objetivos independientes ----------
+  `CREATE TABLE IF NOT EXISTS learning_goals (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    course_id INT NULL,
+    title VARCHAR(255) NOT NULL,
+    description VARCHAR(1000) NULL,
+    start_date DATE NULL,
+    due_date DATE NULL,
+    progress_pct TINYINT NOT NULL DEFAULT 0,
+    status ENUM('activo','pausado','completado') NOT NULL DEFAULT 'activo',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_learning_goals_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_learning_goals_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE SET NULL,
+    INDEX idx_learning_goals_user (user_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+];
+
+// Columnas nuevas sobre `documents` para carga real de archivos. Son
+// aditivas (ADD COLUMN NULL, nunca DROP/ALTER destructivo) y cada una se
+// agrega solo si no existe, para no fallar en una reejecución ni en
+// versiones de MySQL que no soportan "ADD COLUMN IF NOT EXISTS".
+const DOCUMENT_UPLOAD_COLUMNS = [
+  { name: 'file_path', ddl: 'ADD COLUMN file_path VARCHAR(500) NULL' },
+  { name: 'file_original_name', ddl: 'ADD COLUMN file_original_name VARCHAR(255) NULL' },
+  { name: 'file_mime', ddl: 'ADD COLUMN file_mime VARCHAR(120) NULL' },
+  { name: 'file_size', ddl: 'ADD COLUMN file_size INT NULL' },
 ];
 
 async function migrate() {
@@ -195,6 +223,15 @@ async function migrate() {
   try {
     for (const sql of MIGRATIONS) {
       await conn.query(sql);
+    }
+    for (const col of DOCUMENT_UPLOAD_COLUMNS) {
+      const [rows] = await conn.query(
+        'SELECT COUNT(*) AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
+        ['documents', col.name]
+      );
+      if (rows[0].c === 0) {
+        await conn.query(`ALTER TABLE documents ${col.ddl}`);
+      }
     }
   } finally {
     conn.release();
