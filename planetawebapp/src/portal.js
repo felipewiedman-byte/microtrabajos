@@ -154,6 +154,8 @@ const markShared = async d => { try { if (!d?.id) return; const r = await fetch(
 const waitCard = d => Promise.race([genCard(d), new Promise(ok => setTimeout(ok, 6000))]).then(() => markShared(d))
 const cardData = (() => { try { return JSON.parse(document.body.dataset.card || 'null') } catch { return null } })()
 if (cardData && cardData.need) setTimeout(() => genCard(cardData), 1200)
+// partido en vivo de otros deportes: tablero táctico (marcador y reloj reales; las fichas son ilustrativas)
+{ const sb = $('.rf-sb[data-sb]'); if (sb) import('./sportBoard').then(m => { const up = m.mountBoard(sb); try { up(JSON.parse(sb.dataset.sb)) } catch { /* sin datos */ } }).catch(() => {}) }
 // partido sin empezar: el recuadro lleva una tarjeta animada con toda la información (se dibuja aquí; no pide nada al servidor)
 { const box = $('.rf-pre-im'), im = box && $('img', box)
   if (box && im) (async () => {
@@ -244,6 +246,7 @@ const patch = (o, n) => {
     oa.forEach((k, i) => { const m = na[i]
       if (k.nodeType !== 1) { if (k.data !== m.data) k.data = m.data; return }
       if (k.isEqualNode(m) || k.matches('.rs')) return
+      if (k.matches('.rf-sb')) { const v = m.getAttribute('data-sb'); if (v && v !== k.getAttribute('data-sb')) { k.setAttribute('data-sb', v); try { k._sb?.(JSON.parse(v)) } catch { /* nada */ } } return }
       if (k.matches('.rf-pre-im')) { for (const a of [...m.attributes]) if (k.getAttribute(a.name) !== a.value && a.name.startsWith('data-')) k.setAttribute(a.name, a.value); return }   // la tarjeta animada se queda; solo se le avisa el marcador nuevo
       for (const a of [...k.attributes]) if (!m.hasAttribute(a.name) && a.name !== 'open' && !a.name.endsWith('-ok') && a.name !== 'style' && a.name !== 'class') k.removeAttribute(a.name)
       for (const a of [...m.attributes]) if (a.name !== 'open' && k.getAttribute(a.name) !== a.value) { if (a.name === 'class' && /\b(on|open|sel)\b/.test(k.className) && k.matches('.chip,details')) continue; k.setAttribute(a.name, a.value) }

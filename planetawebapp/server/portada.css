@@ -627,3 +627,7 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 /* fila de fechas + filtros de estado: cabe en una línea aun con cifras de 3 dígitos */
 @media(min-width:701px){.mn .bar a{white-space:nowrap}.mn .bar>a{padding:6px 6px}.mn .bar .tb{flex:none;gap:4px}.mn .bar .tb a{padding:7px 6px!important;font-size:12.5px}}
 @media(min-width:1181px) and (max-width:1340px){.mn .bar .tb{margin-left:0;flex:1 1 100%}}
+/* tablero táctico en vivo (baloncesto, hockey, NFL, tenis, béisbol, MMA): ocupa todo el recuadro, sin altura fija */
+.rf-mm:has(.rf-sb){flex:none!important;height:auto!important;min-height:0!important}
+.bn:has(.rf-sb){flex:none!important}
+.rf-mm.nl>.rf-pc:has(.rf-sb),.rf-mm>.rf-pc:has(.rf-sb),.rf-pc:has(.rf-sb){aspect-ratio:auto!important;height:auto!important;min-height:0!important;border:0!important;border-radius:6px}
