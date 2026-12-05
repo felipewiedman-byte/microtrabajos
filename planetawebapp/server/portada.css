@@ -601,3 +601,4 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 .rf-pre:has(.rf-pre-im :is(img,canvas):not([hidden])) :is(.rf-pre-h,.rf-pre-v,.rf-pre-c,.rf-pre-n){display:none}
 .rf-pc .rf-pre:has(.rf-pre-im :is(img,canvas):not([hidden])){padding:0!important;gap:0!important;background:none!important}.rf-pc .rf-pre-g{margin:0!important}.rf-pc .rf-pre-im{border-radius:0!important;box-shadow:none!important;margin:0!important}.rf-pc:has(.rf-pre-im :is(img,canvas):not([hidden])){border:0!important;border-radius:6px;line-height:0}
 .rf-pre-im [hidden]{display:none!important}
+.rf-pre:has(.rf-pre-im canvas:not([hidden])) .rf-nop{display:none}

@@ -149,10 +149,11 @@ const cardData = (() => { try { return JSON.parse(document.body.dataset.card || 
 if (cardData && cardData.need) setTimeout(() => genCard(cardData), 1200)
 // partido sin empezar: el recuadro lleva una tarjeta animada con toda la información (se dibuja aquí; no pide nada al servidor)
 { const box = $('.rf-pre-im'), im = box && $('img', box)
-  if (box && im && cardData && cardData.m) (async () => {
-    try { const { preMatchLive } = await import('./preCard'); let pre = {}; try { pre = JSON.parse(box.dataset.pre || '{}') } catch { /* sin datos extra */ }
+  if (box && im) (async () => {
+    try { const { preMatchLive } = await import('./preCard'); let pre = {}, d = {}; try { pre = JSON.parse(box.dataset.pre || '{}'); d = JSON.parse(box.dataset.m || 'null') || (cardData ? { m: cardData.m, city: cardData.city } : {}) } catch { /* sin datos extra */ }
+      if (!d.m) throw 0
       const cv = document.createElement('canvas'); cv.hidden = true; box.append(cv)
-      await preMatchLive(cv, { m: cardData.m, city: cardData.city, site: JSON.parse(document.body.dataset.site || '{}'), pre }, { still: false }); cv.hidden = false
+      await preMatchLive(cv, { m: d.m, city: d.city, site: JSON.parse(document.body.dataset.site || '{}'), pre }, { still: false, box }); cv.hidden = false
     } catch { if (box.dataset.og) { im.src = box.dataset.og; im.hidden = false } } })() }
 document.addEventListener('click', e => { const b = e.target.closest('.sh a[target], [data-copy]'); if (!b || !cardData) return
   if (b.matches('a[target]') && cardData.need) { e.preventDefault(); e.stopImmediatePropagation(); const w = window.open('', '_blank'); waitCard(cardData).then(() => { if (w) w.location = b.href; else location.href = b.href }); return }   // la red social abre cuando la tarjeta ya está guardada
@@ -235,6 +236,7 @@ const patch = (o, n) => {
     oa.forEach((k, i) => { const m = na[i]
       if (k.nodeType !== 1) { if (k.data !== m.data) k.data = m.data; return }
       if (k.isEqualNode(m) || k.matches('.rs')) return
+      if (k.matches('.rf-pre-im')) { for (const a of [...m.attributes]) if (k.getAttribute(a.name) !== a.value && a.name.startsWith('data-')) k.setAttribute(a.name, a.value); return }   // la tarjeta animada se queda; solo se le avisa el marcador nuevo
       for (const a of [...k.attributes]) if (!m.hasAttribute(a.name) && a.name !== 'open' && !a.name.endsWith('-ok') && a.name !== 'style' && a.name !== 'class') k.removeAttribute(a.name)
       for (const a of [...m.attributes]) if (a.name !== 'open' && k.getAttribute(a.name) !== a.value) { if (a.name === 'class' && /\b(on|open|sel)\b/.test(k.className) && k.matches('.chip,details')) continue; k.setAttribute(a.name, a.value) }
       patch(k, m) })
