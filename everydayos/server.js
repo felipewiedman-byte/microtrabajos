@@ -71,6 +71,17 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+app.get('/estadisticas', requireAuth, async (req, res, next) => {
+  try {
+    const stats = await computeDashboard(req.session.userId);
+    res.render('estadisticas', { user: res.locals.user, stats });
+  } catch (err) { next(err); }
+});
+
+app.get('/asistente', requireAuth, (req, res) => {
+  res.render('asistente', { user: res.locals.user });
+});
+
 // ---------- Tareas ----------
 app.get('/tareas', requireAuth, async (req, res, next) => {
   try {

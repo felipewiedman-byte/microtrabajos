@@ -33,10 +33,19 @@ async function run() {
     habitsThisWeekCount: 4,
     weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
     habitsByWeekday: [1, 0, 2, 0, 1, 0, 0],
-    projectItems: [{ title: 'Proyecto Personal', category: 'Personal', item_date: '2026-12-02' }],
+    projectItems: [{ title: 'Proyecto Personal', category: 'Personal', item_date: '2026-12-02', number_value: 70 }],
+    habitStreak: 3,
+    activityChangePct: 12,
+    objectiveItem: { title: 'Ser más saludable', number_value: 78 },
   };
   await render('dashboard.ejs', { user: fakeUser, stats });
   console.log('ok - dashboard.ejs renders with real-shaped data');
+
+  await render('estadisticas.ejs', { user: fakeUser, stats });
+  console.log('ok - estadisticas.ejs renders');
+
+  await render('asistente.ejs', { user: fakeUser });
+  console.log('ok - asistente.ejs renders');
 
   await render('tareas.ejs', {
     user: fakeUser,
@@ -85,7 +94,7 @@ async function run() {
   // empty-state variants (no tasks/events/transactions) must not throw
   await render('dashboard.ejs', {
     user: fakeUser,
-    stats: { tasks: [], todaysTasks: [], overdueTasks: [], doneThisWeekCount: 0, pendingTasks: [], balance: 0, income: 0, expense: 0, balanceChangePct: null, incomeChangePct: null, expenseChangePct: null, upcomingEvents: [], transactions: [], topCategories: [], habitsThisWeekCount: 0, weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], habitsByWeekday: [0,0,0,0,0,0,0], projectItems: [] },
+    stats: { tasks: [], todaysTasks: [], overdueTasks: [], doneThisWeekCount: 0, pendingTasks: [], balance: 0, income: 0, expense: 0, balanceChangePct: null, incomeChangePct: null, expenseChangePct: null, upcomingEvents: [], transactions: [], topCategories: [], habitsThisWeekCount: 0, weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], habitsByWeekday: [0,0,0,0,0,0,0], projectItems: [], habitStreak: 0, activityChangePct: null, objectiveItem: null },
   });
   console.log('ok - dashboard.ejs renders with empty state');
 

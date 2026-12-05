@@ -23,12 +23,13 @@ function pctChange(current, previous) {
 }
 
 async function computeDashboard(userId) {
-  const [tasks, events, transactions, habitEntries, projectItems] = await Promise.all([
+  const [tasks, events, transactions, habitEntries, projectItems, objectiveItems] = await Promise.all([
     db.query('SELECT * FROM tasks WHERE user_id = ? ORDER BY due_date IS NULL, due_date ASC, id DESC', [userId]),
     db.query('SELECT * FROM events WHERE user_id = ? ORDER BY event_date ASC, event_time ASC', [userId]),
     db.query('SELECT * FROM transactions WHERE user_id = ? ORDER BY tx_date DESC, id DESC', [userId]),
     db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'habitos' ORDER BY item_date DESC", [userId]),
     db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'trabajo' ORDER BY item_date IS NULL, item_date DESC, id DESC LIMIT 4", [userId]),
+    db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'objetivos' ORDER BY id DESC LIMIT 1", [userId]),
   ]);
 
   const today = todayKey();
@@ -76,6 +77,31 @@ async function computeDashboard(userId) {
     habitsByWeekday[idx]++;
   });
 
+  // Racha de hábitos: días consecutivos (hasta hoy) con al menos un registro de hábito
+  const habitDates = new Set(habitEntries.map((h) => h.item_date).filter(Boolean));
+  let habitStreak = 0;
+  for (let i = 0; i < 365; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    if (habitDates.has(key)) habitStreak++;
+    else break;
+  }
+
+  // Actividad semanal: tareas completadas + hábitos registrados, esta semana vs. la anterior
+  const prevWeekStart = (() => {
+    const d = new Date(weekStart);
+    d.setDate(d.getDate() - 7);
+    return d.toISOString().slice(0, 10);
+  })();
+  const thisWeekActivity = doneThisWeek.length + habitsThisWeek.length;
+  const prevWeekDone = tasks.filter((t) => t.is_done && t.due_date && t.due_date >= prevWeekStart && t.due_date < weekStart).length;
+  const prevWeekHabits = habitEntries.filter((h) => h.item_date && h.item_date >= prevWeekStart && h.item_date < weekStart).length;
+  const prevWeekActivity = prevWeekDone + prevWeekHabits;
+  const activityChangePct = pctChange(thisWeekActivity, prevWeekActivity);
+
+  const objectiveItem = objectiveItems[0] || null;
+
   return {
     tasks,
     todaysTasks,
@@ -95,6 +121,9 @@ async function computeDashboard(userId) {
     weekdayNames7,
     habitsByWeekday,
     projectItems,
+    habitStreak,
+    activityChangePct,
+    objectiveItem,
   };
 }
 

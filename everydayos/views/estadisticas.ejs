@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Estadísticas — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'estadisticas', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Estadísticas', subtitle: 'Tu progreso general, con datos reales' }) %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 fade-up">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[12.5px] font-semibold">Tareas completadas</p>
+      <p class="mt-1.5 text-[24px] font-extrabold text-slate-900"><%= stats.tasks.length - stats.pendingTasks.length %> / <%= stats.tasks.length %></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[12.5px] font-semibold">Racha de hábitos</p>
+      <p class="mt-1.5 text-[24px] font-extrabold text-slate-900"><%= stats.habitStreak %> días</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[12.5px] font-semibold">Actividad vs. semana anterior</p>
+      <p class="mt-1.5 text-[24px] font-extrabold text-slate-900"><%= stats.activityChangePct === null ? '—' : (stats.activityChangePct >= 0 ? '+' : '') + stats.activityChangePct + '%' %></p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 fade-up fade-d1">
+    <h3 class="font-bold text-[15px] mb-3">Hábitos registrados por día (esta semana)</h3>
+    <div class="flex items-end gap-2 h-24">
+      <% const maxH = Math.max(...stats.habitsByWeekday, 1); %>
+      <% stats.habitsByWeekday.forEach(function(c) { %>
+        <div class="flex-1 rounded <%= c > 0 ? 'bg-indigo-600' : 'bg-slate-100' %>" style="height:<%= c ? Math.max((c/maxH)*100, 10) : 6 %>%"></div>
+      <% }); %>
+    </div>
+    <div class="flex justify-between mt-1 text-[10px] text-slate-400">
+      <% stats.weekdayNames7.forEach(function(d) { %><span><%= d %></span><% }); %>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 fade-up fade-d2">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[12.5px] font-semibold">Balance del mes</p>
+      <p class="mt-1.5 text-[20px] font-extrabold text-slate-900">$<%= stats.balance.toLocaleString('es-CO') %></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[12.5px] font-semibold">Eventos próximos</p>
+      <p class="mt-1.5 text-[20px] font-extrabold text-slate-900"><%= stats.upcomingEvents.length %></p>
+    </div>
+  </div>
+  </div>
+</div>
+</body>
+</html>

@@ -9,6 +9,12 @@
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
   <%- include('partials/topbar', { title: 'Mi vida', subtitle: 'Tu panorama financiero y de tareas, con datos reales y notas automáticas.' }) %>
   <%
+    const MESES3 = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    function fmtDate(dstr) {
+      if (!dstr) return '';
+      const [y, m, d] = String(dstr).slice(0, 10).split('-').map(Number);
+      return `${d} de ${MESES3[m - 1]}`;
+    }
     const insight = stats.overdueTasks.length
       ? { text: `Tienes ${stats.overdueTasks.length} tarea(s) vencida(s) sin completar. Revísalas antes de seguir agregando más.`, cta: 'Ver tareas', href: '/tareas' }
       : stats.topCategories.length
@@ -34,7 +40,7 @@
     stats.transactions.slice(0, 4).forEach(t => rows.push({ kind: t.type, title: t.description || t.category, sub: t.category, right: (t.type === 'ingreso' ? '+' : '-') + '$' + Number(t.amount).toLocaleString('es-CO'), date: t.tx_date }));
 
     const last8 = stats.transactions.slice(0, 8).slice().reverse();
-    const flowLabels = last8.length ? last8.map(t => new Date(t.tx_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'})) : ['Sin datos'];
+    const flowLabels = last8.length ? last8.map(t => fmtDate(t.tx_date)) : ['Sin datos'];
     const flowIncome = []; const flowExpense = []; const flowBalance = [];
     let runningIncome = 0, runningExpense = 0;
     last8.forEach(t => {
@@ -56,84 +62,154 @@
     const firstName = (user.name || 'ahí').split(' ')[0];
   %>
 
-  <div class="relative rounded-2xl overflow-hidden mb-4 fade-up" style="height:168px;background:linear-gradient(120deg,#0b1f4d 0%, #16306e 45%, rgba(22,48,110,.25) 75%), linear-gradient(200deg,#ffb37a 0%,#f08a5d 25%,#6b5b95 55%,#2b2d6e 85%);">
-    <div class="absolute w-64 h-64 rounded-full right-[-60px] bottom-[-90px] float-blob" style="background:radial-gradient(circle at 30% 30%, rgba(91,141,239,.55), rgba(91,141,239,0) 70%)"></div>
-    <div class="relative z-10 h-full flex items-center justify-between px-7">
-      <div class="max-w-[440px]">
-        <h1 class="text-white text-[22px] sm:text-[25px] font-extrabold tracking-tight">Hola, <%= firstName %> 👋</h1>
-        <p class="mt-1.5 text-[#dbe3f7] text-[13px] leading-relaxed">Este es tu panorama de hoy, <%= new Date().toLocaleDateString('es-CO', {weekday:'long', day:'numeric', month:'long'}) %>.</p>
-        <a href="/tareas" class="mt-4 inline-flex items-center gap-2 bg-[#2457d6] text-white px-4 py-2.5 rounded-xl text-[12.5px] font-bold">Ver mi día <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="#fff" stroke-width="2"/></svg></a>
-      </div>
-      <% if (productivityPct !== null) { %>
-      <div class="hidden sm:block bg-white rounded-2xl px-5 py-4 shadow-xl min-w-[190px]">
-        <div class="flex items-center gap-1.5 text-[11.5px] font-bold text-slate-600 mb-2">
-          <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
-          Tu productividad hoy
-        </div>
-        <div class="text-[20px] font-extrabold text-slate-900 mb-1.5"><%= productivityPct %>%</div>
-        <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600" style="width:<%= productivityPct %>%"></div></div>
-      </div>
-      <% } %>
+  <div class="relative rounded-2xl overflow-hidden mb-4 fade-up" style="height:230px;background:linear-gradient(90deg,#0b1f4d 0%,rgba(11,31,77,.55) 45%,rgba(11,31,77,.08) 75%),url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1400&q=70') center/cover;">
+    <div class="relative z-10 h-full flex flex-col justify-center px-7 max-w-[480px]">
+      <h1 class="text-white text-[27px] sm:text-[32px] font-extrabold tracking-tight">¡Hola, <%= firstName %>!</h1>
+      <p class="mt-1.5 text-[#dbe3f7] text-[14px]">Organiza, enfócate y alcanza tus metas</p>
+      <p class="mt-2.5 flex items-center gap-1.5 text-[#aebbe0] text-[12.5px]">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6"/></svg>
+        <%= new Date().toLocaleDateString('es-CO', {weekday:'long', day:'numeric', month:'long', year:'numeric'}) %>
+      </p>
+      <a href="/estadisticas" class="mt-4 inline-flex items-center gap-2 self-start bg-[#0b1f4d] text-white px-4 py-2.5 rounded-xl text-[12.5px] font-bold">Ver mi progreso <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="#fff" stroke-width="2"/></svg></a>
+    </div>
+    <div class="hidden sm:flex absolute top-5 right-6 items-center gap-2 bg-white/95 rounded-xl px-3.5 py-2 shadow-lg text-[11.5px] font-semibold text-slate-700 max-w-[190px]">
+      <svg class="w-4 h-4 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M8 21h8M12 17v4M5 4h14v3a7 7 0 01-14 0V4z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      “Pequeños pasos, grandes cambios”
     </div>
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up fade-d1">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <div class="flex items-center justify-between mb-4">
-        <span class="w-11 h-11 rounded-full bg-indigo-600 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 7px rgba(99,102,241,0.12)">
-          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.7"/></svg>
+      <div class="flex items-center gap-2.5 mb-3">
+        <span class="w-9 h-9 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 text-emerald-600">
+          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
-        <% if (balancePill) { %><span class="text-[11px] font-bold px-2.5 py-1 rounded-full <%= balancePill.cls %>"><%= balancePill.arrow %> <%= balancePill.val %>%</span><% } %>
+        <span class="text-slate-500 text-[12.5px] font-semibold">Tareas completadas</span>
       </div>
-      <p class="text-slate-500 text-[12.5px] font-medium">Balance total</p>
-      <p class="mt-1.5 text-[26px] font-extrabold tracking-tight text-slate-900">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
-      <p class="mt-1 text-[11.5px] text-slate-400"><%= balancePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
-      <div class="h-9 mt-2 -mx-1"><canvas id="sparkBalance"></canvas></div>
+      <p class="text-[20px] font-extrabold text-slate-900">
+        <%= stats.tasks.length - stats.pendingTasks.length %> de <%= stats.tasks.length %>
+      </p>
+      <div class="mt-2.5 flex items-center gap-2">
+        <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:<%= stats.tasks.length ? Math.round((stats.tasks.length - stats.pendingTasks.length) / stats.tasks.length * 100) : 0 %>%"></div></div>
+        <span class="text-[11px] font-bold text-slate-400"><%= stats.tasks.length ? Math.round((stats.tasks.length - stats.pendingTasks.length) / stats.tasks.length * 100) : 0 %>%</span>
+      </div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <div class="flex items-center justify-between mb-4">
-        <span class="w-11 h-11 rounded-full bg-emerald-500 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 7px rgba(16,185,129,0.12)">
-          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="#fff" stroke-width="1.7"/></svg>
+      <div class="flex items-center gap-2.5 mb-3">
+        <span class="w-9 h-9 rounded-full bg-rose-100 flex items-center justify-center shrink-0 text-rose-600">
+          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
         </span>
-        <% if (incomePill) { %><span class="text-[11px] font-bold px-2.5 py-1 rounded-full <%= incomePill.cls %>"><%= incomePill.arrow %> <%= incomePill.val %>%</span><% } %>
+        <span class="text-slate-500 text-[12.5px] font-semibold">Objetivo actual</span>
       </div>
-      <p class="text-slate-500 text-[12.5px] font-medium">Ingresos del mes</p>
-      <p class="mt-1.5 text-[26px] font-extrabold tracking-tight text-slate-900">$<%= stats.income.toLocaleString('es-CO') %></p>
-      <p class="mt-1 text-[11.5px] text-slate-400"><%= incomePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
-      <div class="h-9 mt-2 -mx-1"><canvas id="sparkIncome"></canvas></div>
-    </div>
-
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <div class="flex items-center justify-between mb-4">
-        <span class="w-11 h-11 rounded-full bg-rose-500 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 7px rgba(244,63,94,0.12)">
-          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#fff" stroke-width="1.7"/></svg>
-        </span>
-        <% if (expensePill) { %><span class="text-[11px] font-bold px-2.5 py-1 rounded-full <%= expensePill.cls %>"><%= expensePill.arrow %> <%= expensePill.val %>%</span><% } %>
-      </div>
-      <p class="text-slate-500 text-[12.5px] font-medium">Gastos del mes</p>
-      <p class="mt-1.5 text-[26px] font-extrabold tracking-tight text-slate-900">$<%= stats.expense.toLocaleString('es-CO') %></p>
-      <p class="mt-1 text-[11.5px] text-slate-400"><%= expensePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
-      <div class="h-9 mt-2 -mx-1"><canvas id="sparkExpense"></canvas></div>
-    </div>
-
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 flex flex-col items-center">
-      <span class="w-full text-slate-500 text-[12.5px] font-semibold mb-2">Desglose de gastos</span>
-      <div class="w-[118px] h-[118px] relative shrink-0">
-        <canvas id="expenseDonut"></canvas>
-        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <span class="text-[9px] text-slate-400 font-semibold">Total</span>
-          <span class="text-[13px] font-extrabold text-slate-900 leading-tight">$<%= totalExpense.toLocaleString('es-CO') %></span>
+      <p class="text-[15px] font-extrabold text-slate-900 truncate"><%= stats.objectiveItem ? stats.objectiveItem.title : 'Sin objetivo activo' %></p>
+      <% if (stats.objectiveItem && stats.objectiveItem.number_value !== null) { %>
+        <div class="mt-2.5 flex items-center gap-2">
+          <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-[#2457d6]" style="width:<%= Math.min(stats.objectiveItem.number_value, 100) %>%"></div></div>
+          <span class="text-[11px] font-bold text-slate-400"><%= stats.objectiveItem.number_value %>%</span>
         </div>
+      <% } else { %>
+        <p class="mt-2.5 text-[11px] text-slate-400">Crea uno en el módulo Objetivos</p>
+      <% } %>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <div class="flex items-center gap-2.5 mb-3">
+        <span class="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center shrink-0 text-orange-500">
+          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c3 6 7 8 7 13a7 7 0 11-14 0c0-5 4-7 7-13z"/></svg>
+        </span>
+        <span class="text-slate-500 text-[12.5px] font-semibold">Racha de hábitos</span>
       </div>
-      <div class="w-full mt-3 flex flex-col gap-1.5">
-        <% topCats.forEach(function(c, i) { %>
-          <div class="flex items-center gap-1.5 text-[10.5px] text-slate-500">
-            <span class="w-2 h-2 rounded-full shrink-0" style="background:<%= catColors[i] %>"></span>
-            <span class="truncate flex-1"><%= c.category %></span>
+      <p class="text-[20px] font-extrabold text-slate-900"><%= stats.habitStreak %> día<%= stats.habitStreak === 1 ? '' : 's' %></p>
+      <p class="mt-2.5 text-[11px] text-slate-400"><%= stats.habitStreak ? 'Sigue así, no la rompas' : 'Registra un hábito hoy' %></p>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <div class="flex items-center gap-2.5 mb-3">
+        <span class="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center shrink-0 text-amber-500">
+          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7.2-6.3-4.5-6.3 4.5 2.3-7.2-6-4.4h7.6z"/></svg>
+        </span>
+        <span class="text-slate-500 text-[12.5px] font-semibold">Tu actividad</span>
+      </div>
+      <p class="text-[20px] font-extrabold text-slate-900"><%= stats.activityChangePct === null ? '—' : (stats.activityChangePct >= 0 ? '+' : '') + stats.activityChangePct + '%' %></p>
+      <p class="mt-2.5 text-[11px] text-slate-400">vs. semana anterior</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-4 fade-up fade-d2">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-[15px]">Tu día</h3>
+        <a href="/calendario" class="text-[11.5px] text-indigo-600 font-bold">Ver calendario →</a>
+      </div>
+      <% if (!stats.todaysTasks.length) { %>
+        <p class="text-slate-400 text-[12.5px] mb-3">No tienes tareas con fecha para hoy.</p>
+      <% } else { %>
+        <div class="flex flex-col gap-2.5 mb-3">
+          <% stats.todaysTasks.slice(0,4).forEach(function(t) { %>
+            <form method="post" action="/tareas/<%= t.id %>/toggle" class="flex items-center gap-2.5">
+              <button type="submit" class="w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center shrink-0 <%= t.is_done ? 'bg-emerald-500 border-emerald-500' : 'border-slate-300' %>">
+                <% if (t.is_done) { %><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><% } %>
+              </button>
+              <span class="flex-1 min-w-0 text-[13px] truncate <%= t.is_done ? 'line-through text-slate-400' : 'text-slate-700' %>"><%= t.title %></span>
+            </form>
+          <% }); %>
+        </div>
+      <% } %>
+      <a href="/tareas" class="block text-center bg-[#2457d6] text-white text-[12.5px] font-bold rounded-xl py-2.5">+ Nueva tarea</a>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-[15px]">Tus hábitos</h3>
+        <a href="/habitos" class="text-[11.5px] text-indigo-600 font-bold">Ver todos →</a>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <% stats.weekdayNames7; const ringMax = Math.max(...stats.habitsByWeekday, 1);
+           const habitRings = [
+             { label: 'Esta semana', color: '#16a34a', value: Math.min(Math.round((stats.habitsThisWeekCount / (7 * Math.max(ringMax,1))) * 100), 100) || (stats.habitsThisWeekCount ? 15 : 0) },
+           ];
+        %>
+        <% const ringData = [
+          { label: 'Hoy', pct: stats.habitsByWeekday.length ? Math.min(100, stats.habitsByWeekday[stats.habitsByWeekday.length-1] * 25) : 0, color: '#16a34a' },
+          { label: 'Racha', pct: Math.min(100, stats.habitStreak * 10), color: '#2563eb' },
+          { label: 'Semana', pct: Math.min(100, Math.round(stats.habitsThisWeekCount / 7 * 100)), color: '#f59e0b' },
+          { label: 'Meta', pct: Math.min(100, Math.round(stats.habitsThisWeekCount / 14 * 100)), color: '#7c3aed' },
+        ]; %>
+        <% ringData.forEach(function(r){ %>
+          <div class="flex flex-col items-center">
+            <div class="w-[70px] h-[70px] rounded-full flex items-center justify-center text-[13px] font-extrabold text-slate-900" style="background:conic-gradient(<%= r.color %> <%= r.pct*3.6 %>deg, #eef1f7 0deg)">
+              <div class="w-[54px] h-[54px] rounded-full bg-white flex items-center justify-center"><%= r.pct %>%</div>
+            </div>
+            <p class="mt-1.5 text-[10.5px] font-semibold text-slate-500"><%= r.label %></p>
           </div>
         <% }); %>
       </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-[15px]">Tus proyectos</h3>
+        <a href="/trabajo" class="text-[11.5px] text-indigo-600 font-bold">Ver todos →</a>
+      </div>
+      <% if (!stats.projectItems.length) { %>
+        <p class="text-slate-400 text-[12.5px]">Aún no tienes proyectos en el módulo Trabajo.</p>
+      <% } else { %>
+        <div class="flex flex-col divide-y divide-slate-100">
+          <% stats.projectItems.forEach(function(p, i) { %>
+            <div class="flex items-center gap-3 py-2.5">
+              <span class="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center text-white" style="background:<%= ['#2457d6','#e85d4a','#1fb894','#9b6ae3'][i % 4] %>">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="12" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2" stroke="#fff" stroke-width="1.6"/></svg>
+              </span>
+              <div class="flex-1 min-w-0">
+                <p class="text-[13px] font-semibold truncate"><%= p.title %></p>
+                <p class="text-[11px] text-slate-400"><%= p.category || 'Sin categoría' %><% if (p.number_value !== null) { %> · <%= p.number_value %>%<% } %></p>
+                <% if (p.number_value !== null) { %><div class="mt-1 h-1 rounded-full bg-slate-100 overflow-hidden w-full"><div class="h-full rounded-full bg-[#2457d6]" style="width:<%= Math.min(p.number_value,100) %>%"></div></div><% } %>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
     </div>
   </div>
 
@@ -160,7 +236,7 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-3 mb-4 fade-up fade-d2">
+  <div class="grid grid-cols-1 gap-3 mb-4 fade-up fade-d2">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[15px] mb-3">Resumen general</h3>
       <div class="grid grid-cols-3 gap-2.5 mb-4">
@@ -183,7 +259,7 @@
           <div class="text-[16px] font-extrabold text-slate-900"><%= stats.upcomingEvents.length %> <span class="text-[11px] font-semibold text-slate-400">próximos</span></div>
         </div>
       </div>
-      <canvas id="balanceTrendChart" height="80"></canvas>
+      <div style="height:90px"><canvas id="balanceTrendChart"></canvas></div>
       <div class="mt-4 pt-3 border-t border-slate-100">
         <p class="text-[11.5px] font-semibold text-slate-500 mb-2">Hábitos registrados por día (esta semana)</p>
         <div class="flex items-end gap-1.5 h-9">
@@ -195,30 +271,6 @@
           <% stats.weekdayNames7.forEach(function(d) { %><span><%= d %></span><% }); %>
         </div>
       </div>
-    </div>
-
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-bold text-[15px]">Tus proyectos</h3>
-        <a href="/trabajo" class="text-[11.5px] text-indigo-600 font-bold">Ver todos →</a>
-      </div>
-      <% if (!stats.projectItems.length) { %>
-        <p class="text-slate-400 text-[12.5px]">Aún no tienes proyectos en el módulo Trabajo.</p>
-      <% } else { %>
-        <div class="flex flex-col divide-y divide-slate-100">
-          <% stats.projectItems.forEach(function(p) { %>
-            <div class="flex items-center gap-3 py-2.5">
-              <span class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2" stroke="currentColor" stroke-width="1.6"/></svg>
-              </span>
-              <div class="flex-1 min-w-0">
-                <p class="text-[13px] font-semibold truncate"><%= p.title %></p>
-                <p class="text-[11px] text-slate-400"><%= p.category || 'Sin categoría' %><% if (p.item_date) { %> · <%= new Date(p.item_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %></p>
-              </div>
-            </div>
-          <% }); %>
-        </div>
-      <% } %>
     </div>
   </div>
 
@@ -300,24 +352,26 @@
           <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><path d="M3 18h18M4 18l1.5-9L9 12l3-6 3 6 3.5-3L20 18" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>
         </span>
         <div class="min-w-0">
-          <p class="text-white font-bold text-[13px]">Haz más con NEXORA Premium</p>
-          <p class="text-[#9fb0dd] text-[11.5px] truncate">Sin anuncios, más herramientas y almacenamiento ilimitado.</p>
+          <p class="text-white font-bold text-[13px]">Descubre más con NEXORA Premium</p>
+          <p class="text-[#9fb0dd] text-[11.5px] truncate">Funciones avanzadas, sin anuncios y mayor capacidad.</p>
         </div>
       </div>
-      <a href="/modulos" class="bg-white text-[#0b1f4d] px-4 py-2 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0">Actualizar ahora →</a>
+      <a href="/modulos" class="bg-white text-[#0b1f4d] px-4 py-2 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0">Conocer planes →</a>
     </div>
 
-    <div class="rounded-2xl p-4 flex items-center gap-3.5" style="background:#0b1f4d">
-      <span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 relative" style="background:#2457d6">
-        <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><rect x="5" y="8" width="14" height="11" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M12 3v5M9 13v2M15 13v2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="3" r="1" fill="#fff"/></svg>
-        <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 pulse-dot" style="border:2px solid #0b1f4d"></span>
+    <form method="get" action="/asistente" class="rounded-2xl p-4 bg-white border border-slate-100 flex items-center gap-3.5">
+      <span class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 relative" style="background:#0b1f4d">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><rect x="5" y="8" width="14" height="11" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M12 3v5M9 13v2M15 13v2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="3" r="1" fill="#fff"/></svg>
+        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot" style="border:2px solid #fff"></span>
       </span>
       <div class="flex-1 min-w-0">
-        <p class="text-white font-bold text-[13px]">Tu asistente IA</p>
-        <p class="text-[#9fb0dd] text-[11.5px]">¿En qué puedo ayudarte hoy?</p>
+        <p class="text-slate-900 font-bold text-[13px]">Tu asistente IA</p>
+        <p class="text-slate-400 text-[11.5px] truncate">¿En qué puedo ayudarte hoy?</p>
       </div>
-      <span class="text-[10.5px] font-bold px-3 py-1.5 rounded-full text-[#9fb0dd] border border-white/10 shrink-0 whitespace-nowrap">En desarrollo</span>
-    </div>
+      <button type="submit" class="w-9 h-9 rounded-full bg-[#2457d6] flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="#fff" stroke-width="2"/></svg>
+      </button>
+    </form>
   </div>
   </div>
 </div>
@@ -353,6 +407,7 @@
         datasets: [{ data: <%- JSON.stringify(flowBalance) %>, borderColor: '#2457d6', backgroundColor: trendGrad, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#2457d6', pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2.5 }]
       },
       options: {
+        responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
           y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
