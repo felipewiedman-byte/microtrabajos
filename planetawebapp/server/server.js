@@ -1438,9 +1438,9 @@ async function api(req, res, url) {
     if (String(url.searchParams.get('k') || '') !== cur) return send(res, 409, { error: 'El marcador cambió.' })   // el marcador que dibujó el navegador debe ser el actual
     const had = db.prepare('SELECT k, at FROM match_cards WHERE mid = ?').get(mid); if (had && had.k === cur && now() - had.at < 6 * 3600e3) return send(res, 200, { kept: true })   // la tarjeta se renueva cada 6 horas: si alguien subió una imagen indebida, se corrige sola
     const chunks = []; let got = 0
-    await new Promise((ok, bad) => { req.on('data', c => { got += c.length; if (got > 300e3) { req.destroy(); bad(Object.assign(new Error('La imagen pesa demasiado.'), { code: 413 })) } else chunks.push(c) }); req.on('end', ok); req.on('error', bad) })
+    await new Promise((ok, bad) => { req.on('data', c => { got += c.length; if (got > 1.2e6) { req.destroy(); bad(Object.assign(new Error('La imagen pesa demasiado.'), { code: 413 })) } else chunks.push(c) }); req.on('end', ok); req.on('error', bad) })
     const b = Buffer.concat(chunks), d = jpegDims(b)
-    if (!d || d.w !== 1200 || d.h !== 630) return send(res, 400, { error: 'La imagen no es válida.' })
+    if (!d || !((d.w === 1200 && d.h === 630) || (d.w === 2400 && d.h === 1260))) return send(res, 400, { error: 'La imagen no es válida.' })   // 2400x1260 = el doble de resolución, misma proporción
     try { await storeMatchCard(mid, tok, cur, b); return send(res, 200, { ok: true }) } catch (e) { console.error('[tarjetas] no se guardó la tarjeta del partido:', e.message); return send(res, 502, { error: 'No se pudo guardar la tarjeta.' }) }
   }
   if (p === '/api/upload' && method === 'POST') {

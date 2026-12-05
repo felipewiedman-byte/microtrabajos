@@ -61,10 +61,10 @@ function scene(sk, w, h) {
   const vg = d.createRadialGradient(w / 2, h / 2, h * .35, w / 2, h / 2, w * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.35)'); d.fillStyle = vg; d.fillRect(0, 0, w, h)
   return o
 }
-export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still = false, box = null, share = false } = {}) {
+export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still = false, box = null, share = false, scale = 1 } = {}) {
   try { await Promise.all(['300 20px', '400 20px', '500 20px', '600 20px', '700 20px'].map(f => document.fonts.load(`${f} "Manrope Variable"`))) } catch { /* fuente de respaldo */ }
   const [logo, ihome, iaway] = await Promise.all([loadImg(site.logoDark || site.logoLight), loadImg(m.hl), loadImg(m.al)])
-  const w = 1200, h = 710; cv.width = w; cv.height = h; const c = cv.getContext('2d'), bg = scene(pre.sk || 'futbol', w + 80, h + 48)
+  const w = 1200, h = 710; cv.width = w * scale; cv.height = h * scale; const c = cv.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, 0); c.imageSmoothingQuality = 'high'; const bg = scene(pre.sk || 'futbol', w + 80, h + 48)
   const LIVE = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'], DONE = ['FT', 'AET', 'PEN', 'AWD', 'WO'], nf = !!pre.nf
   let tag, fecha, hora, venue, live, done, ms = box?.dataset.m
   const derive = () => { live = LIVE.includes(m.st); done = DONE.includes(m.st); tag = live ? 'EN VIVO' : done ? 'FINAL' : esHoy(m.ko) ? 'HOY' : fechaLarga(m.ko).split(',')[0].toUpperCase(); fecha = fechaLarga(m.ko).replace(/^./, x => x.toUpperCase()); hora = horaCorta(m.ko); venue = [m.venue, city].filter(Boolean).join(' · ') }
@@ -141,11 +141,11 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
 
 // Imagen que se comparte en redes: la MISMA tarjeta, en el formato de vista previa de enlaces (1200x630)
 export async function preMatchBlob({ m, city, site = {}, pre = {} }) {
-  const cv = document.createElement('canvas'); await preMatchLive(cv, { m, city, site, pre }, { still: true, share: true })
-  const W = 1200, H = 630, k = H / cv.height, cw = Math.round(cv.width * k), o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d')
-  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(scene(pre.sk || 'futbol', W, H), 0, 0)
+  const cv = document.createElement('canvas'); await preMatchLive(cv, { m, city, site, pre }, { still: true, share: true, scale: 2 })   // se dibuja al doble de resolución: tras la compresión de las redes sigue nítida
+  const W = 2400, H = 1260, k = H / cv.height, cw = Math.round(cv.width * k), o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d')
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(scene(pre.sk || 'futbol', 1200, 630), 0, 0, W, H)
   const t = document.createElement('canvas'); t.width = cw; t.height = H; const x = t.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, cw, H)
-  x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, cw, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(70 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1 - 70 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, cw, H)
+  x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, cw, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(140 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1 - 140 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, cw, H)
   c.drawImage(t, (W - cw) / 2, 0)
-  return await new Promise((ok, bad) => o.toBlob(b => b ? ok(b) : bad(new Error('No se pudo crear la imagen.')), 'image/jpeg', 0.97))
+  return await new Promise((ok, bad) => o.toBlob(b => b ? ok(b) : bad(new Error('No se pudo crear la imagen.')), 'image/jpeg', 0.92))
 }
