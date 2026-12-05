@@ -590,3 +590,5 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 @keyframes lptk{to{transform:translateX(-50%)}}
 .lp-tg{font-size:16px!important;padding:3px 8px!important;line-height:1!important}
 .l3d .lp-cc,.l3d .lp-tg{bottom:26px!important;top:auto!important}
+
+.lp-tk{height:16px!important;font-size:10px!important;line-height:16px!important}.l3d .lp-cc,.l3d .lp-tg{bottom:22px!important}.lp-tk i{width:6px!important;height:8px!important}
