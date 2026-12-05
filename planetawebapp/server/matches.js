@@ -2131,12 +2131,12 @@ ${!hasPl && !singles ? `<div class="pt1">${courtOf(r.sport, [], false)}</div><di
     for (const re of [/<title>[\s\S]*?<\/title>/, /<meta name="description"[^>]*>/, /<link rel="canonical"[^>]*>/, /<meta property="og:title"[^>]*>/, /<meta property="og:description"[^>]*>/, /<meta property="og:url"[^>]*>/, /<meta name="robots"[^>]*>/]) { const g = grab(re); if (g) out = re.test(out) ? out.replace(re, () => g) : out.replace('</head>', () => g + '</head>') }
     return out
   }
-  async function page(pathname, search = '') {
-    const res = await page0(pathname, search)
+  async function page(pathname) {
+    const res = await page0(pathname)
     if (!res || res.status !== 200 || !REFON() || S().designOld === true || !/^\/(ligas\/?|liga\/[^/]+|partidos\/(pronosticos|amigos|resultados(\/[0-9-]+)?|calendario(\/[0-9-]+)?|(clasificaciones|goleadores)(\/[a-z0-9._-]+)?)\/?)$/.test(pathname)) return res
     try { return { ...res, html: await portInner(res, pathname) } } catch (e) { console.error('[portada interna]', e.message); return res }
   }
-  async function page0(pathname, search = '') {
+  async function page0(pathname) {
     if (S().partidosOn === false) return null
     let m
     if (pathname === '/partidos/todos' || pathname === '/partidos/todos/') return dayPage(dayOf(now()), true, true, true)
