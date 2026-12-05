@@ -8,8 +8,9 @@ export function pitch3d(o) {
   host.insertBefore(cv, host.firstChild); box.classList.add('l3d')
   const c = cv.getContext('2d'); let Wc = 0, Hc = 0, dpr = 1
   const CY = -36, CZ = 42, TH = Math.atan2(CZ, 34 - CY), cs = Math.cos(TH), sn = Math.sin(TH)
-  let F = 1000, OFF = 0, K = 1.6
-  const pr = (x, y, z) => { const dy = y - CY, dz = z - CZ, d = dy * cs - dz * sn, v = dy * sn + dz * cs, s = F / d; return [Wc / 2 + (x - W / 2) * s, Hc / 2 - v * s + OFF, s] }
+  let F = 1000, OFF = 0, K = 1.6, camX = W / 2, FULLF = 1000, FULLOFF = 0
+  let follow = true; try { follow = localStorage.getItem('lp3dFull') !== '1' } catch { /* sin almacenamiento */ }
+  const pr = (x, y, z) => { const dy = y - CY, dz = z - CZ, d = dy * cs - dz * sn, v = dy * sn + dz * cs, s = F / d; return [Wc / 2 + (x - camX) * s, Hc / 2 - v * s + OFF, s] }
   const size = () => {
     const r = host.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1)
     if (Math.abs(r.width - Wc) < 1 && Math.abs(r.height - Hc) < 1 && cv.width) return
@@ -18,8 +19,12 @@ export function pitch3d(o) {
     const a = pr(W / 2, 0, 0), b = pr(W / 2, H, 0), span = a[1] - b[1]   // y=0 es el lado cercano (abajo)
     if (span > Hc * 0.78) F *= Hc * 0.78 / span
     const a2 = pr(W / 2, 0, 0); OFF = Hc - 6 - a2[1]
+    FULLF = F; FULLOFF = OFF
     K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(W / 2, H / 2, 0)[2])));
   }
+  const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'lp-tg'; host.appendChild(tg)
+  const lab = () => { tg.textContent = follow ? '⤢ Ver cancha completa' : '🎥 Seguir el balón' }; lab()
+  tg.addEventListener('click', () => { follow = !follow; try { localStorage.setItem('lp3dFull', follow ? '0' : '1') } catch { /* sin almacenamiento */ } lab() })
   new ResizeObserver(size).observe(host); size()
   // público (puntos fijos) y colores
   const crowd = []; for (let r = 0; r < 7; r++) for (let x = -14; x < W + 14; x += 1.4) crowd.push([x + Math.random() * .8, r, ['#e2e8f0', '#facc15', '#60a5fa', '#f87171', '#334155', '#cbd5e1', '#94a3b8', '#fbbf24'][Math.floor(Math.random() * 8)], Math.random()])
@@ -71,6 +76,10 @@ export function pitch3d(o) {
     const dt = Math.min(.05, (t - last) / 1000); last = t
     if (!visible() || document.hidden) return
     size(); if (!cv.width) return
+    const dmid = (34 - CY) * cs + CZ * sn
+    if (follow) { const tx = Math.max(24, Math.min(W - 24, ball.x)); camX += (tx - camX) * Math.min(1, dt * 2.4); F += (0.96 * Wc * dmid / 52 - F) * Math.min(1, dt * 4); const q = pr(camX, H / 2, 0); OFF += (Hc * .66 - (q[1] - OFF) - OFF) * Math.min(1, dt * 4) }
+    else { camX += (W / 2 - camX) * Math.min(1, dt * 4); F += (FULLF - F) * Math.min(1, dt * 4); OFF += (FULLOFF - OFF) * Math.min(1, dt * 4) }
+    K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(camX, H / 2, 0)[2])))
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, Hc)
     // objetivos
     const [bx, by] = getBall()
