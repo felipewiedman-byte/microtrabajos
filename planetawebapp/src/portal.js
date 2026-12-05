@@ -350,7 +350,7 @@ const predInit = async (box = $('#pred')) => {
     if (g.done) box.append(el('div', 'ok', 'Ganaste ' + g.pts + ' puntos en este partido.'))
     if (comm) box.append(comm); return
   }
-  if (!g.me) { box.append(el('div', 'pq', 'Entra a tu cuenta de PLANETA para pronosticar y subir en el ranking.')); const l = el('a', 'go', 'Entrar'); l.href = '/'; l.style.display = 'block'; l.style.textAlign = 'center'; box.append(l); if (comm) box.append(comm); return }
+  if (!g.me) { box.append(el('div', 'pq', 'Entra a tu cuenta de PLANETA para pronosticar y subir en el ranking.')); const l = el('a', 'go', 'Entrar'); l.href = '/'; l.onclick = e => { e.preventDefault(); window.__auth?.('login') }; l.style.display = 'block'; l.style.textAlign = 'center'; box.append(l); if (comm) box.append(comm); return }
   const group = (q, opts, key) => {
     box.append(el('div', 'pq', q)); const row = el('div', 'pr')
     for (const [v, t] of opts) { const b = el('button', pick[key] === v ? 'on' : '', t); b.type = 'button'; b.onclick = () => { pick[key] = pick[key] === v ? undefined : v; if (pick[key] === undefined) delete pick[key]; [...row.children].forEach((c, i) => c.classList.toggle('on', pick[key] === opts[i][0])); msg.textContent = '' }; row.append(b) }
@@ -840,3 +840,68 @@ livePitch()
 
 // barra inferior del móvil: marca la sección actual
 { const here = location.pathname; document.querySelectorAll('.abn a').forEach(a => { const h = a.getAttribute('href'); a.classList.toggle('on', h === '/partidos' ? /^\/partidos(\/(\d{4}-\d{2}-\d{2}|todos|futbol|baloncesto|beisbol|hockey|nfl|tenis|mma))?\/?$/.test(here) : here === h || here.startsWith(h + '/')) }) }
+// ---- cuenta en Partidos: entrar, crear cuenta y Google (usa las mismas cuentas del mapa) ----
+const authApi = async (url, body) => {
+  const r = await fetch(url, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+  let d = {}; try { d = await r.json() } catch { /* sin cuerpo */ }
+  if (!r.ok) throw new Error(d.error || 'Error del servidor.')
+  return d
+}
+let gidP = null
+const googleId = () => gidP ||= fetch('/api/settings', { cache: 'no-store' }).then(r => r.json()).then(s => s.googleClientId || '').catch(() => '')
+function openAuth(mode = 'login') {
+  document.querySelector('.au-bg')?.remove()
+  const bg = el('div', 'au-bg'), f = el('form', 'au-box'); bg.append(f)
+  const close = () => bg.remove(); bg.addEventListener('mousedown', e => { if (e.target === bg) close() })
+  const addEsc = e => { if (e.key === 'Escape') { close(); removeEventListener('keydown', addEsc) } }; addEventListener('keydown', addEsc)
+  let gcred = null
+  const draw = () => {
+    const reg = mode === 'register'; f.replaceChildren()
+    const inp = (id, type, ph, ac) => { const i = el('input', 'au-in'); i.id = id; i.type = type; i.placeholder = ph; i.autocomplete = ac; return i }
+    const x = el('button', 'au-x', '×'); x.type = 'button'; x.onclick = close
+    const nm = reg ? inp('au-name', 'text', 'Tu nombre', 'name') : null
+    const em = inp('au-email', reg ? 'email' : 'text', reg ? 'Tu correo' : 'Correo o usuario', reg ? 'email' : 'username'); em.autocapitalize = 'none'
+    const pw = inp('au-pass', 'password', 'Contraseña', reg ? 'new-password' : 'current-password')
+    const bi = reg || gcred ? inp('au-birth', 'date', '', 'bday') : null; if (bi) { bi.min = '1900-01-01'; bi.max = new Date().toISOString().slice(0, 10) }
+    const err = el('div', 'au-err'); err.hidden = true
+    const go = el('button', 'au-go', reg ? 'Crear cuenta' : 'Entrar'); go.type = 'submit'
+    const gb = el('div', 'au-g')
+    const sw = el('button', 'au-sw', reg ? '¿Ya tienes cuenta? Entra' : '¿No tienes cuenta? Créala'); sw.type = 'button'; sw.onclick = () => { mode = reg ? 'login' : 'register'; gcred = null; draw() }
+    f.append(x, el('h2', '', reg ? 'Crea tu cuenta' : 'Bienvenido de nuevo'), el('p', 'au-sub', reg ? 'Gratis. Pronostica, gana puntos y sube en el ranking.' : 'Entra para pronosticar y seguir a tus equipos.'))
+    if (gcred) {
+      f.append(el('p', 'au-sub', 'Para terminar con Google, escribe tu fecha de nacimiento.'), bi, err)
+      go.textContent = 'Continuar con Google'; f.append(go)
+    } else {
+      if (nm) f.append(nm); f.append(em, pw); if (bi) f.append(el('label', 'au-lb', 'Fecha de nacimiento'), bi)
+      f.append(err, go, el('div', 'au-or', 'o'), gb)
+      if (reg) f.append(el('p', 'au-t', 'Al crear tu cuenta aceptas los Términos y la Privacidad.'))
+      f.append(sw)
+      if (!reg) { const fo = el('a', 'au-sw', '¿Olvidaste tu contraseña?'); fo.href = '/'; f.append(fo) }
+    }
+    const show = m => { err.textContent = m; err.hidden = !m }
+    f.onsubmit = async e => { e.preventDefault(); show(''); go.disabled = true
+      try {
+        let d
+        if (gcred) d = await authApi('/api/auth/google', { credential: gcred, birth: bi.value })
+        else if (reg) d = await authApi('/api/register', { name: nm.value, email: em.value, handle: em.value, password: pw.value, birth: bi.value })
+        else d = await authApi('/api/login', { handle: em.value, password: pw.value })
+        location.reload()
+      } catch (x) { show(x.message); go.disabled = false } }
+    if (!gcred) googleId().then(gid => { if (!gid || !gb.isConnected) { gb.hidden = true; gb.previousElementSibling?.classList.contains('au-or') && gb.previousElementSibling.remove(); return }
+      const init = () => { if (!window.google?.accounts?.id || !gb.isConnected) return
+        window.google.accounts.id.initialize({ client_id: gid, callback: async r => { try { const d = await authApi('/api/auth/google', { credential: r.credential }); if (d.needBirth) { gcred = r.credential; draw() } else location.reload() } catch (x) { show(x.message) } } })
+        gb.innerHTML = ''; window.google.accounts.id.renderButton(gb, { theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'rectangular', width: 280 }) }
+      if (window.google?.accounts?.id) init(); else { let s = document.getElementById('gsi'); if (!s) { s = document.createElement('script'); s.id = 'gsi'; s.src = 'https://accounts.google.com/gsi/client'; s.async = true; document.head.append(s) } s.addEventListener('load', init) } })
+    setTimeout(() => (nm || em).focus(), 30)
+  }
+  draw(); document.body.append(bg)
+}
+window.__auth = openAuth
+async function authSlots() {
+  const slots = $$('[data-auth]'); if (!slots.length) return
+  const u = await whoami()
+  slots.forEach(s => { s.replaceChildren()
+    if (u) { const n = el('span', 'au-me', (u.name || u.handle || 'Tú').split(' ')[0]), o = el('button', 'au-b', 'Salir'); o.type = 'button'; o.onclick = async () => { try { await authApi('/api/logout') } catch { /* nada */ } location.reload() }; s.append(n, o) }
+    else { const a = el('button', 'au-b', 'Entrar'), b = el('button', 'au-b au-hi', 'Crear cuenta'); a.type = b.type = 'button'; a.onclick = () => openAuth('login'); b.onclick = () => openAuth('register'); s.append(a, b) } })
+}
+authSlots()
