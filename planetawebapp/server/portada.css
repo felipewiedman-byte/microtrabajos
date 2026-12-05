@@ -620,3 +620,7 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 /* móvil: ninguna pestaña se corta; si no caben en una línea pasan a la siguiente */
 @media(max-width:700px){.b2b .b2tabs{flex-wrap:wrap!important;overflow:visible!important;justify-content:center!important;gap:6px!important}.b2b .b2tabs a{flex:1 1 auto!important;text-align:center;padding:7px 10px!important;font-size:12.5px!important}.b2b{overflow:visible!important}}
 @media(max-width:700px){.b2h .t{min-width:0}.b2h .t>div{font-size:clamp(9px,3vw,12px)!important;overflow-wrap:normal!important;word-break:normal!important;max-width:100%}.b2h .t small{font-size:9px}}
+/* goleadores y tablas de liga: nunca con scroll horizontal, se ajustan al ancho */
+.sctb table.tb,.stp table.tb,.lgx table.tb{display:table!important;overflow:visible!important;table-layout:fixed;width:100%!important;max-width:100%}
+.sctb,.stp,.lgx{overflow-x:hidden!important}
+.sctb table.tb td.tn,.sctb table.tb td:nth-child(2),.sctb table.tb td:nth-child(3){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

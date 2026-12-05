@@ -63,7 +63,7 @@ function scene(sk, w, h) {
 }
 export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still = false, box = null, share = false, scale = 1 } = {}) {
   try { await Promise.all(['300 20px', '400 20px', '500 20px', '600 20px', '700 20px'].map(f => document.fonts.load(`${f} "Manrope Variable"`))) } catch { /* fuente de respaldo */ }
-  const [logo, ihome, iaway] = await Promise.all([loadImg(site.logoDark || site.logoLight), loadImg(m.hl), loadImg(m.al)])
+  const [logo, ihome, iaway, ilogo] = await Promise.all([loadImg(site.logoDark || site.logoLight), loadImg(m.hl), loadImg(m.al), loadImg(site.logoDark || site.logoLight || '/icon.svg')])
   const w = 1200, h = 710; cv.width = w * scale; cv.height = h * scale; const c = cv.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, 0); c.imageSmoothingQuality = 'high'; const bg = scene(pre.sk || 'futbol', w + 80, h + 48)
   const LIVE = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'], DONE = ['FT', 'AET', 'PEN', 'AWD', 'WO'], nf = !!pre.nf
   let tag, fecha, hora, venue, live, done, ms = box?.dataset.m
@@ -87,6 +87,7 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
     c.save(); c.beginPath(); const x0 = side > 0 ? w + sk - e * (w + sk * 2) : -sk + e * (w + sk * 2)
     c.moveTo(side > 0 ? x0 : x0 - w - sk * 2, 0); c.lineTo(side > 0 ? w + sk * 2 : x0, 0); c.lineTo(side > 0 ? w + sk * 2 - sk : x0 - sk, h); c.lineTo(side > 0 ? x0 - sk : x0 - w - sk * 3, h); c.closePath()
     const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#04130c'); g.addColorStop(1, '#0a2a1d'); c.fillStyle = g; c.fill()
+    if (ilogo) { c.clip(); const lh = 120, lw = Math.min((ilogo.width || lh) * lh / (ilogo.height || lh), 460); c.globalAlpha = Math.min(1, p * 1.6); c.drawImage(ilogo, (w - lw) / 2, h / 2 - lh / 2, lw, lh) }   // el icono de la web va de intro sobre el panel
     c.restore()
     const ex = side > 0 ? x0 : x0, ex2 = ex - sk * (side > 0 ? 1 : 1)
     c.save(); c.fillStyle = 'rgba(63,174,122,.95)'; c.beginPath(); c.moveTo(ex, 0); c.lineTo(ex + 14, 0); c.lineTo(ex + 14 - sk, h); c.lineTo(ex - sk, h); c.closePath(); c.fill()
@@ -130,7 +131,7 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
     hh.forEach((x, n) => { const yy = 588 + n * 28 + yo; tx(c, x[0], 600 - 34, yy, { size: 15, weight: 500, align: 'right', max: 165, color: '#f1f5f2' }); tx(c, `${x[1] ?? '–'} - ${x[2] ?? '–'}`, 600, yy, { size: 16, weight: 700, align: 'center' }); tx(c, x[3], 600 + 34, yy, { size: 15, weight: 500, align: 'left', max: 165, color: '#f1f5f2' }) })
     c.restore()
     if (cyc && t > 3.4 && t < 4.6) { const q = (t - 3.4) / 1.2, x = -300 + q * (w + 600); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(x, 0, x + 220, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.transform(1, 0, -.3, 1, 0, 0); c.fillRect(x, 0, 220, h); c.restore() }
-    if (!still) { if (t < .9) wipe(1 - t / .9, 1); if (cyc && t > 8.2) wipe((t - 8.2) / .8, -1) }
+    if (!still) { if (t < 1.4) wipe(t < .5 ? 1 : 1 - (t - .5) / .9, 1); if (cyc && t > 8.2) wipe((t - 8.2) / .8, -1) }
   }
   if (still) { frame(10); return () => {} }
   let raf = 0, last = 0, on = true, t0 = performance.now(); const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { on = es[0].isIntersecting }) : null; io?.observe(cv)
