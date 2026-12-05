@@ -127,3 +127,24 @@ input::placeholder { color: #a6abc0; }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: #dcdfea; border-radius: 8px; }
+
+/* Form sections (richer than a bare input row) */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.section-head .iconbadge { width: 30px; height: 30px; border-radius: 10px; }
+.section-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; }
+.field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 11px; font-weight: 700; color: #9aa0b4; text-transform: uppercase; letter-spacing: .02em; }
+.field input, .field select, .field textarea { width: 100%; }
+.form-panel { background: #f8f9fc; border-radius: 16px; padding: 18px; }
+.list-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 10px; border-radius: 12px;
+}
+.list-row:hover { background: #f8f9fc; }
+.list-row + .list-row { border-top: 1px solid #eef1f6; }

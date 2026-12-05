@@ -17,50 +17,81 @@
 
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
       <div class="card" style="padding:18px">
-        <p style="margin:0;color:#6b7086;font-size:11.5px">Balance del mes</p>
-        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:<%= balance >= 0 ? '#1a9f5c' : '#d8392c' %>">$<%= balance.toLocaleString('es-CO') %></p>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          <span class="iconbadge" style="width:32px;height:32px;background:linear-gradient(135deg,#1a9f5c,#3ec97f);box-shadow:0 6px 12px -3px rgba(26,159,92,.4)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.6"/></svg>
+          </span>
+          <p style="margin:0;color:#6b7280;font-size:11.5px;font-weight:600">Balance del mes</p>
+        </div>
+        <p style="margin:0;font-size:22px;font-weight:800;color:<%= balance >= 0 ? '#1a9f5c' : '#d8392c' %>">$<%= balance.toLocaleString('es-CO') %></p>
       </div>
       <div class="card" style="padding:18px">
-        <p style="margin:0;color:#6b7086;font-size:11.5px">Ingresos del mes</p>
-        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:#1a9f5c">$<%= income.toLocaleString('es-CO') %></p>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          <span class="iconbadge" style="width:32px;height:32px;background:linear-gradient(135deg,#2f80ed,#5aa0ff);box-shadow:0 6px 12px -3px rgba(47,128,237,.4)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="#fff" stroke-width="1.6"/></svg>
+          </span>
+          <p style="margin:0;color:#6b7280;font-size:11.5px;font-weight:600">Ingresos del mes</p>
+        </div>
+        <p style="margin:0;font-size:22px;font-weight:800;color:#1a9f5c">$<%= income.toLocaleString('es-CO') %></p>
       </div>
       <div class="card" style="padding:18px">
-        <p style="margin:0;color:#6b7086;font-size:11.5px">Gastos del mes</p>
-        <p style="margin:4px 0 0;font-size:22px;font-weight:800;color:#d8392c">$<%= expense.toLocaleString('es-CO') %></p>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          <span class="iconbadge" style="width:32px;height:32px;background:linear-gradient(135deg,#e85d4a,#f08a6c);box-shadow:0 6px 12px -3px rgba(232,93,74,.4)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#fff" stroke-width="1.6"/></svg>
+          </span>
+          <p style="margin:0;color:#6b7280;font-size:11.5px;font-weight:600">Gastos del mes</p>
+        </div>
+        <p style="margin:0;font-size:22px;font-weight:800;color:#d8392c">$<%= expense.toLocaleString('es-CO') %></p>
       </div>
     </div>
 
-    <form method="post" action="/finanzas" class="card" style="padding:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <select name="type" style="flex:0 0 110px">
-        <option value="gasto">Gasto</option>
-        <option value="ingreso">Ingreso</option>
-      </select>
-      <input type="number" step="0.01" min="0" name="amount" placeholder="Monto" required style="flex:0 0 130px">
-      <input type="text" name="category" placeholder="Categoría (ej: Comida)" required style="flex:0 0 170px">
-      <input type="text" name="description" placeholder="Descripción (opcional)" style="flex:1;min-width:160px">
-      <input type="date" name="txDate" value="<%= new Date().toISOString().slice(0,10) %>" style="flex:0 0 150px">
-      <button class="btn-primary" type="submit">Registrar</button>
-    </form>
+    <div class="card" style="padding:22px">
+      <div class="section-head">
+        <span class="iconbadge" style="background:linear-gradient(135deg,#5146d6,#7b85ff)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="#fff" stroke-width="1.6"/></svg>
+        </span>
+        <h3>Registrar movimiento</h3>
+      </div>
+      <form method="post" action="/finanzas" class="form-panel">
+        <div class="field-grid">
+          <div class="field">
+            <label>Tipo</label>
+            <select name="type">
+              <option value="gasto">Gasto</option>
+              <option value="ingreso">Ingreso</option>
+            </select>
+          </div>
+          <div class="field"><label>Monto</label><input type="number" step="0.01" min="0" name="amount" placeholder="50000" required></div>
+          <div class="field"><label>Categoría</label><input type="text" name="category" placeholder="Comida, Arriendo..." required></div>
+          <div class="field"><label>Fecha</label><input type="date" name="txDate" value="<%= new Date().toISOString().slice(0,10) %>"></div>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label>Descripción (opcional)</label>
+          <input type="text" name="description" placeholder="Ej: Mercado de la semana">
+        </div>
+        <button class="btn-primary" type="submit" style="margin-top:14px">Registrar</button>
+      </form>
+    </div>
 
     <% if (!transactions.length) { %>
       <div class="card" style="padding:30px;text-align:center">
-        <p style="color:#6b7086;font-size:13.5px;margin:0">No has registrado movimientos todavía.</p>
+        <p style="color:#9aa0b4;font-size:13.5px;margin:0">No has registrado movimientos todavía.</p>
       </div>
-    <% } %>
-
-    <div style="display:flex;flex-direction:column;gap:8px">
+    <% } else { %>
+    <div class="card" style="padding:10px 16px">
       <% transactions.forEach(function(t) { %>
-        <div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:14px">
-          <span style="width:36px;height:36px;border-radius:10px;background:<%= t.type === 'ingreso' ? 'rgba(26,159,92,0.12)' : 'rgba(216,57,44,0.12)' %>;display:flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 36px"><%= t.type === 'ingreso' ? '↑' : '↓' %></span>
+        <div class="list-row">
+          <span style="width:40px;height:40px;border-radius:12px;background:<%= t.type === 'ingreso' ? 'rgba(26,159,92,0.12)' : 'rgba(216,57,44,0.12)' %>;display:flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 40px;color:<%= t.type === 'ingreso' ? '#1a9f5c' : '#d8392c' %>"><%= t.type === 'ingreso' ? '↑' : '↓' %></span>
           <div style="flex:1;min-width:0">
             <p style="margin:0;font-size:13.5px;font-weight:600"><%= t.description || t.category %></p>
-            <p style="margin:2px 0 0;font-size:11px;color:#6b7086"><%= t.category %> · <%= new Date(t.tx_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>
+            <p style="margin:2px 0 0;font-size:11px;color:#9aa0b4"><%= t.category %> · <%= new Date(t.tx_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>
           </div>
           <p style="margin:0;font-size:14.5px;font-weight:700;color:<%= t.type === 'ingreso' ? '#1a9f5c' : '#d8392c' %>"><%= t.type === 'ingreso' ? '+' : '-' %>$<%= Number(t.amount).toLocaleString('es-CO') %></p>
           <form method="post" action="/finanzas/<%= t.id %>/delete"><button class="btn-ghost" type="submit">Eliminar</button></form>
         </div>
       <% }); %>
     </div>
+    <% } %>
   </main>
 </div>
 </body>
