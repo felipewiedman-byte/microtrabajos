@@ -32,7 +32,12 @@ async function getJSON(url) {
 const ymd = ms => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '')
 
 // partidos de ESPN de esas fechas (UTC); si "all" falla, liga por liga (los fallos de una liga no frenan las demás)
+const evMemo = new Map()
 async function events(dates) {
+  const mk = dates.join(','), hit = evMemo.get(mk); if (hit && Date.now() - hit.t < 20e3) return hit.v   // varias tareas piden lo mismo en el mismo instante: una sola consulta
+  const v = await events0(dates); evMemo.set(mk, { t: Date.now(), v }); if (evMemo.size > 20) evMemo.delete(evMemo.keys().next().value); return v
+}
+async function events0(dates) {
   const out = new Map()
   const add = d => {
     const byId = new Map(); for (const l of d?.leagues || []) { if (l?.id != null) byId.set(String(l.id), l); const m = /l:(\d+)/.exec(String(l?.uid || '')); if (m) byId.set(m[1], l) }

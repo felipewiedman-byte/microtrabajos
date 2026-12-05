@@ -627,7 +627,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
   async function leagueTags(dates, slugs, force) {
     if (!force && now() - sweepAt < 45 * 60e3 && sweepMap.size) return sweepMap
     sweepAt = now()
-    try { const m = await ESPN.sweep(slugs || [...new Set([...db.prepare('SELECT slug FROM espn_leagues').all().map(r => r.slug), ...ESPN.TOP])], dates); if (m.size) { for (const [k, v] of m) sweepMap.set(k, v); if (sweepMap.size > 20000) sweepMap = new Map([...sweepMap].slice(-10000)) } } catch { /* se usa lo anterior */ }
+    try { let ls = slugs; if (!ls) { const ev = await ESPN.events(dates).catch(() => null); ls = ev ? [...new Set([...ev.values()].map(e => e._slug).filter(Boolean))] : []; if (!ls.length) ls = ESPN.TOP }   /* solo las ligas que hoy tienen partidos (antes: todo el catálogo, ~900 consultas) */ const m = await ESPN.sweep(ls, dates); if (m.size) { for (const [k, v] of m) sweepMap.set(k, v); if (sweepMap.size > 20000) sweepMap = new Map([...sweepMap].slice(-10000)) } } catch { /* se usa lo anterior */ }
     return sweepMap
   }
   // avisos (gol, tarjetas, pitidos) desde el archivo de resultados: sirven aunque el partido no esté en el mapa
