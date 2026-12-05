@@ -150,20 +150,24 @@ const NUMS = [[4, 15, 27, 3, 9], [7, 11, 44, 21, 2]]
 // ---- vista 3D (hockey y baloncesto): el suelo se inclina con CSS y las figuras se proyectan con la MISMA matemática ----
 const T3 = { A: 42 * Math.PI / 180, P: 1600 }
 const pj = (x, y, z = 0) => { const dy = y - 400, k = 1 / (1 - dy * Math.sin(T3.A) / T3.P); return [750 + (x - 750) * k, 400 + dy * Math.cos(T3.A) * k - z * k, k] }
-const man3 = (c, x, y, num, team, o = {}) => {
-  const [sx, sy, k] = pj(x, y), u = (o.h || 70) * k, w = u * (o.fat || .27), run = o.idle ? 0 : Math.sin(o.ph || 0) * u * .1, dk = COL3[team], dir = o.dir || 1
+// ficha de jugador: foto real en círculo con aro del equipo, tallo y sombra sobre el hielo / la cancha
+const IMG = new Map()
+const photo = u => { if (!u) return null; let m = IMG.get(u); if (!m) { m = new Image(); m.referrerPolicy = 'no-referrer'; m.decoding = 'async'; m.src = u; IMG.set(u, m); if (IMG.size > 80) IMG.delete(IMG.keys().next().value) } return m.complete && m.naturalWidth ? m : null }
+const initials = n => String(n || '').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()
+const disc3 = (c, x, y, team, o = {}) => {
+  const [sx, sy, k] = pj(x, y), r = (o.big ? 40 : 34) * k, cy = sy - r - 10 * k, im = photo(o.ph)
   c.save(); c.lineCap = 'round'
-  c.fillStyle = 'rgba(0,0,0,.38)'; c.beginPath(); c.ellipse(sx + u * .08, sy, w * 1.55, w * .5, 0, 0, 7); c.fill()
-  if (o.hl) { c.strokeStyle = '#ffd24a'; c.lineWidth = 3.5; c.beginPath(); c.ellipse(sx, sy, w * 2.1, w * .8, 0, 0, 7); c.stroke() }
-  c.strokeStyle = '#0a1a3a'; c.lineWidth = w * .55
-  c.beginPath(); c.moveTo(sx - w * .35, sy - u * .46); c.lineTo(sx - w * .45 - run, sy); c.moveTo(sx + w * .35, sy - u * .46); c.lineTo(sx + w * .45 + run, sy); c.stroke()
-  if (o.stick) { c.strokeStyle = '#d9b36a'; c.lineWidth = Math.max(2, w * .17); c.beginPath(); c.moveTo(sx + dir * w * .7, sy - u * .4); c.lineTo(sx + dir * w * 1.9, sy - u * .02); c.stroke() }
-  const g = c.createLinearGradient(sx - w, 0, sx + w, 0); g.addColorStop(0, COL3[team]); g.addColorStop(.45, COL[team]); g.addColorStop(1, COL3[team])
-  c.fillStyle = g; c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.4, w * .1); c.beginPath(); c.roundRect(sx - w * .66, sy - u * .92, w * 1.32, u * .5, w * .4); c.fill(); c.stroke()
-  c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(sx - w * .66, sy - u * .66, w * 1.32, u * .07)
-  c.fillStyle = o.skin || '#e7c6a1'; c.strokeStyle = dk; c.lineWidth = Math.max(1.2, w * .1); c.beginPath(); c.arc(sx, sy - u * 1.02, w * .54, 0, 7); c.fill(); c.stroke()
-  if (o.helm) { c.fillStyle = COL[team]; c.beginPath(); c.arc(sx, sy - u * 1.06, w * .56, Math.PI, 0); c.fill() }
-  if (num != null) { c.fillStyle = '#fff'; c.font = `800 ${Math.max(9, Math.round(u * .24))}px Inter,system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(num), sx, sy - u * .67 + 1) }
+  c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(sx + r * .12, sy, r * .95, r * .33, 0, 0, 7); c.fill()
+  c.strokeStyle = COL[team]; c.lineWidth = 3 * k; c.beginPath(); c.ellipse(sx, sy, r * .7, r * .24, 0, 0, 7); c.stroke()
+  if (o.hl) { c.strokeStyle = '#ffd24a'; c.lineWidth = 3.5 * k; c.beginPath(); c.ellipse(sx, sy, r * 1.05, r * .38, 0, 0, 7); c.stroke() }
+  c.strokeStyle = COL[team]; c.lineWidth = 4 * k; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx, cy + r); c.stroke()
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(sx, cy, r + 4 * k, 0, 7); c.fill()
+  c.save(); c.beginPath(); c.arc(sx, cy, r, 0, 7); c.clip()
+  if (im) { const sc = Math.max(2 * r / im.naturalWidth, 2 * r / im.naturalHeight), w = im.naturalWidth * sc, h = im.naturalHeight * sc; c.fillStyle = '#d7dfec'; c.fillRect(sx - r, cy - r, 2 * r, 2 * r); c.drawImage(im, sx - w / 2, cy - r - (h - 2 * r) * .12, w, h) }
+  else { const g = c.createLinearGradient(sx - r, cy - r, sx + r, cy + r); g.addColorStop(0, COL2[team]); g.addColorStop(1, COL3[team]); c.fillStyle = g; c.fillRect(sx - r, cy - r, 2 * r, 2 * r); c.fillStyle = '#fff'; c.font = `800 ${Math.round(r * .9)}px Inter,system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.ini || String(o.num ?? ''), sx, cy + 1) }
+  c.restore()
+  c.strokeStyle = COL[team]; c.lineWidth = 3.4 * k; c.beginPath(); c.arc(sx, cy, r + 1 * k, 0, 7); c.stroke()
+  if (o.num != null && o.num !== '') { const t = String(o.num), bw = (9 + t.length * 8) * k, bh = 17 * k; c.fillStyle = COL3[team]; c.strokeStyle = '#fff'; c.lineWidth = 1.6 * k; c.beginPath(); c.roundRect(sx + r * .45, cy + r * .5, bw, bh, 4 * k); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = `800 ${Math.round(12 * k)}px Inter,system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, sx + r * .45 + bw / 2, cy + r * .5 + bh / 2 + 1) }
   c.restore()
 }
 const poly3 = (c, pts, fill, stroke) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); if (fill) { c.fillStyle = fill; c.fill() } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 2; c.stroke() } }
@@ -250,8 +254,8 @@ function teamSim(sp, api) {
       for (const t of trail) { const a = pj(t.x0, t.y0, 8), b = pj(t.x1, t.y1, 8); c.save(); c.globalAlpha = Math.max(0, t.a); c.strokeStyle = '#ffd24a'; c.lineWidth = 5 * a[2]; c.setLineDash([4, 14]); c.lineCap = 'round'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.restore() }
       // figuras de lejos a cerca
       const L = []
-      for (const T of [0, 1]) P[T].forEach((p, i) => L.push({ y: p.y, f: () => man3(c, p.x, p.y, p.num, T, { stick: hk, helm: hk, ph: tt * 9 + i * 1.7 + T, hl: T === poss && i === hold && !fl && !idle, dir: T ? -1 : 1, idle }) }))
-      if (gk) gk.forEach((g, i) => L.push({ y: g.y, f: () => man3(c, g.x, g.y, 1, i, { stick: 1, helm: 1, fat: .36, h: 74, dir: i ? 1 : -1, idle: true }) }))
+      for (const T of [0, 1]) P[T].forEach((p, i) => { const w = api.who?.(T, i, false) || {}; L.push({ y: p.y, f: () => disc3(c, p.x, p.y, T, { num: w.n ?? p.num, ph: w.ph, ini: w.ini, hl: T === poss && i === hold && !fl && !idle }) }) })
+      if (gk) gk.forEach((g, i) => { const w = api.who?.(i, 0, true) || {}; L.push({ y: g.y, f: () => disc3(c, g.x, g.y, i, { num: w.n ?? 1, ph: w.ph, ini: w.ini, big: true }) }) })
       L.sort((a, b) => a.y - b.y).forEach(o => o.f())
       // balón / disco
       const z = fl ? Math.sin(Math.min(1, fl.k) * Math.PI) * (fl.kind === 'shot' ? 46 : 22) : 0, g0 = pj(ball.x, ball.y, 0), b0 = pj(ball.x, ball.y, z + (hk ? 3 : 20)), r = (hk ? 11 : 15) * b0[2]
@@ -422,7 +426,8 @@ export function mountBoard(host) {
   const fit = () => { if (st) st.style.transform = `scale(${host.clientWidth / 1500})` }
   new ResizeObserver(fit).observe(host)
   new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis && !raf) raf = requestAnimationFrame(loop) }).observe(host)
-  const api = { banner: (txt, team, big) => { if (!ban) return; ban.innerHTML = esc(txt) + '<small>' + esc(team === 0 ? d.h : d.a) + '</small>'; ban.style.color = '#fff'; ban.classList.remove('on'); void ban.offsetWidth; ban.classList.add('on') } }
+  const who = (T, i, gkp) => { const L = d?.pl?.[T] || []; if (!L.length) return null; const g = L.filter(q => /^G/i.test(q.p)), sk = L.filter(q => !/^G/i.test(q.p)); const q = gkp ? (g[0] || null) : sk.length ? sk[Math.min(sk.length - 1, i * Math.max(1, Math.floor(sk.length / 5)))] : null; return q ? { n: q.n, ph: q.ph, ini: initials(q.nm) } : null }
+  const api = { who, banner: (txt, team, big) => { if (!ban) return; ban.innerHTML = esc(txt) + '<small>' + esc(team === 0 ? d.h : d.a) + '</small>'; ban.style.color = '#fff'; ban.classList.remove('on'); void ban.offsetWidth; ban.classList.add('on') } }
   const notice = (txt, sub) => { if (!ban) return; ban.innerHTML = esc(txt) + (sub ? '<small>' + esc(sub) + '</small>' : ''); ban.style.color = '#fff'; ban.classList.remove('on'); void ban.offsetWidth; ban.classList.add('on') }
   const loop = ts => {
     raf = 0; if (!vis || document.hidden) return
