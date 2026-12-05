@@ -2080,7 +2080,14 @@ ${kpi ? `<div class="kp">${kpi.map(([l, v]) => `<div><b>${esc(v)}</b><span>${esc
   const near = () => [...new Set([ESPN.ymd(now() - 12 * 3600e3), ESPN.ymd(now()), ESPN.ymd(now() + 12 * 3600e3)])]
   const wide = () => { const o = []; for (let i = -3; i <= 4; i++) o.push(ESPN.ymd(now() + i * 864e5)); return o }
   setTimeout(() => syncSports(wide(), true).catch(() => {}), 70e3).unref()
-  setInterval(() => syncSports(near()).catch(() => {}), 4 * 60e3).unref()
+  // ritmo según lo que pasa: con partidos en juego o por empezar se mira cada 2 min; sin ellos, cada 10 min (antes siempre cada 4)
+  let nearAt = 0
+  const qSoon = db.prepare('SELECT 1 FROM match_archive WHERE kickoff BETWEEN ? AND ? AND status NOT IN (' + [...LIVE, ...DONE].map(() => '?').join(',') + ') LIMIT 1')
+  setInterval(() => { try {
+    const busy = hasLive() || qSoon.get(now() - 3 * 3600e3, now() + 25 * 60e3, ...LIVE, ...DONE)
+    if (now() - nearAt < (busy ? 110e3 : 590e3)) return
+    nearAt = now(); syncSports(near()).catch(() => {})
+  } catch { /* se reintenta en el próximo minuto */ } }, 60e3).unref()
   setInterval(() => syncSports(wide(), true).catch(() => {}), 6 * 3600e3).unref()
 
   async function sportPage(key, day, isToday) {
