@@ -762,3 +762,6 @@ function livePitch() {
   if (live && st === '1H' && el <= 1) kickoff('el partido')
 }
 livePitch()
+
+// barra inferior del móvil: marca la sección actual
+{ const here = location.pathname; document.querySelectorAll('.abn a').forEach(a => { const h = a.getAttribute('href'); a.classList.toggle('on', h === '/partidos' ? /^\/partidos(\/(\d{4}-\d{2}-\d{2}|todos|futbol|baloncesto|beisbol|hockey|nfl|tenis|mma))?\/?$/.test(here) : here === h || here.startsWith(h + '/')) }) }
