@@ -577,3 +577,5 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 /* cancha 3D en canvas */
 .lp-f{position:relative}.lp-3d{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;display:block}.l3d .lp-f svg{visibility:hidden}.l3d .lp-ov{z-index:3}.l3d .lp-cf{z-index:3}
 .lp-tg{position:absolute;right:8px;bottom:8px;z-index:4;background:#071230d9;color:#fff;border:1px solid #ffffff40;border-radius:2px;font:600 11px system-ui,sans-serif;padding:5px 9px;cursor:pointer}.lp-tg:hover{background:#0c1b3f}
+
+.lp-cc{position:absolute;left:8px;bottom:8px;z-index:4;display:flex;gap:3px;opacity:.5;transition:opacity .2s}.lp-cc:hover{opacity:1}.lp-cc button{width:24px;height:24px;background:#071230d9;color:#fff;border:1px solid #ffffff40;border-radius:2px;font:600 13px system-ui,sans-serif;line-height:1;padding:0;cursor:pointer}.lp-cc button:hover{background:#0c1b3f}

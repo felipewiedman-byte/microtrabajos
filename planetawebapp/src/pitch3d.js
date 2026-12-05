@@ -2,13 +2,15 @@
 // con perspectiva real: césped con franjas, vallas, público, jugadores de pie con carrera animada, sombras y balón con vuelo.
 // No cambia la lógica de la jugada: solo lee P (jugadores), el balón y el árbitro, y los pinta suavizados a 60 fps.
 export function pitch3d(o) {
-  const { box, P, dots, ref, RF, W, H, getBall, visible, live } = o
+  const { box, P, dots, ref, RF, W, H, getBall, visible, live, pre } = o
   const host = box.querySelector('.lp-f'); if (!host) return
   const cv = document.createElement('canvas'); cv.className = 'lp-3d'
   host.insertBefore(cv, host.firstChild); box.classList.add('l3d')
   const c = cv.getContext('2d'); let Wc = 0, Hc = 0, dpr = 1
-  const CY = -36; let CZ = 22, cs = 1, sn = 0
-  const setCam = full => { CZ = full ? 42 : 22; const TH = Math.atan2(CZ, 34 - CY) * (full ? 1 : .95); cs = Math.cos(TH); sn = Math.sin(TH) }; setCam(false)
+  const CY = -36; let CZ = 22, cs = 1, sn = 0, zk = 1, ang = 0
+  try { zk = +localStorage.getItem('lp3dZ') || 1; ang = +localStorage.getItem('lp3dA') || 0 } catch { /* sin almacenamiento */ }
+  const ANG = [22, 34, 12]
+  const setCam = full => { CZ = full ? 42 : ANG[ang] || 22; const TH = Math.atan2(CZ, 34 - CY) * (full ? 1 : .95); cs = Math.cos(TH); sn = Math.sin(TH) }; setCam(false)
   let camY = H / 2, F = 1000, OFF = 0, K = 1.6, camX = W / 2, FULLF = 1000, FULLOFF = 0
   let follow = true; try { follow = !live || localStorage.getItem('lp3dFull') !== '1' } catch { /* sin almacenamiento */ }
   const pr = (x, y, z) => { const dy = y - CY, dz = z - CZ, d = dy * cs - dz * sn, v = dy * sn + dz * cs, s = F / d; return [Wc / 2 + (x - camX) * s, Hc / 2 - v * s + OFF, s] }
@@ -26,6 +28,10 @@ export function pitch3d(o) {
   const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'lp-tg'; if (live) host.appendChild(tg)
   const lab = () => { tg.textContent = follow ? '⤢ Ver cancha completa' : '🎥 Seguir el balón' }; lab()
   tg.addEventListener('click', () => { follow = !follow; try { localStorage.setItem('lp3dFull', follow ? '0' : '1') } catch { /* sin almacenamiento */ } lab() })
+  const cc = document.createElement('div'); cc.className = 'lp-cc'
+  const mk = (txt, ttl, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = ttl; b.setAttribute('aria-label', ttl); b.addEventListener('click', e => { e.stopPropagation(); fn(); try { localStorage.setItem('lp3dZ', zk); localStorage.setItem('lp3dA', ang) } catch { /* sin almacenamiento */ } }); cc.appendChild(b) }
+  mk('−', 'Alejar la cámara', () => { zk = Math.max(.6, +(zk - .15).toFixed(2)) }); mk('+', 'Acercar la cámara', () => { zk = Math.min(1.6, +(zk + .15).toFixed(2)) }); mk('⟳', 'Cambiar el ángulo de la cámara', () => { ang = (ang + 1) % 3 })
+  host.appendChild(cc)
   new ResizeObserver(size).observe(host); size()
   // público (puntos fijos) y colores
   const crowd = []; for (let r = 0; r < 7; r++) for (let x = -14; x < W + 14; x += 1.4) crowd.push([x + Math.random() * .8, r, ['#e2e8f0', '#facc15', '#60a5fa', '#f87171', '#334155', '#cbd5e1', '#94a3b8', '#fbbf24'][Math.floor(Math.random() * 8)], Math.random()])
@@ -71,30 +77,57 @@ export function pitch3d(o) {
   }
   const lbs = []; const label = (x, y, txt) => { c.font = '500 ' + Math.max(8, Math.min(11, Wc / 85)) + 'px system-ui,Arial'; c.textAlign = 'center'; c.lineWidth = 2.4; const tw = c.measureText(txt).width / 2 + 3; if (x < tw || x > Wc - tw || y < 14 || y > Hc - 6) return; const r = [x - tw, x + tw, y - 13, y + 4]; if (lbs.some(q => r[0] < q[1] && r[1] > q[0] && r[2] < q[3] && r[3] > q[2])) return; lbs.push(r); c.strokeStyle = '#0009'; c.strokeText(txt, x, y); c.fillStyle = '#ffffffd9'; c.fillText(txt, x, y) }
   const att0 = el => el?.getAttribute('fill') || '#2f6fe0'
+  // antes del partido: calentamiento, salida al campo en fila, sorteo con moneda y formación (se repite)
+  const TT = 46, rank = P.map((p, i) => P.slice(0, i).filter(q => q.t === p.t).length), hid = P.map(() => false); let refHid = false
+  const show = (t, tt, dt) => {
+    P.forEach((p, i) => {
+      const j = rank[i], sg = p.t ? 1 : -1, sl = [W / 2 + sg * (.9 + j * 1.1), H / 2 + 5], en = [W / 2 + sg * .9, H + 1.2], s0 = 17 + j * .55
+      let tg, sp = 3, h = false
+      if (tt < 13) tg = [p.bx + 3.5 * Math.cos(t / 2000 + i * 1.3), p.by + 3 * Math.sin(t / 1700 + i * .9)]
+      else if (tt < s0) { tg = en; sp = 8; h = tt >= 15 && Math.hypot(R[i].x - en[0], R[i].y - en[1]) < 2.5 }
+      else if (tt < 29) { tg = sl; sp = 4.2 }
+      else if (tt < 37) { if (j === 1 && tt >= 30) { tg = [W / 2 + sg * 1.6, H / 2]; sp = 3.5 } else tg = sl }
+      else { tg = [p.bx, p.by]; sp = tt < 43 ? 5 : 3 }
+      att(R[i], tg[0], tg[1], dt, sp); hid[i] = h
+    })
+    let rt, rs = 3
+    if (tt < 15) rt = [W / 2 + 10 * Math.sin(t / 2500), H / 2 + 6 * Math.cos(t / 3100)]
+    else if (tt < 16.5) { rt = [W / 2, H + 1.2]; rs = 8 }
+    else if (tt < 29) rt = [W / 2, H / 2 + 5]
+    else if (tt < 37) rt = [W / 2, H / 2]
+    else rt = [RF.x, RF.y]
+    refHid = tt >= 15 && tt < 16.7 && Math.hypot(RR.x - W / 2, RR.y - (H + 1.2)) < 2.5
+    att(RR, rt[0], rt[1], dt, rs > 3 ? rs : 4.2)
+    if (tt < 17) { const a = 2 + Math.floor(tt / 1.4) % 4, k = Math.min(1, dt * 5); ball.x += (R[a].x + .6 - ball.x) * k; ball.y += (R[a].y - ball.y) * k } else { const k = Math.min(1, dt * 3); ball.x += (W / 2 - ball.x) * k; ball.y += (H / 2 - ball.y) * k }
+    ball.z = .22; ball.from = null; ball.tx = ball.x; ball.ty = ball.y
+  }
   let last = 0
   const frame = t => {
     requestAnimationFrame(frame)
     const dt = Math.min(.05, (t - last) / 1000); last = t
     if (!visible() || document.hidden) return
     size(); if (!cv.width) return
-    setCam(!follow)
-    if (follow) { const tx = live ? Math.max(26, Math.min(W - 26, ball.x)) : W / 2 + 26 * Math.sin(t / 7000); camX += (tx - camX) * Math.min(1, dt * 2.4); F = 1900 * Wc / 1280 * Math.max(1, Math.min(1.7, 820 / Wc)); OFF = 0; camY += ((live ? H / 2 + (ball.y - H / 2) * .9 : H / 2) - camY) * Math.min(1, dt * 2); const q = pr(camX, camY, 0); OFF = Hc * .54 - q[1]; K = 1 }
+    const tt = (t / 1000) % TT; setCam(!follow)
+    if (follow) { const tx = live ? Math.max(26, Math.min(W - 26, ball.x)) : pre ? (tt < 13 ? W / 2 + 22 * Math.sin(t / 3500) : W / 2) : W / 2 + 26 * Math.sin(t / 7000); camX += (tx - camX) * Math.min(1, dt * 2.4); F = 1900 * Wc / 1280 * Math.max(1, Math.min(1.7, 820 / Wc)) * zk; OFF = 0; camY += ((live ? H / 2 + (ball.y - H / 2) * .9 : H / 2) - camY) * Math.min(1, dt * 2); const q = pr(camX, camY, 0); OFF = Hc * .54 - q[1]; K = 1 }
     else { camX += (W / 2 - camX) * Math.min(1, dt * 4); F = FULLF; OFF = FULLOFF; K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(camX, H / 2, 0)[2]))) }
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, Hc)
     // objetivos
-    const [bx, by] = getBall()
-    if (Math.abs(bx - ball.tx) > .01 || Math.abs(by - ball.ty) > .01) { ball.from = [ball.x, ball.y]; ball.tx = bx; ball.ty = by; ball.t = 0; const d = Math.hypot(bx - ball.from[0], by - ball.from[1]); ball.dur = Math.max(.35, Math.min(1.1, d / 26)); ball.h = Math.min(d * .09, 4.5) }
-    if (ball.from) { ball.t += dt; const k = Math.min(1, ball.t / ball.dur), e = k * k * (3 - 2 * k); ball.x = ball.from[0] + (ball.tx - ball.from[0]) * e; ball.y = ball.from[1] + (ball.ty - ball.from[1]) * e; ball.z = .22 + 4 * ball.h * k * (1 - k); if (k >= 1) ball.from = null } else { ball.x = ball.tx; ball.y = ball.ty; ball.z = .22 }
-    P.forEach((p, i) => { if (live) att(R[i], p.x, p.y, dt, p.gk ? 5 : 8.2); else att(R[i], p.x + Math.sin(t / 1300 + i * 1.7) * 1.8, p.y + Math.cos(t / 1700 + i * 2.3) * 1.5, dt, 1.6) })
-    att(RR, RF.x, RF.y, dt, 6)
+    const [bx, by] = pre ? [ball.x, ball.y] : getBall()
+    if (!pre && Math.abs(bx - ball.tx) > .01 || Math.abs(by - ball.ty) > .01) { ball.from = [ball.x, ball.y]; ball.tx = bx; ball.ty = by; ball.t = 0; const d = Math.hypot(bx - ball.from[0], by - ball.from[1]); ball.dur = Math.max(.35, Math.min(1.1, d / 26)); ball.h = Math.min(d * .09, 4.5) }
+    if (pre) show(t, tt, dt)
+    else if (ball.from) { ball.t += dt; const k = Math.min(1, ball.t / ball.dur), e = k * k * (3 - 2 * k); ball.x = ball.from[0] + (ball.tx - ball.from[0]) * e; ball.y = ball.from[1] + (ball.ty - ball.from[1]) * e; ball.z = .22 + 4 * ball.h * k * (1 - k); if (k >= 1) ball.from = null } else { ball.x = ball.tx; ball.y = ball.ty; ball.z = .22 }
+    if (!pre) P.forEach((p, i) => { if (live) att(R[i], p.x, p.y, dt, p.gk ? 5 : 8.2); else att(R[i], p.x + Math.sin(t / 1300 + i * 1.7) * 1.8, p.y + Math.cos(t / 1700 + i * 2.3) * 1.5, dt, 1.6) })
+    if (!pre) att(RR, RF.x, RF.y, dt, 6)
     drawScene(t / 1000)
     // jugador con el balón / cercanos
     const list = []
-    P.forEach((p, i) => { if (!p.gone) list.push([pr(R[i].x, R[i].y, 0)[1], 'p', i]) })
-    list.push([pr(RR.x, RR.y, 0)[1], 'r']); list.push([pr(ball.x, ball.y, 0)[1] - .01, 'b']); list.sort((a, b) => a[0] - b[0])
+    P.forEach((p, i) => { if (!p.gone && !hid[i]) list.push([pr(R[i].x, R[i].y, 0)[1], 'p', i]) })
+    if (!refHid) list.push([pr(RR.x, RR.y, 0)[1], 'r']); list.push([pr(ball.x, ball.y, 0)[1] - .01, 'b']); list.sort((a, b) => a[0] - b[0])
     lbs.length = 0; list.forEach(([, k, i]) => {
       if (k === 'b') { const g = pr(ball.x, ball.y, 0), b = pr(ball.x, ball.y, ball.z); c.fillStyle = '#0007'; c.beginPath(); c.ellipse(g[0], g[1], g[2] * K * .3, g[2] * K * .1, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.strokeStyle = '#111'; c.lineWidth = 1.2; c.beginPath(); c.arc(b[0], g[1] - (g[1] - b[1]) * K, Math.max(2.6, b[2] * K * .22), 0, 7); c.fill(); c.stroke(); return }
-      if (k === 'r') { const up = ref.classList.contains('up'), cd = ref.classList.contains('card'); const hd = fig(RR, '#161616', '#161616', t, { up: up || cd }); if (cd) { const s = pr(RR.x, RR.y, 0)[2]; c.fillStyle = att0(ref.querySelector('.rcc')); c.fillRect(hd[0] + s * K * .18, hd[1] - s * K * .5, s * K * .16, s * K * .24) } return }
+      if (k === 'r') { const up = ref.classList.contains('up'), cd = ref.classList.contains('card'); const hd = fig(RR, '#161616', '#161616', t, { up: up || cd }); if (cd) { const s = pr(RR.x, RR.y, 0)[2]; c.fillStyle = att0(ref.querySelector('.rcc')); c.fillRect(hd[0] + s * K * .18, hd[1] - s * K * .5, s * K * .16, s * K * .24) }
+        if (pre && tt > 31.5 && tt < 33.8) { const k = (tt - 31.5) / 2.3, q = pr(RR.x, RR.y, 2 + 3.2 * 4 * k * (1 - k)), sx = q[0], sy = q[1] - (q[1] - pr(RR.x, RR.y, 0)[1]) * (K - 1), rw = Math.max(2, q[2] * K * .1); c.fillStyle = '#fbbf24'; c.beginPath(); c.ellipse(sx + hd[0] * 0, sy, rw, rw * Math.abs(Math.cos(t / 60)), 0, 0, 7); c.fill() }
+        return }
       const p = P[i], g = dots[i], cl = g.classList, shirt = att0(g.querySelector('.jb')), shorts = att0(g.querySelector('.jo')), cel = cl.contains('cel'), sad = cl.contains('sad')
       const jump = cel ? Math.abs(Math.sin(t / 180 + i)) * .5 : 0
       const hd = fig(R[i], shirt, shorts, t, { up: cel, sad, jump })
