@@ -2,14 +2,14 @@
 // con perspectiva real: césped con franjas, vallas, público, jugadores de pie con carrera animada, sombras y balón con vuelo.
 // No cambia la lógica de la jugada: solo lee P (jugadores), el balón y el árbitro, y los pinta suavizados a 60 fps.
 export function pitch3d(o) {
-  const { box, P, dots, ref, RF, W, H, getBall, visible } = o
+  const { box, P, dots, ref, RF, W, H, getBall, visible, live } = o
   const host = box.querySelector('.lp-f'); if (!host) return
   const cv = document.createElement('canvas'); cv.className = 'lp-3d'
   host.insertBefore(cv, host.firstChild); box.classList.add('l3d')
   const c = cv.getContext('2d'); let Wc = 0, Hc = 0, dpr = 1
   const CY = -36, CZ = 42, TH = Math.atan2(CZ, 34 - CY), cs = Math.cos(TH), sn = Math.sin(TH)
   let F = 1000, OFF = 0, K = 1.6, camX = W / 2, FULLF = 1000, FULLOFF = 0
-  let follow = true; try { follow = localStorage.getItem('lp3dFull') !== '1' } catch { /* sin almacenamiento */ }
+  let follow = !!live; try { follow = !!live && localStorage.getItem('lp3dFull') !== '1' } catch { /* sin almacenamiento */ }
   const pr = (x, y, z) => { const dy = y - CY, dz = z - CZ, d = dy * cs - dz * sn, v = dy * sn + dz * cs, s = F / d; return [Wc / 2 + (x - camX) * s, Hc / 2 - v * s + OFF, s] }
   const size = () => {
     const r = host.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1)
@@ -22,7 +22,7 @@ export function pitch3d(o) {
     FULLF = F; FULLOFF = OFF
     K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(W / 2, H / 2, 0)[2])));
   }
-  const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'lp-tg'; host.appendChild(tg)
+  const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'lp-tg'; if (live) host.appendChild(tg)
   const lab = () => { tg.textContent = follow ? '⤢ Ver cancha completa' : '🎥 Seguir el balón' }; lab()
   tg.addEventListener('click', () => { follow = !follow; try { localStorage.setItem('lp3dFull', follow ? '0' : '1') } catch { /* sin almacenamiento */ } lab() })
   new ResizeObserver(size).observe(host); size()
