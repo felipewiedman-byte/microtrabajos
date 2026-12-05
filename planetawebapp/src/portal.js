@@ -132,7 +132,6 @@ const genCard = d => {
       const { matchOgBlob } = await import('./shareCard'), site = JSON.parse(document.body.dataset.site || '{}')
       let blob = await matchOgBlob({ m: d.m, city: d.city, site, link: d.link })
       let r = await fetch('/api/match-card/' + d.id + '?k=' + encodeURIComponent(d.k) + '&t=' + encodeURIComponent(d.t || ''), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob })
-      if (r.ok) { const im = $('.rf-pre-im img'); if (im && cardData && d.id === cardData.id) { im.src = URL.createObjectURL(blob); im.hidden = false } }   // partido sin empezar: esa misma imagen se ve en el recuadro
       if (r.status === 409) {   // el marcador cambió mientras se dibujaba (partido en vivo): se pide el dato actual y se dibuja otra vez
         const f = await fetch('/api/match-card/' + d.id); if (!f.ok) return
         d = await f.json(); if (!d.need) return
@@ -148,6 +147,12 @@ const markShared = async d => { try { if (!d?.id) return; const r = await fetch(
 const waitCard = d => Promise.race([genCard(d), new Promise(ok => setTimeout(ok, 6000))]).then(() => markShared(d))
 const cardData = (() => { try { return JSON.parse(document.body.dataset.card || 'null') } catch { return null } })()
 if (cardData && cardData.need) setTimeout(() => genCard(cardData), 1200)
+// partido sin empezar: el recuadro lleva una tarjeta propia con toda la información (se dibuja aquí; no pide nada al servidor)
+{ const box = $('.rf-pre-im'), im = box && $('img', box)
+  if (box && im && cardData && cardData.m) (async () => {
+    try { const { preMatchBlob } = await import('./shareCard'); let pre = {}; try { pre = JSON.parse(box.dataset.pre || '{}') } catch { /* sin datos extra */ }
+      const blob = await preMatchBlob({ m: cardData.m, city: cardData.city, site: JSON.parse(document.body.dataset.site || '{}'), pre }); im.src = URL.createObjectURL(blob); im.hidden = false
+    } catch { if (box.dataset.og) { im.src = box.dataset.og; im.hidden = false } } })() }
 document.addEventListener('click', e => { const b = e.target.closest('.sh a[target], [data-copy]'); if (!b || !cardData) return
   if (b.matches('a[target]') && cardData.need) { e.preventDefault(); e.stopImmediatePropagation(); const w = window.open('', '_blank'); waitCard(cardData).then(() => { if (w) w.location = b.href; else location.href = b.href }); return }   // la red social abre cuando la tarjeta ya está guardada
   if (cardData.need) genCard(cardData); setTimeout(() => markShared(cardData), 2500) }, true)

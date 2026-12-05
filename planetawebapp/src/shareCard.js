@@ -133,6 +133,46 @@ export async function matchOgBlob({ m, city, site = {}, link = '' }) {
   return await new Promise((ok, bad) => cv.toBlob(b => b ? ok(b) : bad(new Error('No se pudo crear la imagen.')), 'image/jpeg', 0.85))
 }
 
+// Tarjeta del recuadro de un partido que aún no empieza: lleva TODA la información (liga, día, hora, estadio, escudos, cara a cara y últimos partidos)
+export async function preMatchBlob({ m, city, site = {}, pre = {} }) {
+  try { await Promise.all(['500 20px', '700 20px', '800 20px'].map(f => document.fonts.load(`${f} "Manrope Variable"`))) } catch { /* fuente de respaldo */ }
+  const [logo, ihome, iaway] = await Promise.all([loadImg(site.logoDark || site.logoLight), loadImg(m.hl), loadImg(m.al)])
+  const w = 1200, h = 710, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d')
+  const g = c.createRadialGradient(600, 260, 0, 600, 260, 780); g.addColorStop(0, '#2b6a30'); g.addColorStop(0.65, '#14341a'); g.addColorStop(1, '#0a1c0f'); c.fillStyle = g; c.fillRect(0, 0, w, h)
+  c.save(); c.globalAlpha = 0.03; c.fillStyle = '#fff'; for (let y = 0; y < h; y += 11) c.fillRect(0, y, w, 3); c.restore()
+  const sh = c.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(4,10,6,.70)'); sh.addColorStop(0.4, 'rgba(4,10,6,.25)'); sh.addColorStop(1, 'rgba(4,10,6,.85)'); c.fillStyle = sh; c.fillRect(0, 0, w, h)
+  if (logo) { const lh = 40, lw = Math.min(logo.width * lh / logo.height, 300); c.drawImage(logo, 48, 28, lw, lw * logo.height / logo.width) } else txt(c, site.name || 'Worbita.com', 48, 62, { size: 34, weight: 800 })
+  const tag = esHoy(m.ko) ? 'HOY' : fechaLarga(m.ko).split(',')[0].toUpperCase()
+  c.font = `700 20px ${FONT}`; const tw = textWidth(c, tag, 3) + 46, tx = w - 48 - tw
+  c.save(); roundRect(c, tx, 26, tw, 44, 22); c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.28)'; c.stroke(); c.restore(); txt(c, tag, tx + 23, 56, { size: 20, weight: 700, sp: 3 })
+  txt(c, String(m.league || '').toUpperCase(), 600, 112, { size: 24, weight: 700, color: 'rgba(216,224,218,.9)', align: 'center', sp: 6, max: 900 })
+  txt(c, fechaLarga(m.ko).replace(/^./, x => x.toUpperCase()), 600, 148, { size: 22, weight: 600, color: '#c9d3cc', align: 'center' })
+  for (const [img, name, cx] of [[ihome, m.h, 230], [iaway, m.a, 970]]) {
+    c.save(); c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 20; c.shadowOffsetY = 10
+    if (img) { const r = Math.min(150 / img.width, 150 / img.height), iw = img.width * r, ih = img.height * r; c.drawImage(img, cx - iw / 2, 175 + (150 - ih) / 2, iw, ih) }
+    else { c.beginPath(); c.arc(cx, 250, 72, 0, Math.PI * 2); c.fillStyle = '#1d3b52'; c.fill(); c.restore(); c.save(); txt(c, String(name).split(/\s+/).map(x => x[0]).slice(0, 3).join('').toUpperCase(), cx, 268, { size: 50, weight: 800, align: 'center', color: '#dfe8e2' }) }
+    c.restore(); txt(c, name, cx, 362, { size: 32, weight: 800, align: 'center', max: 380 })
+  }
+  txt(c, 'VS', 600, 262, { size: 86, weight: 800, color: '#b9c4bd', align: 'center' })
+  txt(c, horaCorta(m.ko), 600, 312, { size: 38, weight: 800, color: TEAL, align: 'center' })
+  const venue = [m.venue, city].filter(Boolean).join(' · '); if (venue) txt(c, venue, 600, 388, { size: 22, weight: 600, color: '#aeb9b2', align: 'center', max: 460 })
+  c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(48, 414, w - 96, 1)
+  // cara a cara (izquierda) y últimos partidos (derecha)
+  txt(c, 'CARA A CARA', 48, 454, { size: 20, weight: 800, color: TEAL, sp: 4 })
+  const hh = (pre.h || []).slice(0, 4)
+  if (!hh.length) txt(c, 'Sin enfrentamientos guardados', 48, 496, { size: 24, weight: 600, color: '#aeb9b2' })
+  hh.forEach((x, i) => { const y = 494 + i * 38; txt(c, `${x[0]}  ${x[1] ?? '–'} - ${x[2] ?? '–'}  ${x[3]}`, 48, y, { size: 24, weight: 700, max: 470 }); txt(c, x[4] || '', 548, y, { size: 18, weight: 600, color: '#aeb9b2', align: 'right' }) })
+  c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(600, 434, 1, 240)
+  txt(c, 'ÚLTIMOS PARTIDOS', 652, 454, { size: 20, weight: 800, color: TEAL, sp: 4 })
+  const cols = { g: '#2fb86a', e: '#d6a82b', p: '#e5484d' }, lab = { g: 'G', e: 'E', p: 'P' }
+  ;[[m.h, pre.f?.[0] || []], [m.a, pre.f?.[1] || []]].forEach(([name, f], j) => {
+    const y = 500 + j * 76; txt(c, name, 652, y, { size: 26, weight: 800, max: 500 })
+    if (!f.length) txt(c, 'Sin partidos guardados', 652, y + 36, { size: 20, weight: 600, color: '#aeb9b2' })
+    f.slice(0, 5).forEach((k, i) => { const x = 652 + i * 46; c.beginPath(); c.arc(x + 16, y + 30, 16, 0, Math.PI * 2); c.fillStyle = cols[k] || '#556'; c.fill(); txt(c, lab[k] || '', x + 16, y + 37, { size: 18, weight: 800, align: 'center' }) })
+  })
+  return await new Promise((ok, bad) => cv.toBlob(b => b ? ok(b) : bad(new Error('No se pudo crear la imagen.')), 'image/jpeg', 0.88))
+}
+
 // Deja lista la tarjeta del enlace en el servidor (para que al compartir el enlace salga la imagen del partido). Sirve con o sin sesión;
 // si ya hay una reciente no sube nada. Nunca bloquea: si algo falla, el enlace se comparte igual.
 const subidas = new Map()
