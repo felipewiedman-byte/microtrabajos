@@ -11,6 +11,32 @@
 
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+      <p class="text-[18px] font-extrabold text-slate-900"><%= totalDocs %></p>
+      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Documentos</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+      <p class="text-[18px] font-extrabold text-slate-900"><%= folders.length %></p>
+      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Carpetas</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+      <p class="text-[18px] font-extrabold text-slate-900"><%= (totalBytes / (1024*1024)).toFixed(1) %> MB</p>
+      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Almacenado</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+      <p class="text-[18px] font-extrabold <%= expiringSoonCount > 0 ? 'text-amber-600' : 'text-slate-900' %>"><%= expiringSoonCount %></p>
+      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Vencen en 30 días</p>
+    </div>
+  </div>
+
+  <% if (categoryRows.length) { %>
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
+    <h3 class="font-bold text-[15px] mb-3">Documentos por categoría</h3>
+    <canvas id="docsCategoryChart" height="70"></canvas>
+  </div>
+  <% } %>
+
   <div class="flex flex-wrap items-center gap-2 mb-4 fade-up">
     <form method="get" action="/documentos" class="flex-1 min-w-[220px]">
       <input type="text" name="q" value="<%= q %>" placeholder="Buscar documentos..." class="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -117,5 +143,24 @@
   </div>
   </div>
 </div>
+<% if (categoryRows.length) { %>
+<script>
+  new Chart(document.getElementById('docsCategoryChart'), {
+    type: 'bar',
+    data: {
+      labels: <%- JSON.stringify(categoryRows.map(r => r.category)) %>,
+      datasets: [{ data: <%- JSON.stringify(categoryRows.map(r => r.c)) %>, backgroundColor: '#4f46e5', borderRadius: 8, maxBarThickness: 44 }]
+    },
+    options: {
+      indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+        y: { grid: { display: false }, ticks: { font: { size: 10.5 } } }
+      }
+    }
+  });
+</script>
+<% } %>
 </body>
 </html>

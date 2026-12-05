@@ -227,12 +227,17 @@ app.get('/nutricion', requireAuth, async (req, res, next) => {
   try {
     const uid = req.session.userId;
     const weekStart = mondayOf(new Date());
-    const [recipes, planItems, shoppingLists, recentLogs] = await Promise.all([
+    const [recipes, planItems, shoppingLists, recentLogs, mealTypeRows] = await Promise.all([
       db.query('SELECT * FROM recipes WHERE user_id = ? ORDER BY created_at DESC', [uid]),
       db.query('SELECT * FROM meal_plan_items WHERE user_id = ? AND week_start = ?', [uid, weekStart]),
       db.query('SELECT * FROM shopping_lists WHERE user_id = ? ORDER BY created_at DESC', [uid]),
       db.query('SELECT * FROM meal_logs WHERE user_id = ? ORDER BY log_date DESC, id DESC LIMIT 8', [uid]),
+      db.query('SELECT meal_type, COUNT(*) AS c FROM meal_logs WHERE user_id = ? GROUP BY meal_type', [uid]),
     ]);
+    const mealTypeCounts = MEAL_TYPES.map((mt) => {
+      const row = mealTypeRows.find((r) => r.meal_type === mt);
+      return row ? row.c : 0;
+    });
     const listIds = shoppingLists.map((l) => l.id);
     let itemsByList = {};
     if (listIds.length) {
@@ -254,6 +259,7 @@ app.get('/nutricion', requireAuth, async (req, res, next) => {
       shoppingLists,
       itemsByList,
       recentLogs,
+      mealTypeCounts,
       flash: req.query.flash || null,
     });
   } catch (err) { next(err); }
@@ -590,6 +596,16 @@ app.get('/documentos', requireAuth, async (req, res, next) => {
     const recent = await db.query('SELECT * FROM documents WHERE user_id = ? ORDER BY created_at DESC LIMIT 6', [uid]);
     const currentFolder = folderId ? folders.find((f) => f.id === folderId) : null;
 
+    const [totalRow] = await db.query('SELECT COUNT(*) AS c, COALESCE(SUM(file_size), 0) AS bytes FROM documents WHERE user_id = ?', [uid]);
+    const categoryRows = await db.query(
+      "SELECT COALESCE(category, 'General') AS category, COUNT(*) AS c FROM documents WHERE user_id = ? GROUP BY COALESCE(category, 'General') ORDER BY c DESC LIMIT 6",
+      [uid]
+    );
+    const expiringSoon = await db.query(
+      'SELECT COUNT(*) AS c FROM documents WHERE user_id = ? AND expires_at IS NOT NULL AND expires_at >= CURDATE() AND expires_at <= DATE_ADD(CURDATE(), INTERVAL 30 DAY)',
+      [uid]
+    );
+
     res.render('documentos', {
       user: res.locals.user,
       folders,
@@ -599,6 +615,10 @@ app.get('/documentos', requireAuth, async (req, res, next) => {
       currentFolder,
       view: req.query.view === 'list' ? 'list' : 'grid',
       q,
+      totalDocs: totalRow.c,
+      totalBytes: totalRow.bytes,
+      categoryRows,
+      expiringSoonCount: expiringSoon[0].c,
       flash: req.query.flash || null,
     });
   } catch (err) { next(err); }

@@ -44,6 +44,22 @@ async function run() {
   await render('estadisticas.ejs', { user: fakeUser, stats });
   console.log('ok - estadisticas.ejs renders');
 
+  await render('estadisticas.ejs', {
+    user: fakeUser,
+    stats: {
+      ...stats,
+      topCategories: [],
+      objectiveItem: null,
+      income: 0,
+      expense: 0,
+      balance: 0,
+      habitsByWeekday: [0,0,0,0,0,0,0],
+      upcomingEvents: [],
+      activityChangePct: null,
+    },
+  });
+  console.log('ok - estadisticas.ejs renders with empty state');
+
   await render('habitos.ejs', {
     user: fakeUser,
     flash: null,
@@ -85,9 +101,17 @@ async function run() {
   await render('tareas.ejs', {
     user: fakeUser,
     flash: null,
-    tasks: [{ id: 1, title: 'Pagar arriendo', is_done: 0, priority: 'alta', area: 'Hogar', due_date: '2026-12-05' }],
+    tasks: [
+      { id: 1, title: 'Pagar arriendo', is_done: 0, priority: 'alta', area: 'Hogar', due_date: '2026-12-05' },
+      { id: 2, title: 'Factura vencida', is_done: 0, priority: 'alta', area: 'Finanzas', due_date: '2026-11-20' },
+      { id: 3, title: 'Planear vacaciones', is_done: 0, priority: 'baja', area: null, due_date: '2026-12-20' },
+      { id: 4, title: 'Enviar correo', is_done: 1, priority: 'media', area: 'Trabajo', due_date: '2026-12-01' },
+    ],
   });
   console.log('ok - tareas.ejs renders');
+
+  await render('tareas.ejs', { user: fakeUser, flash: null, tasks: [] });
+  console.log('ok - tareas.ejs renders with empty state');
 
   await render('calendario.ejs', {
     user: fakeUser,
@@ -189,6 +213,7 @@ async function run() {
     shoppingLists: [{ id: 1, title: 'Mercado semanal' }],
     itemsByList: { 1: [{ id: 1, name: 'Tomates', quantity: '1kg', is_checked: 0 }] },
     recentLogs: [{ id: 1, title: 'Avena con fruta', meal_type: 'desayuno', log_date: '2026-12-04' }],
+    mealTypeCounts: [3, 5, 4, 1],
   });
   console.log('ok - nutricion.ejs renders');
 
@@ -202,6 +227,7 @@ async function run() {
     shoppingLists: [],
     itemsByList: {},
     recentLogs: [],
+    mealTypeCounts: [0, 0, 0, 0],
   });
   console.log('ok - nutricion.ejs renders with empty state');
 
@@ -266,6 +292,10 @@ async function run() {
     currentFolder: null,
     view: 'grid',
     q: '',
+    totalDocs: 2,
+    totalBytes: 204800,
+    categoryRows: [{ category: 'Legal', c: 1 }, { category: 'Identidad', c: 1 }],
+    expiringSoonCount: 1,
   });
   console.log('ok - documentos.ejs renders (grid)');
 
@@ -281,6 +311,10 @@ async function run() {
     currentFolder: { id: 1, name: 'Contratos' },
     view: 'list',
     q: '',
+    totalDocs: 1,
+    totalBytes: 204800,
+    categoryRows: [{ category: 'Identidad', c: 1 }],
+    expiringSoonCount: 0,
   });
   console.log('ok - documentos.ejs renders (list, con archivo subido)');
 
@@ -294,6 +328,10 @@ async function run() {
     currentFolder: null,
     view: 'list',
     q: '',
+    totalDocs: 0,
+    totalBytes: 0,
+    categoryRows: [],
+    expiringSoonCount: 0,
   });
   console.log('ok - documentos.ejs renders with empty state (list)');
 

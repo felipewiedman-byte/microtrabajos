@@ -9,35 +9,30 @@
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
   <%- include('partials/topbar', { title: 'Estadísticas', subtitle: 'Tu progreso general, con datos reales' }) %>
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 fade-up">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <p class="text-slate-500 text-[12.5px] font-semibold">Tareas completadas</p>
-      <p class="mt-1.5 text-[24px] font-extrabold text-slate-900"><%= stats.tasks.length - stats.pendingTasks.length %> / <%= stats.tasks.length %></p>
+      <p class="text-slate-500 text-[11.5px] font-semibold mb-1.5">Tareas completadas</p>
+      <p class="text-[22px] font-extrabold text-slate-900"><%= stats.tasks.length - stats.pendingTasks.length %> <span class="text-[13px] text-slate-400 font-semibold">/ <%= stats.tasks.length %></span></p>
     </div>
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <p class="text-slate-500 text-[12.5px] font-semibold">Racha de hábitos</p>
-      <p class="mt-1.5 text-[24px] font-extrabold text-slate-900"><%= stats.habitStreak %> días</p>
+      <p class="text-slate-500 text-[11.5px] font-semibold mb-1.5">Racha de hábitos</p>
+      <p class="text-[22px] font-extrabold text-slate-900"><%= stats.habitStreak %> <span class="text-[13px] text-slate-400 font-semibold">días</span></p>
     </div>
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <p class="text-slate-500 text-[12.5px] font-semibold">Actividad vs. semana anterior</p>
-      <p class="mt-1.5 text-[24px] font-extrabold text-slate-900"><%= stats.activityChangePct === null ? '—' : (stats.activityChangePct >= 0 ? '+' : '') + stats.activityChangePct + '%' %></p>
+      <p class="text-slate-500 text-[11.5px] font-semibold mb-1.5">Actividad vs. semana anterior</p>
+      <p class="text-[22px] font-extrabold <%= stats.activityChangePct === null ? 'text-slate-900' : (stats.activityChangePct >= 0 ? 'text-emerald-600' : 'text-rose-600') %>"><%= stats.activityChangePct === null ? '—' : (stats.activityChangePct >= 0 ? '+' : '') + stats.activityChangePct + '%' %></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[11.5px] font-semibold mb-1.5">Balance del mes</p>
+      <p class="text-[20px] font-extrabold text-slate-900">$<%= stats.balance.toLocaleString('es-CO') %></p>
     </div>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 fade-up fade-d1">
-    <h3 class="font-bold text-[15px] mb-3">Hábitos registrados por día (esta semana)</h3>
-    <div class="flex items-end gap-2 h-24">
-      <% const maxH = Math.max(...stats.habitsByWeekday, 1); %>
-      <% stats.habitsByWeekday.forEach(function(c) { %>
-        <div class="flex-1 rounded <%= c > 0 ? 'bg-indigo-600' : 'bg-slate-100' %>" style="height:<%= c ? Math.max((c/maxH)*100, 10) : 6 %>%"></div>
-      <% }); %>
+  <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-3 mb-4 fade-up fade-d1">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Hábitos registrados por día (esta semana)</h3>
+      <canvas id="habitsWeekChart" height="90"></canvas>
     </div>
-    <div class="flex justify-between mt-1 text-[10px] text-slate-400">
-      <% stats.weekdayNames7.forEach(function(d) { %><span><%= d %></span><% }); %>
-    </div>
-  </div>
-
-  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mt-4 fade-up fade-d2">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[15px] mb-3">Estado de tareas</h3>
       <div class="flex items-center gap-4">
@@ -49,6 +44,38 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-3 mb-4 fade-up fade-d2">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Gastos por categoría (este mes)</h3>
+      <% if (!stats.topCategories.length) { %>
+        <p class="text-slate-400 text-[12.5px] text-center py-10">Sin gastos registrados este mes todavía.</p>
+      <% } else { %>
+        <canvas id="categoriesChart" height="90"></canvas>
+      <% } %>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Ingresos vs. gastos (este mes)</h3>
+      <div class="flex items-end justify-around h-[110px] mb-2">
+        <% const maxIE = Math.max(stats.income, stats.expense, 1); %>
+        <div class="flex flex-col items-center gap-1.5">
+          <div class="w-10 rounded-t-lg bg-emerald-500" style="height:<%= Math.max((stats.income/maxIE)*90, 4) %>px"></div>
+          <span class="text-[10px] font-bold text-slate-400">Ingresos</span>
+        </div>
+        <div class="flex flex-col items-center gap-1.5">
+          <div class="w-10 rounded-t-lg bg-rose-500" style="height:<%= Math.max((stats.expense/maxIE)*90, 4) %>px"></div>
+          <span class="text-[10px] font-bold text-slate-400">Gastos</span>
+        </div>
+      </div>
+      <div class="flex flex-col gap-1 text-[11.5px] border-t border-slate-100 pt-2">
+        <div class="flex items-center justify-between"><span class="text-slate-500">Ingresos</span><b class="text-emerald-600">$<%= stats.income.toLocaleString('es-CO') %></b></div>
+        <div class="flex items-center justify-between"><span class="text-slate-500">Gastos</span><b class="text-rose-600">$<%= stats.expense.toLocaleString('es-CO') %></b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 fade-up fade-d3">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[15px] mb-3">Objetivo actual</h3>
       <% if (stats.objectiveItem) { %>
@@ -63,21 +90,30 @@
         <p class="text-slate-400 text-[12.5px]">No tienes un objetivo activo. Crea uno en el módulo Objetivos.</p>
       <% } %>
     </div>
-  </div>
-
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 fade-up fade-d3">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <p class="text-slate-500 text-[12.5px] font-semibold">Balance del mes</p>
-      <p class="mt-1.5 text-[20px] font-extrabold text-slate-900">$<%= stats.balance.toLocaleString('es-CO') %></p>
-    </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <p class="text-slate-500 text-[12.5px] font-semibold">Eventos próximos</p>
-      <p class="mt-1.5 text-[20px] font-extrabold text-slate-900"><%= stats.upcomingEvents.length %></p>
+      <h3 class="font-bold text-[15px] mb-3">Próximos eventos</h3>
+      <p class="text-[22px] font-extrabold text-slate-900"><%= stats.upcomingEvents.length %></p>
+      <p class="text-[11px] text-slate-400 font-semibold mt-1">Agendados en tu calendario</p>
     </div>
   </div>
   </div>
 </div>
 <script>
+  new Chart(document.getElementById('habitsWeekChart'), {
+    type: 'bar',
+    data: {
+      labels: <%- JSON.stringify(stats.weekdayNames7) %>,
+      datasets: [{ data: <%- JSON.stringify(stats.habitsByWeekday) %>, backgroundColor: '#4f46e5', borderRadius: 8, maxBarThickness: 40 }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
   new Chart(document.getElementById('taskStatusDonut'), {
     type: 'doughnut',
     data: {
@@ -93,6 +129,24 @@
     },
     options: { cutout: '68%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
   });
+
+  <% if (stats.topCategories.length) { %>
+  new Chart(document.getElementById('categoriesChart'), {
+    type: 'bar',
+    data: {
+      labels: <%- JSON.stringify(stats.topCategories.map(c => c.category)) %>,
+      datasets: [{ data: <%- JSON.stringify(stats.topCategories.map(c => c.total)) %>, backgroundColor: '#f43f5e', borderRadius: 8, maxBarThickness: 40 }]
+    },
+    options: {
+      indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+        y: { grid: { display: false }, ticks: { font: { size: 10.5 } } }
+      }
+    }
+  });
+  <% } %>
 </script>
 </body>
 </html>
