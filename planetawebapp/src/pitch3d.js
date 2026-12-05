@@ -69,7 +69,7 @@ export function pitch3d(o) {
     c.fillStyle = '#e8b896'; c.beginPath(); c.arc(hd[0], hd[1], s * .14, 0, 7); c.fill(); c.fillStyle = '#2b1a10'; c.beginPath(); c.arc(hd[0], hd[1] - s * .02, s * .145, Math.PI, 0); c.closePath(); c.fill()
     return [hd[0], hd[1] - s * .22, s]
   }
-  const label = (x, y, txt) => { c.font = '500 ' + Math.max(8, Math.min(11, Wc / 85)) + 'px system-ui,Arial'; c.textAlign = 'center'; c.lineWidth = 2.4; const tw = c.measureText(txt).width / 2 + 3; x = Math.max(tw, Math.min(Wc - tw, x)); c.strokeStyle = '#0009'; c.strokeText(txt, x, y); c.fillStyle = '#ffffffd9'; c.fillText(txt, x, y) }
+  const lbs = []; const label = (x, y, txt) => { c.font = '500 ' + Math.max(8, Math.min(11, Wc / 85)) + 'px system-ui,Arial'; c.textAlign = 'center'; c.lineWidth = 2.4; const tw = c.measureText(txt).width / 2 + 3; if (x < tw || x > Wc - tw || y < 14 || y > Hc - 6) return; const r = [x - tw, x + tw, y - 13, y + 4]; if (lbs.some(q => r[0] < q[1] && r[1] > q[0] && r[2] < q[3] && r[3] > q[2])) return; lbs.push(r); c.strokeStyle = '#0009'; c.strokeText(txt, x, y); c.fillStyle = '#ffffffd9'; c.fillText(txt, x, y) }
   const att0 = el => el?.getAttribute('fill') || '#2f6fe0'
   let last = 0
   const frame = t => {
@@ -92,7 +92,7 @@ export function pitch3d(o) {
     const list = []
     P.forEach((p, i) => { if (!p.gone) list.push([pr(R[i].x, R[i].y, 0)[1], 'p', i]) })
     list.push([pr(RR.x, RR.y, 0)[1], 'r']); list.push([pr(ball.x, ball.y, 0)[1] - .01, 'b']); list.sort((a, b) => a[0] - b[0])
-    list.forEach(([, k, i]) => {
+    lbs.length = 0; list.forEach(([, k, i]) => {
       if (k === 'b') { const g = pr(ball.x, ball.y, 0), b = pr(ball.x, ball.y, ball.z); c.fillStyle = '#0007'; c.beginPath(); c.ellipse(g[0], g[1], g[2] * K * .3, g[2] * K * .1, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.strokeStyle = '#111'; c.lineWidth = 1.2; c.beginPath(); c.arc(b[0], g[1] - (g[1] - b[1]) * K, Math.max(2.6, b[2] * K * .22), 0, 7); c.fill(); c.stroke(); return }
       if (k === 'r') { const up = ref.classList.contains('up'), cd = ref.classList.contains('card'); const hd = fig(RR, '#161616', '#161616', t, { up: up || cd }); if (cd) { const s = pr(RR.x, RR.y, 0)[2]; c.fillStyle = att0(ref.querySelector('.rcc')); c.fillRect(hd[0] + s * K * .18, hd[1] - s * K * .5, s * K * .16, s * K * .24) } return }
       const p = P[i], g = dots[i], cl = g.classList, shirt = att0(g.querySelector('.jb')), shorts = att0(g.querySelector('.jo')), cel = cl.contains('cel'), sad = cl.contains('sad')
