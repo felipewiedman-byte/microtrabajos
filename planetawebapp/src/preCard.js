@@ -122,7 +122,7 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
   const frame = T => {
     const t = T
     upd(); c.clearRect(0, 0, w, h)
-    const z = 1 + .03 * Math.min(1, T / 30), bx = (w - (w + 80) * z) / 2, by = (h - (h + 48) * z) / 2; c.drawImage(bg, bx, by, (w + 80) * z, (h + 48) * z); match(still ? 3.2 : t)   // el césped se acerca muy despacio
+    const z = 1 + .03 * Math.min(1, T / 30), bx = (w - (w + 80) * z) / 2, by = (h - (h + 48) * z) / 2; c.drawImage(bg, bx, by, (w + 80) * z, (h + 48) * z)   // el césped se acerca muy despacio
     c.save(); c.globalAlpha = fade(t, 0, .6)
     if (logo) { const lh = 30, lw = Math.min(logo.width * lh / logo.height, 220); c.drawImage(logo, 48, 34, lw, lw * logo.height / logo.width) } else txt(c, site.name || 'Worbita.com', 48, 58, { size: 24, weight: 600 })
     txt(c, tag, w - 48, 58, { size: 14, weight: 600, align: 'right', sp: 5, color: live ? '#ff8a90' : '#d7dfd9' })
