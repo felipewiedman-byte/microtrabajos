@@ -176,6 +176,7 @@ function teamSim(sp, api) {
   const P = [0, 1].map(t => Array.from({ length: 5 }, (_, i) => ({ x: t ? B.x1 - W * .3 : B.x0 + W * .3, y: B.y0 + H * (.15 + .17 * i), num: NUMS[t][i] })))
   const gk = hk ? [{ x: 175, y: 400 }, { x: 1325, y: 400 }] : null
   let poss = R() < .5 ? 0 : 1, hold = 2, passes = 0, need = 3, fl = null, trail = [], q = [], cool = 0, tt = 0, idle = false
+  let mode = 'build', cut = null, nextCut = 2.5   // jugada en curso: build (pases), fast (contraataque), carry (conducción), long (tiro lejano), putback (rebote)
   const ball = { x: 750, y: 400 }
   const frac = t => { const f = clamp((ball.x - B.x0) / W, 0, 1); return t ? 1 - f : f }
   const goal = t => B.g[t]
@@ -186,7 +187,8 @@ function teamSim(sp, api) {
         let tx, ty
         if (T === poss) {
           tx = T ? B.x1 - W * (line + F[i][0]) : B.x0 + W * (line + F[i][0]); ty = 400 + F[i][1] * H * .46 + Math.sin(tt * .9 + i * 1.7) * 26
-          if (i === hold) { tx = p.x + (T ? -1 : 1) * 70; ty = lerp(p.y, 400, .12) }
+          if (i === hold) { const run = mode === 'fast' || mode === 'carry' ? 150 : mode === 'putback' ? 10 : 70; tx = p.x + (T ? -1 : 1) * run; ty = lerp(p.y, 400 + (mode === 'carry' ? Math.sin(tt * 2.2) * 120 : 0), .12) }
+          else if (cut && cut.T === T && cut.i === i && tt < cut.until) { tx = goal(T)[0] - (T ? -1 : 1) * 190; ty = cut.y }
         } else {
           const a = P[poss][i], og = goal(T ? 0 : 1)
           const own = T === 0 ? [B.x0 + 20, 400] : [B.x1 - 20, 400]
@@ -200,15 +202,16 @@ function teamSim(sp, api) {
     const opts = P[poss].map((p, i) => i).filter(i => i !== hold)
     const dir = poss ? -1 : 1, w = opts.map(i => 1 + Math.max(0, (P[poss][i].x - P[poss][hold].x) * dir) / 300)
     let r = R() * w.reduce((a, b) => a + b, 0), k = 0; for (; k < opts.length - 1; k++) { r -= w[k]; if (r <= 0) break }
-    fl = { kind: 'pass', to: opts[k], k: 0, dur: .5, from: { x: ball.x, y: ball.y } }; passes++
+    fl = { kind: 'pass', to: opts[k], k: 0, dur: .4 + R() * .25, from: { x: ball.x, y: ball.y } }; passes++
+    if (R() < .1) { const tp = P[poss][opts[k]]; let bd = 1e9, bi = 0; P[1 - poss].forEach((d, di) => { const dd = Math.hypot(d.x - tp.x, d.y - tp.y); if (dd < bd) { bd = dd; bi = di } }); fl.steal = bi }   // balón robado
   }
-  const shoot = () => { fl = { kind: 'shot', k: 0, dur: .75, from: { x: ball.x, y: ball.y } } }
-  const turnover = () => { poss = 1 - poss; hold = 2; let best = 0, bd = 1e9; P[poss].forEach((p, i) => { const d = Math.hypot(p.x - ball.x, p.y - ball.y); if (d < bd) { bd = d; best = i } }); hold = best; passes = 0; need = 2 + Math.floor(R() * 3) }
+  const shoot = () => { fl = { kind: 'shot', k: 0, dur: .55 + R() * .5, from: { x: ball.x, y: ball.y } } }
+  const turnover = () => { poss = 1 - poss; hold = 2; let best = 0, bd = 1e9; P[poss].forEach((p, i) => { const d = Math.hypot(p.x - ball.x, p.y - ball.y); if (d < bd) { bd = d; best = i } }); hold = best; passes = 0; const m = R(); if (m < .4) { mode = 'fast'; need = 1 } else if (m < .55) { mode = 'carry'; need = 0 } else if (m < .67) { mode = 'long'; need = 0 } else { mode = 'build'; need = 2 + Math.floor(R() * 3) } }
   const resolveShot = () => {
     const g = goal(poss), sc = q.findIndex(s => s.team === poss)
-    if (sc >= 0) { const s = q.splice(sc, 1)[0]; api.banner(s.label, s.team, true); cool = 1.9; ball.x = g[0]; ball.y = g[1]; trail.length = 0; fl = null; const nx = 1 - poss; poss = nx; hold = 2; passes = 0; need = 3; setTimeout(() => { }, 0); return 'goal' }
+    if (sc >= 0) { const s = q.splice(sc, 1)[0]; api.banner(s.label, s.team, true); cool = 1.9; ball.x = g[0]; ball.y = g[1]; trail.length = 0; fl = null; const nx = 1 - poss; poss = nx; hold = 2; passes = 0; need = 3; mode = 'build'; cut = null; return 'goal' }
     ball.x = g[0] - (poss ? -1 : 1) * 30; ball.y = g[1] + (R() - .5) * 80; fl = null
-    if (R() < .55 || q.length) turnover(); else { hold = Math.floor(R() * 5); passes = 0; need = 1 + Math.floor(R() * 2) }
+    if (R() < .5 || q.length) turnover(); else { let bd = 1e9; P[poss].forEach((p, i) => { const d = Math.hypot(p.x - ball.x, p.y - ball.y); if (d < bd) { bd = d; hold = i } }); passes = 0; if (R() < .6) { mode = 'putback'; need = 0 } else { mode = 'build'; need = 1 + Math.floor(R() * 2) } }   // rebote: el más cercano lo recoge
   }
   return {
     score(team, delta, label) { q.push({ team, label, delta }) },
@@ -216,21 +219,22 @@ function teamSim(sp, api) {
     step(dt) {
       tt += dt; for (const t of trail) t.a -= dt * 1.4; trail = trail.filter(t => t.a > 0)
       if (cool > 0) { cool -= dt; if (cool <= 0) { const o = P[poss]; ball.x = o[2].x; ball.y = o[2].y } }
-      targets(); const sp2 = idle ? .5 : 2.4
+      targets(); if (!cut && !idle && tt > nextCut) { const T = poss, i = [0, 1, 3, 4].filter(k => k !== hold)[Math.floor(R() * 3)]; cut = { T, i, until: tt + .9 + R() * .6, y: 400 + (R() - .5) * 340 }; nextCut = tt + 1.6 + R() * 2.2 } else if (cut && tt >= cut.until) cut = null
+      const sp2 = idle ? .5 : mode === 'fast' ? 3.6 : 2.4
       for (const T of [0, 1]) for (const p of P[T]) { p.x += (p.tx - p.x) * Math.min(1, dt * sp2); p.y += (p.ty - p.y) * Math.min(1, dt * sp2) }
       if (gk) { gk[0].y = lerp(gk[0].y, clamp(ball.y, 340, 460), dt * 3); gk[1].y = lerp(gk[1].y, clamp(ball.y, 340, 460), dt * 3) }
       if (cool > 0) return
       if (fl) {
         fl.k += dt / fl.dur; const k = Math.min(1, fl.k)
-        const tgt = fl.kind === 'pass' ? P[poss][fl.to] : { x: goal(poss)[0], y: goal(poss)[1] }
+        const tgt = fl.kind === 'pass' ? (fl.steal != null ? P[1 - poss][fl.steal] : P[poss][fl.to]) : { x: goal(poss)[0], y: goal(poss)[1] }
         const nx = lerp(fl.from.x, tgt.x, k), ny = lerp(fl.from.y, tgt.y, k)
         trail.push({ x0: ball.x, y0: ball.y, x1: nx, y1: ny, a: .8 }); ball.x = nx; ball.y = ny
-        if (fl.k >= 1) { if (fl.kind === 'pass') { hold = fl.to; fl = null } else resolveShot() }
+        if (fl.k >= 1) { if (fl.kind === 'pass') { if (fl.steal != null) { fl = null; turnover(); mode = 'fast'; need = 1 } else { hold = fl.to; fl = null } } else resolveShot() }
       } else if (!idle) {
         const h = P[poss][hold]; ball.x = lerp(ball.x, h.x + (poss ? -14 : 14), .4); ball.y = lerp(ball.y, h.y, .4)
         fl = null; this.t = (this.t || 0) + dt
         const want = q.some(s => s.team === poss) ? Math.min(need, passes + 1) : need
-        if (this.t > .75 + R() * .5) { this.t = 0; if (q.length && !q.some(s => s.team === poss) && passes >= 1) { shoot(); fl.miss = true } else if (passes >= want) shoot(); else pass() }
+        if (this.t > (mode === 'putback' ? .3 : mode === 'long' ? .45 : mode === 'carry' ? 1.15 : mode === 'fast' ? .55 : .75 + R() * .5)) { this.t = 0; if (q.length && !q.some(s => s.team === poss) && passes >= 1) { shoot(); fl.miss = true } else if (passes >= want) shoot(); else pass() }
       } else { const h = P[poss][hold]; ball.x = lerp(ball.x, h.x, .2); ball.y = lerp(ball.y, h.y, .2) }
     },
     draw3(c) {
