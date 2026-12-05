@@ -74,16 +74,28 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
   const cd = () => { const s = Math.max(0, Math.floor((m.ko - Date.now()) / 1000)); if (s <= 0) return 'EMPIEZA AHORA'; const d = Math.floor(s / 86400), hr = Math.floor(s % 86400 / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60, z = n => String(n).padStart(2, '0'); return 'EMPIEZA EN ' + (d ? d + ' D ' : '') + z(hr) + ':' + z(mi) + ':' + z(se) }
   const fade = (t, d, dur = .8) => eOut((t - d) / dur)
   const crestAt = (img, name, cx, t, d, side) => {
-    const a = fade(t, d), dx = (1 - a) * 40 * side, cy = 262 + Math.sin(t * 1.3 + side) * 3
+    const a = fade(t, d, .7), dx = (1 - a) * 260 * side, cy = 262 + Math.sin(t * 1.3 + side) * 3
     c.save(); c.globalAlpha = a; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 18; c.shadowOffsetY = 8
     if (img) { const r = Math.min(150 / img.width, 150 / img.height), iw = img.width * r, ih = img.height * r; c.drawImage(img, cx - dx - iw / 2, cy - ih / 2, iw, ih); c.restore() }
     else { c.beginPath(); c.arc(cx - dx, cy, 66, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.10)'; c.fill(); c.restore(); c.save(); c.globalAlpha = a; txt(c, String(name).split(/\s+/).map(x => x[0]).slice(0, 3).join('').toUpperCase(), cx - dx, cy + 12, { size: 34, weight: 300, align: 'center', color: '#e8efe9', sp: 3 }); c.restore() }
     c.save(); c.globalAlpha = a; txt(c, name, cx - dx, 402, { size: 28, weight: 600, align: 'center', max: 400 }); c.restore()
   }
   const line = (x1, y1, x2, y2, a) => { c.fillStyle = W + a + ')'; c.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1)) }
-  const frame = t => {
+  // paneles diagonales de transición (estilo cabecera de TV): p=1 cubre todo, p=0 está fuera
+  const wipe = (p, side) => {
+    if (p <= 0) return; const e = p * p * (3 - 2 * p), sk = 220
+    c.save(); c.beginPath(); const x0 = side > 0 ? w + sk - e * (w + sk * 2) : -sk + e * (w + sk * 2)
+    c.moveTo(side > 0 ? x0 : x0 - w - sk * 2, 0); c.lineTo(side > 0 ? w + sk * 2 : x0, 0); c.lineTo(side > 0 ? w + sk * 2 - sk : x0 - sk, h); c.lineTo(side > 0 ? x0 - sk : x0 - w - sk * 3, h); c.closePath()
+    const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#04130c'); g.addColorStop(1, '#0a2a1d'); c.fillStyle = g; c.fill()
+    c.restore()
+    const ex = side > 0 ? x0 : x0, ex2 = ex - sk * (side > 0 ? 1 : 1)
+    c.save(); c.fillStyle = 'rgba(63,174,122,.95)'; c.beginPath(); c.moveTo(ex, 0); c.lineTo(ex + 14, 0); c.lineTo(ex + 14 - sk, h); c.lineTo(ex - sk, h); c.closePath(); c.fill()
+    c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(ex + 14, 0); c.lineTo(ex + 20, 0); c.lineTo(ex + 20 - sk, h); c.lineTo(ex + 14 - sk, h); c.closePath(); c.fill(); c.restore()
+  }
+  const frame = T => {
+    const cyc = !still && !live && !done, t = cyc ? T % 9 : T
     upd(); c.clearRect(0, 0, w, h)
-    const z = 1 + .03 * Math.min(1, t / 30), bx = (w - (w + 80) * z) / 2, by = (h - (h + 48) * z) / 2; c.drawImage(bg, bx, by, (w + 80) * z, (h + 48) * z)   // el césped se acerca muy despacio
+    const z = 1 + .03 * Math.min(1, T / 30), bx = (w - (w + 80) * z) / 2, by = (h - (h + 48) * z) / 2; c.drawImage(bg, bx, by, (w + 80) * z, (h + 48) * z)   // el césped se acerca muy despacio
     c.save(); c.globalAlpha = fade(t, 0, .6)
     if (logo) { const lh = 30, lw = Math.min(logo.width * lh / logo.height, 220); c.drawImage(logo, 48, 34, lw, lw * logo.height / logo.width) } else txt(c, site.name || 'Worbita.com', 48, 58, { size: 24, weight: 600 })
     txt(c, tag, w - 48, 58, { size: 14, weight: 600, align: 'right', sp: 5, color: live ? '#ff8a90' : '#d7dfd9' })
@@ -96,7 +108,7 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
       txt(c, `${m.gh ?? 0}   ${m.ga ?? 0}`, 600, 282, { size: 76, weight: 300, align: 'center' }); line(588, 252, 612, 254, .5)
       txt(c, done ? 'FINAL' : (m.st === 'HT' ? 'ENTRETIEMPO' : m.info ? 'EN VIVO · ' + String(m.info).toUpperCase() : 'EN VIVO' + (m.el ? ` · ${m.el}'` : '')), 600, 326, { size: 14, weight: 600, color: done ? '#cfd8d1' : '#ff8a90', align: 'center', sp: 5 })
     } else {
-      txt(c, 'VS', 600, 262, { size: 40, weight: 300, color: '#e8efe9', align: 'center', sp: 10 }); txt(c, hora, 600, 310, { size: 28, weight: 500, color: '#fff', align: 'center' })
+      { const q = Math.max(0, Math.min(1, (t - 1.1) / .35)), k = 1 + 1.6 * (1 - eOut(q)); c.save(); c.globalAlpha = q; c.translate(600, 250); c.scale(k, k); txt(c, 'VS', 0, 12, { size: 40, weight: 300, color: '#e8efe9', align: 'center', sp: 10 }); c.restore(); if (t > 1.4 && t < 1.8) { c.save(); c.globalAlpha = (1.8 - t) / .4 * .35; c.fillStyle = '#fff'; c.beginPath(); c.arc(600, 250, 40 + (t - 1.4) * 260, 0, 7); c.fill(); c.restore() } } txt(c, hora, 600, 310, { size: 28, weight: 500, color: '#fff', align: 'center' })
       if (!share) txt(c, cd(), 600, 346, { size: 13, weight: 600, color: '#8fd9bf', align: 'center', sp: 4 })   // la cuenta atrás no va en la imagen que se comparte (quedaría desfasada)
     }
     c.restore()
@@ -116,6 +128,8 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
     if (!hh.length) txt(c, 'Sin enfrentamientos guardados', 600, 618 + yo, { size: 14, weight: 400, color: '#9aa8a0', align: 'center' })
     hh.forEach((x, n) => { const yy = 590 + n * 26 + yo; txt(c, x[0], 600 - 30, yy, { size: 13, weight: 500, align: 'right', max: 150, color: '#e3eae5' }); txt(c, `${x[1] ?? '–'} - ${x[2] ?? '–'}`, 600, yy, { size: 14, weight: 700, align: 'center' }); txt(c, x[3], 600 + 30, yy, { size: 13, weight: 500, align: 'left', max: 150, color: '#e3eae5' }) })
     c.restore()
+    if (cyc && t > 3.4 && t < 4.6) { const q = (t - 3.4) / 1.2, x = -300 + q * (w + 600); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(x, 0, x + 220, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.transform(1, 0, -.3, 1, 0, 0); c.fillRect(x, 0, 220, h); c.restore() }
+    if (!still) { if (t < .9) wipe(1 - t / .9, 1); if (cyc && t > 8.2) wipe((t - 8.2) / .8, -1) }
   }
   if (still) { frame(10); return () => {} }
   let raf = 0, last = 0, on = true, t0 = performance.now(); const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { on = es[0].isIntersecting }) : null; io?.observe(cv)
