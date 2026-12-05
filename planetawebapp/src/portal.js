@@ -205,6 +205,23 @@ const onEvent = ev => {
   runQ()
 }
 
+// actualización sin saltos: solo se tocan los nodos que cambian de verdad; lo que pintó el navegador (cancha 3D, botones de compartir, pronósticos) se respeta
+const KEEP = '.lp,.sp-stage,.rs[data-ok]'
+const patch = (o, n) => {
+  const oa = [...o.childNodes].filter(k => !(k.nodeType === 1 && k.matches(KEEP))), na = [...n.childNodes]
+  if (!na.length && oa.some(k => k.nodeType === 1)) return
+  if (oa.length === na.length && oa.every((k, i) => k.nodeType === na[i].nodeType && k.nodeName === na[i].nodeName)) {
+    oa.forEach((k, i) => { const m = na[i]
+      if (k.nodeType !== 1) { if (k.data !== m.data) k.data = m.data; return }
+      if (k.isEqualNode(m) || k.matches('.rs')) return
+      for (const a of [...k.attributes]) if (!m.hasAttribute(a.name) && a.name !== 'open' && !a.name.endsWith('-ok') && a.name !== 'style' && a.name !== 'class') k.removeAttribute(a.name)
+      for (const a of [...m.attributes]) if (a.name !== 'open' && k.getAttribute(a.name) !== a.value) { if (a.name === 'class' && /\b(on|open|sel)\b/.test(k.className) && k.matches('.chip,details')) continue; k.setAttribute(a.name, a.value) }
+      patch(k, m) })
+    return }
+  const at = oa.length ? oa[oa.length - 1].nextSibling : null
+  oa.forEach(k => k.remove()); na.forEach(k => o.insertBefore(document.importNode(k, true), at))
+}
+window.__patch = patch
 // marcadores al día: se vuelve a pedir la página y se cambian solo las partes que se mueven (no se pierde lo que tengas abierto)
 let refreshing = false
 const liveRefresh = async () => {
@@ -218,18 +235,17 @@ const liveRefresh = async () => {
     if (!olw) {
       const nmh = $('.mh', doc), omh = $('.mh'), ng = $('.g3', doc), og = $('.g3'); if (!nmh || !omh || !ng || !og) return
       const awayOn = !!$('#pt-a')?.checked
-      omh.innerHTML = nmh.innerHTML; og.innerHTML = ng.innerHTML
+      patch(omh, nmh); patch(og, ng)
       if (awayOn && $('#pt-a')) $('#pt-a').checked = true
       if (doc.body.dataset.card) document.body.dataset.card = doc.body.dataset.card
       paintF(); return
     }
     if (!nlw || !nm || !om) return
     const open = new Set($$('details.mx[open]').map(x => x.dataset.id)), closed = new Set($$('details.lg:not([open])').map(x => x.dataset.k)), sc = $$('.lcs').map(x => x.scrollLeft)
-    const keepSt = $('.sp-stage'); keepSt?.remove()
-    const keepLp = $('.lp'); keepLp?.remove()
-    olw.innerHTML = nlw.innerHTML; om.innerHTML = nm.innerHTML
-    if (keepLp) { const nd = $('#lp'); if (nd && nd.dataset.id === keepLp.dataset.id) nd.after(keepLp); else livePitch() } else livePitch()
-    { const nd2 = $('#sp-data'); if (keepSt && nd2) nd2.after(keepSt); stageSync() }
+    const lpId = $('.lp')?.dataset.id
+    patch(olw, nlw); patch(om, nm)
+    { const nd = $('#lp'); if (!$('.lp') || (nd && nd.dataset.id !== lpId)) { $('.lp')?.remove(); livePitch() } }
+    stageSync()
     $$('details.mx', om).forEach(x => { if (open.has(x.dataset.id)) x.open = true })
     $$('details.lg', om).forEach(x => { if (closed.has(x.dataset.k)) x.open = false })
     $$('.lcs').forEach((x, i) => { x.scrollLeft = sc[i] || 0 })
