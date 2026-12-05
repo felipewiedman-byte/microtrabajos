@@ -35,14 +35,20 @@
 
     const last8 = stats.transactions.slice(0, 8).slice().reverse();
     const flowLabels = last8.length ? last8.map(t => new Date(t.tx_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'})) : ['Sin datos'];
-    const flowIncome = []; const flowExpense = [];
+    const flowIncome = []; const flowExpense = []; const flowBalance = [];
     let runningIncome = 0, runningExpense = 0;
     last8.forEach(t => {
       if (t.type === 'ingreso') runningIncome += Number(t.amount); else runningExpense += Number(t.amount);
       flowIncome.push(runningIncome);
       flowExpense.push(runningExpense);
+      flowBalance.push(runningIncome - runningExpense);
     });
-    if (!last8.length) { flowIncome.push(0); flowExpense.push(0); }
+    if (!last8.length) { flowIncome.push(0); flowExpense.push(0); flowBalance.push(0); }
+
+    const weekdayNames = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+    const weekdayCounts = [0,0,0,0,0,0,0];
+    stats.transactions.slice(0, 14).forEach(t => { weekdayCounts[new Date(t.tx_date).getDay()]++; });
+    const totalExpense = catData.reduce((a,b) => a + b, 0);
   %>
 
   <div class="flex items-center gap-2 bg-white rounded-full px-3.5 py-2 shadow-sm text-[12.5px] font-semibold w-fit mb-5 -mt-2">
@@ -60,7 +66,8 @@
       </div>
       <p class="text-white/50 text-[12.5px] font-medium">Balance total</p>
       <p class="mt-1.5 text-[28px] font-extrabold tracking-tight">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
-      <p class="mt-2 text-[11.5px] text-white/40"><%= balancePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+      <p class="mt-1 text-[11.5px] text-white/40"><%= balancePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+      <div class="h-9 mt-2 -mx-1"><canvas id="sparkBalance"></canvas></div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-100">
@@ -72,7 +79,8 @@
       </div>
       <p class="text-slate-500 text-[12.5px] font-medium">Ingresos del mes</p>
       <p class="mt-1.5 text-[28px] font-extrabold tracking-tight text-slate-900">$<%= stats.income.toLocaleString('es-CO') %></p>
-      <p class="mt-2 text-[11.5px] text-slate-400"><%= incomePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+      <p class="mt-1 text-[11.5px] text-slate-400"><%= incomePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+      <div class="h-9 mt-2 -mx-1"><canvas id="sparkIncome"></canvas></div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-100">
@@ -84,13 +92,18 @@
       </div>
       <p class="text-slate-500 text-[12.5px] font-medium">Gastos del mes</p>
       <p class="mt-1.5 text-[28px] font-extrabold tracking-tight text-slate-900">$<%= stats.expense.toLocaleString('es-CO') %></p>
-      <p class="mt-2 text-[11.5px] text-slate-400"><%= expensePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+      <p class="mt-1 text-[11.5px] text-slate-400"><%= expensePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+      <div class="h-9 mt-2 -mx-1"><canvas id="sparkExpense"></canvas></div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-100 flex flex-col items-center">
       <span class="w-full text-slate-500 text-[12.5px] font-semibold mb-1">Desglose de gastos</span>
-      <div class="w-full h-[140px] flex items-center justify-center">
+      <div class="w-full h-[150px] flex items-center justify-center relative">
         <canvas id="expenseDonut"></canvas>
+        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-6">
+          <span class="text-[9.5px] text-slate-400 font-semibold">Total</span>
+          <span class="text-[15px] font-extrabold text-slate-900">$<%= totalExpense.toLocaleString('es-CO') %></span>
+        </div>
       </div>
     </div>
   </div>
@@ -118,7 +131,14 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.3fr] gap-4 mb-5">
+    <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-[15px]">Actividad financiera (14 días)</h3>
+      </div>
+      <canvas id="activityChart" height="130"></canvas>
+    </div>
+
     <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-100">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-bold text-[15px]">Tareas de hoy</h3>
@@ -138,7 +158,9 @@
         </div>
       <% } %>
     </div>
+  </div>
 
+  <div class="grid grid-cols-1 gap-4 mb-5">
     <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-100">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-bold text-[15px]">Próximos eventos y últimos movimientos</h3>
@@ -170,32 +192,76 @@
 </div>
 
 <script>
+  function sparkline(id, data, color) {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    new Chart(ctx, {
+      type: 'line',
+      data: { labels: data.map((_,i)=>i), datasets: [{ data, borderColor: color, backgroundColor: color + '22', fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: { x: { display: false }, y: { display: false } },
+        elements: { line: { capBezierPoints: true } }
+      }
+    });
+  }
+  sparkline('sparkBalance', <%- JSON.stringify(flowBalance) %>, '#a5b4fc');
+  sparkline('sparkIncome', <%- JSON.stringify(flowIncome) %>, '#10b981');
+  sparkline('sparkExpense', <%- JSON.stringify(flowExpense) %>, '#e11d48');
+
   const donutCtx = document.getElementById('expenseDonut');
   new Chart(donutCtx, {
     type: 'doughnut',
     data: {
       labels: <%- JSON.stringify(catLabels) %>,
-      datasets: [{ data: <%- JSON.stringify(catData) %>, backgroundColor: <%- JSON.stringify(catColors) %>, borderWidth: 0 }]
+      datasets: [{ data: <%- JSON.stringify(catData) %>, backgroundColor: <%- JSON.stringify(catColors) %>, borderWidth: 0, hoverOffset: 6 }]
     },
     options: {
-      cutout: '70%',
-      plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, font: { size: 10 } } } }
+      cutout: '72%',
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, font: { size: 10 }, padding: 10 } } }
     }
   });
 
   const flowCtx = document.getElementById('flowChart');
+  const incomeGrad = flowCtx.getContext('2d').createLinearGradient(0, 0, 0, 220);
+  incomeGrad.addColorStop(0, 'rgba(81,70,214,0.35)');
+  incomeGrad.addColorStop(1, 'rgba(81,70,214,0.02)');
+  const expenseGrad = flowCtx.getContext('2d').createLinearGradient(0, 0, 0, 220);
+  expenseGrad.addColorStop(0, 'rgba(216,57,44,0.28)');
+  expenseGrad.addColorStop(1, 'rgba(216,57,44,0.02)');
   new Chart(flowCtx, {
     type: 'line',
     data: {
       labels: <%- JSON.stringify(flowLabels) %>,
       datasets: [
-        { label: 'Ingresos', data: <%- JSON.stringify(flowIncome) %>, borderColor: '#5146d6', backgroundColor: 'rgba(81,70,214,0.08)', fill: true, tension: 0.35, pointRadius: 2 },
-        { label: 'Gastos', data: <%- JSON.stringify(flowExpense) %>, borderColor: '#d8392c', backgroundColor: 'rgba(216,57,44,0.06)', fill: true, tension: 0.35, pointRadius: 2 },
+        { label: 'Ingresos', data: <%- JSON.stringify(flowIncome) %>, borderColor: '#5146d6', backgroundColor: incomeGrad, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#5146d6', pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2.5 },
+        { label: 'Gastos', data: <%- JSON.stringify(flowExpense) %>, borderColor: '#d8392c', backgroundColor: expenseGrad, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#d8392c', pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2.5 },
       ]
     },
     options: {
-      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
-      scales: { y: { ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 10 } } } }
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 }, usePointStyle: true } } },
+      scales: {
+        y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 }, callback: v => '$' + v.toLocaleString('es-CO') } },
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  const actCtx = document.getElementById('activityChart');
+  new Chart(actCtx, {
+    type: 'bar',
+    data: {
+      labels: <%- JSON.stringify(weekdayNames) %>,
+      datasets: [{ data: <%- JSON.stringify(weekdayCounts) %>, backgroundColor: '#5146d6', borderRadius: 6, maxBarThickness: 26 }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
     }
   });
 </script>
