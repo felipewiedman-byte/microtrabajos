@@ -1666,7 +1666,7 @@ const server = http.createServer(async (req, res) => {
       const origin = portalOrigin(req), ck = origin + url.pathname, ae = String(req.headers['accept-encoding'] || ''), enc = /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : ''
       let ent = portalCache.get(ck)
       if (!ent || ent.exp < Date.now()) {
-        const pg = await SPORTS.ARCH.page(url.pathname).catch(() => null)
+        const pg = await SPORTS.ARCH.page(url.pathname, url.search).catch(() => null)
         if (pg && pg.location) { res.writeHead(301, { Location: origin + pg.location, 'Cache-Control': 'public, max-age=86400' }); return res.end() }   // partido ya borrado: su enlace lleva a su liga
         if (!pg) ent = null
         else {

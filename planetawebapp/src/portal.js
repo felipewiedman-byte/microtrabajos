@@ -47,6 +47,7 @@ document.addEventListener('click', e => {
   const c = e.target.closest('.chip'); if (!c) return
   const chips = c.closest('[data-chips]'), spChips = c.closest('[data-spchips]')
   if (chips) { lgSel = c.dataset.lg; $$('.chip', chips).forEach(x => x.classList.toggle('on', x === c)); refresh() }
+  else if (spChips?.dataset.go) { location.href = c.dataset.sp === 'all' ? '/partidos' : '/partidos/' + c.dataset.sp }
   else if (spChips) { spSel = c.dataset.sp; $$('.chip', spChips).forEach(x => x.classList.toggle('on', x === c)); refresh(); stageSync() }
 })
 
