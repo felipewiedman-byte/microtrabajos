@@ -624,3 +624,6 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 .sctb table.tb,.stp table.tb,.lgx table.tb{display:table!important;overflow:visible!important;table-layout:fixed;width:100%!important;max-width:100%}
 .sctb,.stp,.lgx{overflow-x:hidden!important}
 .sctb table.tb td.tn,.sctb table.tb td:nth-child(2),.sctb table.tb td:nth-child(3){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* fila de fechas + filtros de estado: cabe en una línea aun con cifras de 3 dígitos */
+@media(min-width:701px){.mn .bar a{white-space:nowrap}.mn .bar>a{padding:6px 6px}.mn .bar .tb{flex:none;gap:4px}.mn .bar .tb a{padding:7px 6px!important;font-size:12.5px}}
+@media(min-width:1181px) and (max-width:1340px){.mn .bar .tb{margin-left:0;flex:1 1 100%}}
