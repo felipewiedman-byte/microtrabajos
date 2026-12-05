@@ -126,7 +126,7 @@ export function pitch3d(o) {
     else if (f.kind === 'c') { setCar(f.to); sim.decide = .5 }
     else { const t = P[f.from].t, k = P.findIndex(q => q.t !== t && q.gk && !q.gone), r = Math.random()
       if (r < .45 && k >= 0) { setCar(k); sim.decide = 1.4 } else if (r < .7) deadBall('corner', t ? 0 : W, f.y1 < H / 2 ? .6 : H - .6, t)
-      else if (k >= 0) deadBall('arco', t ? W - 5.5 : 5.5, H / 2, 1 - t); else setCar(nearestTo(1 - t, ball.x, ball.y, true)) }
+      else if (k >= 0) deadBall('arco', t ? 5.5 : W - 5.5, H / 2, 1 - t); else setCar(nearestTo(1 - t, ball.x, ball.y, true)) }
   }
   const simStart = () => { const [gx0, gy0] = getBall(); ball.x = gx0; ball.y = gy0; ball.z = .22; ball.from = null; sim.on = true; const k = nearestTo(null, gx0, gy0, false); setCar(k < 0 ? 0 : k) }
   const simStep = dt => {
