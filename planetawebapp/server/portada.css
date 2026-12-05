@@ -767,3 +767,17 @@ table .lo.ini,.lgx .lo.ini{width:20px!important;height:20px!important;min-width:
 .bpx .pred .pf .go{height:26px;padding:0 14px!important;font-size:12px}
 .bpx .pred .pf .ok{font-size:11px}
 .bpx .pred .pg .pq,.bpx .bpfree .pg .pq{font:700 11px Inter,sans-serif!important;line-height:1.2!important}.bpx .pred .pg{padding:4px 8px!important}
+
+/* pronóstico dentro de apuestas: una sola cuadrícula de 4 columnas, el botón Guardar es una celda más (sin línea propia) */
+.bpx .bpfree{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+.bpx .bpfree h4{display:none!important}
+.bpx .bpfree .pgs{display:contents!important}
+.bpx .bpfree .pgs .pg:first-child{grid-column:span 2}
+.bpx .bpfree .pf{grid-column:auto!important;grid-row:auto!important;display:flex;flex-direction:column-reverse;justify-content:center;align-items:stretch;gap:4px;padding:5px 8px!important;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:4px;min-width:0}
+.bpx .bpfree .pf .go{width:100%!important;height:30px}
+.bpx .bpfree .pf .ok{font-size:10.5px;text-align:center;flex:none}.bpx .bpfree .pf .ok:empty{display:none}
+@media(max-width:760px){.bpx .bpfree{grid-template-columns:repeat(2,minmax(0,1fr))!important}.bpx .bpfree .pgs .pg:first-child{grid-column:span 2}}
+/* varias casas: sus botones pasan a una fila propia, iguales en ancho */
+.bpx .bpc:has(.bet-go:nth-child(2)){flex:1 1 100%!important;border-left:0!important;padding:0!important}
+.bpx .bpc:has(.bet-go:nth-child(2)) .bet-go{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bpx .bpg:has(.bpc .bet-go:nth-child(2)){flex-wrap:wrap!important}.bpx .bpg:has(.bpc .bet-go:nth-child(2)) .bpk{flex:1 1 30%}
