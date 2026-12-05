@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Alimentación — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'nutricion', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Alimentación', subtitle: 'Planifica tus comidas, recetas y lista de compras' }) %>
+
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+  <%
+    const DIAS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+    const MEAL_LABEL = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', cena: 'Cena', merienda: 'Merienda' };
+  %>
+
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold text-[15px]">Plan semanal</h3>
+      <span class="text-[11px] text-slate-400 font-semibold">Semana del <%= new Date(weekStart).toLocaleDateString('es-CO', {day:'numeric', month:'long'}) %></span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[720px]">
+        <thead>
+          <tr>
+            <th class="w-24"></th>
+            <% DIAS.forEach(function(d) { %><th class="text-[10.5px] font-bold text-slate-500 pb-2 text-center"><%= d %></th><% }); %>
+          </tr>
+        </thead>
+        <tbody>
+          <% mealTypes.forEach(function(mt) { %>
+            <tr>
+              <td class="text-[10.5px] font-bold text-slate-400 pr-2 align-top pt-2"><%= MEAL_LABEL[mt] %></td>
+              <% for (let day = 0; day < 7; day++) {
+                   const cell = planByCell[day + '_' + mt];
+              %>
+                <td class="align-top p-1">
+                  <% if (cell) { %>
+                    <div class="bg-indigo-50 rounded-lg p-1.5 text-[10px] font-semibold text-indigo-700 min-h-[40px]">
+                      <%= cell.title || ('Receta #' + cell.recipe_id) %>
+                      <form method="post" action="/nutricion/plan" class="mt-1">
+                        <input type="hidden" name="dayOfWeek" value="<%= day %>">
+                        <input type="hidden" name="mealType" value="<%= mt %>">
+                        <button type="submit" class="text-[9px] text-rose-500 font-bold">Quitar</button>
+                      </form>
+                    </div>
+                  <% } else { %>
+                    <form method="post" action="/nutricion/plan" class="min-h-[40px]">
+                      <input type="hidden" name="dayOfWeek" value="<%= day %>">
+                      <input type="hidden" name="mealType" value="<%= mt %>">
+                      <select name="recipeId" onchange="this.form.submit()" class="w-full text-[9.5px] rounded-lg border border-dashed border-slate-200 px-1 py-2.5 text-slate-400 bg-slate-50">
+                        <option value="">+ añadir</option>
+                        <% recipes.forEach(function(r) { %><option value="<%= r.id %>"><%= r.title %></option><% }); %>
+                      </select>
+                    </form>
+                  <% } %>
+                </td>
+              <% } %>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between mb-3 fade-up fade-d1">
+    <h3 class="font-bold text-[15px]">Tus recetas</h3>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up fade-d1">
+    <% recipes.forEach(function(r) { %>
+      <a href="/nutricion/recetas/<%= r.id %>" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition">
+        <% if (r.image_url) { %>
+          <div class="h-28 bg-slate-100 bg-cover bg-center" style="background-image:url('<%= r.image_url %>')"></div>
+        <% } else { %>
+          <div class="h-28 bg-gradient-to-br from-emerald-100 to-emerald-50 flex items-center justify-center">
+            <svg class="w-8 h-8 text-emerald-400" viewBox="0 0 24 24" fill="none"><path d="M7 3v7a2 2 0 002 2v9M9 3v6M11 3v6M17 3c-1.5 2-2 4-2 7a2 2 0 002 2v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        <% } %>
+        <div class="p-3">
+          <p class="text-[13px] font-bold truncate"><%= r.title %></p>
+          <p class="mt-0.5 text-[10.5px] text-slate-400"><%= r.category || 'General' %><% if (r.prep_minutes) { %> · <%= r.prep_minutes %> min<% } %></p>
+        </div>
+      </a>
+    <% }); %>
+    <form method="post" action="/nutricion/recetas" class="bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-3 flex flex-col gap-2 justify-center">
+      <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Nueva receta</p>
+      <input type="text" name="title" required placeholder="Nombre" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
+      <input type="text" name="category" placeholder="Categoría" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
+      <input type="number" name="prepMinutes" placeholder="Minutos" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
+      <button class="bg-[#2457d6] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear</button>
+    </form>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mb-4 fade-up fade-d2">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Listas de compras</h3>
+      <% if (!shoppingLists.length) { %><p class="text-slate-400 text-[12.5px] mb-3">Sin listas todavía.</p><% } %>
+      <div class="flex flex-col gap-3 mb-3">
+        <% shoppingLists.forEach(function(l) { %>
+          <div class="rounded-xl border border-slate-100 p-3">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-[13px] font-bold"><%= l.title %></p>
+              <form method="post" action="/nutricion/compras/<%= l.id %>/delete"><button class="text-[10.5px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar lista</button></form>
+            </div>
+            <% (itemsByList[l.id] || []).forEach(function(it) { %>
+              <div class="flex items-center gap-2 py-1 text-[12px]">
+                <form method="post" action="/nutricion/items/<%= it.id %>/toggle">
+                  <button type="submit" class="w-4 h-4 rounded border-2 flex items-center justify-center <%= it.is_checked ? 'bg-emerald-500 border-emerald-500' : 'border-slate-300' %>"></button>
+                </form>
+                <span class="flex-1 <%= it.is_checked ? 'line-through text-slate-400' : '' %>"><%= it.name %><% if (it.quantity) { %> · <%= it.quantity %><% } %></span>
+                <form method="post" action="/nutricion/items/<%= it.id %>/delete"><button class="text-[10px] text-slate-400 hover:text-rose-600" type="submit">✕</button></form>
+              </div>
+            <% }); %>
+            <form method="post" action="/nutricion/compras/<%= l.id %>/items" class="mt-2 flex gap-1.5">
+              <input type="text" name="name" placeholder="Producto" required class="flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-[11.5px]">
+              <input type="text" name="quantity" placeholder="Cant." class="w-16 rounded-lg border border-slate-200 px-2 py-1.5 text-[11.5px]">
+              <button class="text-[11px] font-bold text-indigo-600" type="submit">+</button>
+            </form>
+          </div>
+        <% }); %>
+      </div>
+      <form method="post" action="/nutricion/compras" class="flex gap-2">
+        <input type="text" name="title" required placeholder="Nueva lista (ej: Mercado semanal)" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[12.5px]">
+        <button class="bg-[#2457d6] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear</button>
+      </form>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Registro de comidas</h3>
+      <form method="post" action="/nutricion/registro" class="bg-slate-50 rounded-xl p-3 mb-3 grid grid-cols-2 gap-2">
+        <select name="mealType" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2 sm:col-span-1">
+          <% mealTypes.forEach(function(mt) { %><option value="<%= mt %>"><%= MEAL_LABEL[mt] %></option><% }); %>
+        </select>
+        <input type="date" name="logDate" value="<%= new Date().toISOString().slice(0,10) %>" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px]">
+        <input type="text" name="title" required placeholder="¿Qué comiste?" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2">
+        <button class="col-span-2 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[12px] px-3 py-2 rounded-lg" type="submit">Registrar</button>
+      </form>
+      <% if (!recentLogs.length) { %><p class="text-slate-400 text-[12.5px]">Sin comidas registradas todavía.</p><% } %>
+      <div class="flex flex-col divide-y divide-slate-100">
+        <% recentLogs.forEach(function(lg) { %>
+          <div class="flex items-center gap-2.5 py-2">
+            <div class="flex-1 min-w-0">
+              <p class="text-[12.5px] font-semibold truncate"><%= lg.title %></p>
+              <p class="text-[10.5px] text-slate-400"><%= MEAL_LABEL[lg.meal_type] %> · <%= new Date(lg.log_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>
+            </div>
+            <form method="post" action="/nutricion/registro/<%= lg.id %>/delete"><button class="text-[10.5px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+</body>
+</html>

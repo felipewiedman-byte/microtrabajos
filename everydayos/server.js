@@ -211,6 +211,366 @@ app.get('/habitos', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ---------- Alimentación ----------
+function mondayOf(date) {
+  const d = new Date(date);
+  const day = d.getDay() === 0 ? 7 : d.getDay();
+  d.setDate(d.getDate() - (day - 1));
+  return d.toISOString().slice(0, 10);
+}
+const MEAL_TYPES = ['desayuno', 'almuerzo', 'cena', 'merienda'];
+
+app.get('/nutricion', requireAuth, async (req, res, next) => {
+  try {
+    const uid = req.session.userId;
+    const weekStart = mondayOf(new Date());
+    const [recipes, planItems, shoppingLists, recentLogs] = await Promise.all([
+      db.query('SELECT * FROM recipes WHERE user_id = ? ORDER BY created_at DESC', [uid]),
+      db.query('SELECT * FROM meal_plan_items WHERE user_id = ? AND week_start = ?', [uid, weekStart]),
+      db.query('SELECT * FROM shopping_lists WHERE user_id = ? ORDER BY created_at DESC', [uid]),
+      db.query('SELECT * FROM meal_logs WHERE user_id = ? ORDER BY log_date DESC, id DESC LIMIT 8', [uid]),
+    ]);
+    const listIds = shoppingLists.map((l) => l.id);
+    let itemsByList = {};
+    if (listIds.length) {
+      const items = await db.query(
+        `SELECT * FROM shopping_list_items WHERE shopping_list_id IN (${listIds.map(() => '?').join(',')}) ORDER BY is_checked ASC, id ASC`,
+        listIds
+      );
+      items.forEach((it) => { (itemsByList[it.shopping_list_id] = itemsByList[it.shopping_list_id] || []).push(it); });
+    }
+    const planByCell = {};
+    planItems.forEach((p) => { planByCell[`${p.day_of_week}_${p.meal_type}`] = p; });
+
+    res.render('nutricion', {
+      user: res.locals.user,
+      recipes,
+      weekStart,
+      planByCell,
+      mealTypes: MEAL_TYPES,
+      shoppingLists,
+      itemsByList,
+      recentLogs,
+      flash: req.query.flash || null,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/nutricion/recetas', requireAuth, async (req, res) => {
+  const { title, category, imageUrl, prepMinutes, servings, instructions } = req.body;
+  if (!title || !title.trim()) return res.redirect('/nutricion');
+  await db.query(
+    'INSERT INTO recipes (user_id, title, category, image_url, prep_minutes, servings, instructions) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [req.session.userId, title.trim(), (category || '').trim() || null, (imageUrl || '').trim() || null, prepMinutes || null, servings || null, (instructions || '').trim() || null]
+  );
+  res.redirect('/nutricion?flash=' + encodeURIComponent('Receta creada'));
+});
+
+app.post('/nutricion/recetas/:id/delete', requireAuth, async (req, res) => {
+  await db.query('DELETE FROM recipes WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/nutricion');
+});
+
+app.get('/nutricion/recetas/:id', requireAuth, async (req, res, next) => {
+  try {
+    const [recipe] = await db.query('SELECT * FROM recipes WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+    if (!recipe) return next();
+    const ingredients = await db.query(
+      'SELECT ri.id, ri.quantity, i.name FROM recipe_ingredients ri JOIN ingredients i ON i.id = ri.ingredient_id WHERE ri.recipe_id = ? ORDER BY ri.id',
+      [recipe.id]
+    );
+    res.render('receta', { user: res.locals.user, recipe, ingredients, flash: req.query.flash || null });
+  } catch (err) { next(err); }
+});
+
+app.post('/nutricion/recetas/:id/ingredientes', requireAuth, async (req, res, next) => {
+  try {
+    const { name, quantity } = req.body;
+    if (!name || !name.trim()) return res.redirect('/nutricion/recetas/' + req.params.id);
+    const [recipe] = await db.query('SELECT id FROM recipes WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+    if (!recipe) return next();
+    await db.query('INSERT INTO ingredients (user_id, name) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)', [req.session.userId, name.trim()]);
+    const [ingredient] = await db.query('SELECT id FROM ingredients WHERE user_id = ? AND name = ?', [req.session.userId, name.trim()]);
+    await db.query('INSERT INTO recipe_ingredients (recipe_id, ingredient_id, quantity) VALUES (?, ?, ?)', [recipe.id, ingredient.id, (quantity || '').trim() || null]);
+    res.redirect('/nutricion/recetas/' + req.params.id);
+  } catch (err) { next(err); }
+});
+
+app.post('/nutricion/ingredientes/:id/delete', requireAuth, async (req, res) => {
+  const [row] = await db.query(
+    'SELECT ri.id AS ri_id, r.id AS recipe_id FROM recipe_ingredients ri JOIN recipes r ON r.id = ri.recipe_id WHERE ri.id = ? AND r.user_id = ?',
+    [req.params.id, req.session.userId]
+  );
+  if (!row) return res.redirect('/nutricion');
+  await db.query('DELETE FROM recipe_ingredients WHERE id = ?', [row.ri_id]);
+  res.redirect('/nutricion/recetas/' + row.recipe_id);
+});
+
+app.post('/nutricion/plan', requireAuth, async (req, res) => {
+  const { dayOfWeek, mealType, recipeId, title } = req.body;
+  if (!MEAL_TYPES.includes(mealType)) return res.redirect('/nutricion');
+  const weekStart = mondayOf(new Date());
+  const day = Number(dayOfWeek);
+  if (!Number.isInteger(day) || day < 0 || day > 6) return res.redirect('/nutricion');
+  await db.query('DELETE FROM meal_plan_items WHERE user_id = ? AND week_start = ? AND day_of_week = ? AND meal_type = ?', [req.session.userId, weekStart, day, mealType]);
+  if (recipeId || (title && title.trim())) {
+    await db.query(
+      'INSERT INTO meal_plan_items (user_id, week_start, day_of_week, meal_type, recipe_id, title) VALUES (?, ?, ?, ?, ?, ?)',
+      [req.session.userId, weekStart, day, mealType, recipeId || null, (title || '').trim() || null]
+    );
+  }
+  res.redirect('/nutricion');
+});
+
+app.post('/nutricion/compras', requireAuth, async (req, res) => {
+  const { title } = req.body;
+  if (!title || !title.trim()) return res.redirect('/nutricion');
+  await db.query('INSERT INTO shopping_lists (user_id, title) VALUES (?, ?)', [req.session.userId, title.trim()]);
+  res.redirect('/nutricion');
+});
+
+app.post('/nutricion/compras/:id/delete', requireAuth, async (req, res) => {
+  await db.query('DELETE FROM shopping_lists WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/nutricion');
+});
+
+app.post('/nutricion/compras/:id/items', requireAuth, async (req, res, next) => {
+  try {
+    const { name, quantity } = req.body;
+    if (!name || !name.trim()) return res.redirect('/nutricion');
+    const [list] = await db.query('SELECT id FROM shopping_lists WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+    if (!list) return next();
+    await db.query('INSERT INTO shopping_list_items (shopping_list_id, name, quantity) VALUES (?, ?, ?)', [list.id, name.trim(), (quantity || '').trim() || null]);
+    res.redirect('/nutricion');
+  } catch (err) { next(err); }
+});
+
+app.post('/nutricion/items/:id/toggle', requireAuth, async (req, res) => {
+  const [row] = await db.query(
+    'SELECT sli.id FROM shopping_list_items sli JOIN shopping_lists sl ON sl.id = sli.shopping_list_id WHERE sli.id = ? AND sl.user_id = ?',
+    [req.params.id, req.session.userId]
+  );
+  if (row) await db.query('UPDATE shopping_list_items SET is_checked = NOT is_checked WHERE id = ?', [row.id]);
+  res.redirect('/nutricion');
+});
+
+app.post('/nutricion/items/:id/delete', requireAuth, async (req, res) => {
+  const [row] = await db.query(
+    'SELECT sli.id FROM shopping_list_items sli JOIN shopping_lists sl ON sl.id = sli.shopping_list_id WHERE sli.id = ? AND sl.user_id = ?',
+    [req.params.id, req.session.userId]
+  );
+  if (row) await db.query('DELETE FROM shopping_list_items WHERE id = ?', [row.id]);
+  res.redirect('/nutricion');
+});
+
+app.post('/nutricion/registro', requireAuth, async (req, res) => {
+  const { logDate, mealType, title } = req.body;
+  if (!MEAL_TYPES.includes(mealType) || !title || !title.trim()) return res.redirect('/nutricion');
+  await db.query('INSERT INTO meal_logs (user_id, log_date, meal_type, title) VALUES (?, ?, ?, ?)', [req.session.userId, logDate || new Date().toISOString().slice(0, 10), mealType, title.trim()]);
+  res.redirect('/nutricion');
+});
+
+app.post('/nutricion/registro/:id/delete', requireAuth, async (req, res) => {
+  await db.query('DELETE FROM meal_logs WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/nutricion');
+});
+
+// ---------- Aprendizaje ----------
+app.get('/estudios', requireAuth, async (req, res, next) => {
+  try {
+    const uid = req.session.userId;
+    const [courses, sessions, notes, materials] = await Promise.all([
+      db.query('SELECT * FROM courses WHERE user_id = ? ORDER BY created_at DESC', [uid]),
+      db.query('SELECT * FROM study_sessions WHERE user_id = ? ORDER BY session_date DESC, id DESC', [uid]),
+      db.query('SELECT * FROM learning_notes WHERE user_id = ? ORDER BY created_at DESC LIMIT 10', [uid]),
+      db.query('SELECT * FROM learning_materials WHERE user_id = ? ORDER BY created_at DESC LIMIT 10', [uid]),
+    ]);
+    const courseIds = courses.map((c) => c.id);
+    let lessonsByCourse = {};
+    if (courseIds.length) {
+      const lessons = await db.query(
+        `SELECT * FROM lessons WHERE course_id IN (${courseIds.map(() => '?').join(',')}) ORDER BY order_index ASC, id ASC`,
+        courseIds
+      );
+      lessons.forEach((l) => { (lessonsByCourse[l.course_id] = lessonsByCourse[l.course_id] || []).push(l); });
+    }
+    const totalMinutes = sessions.reduce((s, x) => s + x.minutes, 0);
+    const weekStart = mondayOf(new Date());
+    const minutesThisWeek = sessions.filter((s) => s.session_date >= weekStart).reduce((s, x) => s + x.minutes, 0);
+
+    const weekdayNames7 = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const minutesByWeekday = [0, 0, 0, 0, 0, 0, 0];
+    sessions.filter((s) => s.session_date >= weekStart).forEach((s) => {
+      const jsDay = new Date(s.session_date).getDay();
+      minutesByWeekday[jsDay === 0 ? 6 : jsDay - 1] += s.minutes;
+    });
+
+    res.render('estudios', {
+      user: res.locals.user,
+      courses,
+      lessonsByCourse,
+      sessions: sessions.slice(0, 8),
+      notes,
+      materials,
+      totalMinutes,
+      minutesThisWeek,
+      weekdayNames7,
+      minutesByWeekday,
+      flash: req.query.flash || null,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/estudios/cursos', requireAuth, async (req, res) => {
+  const { title, category } = req.body;
+  if (!title || !title.trim()) return res.redirect('/estudios');
+  await db.query('INSERT INTO courses (user_id, title, category) VALUES (?, ?, ?)', [req.session.userId, title.trim(), (category || '').trim() || null]);
+  res.redirect('/estudios?flash=' + encodeURIComponent('Curso creado'));
+});
+
+app.post('/estudios/cursos/:id/progreso', requireAuth, async (req, res) => {
+  const pct = Math.min(100, Math.max(0, parseInt(req.body.progressPct, 10) || 0));
+  await db.query('UPDATE courses SET progress_pct = ? WHERE id = ? AND user_id = ?', [pct, req.params.id, req.session.userId]);
+  res.redirect('/estudios');
+});
+
+app.post('/estudios/cursos/:id/estado', requireAuth, async (req, res) => {
+  const { status } = req.body;
+  if (!['activo', 'pausado', 'completado'].includes(status)) return res.redirect('/estudios');
+  await db.query('UPDATE courses SET status = ? WHERE id = ? AND user_id = ?', [status, req.params.id, req.session.userId]);
+  res.redirect('/estudios');
+});
+
+app.post('/estudios/cursos/:id/delete', requireAuth, async (req, res) => {
+  await db.query('DELETE FROM courses WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/estudios');
+});
+
+app.post('/estudios/cursos/:id/lecciones', requireAuth, async (req, res, next) => {
+  try {
+    const [course] = await db.query('SELECT id FROM courses WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+    if (!course) return next();
+    const { title } = req.body;
+    if (!title || !title.trim()) return res.redirect('/estudios');
+    await db.query('INSERT INTO lessons (course_id, title) VALUES (?, ?)', [course.id, title.trim()]);
+    res.redirect('/estudios');
+  } catch (err) { next(err); }
+});
+
+app.post('/estudios/lecciones/:id/toggle', requireAuth, async (req, res) => {
+  const [row] = await db.query(
+    'SELECT l.id FROM lessons l JOIN courses c ON c.id = l.course_id WHERE l.id = ? AND c.user_id = ?',
+    [req.params.id, req.session.userId]
+  );
+  if (row) await db.query('UPDATE lessons SET is_done = NOT is_done WHERE id = ?', [row.id]);
+  res.redirect('/estudios');
+});
+
+app.post('/estudios/sesiones', requireAuth, async (req, res) => {
+  const { courseId, sessionDate, minutes, notes } = req.body;
+  const mins = parseInt(minutes, 10);
+  if (!Number.isFinite(mins) || mins <= 0) return res.redirect('/estudios');
+  await db.query(
+    'INSERT INTO study_sessions (user_id, course_id, session_date, minutes, notes) VALUES (?, ?, ?, ?, ?)',
+    [req.session.userId, courseId || null, sessionDate || new Date().toISOString().slice(0, 10), mins, (notes || '').trim() || null]
+  );
+  res.redirect('/estudios?flash=' + encodeURIComponent('Sesión de estudio registrada'));
+});
+
+app.post('/estudios/sesiones/:id/delete', requireAuth, async (req, res) => {
+  await db.query('DELETE FROM study_sessions WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/estudios');
+});
+
+app.post('/estudios/notas', requireAuth, async (req, res) => {
+  const { title, body, courseId } = req.body;
+  if (!title || !title.trim()) return res.redirect('/estudios');
+  await db.query('INSERT INTO learning_notes (user_id, course_id, title, body) VALUES (?, ?, ?, ?)', [req.session.userId, courseId || null, title.trim(), (body || '').trim() || null]);
+  res.redirect('/estudios');
+});
+
+app.post('/estudios/notas/:id/delete', requireAuth, async (req, res) => {
+  await db.query('DELETE FROM learning_notes WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/estudios');
+});
+
+app.post('/estudios/materiales', requireAuth, async (req, res) => {
+  const { title, url, type, courseId } = req.body;
+  if (!title || !title.trim()) return res.redirect('/estudios');
+  await db.query('INSERT INTO learning_materials (user_id, course_id, title, url, type) VALUES (?, ?, ?, ?, ?)', [req.session.userId, courseId || null, title.trim(), (url || '').trim() || null, (type || '').trim() || null]);
+  res.redirect('/estudios');
+});
+
+app.post('/estudios/materiales/:id/delete', requireAuth, async (req, res) => {
+  await db.query('DELETE FROM learning_materials WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/estudios');
+});
+
+// ---------- Documentos ----------
+app.get('/documentos', requireAuth, async (req, res, next) => {
+  try {
+    const uid = req.session.userId;
+    const folderId = req.query.folder ? Number(req.query.folder) : null;
+    const q = (req.query.q || '').trim();
+    const folders = await db.query('SELECT * FROM doc_folders WHERE user_id = ? ORDER BY name', [uid]);
+    let documents;
+    if (q) {
+      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND title LIKE ? ORDER BY created_at DESC', [uid, `%${q}%`]);
+    } else if (folderId) {
+      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND folder_id = ? ORDER BY created_at DESC', [uid, folderId]);
+    } else {
+      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND folder_id IS NULL ORDER BY created_at DESC', [uid]);
+    }
+    const favorites = await db.query('SELECT * FROM documents WHERE user_id = ? AND is_favorite = 1 ORDER BY created_at DESC LIMIT 6', [uid]);
+    const recent = await db.query('SELECT * FROM documents WHERE user_id = ? ORDER BY created_at DESC LIMIT 6', [uid]);
+    const currentFolder = folderId ? folders.find((f) => f.id === folderId) : null;
+
+    res.render('documentos', {
+      user: res.locals.user,
+      folders,
+      documents,
+      favorites,
+      recent,
+      currentFolder,
+      view: req.query.view === 'list' ? 'list' : 'grid',
+      q,
+      flash: req.query.flash || null,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/documentos/carpetas', requireAuth, async (req, res) => {
+  const { name } = req.body;
+  if (!name || !name.trim()) return res.redirect('/documentos');
+  await db.query('INSERT INTO doc_folders (user_id, name) VALUES (?, ?)', [req.session.userId, name.trim()]);
+  res.redirect('/documentos');
+});
+
+app.post('/documentos/carpetas/:id/delete', requireAuth, async (req, res) => {
+  await db.query('DELETE FROM doc_folders WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/documentos');
+});
+
+app.post('/documentos', requireAuth, async (req, res) => {
+  const { title, category, fileUrl, expiresAt, notes, folderId } = req.body;
+  if (!title || !title.trim()) return res.redirect('/documentos');
+  await db.query(
+    'INSERT INTO documents (user_id, folder_id, title, category, file_url, expires_at, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [req.session.userId, folderId || null, title.trim(), (category || '').trim() || null, (fileUrl || '').trim() || null, expiresAt || null, (notes || '').trim() || null]
+  );
+  res.redirect('/documentos?flash=' + encodeURIComponent('Documento añadido'));
+});
+
+app.post('/documentos/:id/favorito', requireAuth, async (req, res) => {
+  await db.query('UPDATE documents SET is_favorite = NOT is_favorite WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/documentos');
+});
+
+app.post('/documentos/:id/delete', requireAuth, async (req, res) => {
+  await db.query('DELETE FROM documents WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/documentos');
+});
+
 // ---------- Tareas ----------
 app.get('/tareas', requireAuth, async (req, res, next) => {
   try {
@@ -423,9 +783,7 @@ app.post('/salud/citas/:id/delete', requireAuth, async (req, res) => {
 
 const MODULES = {
   fitness: { title: 'Fitness', subtitle: 'Tus entrenamientos y actividad física', icon: '<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>', titleLabel: 'Actividad', categoryLabel: 'Tipo', categoryPlaceholder: 'Cardio, Fuerza, Yoga...', dateLabel: 'Fecha', numberLabel: 'Duración (min)', numberStep: '1' },
-  nutricion: { title: 'Nutrición', subtitle: 'Comidas y calorías del día', icon: '<path d="M7 3v7a2 2 0 002 2v9M9 3v6M11 3v6M17 3c-1.5 2-2 4-2 7a2 2 0 002 2v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>', titleLabel: 'Comida', categoryLabel: 'Tipo de comida', categoryPlaceholder: 'Desayuno, Almuerzo...', dateLabel: 'Fecha', numberLabel: 'Calorías', numberStep: '1' },
   habitos: { title: 'Agua y hábitos', subtitle: 'Hidratación y hábitos diarios', icon: '<path d="M12 3c3 4 6 7.2 6 10.5A6 6 0 016 13.5C6 10.2 9 7 12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>', titleLabel: 'Hábito', categoryLabel: 'Categoría', categoryPlaceholder: 'Agua, Meditar, Leer...', dateLabel: 'Fecha', numberLabel: 'Cantidad (ml / veces)', numberStep: '1' },
-  estudios: { title: 'Estudios', subtitle: 'Cursos, materias y pendientes académicos', icon: '<path d="M4 5.5A2.5 2.5 0 016.5 3H12v16H6.5A2.5 2.5 0 004 16.5v-11zM20 5.5A2.5 2.5 0 0017.5 3H12v16h5.5a2.5 2.5 0 012.5 2.5v-16z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>', titleLabel: 'Título', categoryLabel: 'Materia', categoryPlaceholder: 'Matemáticas, Inglés...', dateLabel: 'Fecha límite', numberLabel: 'Progreso (%)', numberStep: '1' },
   trabajo: { title: 'Trabajo', subtitle: 'Proyectos y pendientes laborales', icon: '<rect x="3" y="7" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2" stroke="currentColor" stroke-width="1.6"/>', titleLabel: 'Título', categoryLabel: 'Proyecto / Cliente', categoryPlaceholder: 'Proyecto X...', dateLabel: 'Fecha límite', numberLabel: 'Horas estimadas', numberStep: '0.5' },
   hogar: { title: 'Familia y hogar', subtitle: 'Tareas y pendientes del hogar', icon: '<path d="M4 10l8-6 8 6v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 20v-6h6v6" stroke="currentColor" stroke-width="1.6"/>', titleLabel: 'Tarea', categoryLabel: 'Área', categoryPlaceholder: 'Limpieza, Mantenimiento...', dateLabel: 'Fecha', numberLabel: 'Costo estimado', numberStep: '0.01' },
   relaciones: { title: 'Relaciones', subtitle: 'Contactos importantes y seguimiento', icon: '<path d="M12 20s-7-4.35-9.5-8.5C.8 9 2 5 6 5c2 0 3.5 1.2 4 2 .5-.8 2-2 4-2 4 0 5.2 4 3.5 7.5C19 15.65 12 20 12 20z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>', titleLabel: 'Nombre', categoryLabel: 'Relación', categoryPlaceholder: 'Familia, Amigo, Pareja...', dateLabel: 'Último contacto', numberLabel: null, numberStep: null },
@@ -434,7 +792,6 @@ const MODULES = {
   mascotas: { title: 'Mascotas', subtitle: 'Cuidado y citas veterinarias', icon: '<circle cx="7" cy="8" r="1.6" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="6" r="1.6" stroke="currentColor" stroke-width="1.4"/><circle cx="17" cy="8" r="1.6" stroke="currentColor" stroke-width="1.4"/><path d="M12 12c-3 0-5 2-5 4.2 0 1.7 1.4 2.8 3 2.3.8-.3 1.3-.9 2-.9s1.2.6 2 .9c1.6.5 3-.6 3-2.3 0-2.2-2-4.2-5-4.2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>', titleLabel: 'Mascota', categoryLabel: 'Tipo de cuidado', categoryPlaceholder: 'Vacuna, Baño, Veterinario...', dateLabel: 'Fecha', numberLabel: 'Costo', numberStep: '0.01' },
   entretenimiento: { title: 'Entretenimiento', subtitle: 'Series, películas y pendientes de ocio', icon: '<rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18M8 4v5M15 4v5" stroke="currentColor" stroke-width="1.6"/>', titleLabel: 'Título', categoryLabel: 'Tipo', categoryPlaceholder: 'Película, Serie, Libro...', dateLabel: 'Fecha', numberLabel: 'Calificación (1-10)', numberStep: '1' },
   objetivos: { title: 'Objetivos', subtitle: 'Metas personales y su progreso', icon: '<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>', titleLabel: 'Meta', categoryLabel: 'Área', categoryPlaceholder: 'Personal, Profesional...', dateLabel: 'Fecha objetivo', numberLabel: 'Progreso (%)', numberStep: '1' },
-  documentos: { title: 'Documentos', subtitle: 'Documentos importantes y vencimientos', icon: '<path d="M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>', titleLabel: 'Documento', categoryLabel: 'Categoría', categoryPlaceholder: 'Identificación, Seguro...', dateLabel: 'Vence', numberLabel: null, numberStep: null },
 };
 
 app.get('/modulos', requireAuth, (req, res) => {
@@ -477,6 +834,7 @@ app.use((err, req, res, next) => {
 });
 
 db.ping()
+  .then(() => db.migrate())
   .then(() => {
     app.listen(PORT, () => {
       console.log(`NEXORA escuchando en http://localhost:${PORT}`);

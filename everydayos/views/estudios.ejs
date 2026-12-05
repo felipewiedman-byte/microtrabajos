@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Aprendizaje — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'estudios', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Aprendizaje', subtitle: 'Tus cursos, estudio y progreso' }) %>
+
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+      <p class="text-[18px] font-extrabold text-slate-900"><%= courses.length %></p>
+      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Cursos</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+      <p class="text-[18px] font-extrabold text-slate-900"><%= Math.round(totalMinutes / 60 * 10) / 10 %>h</p>
+      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Horas totales</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+      <p class="text-[18px] font-extrabold text-slate-900"><%= Math.round(minutesThisWeek / 60 * 10) / 10 %>h</p>
+      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Esta semana</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+      <p class="text-[18px] font-extrabold text-slate-900"><%= materials.length %></p>
+      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Materiales</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
+    <h3 class="font-bold text-[15px] mb-3">Minutos de estudio por día (esta semana)</h3>
+    <canvas id="studyChart" height="80"></canvas>
+  </div>
+
+  <div class="flex items-center justify-between mb-3 fade-up fade-d1">
+    <h3 class="font-bold text-[15px]">Tus cursos</h3>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4 fade-up fade-d1">
+    <% courses.forEach(function(c) {
+         const lessons = lessonsByCourse[c.id] || [];
+         const statusColor = c.status === 'completado' ? 'bg-emerald-100 text-emerald-700' : (c.status === 'pausado' ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700');
+    %>
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4">
+        <div class="flex items-start justify-between mb-2">
+          <div>
+            <p class="text-[14px] font-bold"><%= c.title %></p>
+            <p class="text-[10.5px] text-slate-400"><%= c.category || 'General' %></p>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full <%= statusColor %>"><%= c.status %></span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-2 mb-1">
+          <div class="bg-gradient-to-r from-indigo-500 to-violet-600 h-2 rounded-full" style="width:<%= c.progress_pct %>%"></div>
+        </div>
+        <p class="text-[11px] text-slate-400 font-semibold mb-3"><%= c.progress_pct %>% completado</p>
+
+        <form method="post" action="/estudios/cursos/<%= c.id %>/progreso" class="flex gap-2 mb-2">
+          <input type="number" name="progressPct" min="0" max="100" value="<%= c.progress_pct %>" class="w-16 rounded-lg border border-slate-200 px-2 py-1.5 text-[11.5px]">
+          <button class="text-[11px] font-bold text-indigo-600" type="submit">Actualizar %</button>
+        </form>
+        <form method="post" action="/estudios/cursos/<%= c.id %>/estado" class="flex gap-2 mb-3">
+          <select name="status" onchange="this.form.submit()" class="flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-[11.5px]">
+            <option value="activo" <%= c.status==='activo'?'selected':'' %>>Activo</option>
+            <option value="pausado" <%= c.status==='pausado'?'selected':'' %>>Pausado</option>
+            <option value="completado" <%= c.status==='completado'?'selected':'' %>>Completado</option>
+          </select>
+        </form>
+
+        <div class="flex flex-col gap-1 mb-2">
+          <% lessons.forEach(function(l) { %>
+            <div class="flex items-center gap-2 text-[11.5px]">
+              <form method="post" action="/estudios/lecciones/<%= l.id %>/toggle">
+                <button type="submit" class="w-4 h-4 rounded border-2 flex items-center justify-center <%= l.is_done ? 'bg-emerald-500 border-emerald-500' : 'border-slate-300' %>"></button>
+              </form>
+              <span class="flex-1 <%= l.is_done ? 'line-through text-slate-400' : '' %>"><%= l.title %></span>
+            </div>
+          <% }); %>
+        </div>
+        <form method="post" action="/estudios/cursos/<%= c.id %>/lecciones" class="flex gap-1.5 mb-2">
+          <input type="text" name="title" required placeholder="Nueva lección" class="flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-[11px]">
+          <button class="text-[11px] font-bold text-indigo-600" type="submit">+</button>
+        </form>
+        <form method="post" action="/estudios/cursos/<%= c.id %>/delete">
+          <button class="text-[10.5px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar curso</button>
+        </form>
+      </div>
+    <% }); %>
+    <form method="post" action="/estudios/cursos" class="bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-4 flex flex-col gap-2 justify-center">
+      <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Nuevo curso</p>
+      <input type="text" name="title" required placeholder="Nombre del curso" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
+      <input type="text" name="category" placeholder="Categoría" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
+      <button class="bg-[#2457d6] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear</button>
+    </form>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mb-4 fade-up fade-d2">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Registrar sesión de estudio</h3>
+      <form method="post" action="/estudios/sesiones" class="bg-slate-50 rounded-xl p-3 mb-3 grid grid-cols-2 gap-2">
+        <select name="courseId" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2">
+          <option value="">Sin curso asociado</option>
+          <% courses.forEach(function(c) { %><option value="<%= c.id %>"><%= c.title %></option><% }); %>
+        </select>
+        <input type="date" name="sessionDate" value="<%= new Date().toISOString().slice(0,10) %>" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px]">
+        <input type="number" name="minutes" min="1" required placeholder="Minutos" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px]">
+        <input type="text" name="notes" placeholder="Notas (opcional)" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2">
+        <button class="col-span-2 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[12px] px-3 py-2 rounded-lg" type="submit">Registrar</button>
+      </form>
+      <% if (!sessions.length) { %><p class="text-slate-400 text-[12.5px]">Sin sesiones registradas todavía.</p><% } %>
+      <div class="flex flex-col divide-y divide-slate-100">
+        <% sessions.forEach(function(s) { %>
+          <div class="flex items-center gap-2.5 py-2">
+            <div class="flex-1 min-w-0">
+              <p class="text-[12.5px] font-semibold"><%= s.minutes %> min <% if (s.notes) { %><span class="text-slate-400">· <%= s.notes %></span><% } %></p>
+              <p class="text-[10.5px] text-slate-400"><%= new Date(s.session_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>
+            </div>
+            <form method="post" action="/estudios/sesiones/<%= s.id %>/delete"><button class="text-[10.5px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+        <h3 class="font-bold text-[15px] mb-3">Notas</h3>
+        <form method="post" action="/estudios/notas" class="flex gap-2 mb-3">
+          <input type="text" name="title" required placeholder="Título de la nota" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[12px]">
+          <button class="bg-[#2457d6] text-white font-semibold text-[11px] px-3 py-2 rounded-lg" type="submit">Añadir</button>
+        </form>
+        <% if (!notes.length) { %><p class="text-slate-400 text-[12px]">Sin notas todavía.</p><% } %>
+        <div class="flex flex-col divide-y divide-slate-100">
+          <% notes.forEach(function(n) { %>
+            <div class="flex items-center gap-2 py-2">
+              <span class="flex-1 text-[12.5px] font-semibold truncate"><%= n.title %></span>
+              <form method="post" action="/estudios/notas/<%= n.id %>/delete"><button class="text-[10.5px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+        <h3 class="font-bold text-[15px] mb-3">Biblioteca de materiales</h3>
+        <form method="post" action="/estudios/materiales" class="flex gap-2 mb-3">
+          <input type="text" name="title" required placeholder="Título" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[12px]">
+          <input type="text" name="url" placeholder="Enlace" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[12px]">
+          <button class="bg-[#2457d6] text-white font-semibold text-[11px] px-3 py-2 rounded-lg" type="submit">Añadir</button>
+        </form>
+        <% if (!materials.length) { %><p class="text-slate-400 text-[12px]">Sin materiales todavía.</p><% } %>
+        <div class="flex flex-col divide-y divide-slate-100">
+          <% materials.forEach(function(m) { %>
+            <div class="flex items-center gap-2 py-2">
+              <% if (m.url) { %><a href="<%= m.url %>" target="_blank" class="flex-1 text-[12.5px] font-semibold text-indigo-600 truncate"><%= m.title %></a><% } else { %><span class="flex-1 text-[12.5px] font-semibold truncate"><%= m.title %></span><% } %>
+              <form method="post" action="/estudios/materiales/<%= m.id %>/delete"><button class="text-[10.5px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+<script>
+  new Chart(document.getElementById('studyChart'), {
+    type: 'bar',
+    data: {
+      labels: <%- JSON.stringify(weekdayNames7) %>,
+      datasets: [{ data: <%- JSON.stringify(minutesByWeekday) %>, backgroundColor: '#4f46e5', borderRadius: 8, maxBarThickness: 44 }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+</script>
+</body>
+</html>

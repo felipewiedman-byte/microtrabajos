@@ -179,6 +179,104 @@ async function run() {
   });
   console.log('ok - modulos.ejs renders');
 
+  await render('nutricion.ejs', {
+    user: fakeUser,
+    flash: null,
+    recipes: [{ id: 1, title: 'Ensalada César', category: 'Almuerzo', image_url: null, prep_minutes: 20 }],
+    weekStart: '2026-12-01',
+    planByCell: { '0_desayuno': { recipe_id: 1, title: null } },
+    mealTypes: ['desayuno', 'almuerzo', 'cena', 'merienda'],
+    shoppingLists: [{ id: 1, title: 'Mercado semanal' }],
+    itemsByList: { 1: [{ id: 1, name: 'Tomates', quantity: '1kg', is_checked: 0 }] },
+    recentLogs: [{ id: 1, title: 'Avena con fruta', meal_type: 'desayuno', log_date: '2026-12-04' }],
+  });
+  console.log('ok - nutricion.ejs renders');
+
+  await render('nutricion.ejs', {
+    user: fakeUser,
+    flash: null,
+    recipes: [],
+    weekStart: '2026-12-01',
+    planByCell: {},
+    mealTypes: ['desayuno', 'almuerzo', 'cena', 'merienda'],
+    shoppingLists: [],
+    itemsByList: {},
+    recentLogs: [],
+  });
+  console.log('ok - nutricion.ejs renders with empty state');
+
+  await render('receta.ejs', {
+    user: fakeUser,
+    flash: null,
+    recipe: { id: 1, title: 'Ensalada César', category: 'Almuerzo', image_url: null, prep_minutes: 20, servings: 2, instructions: 'Mezclar todo.' },
+    ingredients: [{ id: 1, quantity: '1 unidad', name: 'Lechuga' }],
+  });
+  console.log('ok - receta.ejs renders');
+
+  await render('receta.ejs', {
+    user: fakeUser,
+    flash: null,
+    recipe: { id: 1, title: 'Receta vacía', category: null, image_url: null, prep_minutes: null, servings: null, instructions: null },
+    ingredients: [],
+  });
+  console.log('ok - receta.ejs renders with empty state');
+
+  await render('estudios.ejs', {
+    user: fakeUser,
+    flash: null,
+    courses: [{ id: 1, title: 'Inglés B2', category: 'Idiomas', status: 'activo', progress_pct: 45 }],
+    lessonsByCourse: { 1: [{ id: 1, title: 'Unidad 1', is_done: 1 }] },
+    sessions: [{ id: 1, minutes: 30, notes: 'Repaso', session_date: '2026-12-03' }],
+    notes: [{ id: 1, title: 'Verbos irregulares' }],
+    materials: [{ id: 1, title: 'Guía PDF', url: 'https://example.com/guia.pdf' }],
+    totalMinutes: 120,
+    minutesThisWeek: 60,
+    weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
+    minutesByWeekday: [30, 0, 30, 0, 0, 0, 0],
+  });
+  console.log('ok - estudios.ejs renders');
+
+  await render('estudios.ejs', {
+    user: fakeUser,
+    flash: null,
+    courses: [],
+    lessonsByCourse: {},
+    sessions: [],
+    notes: [],
+    materials: [],
+    totalMinutes: 0,
+    minutesThisWeek: 0,
+    weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
+    minutesByWeekday: [0,0,0,0,0,0,0],
+  });
+  console.log('ok - estudios.ejs renders with empty state');
+
+  await render('documentos.ejs', {
+    user: fakeUser,
+    flash: null,
+    folders: [{ id: 1, name: 'Contratos' }],
+    documents: [{ id: 1, title: 'Contrato arriendo', category: 'Legal', file_url: 'https://example.com/doc.pdf', is_favorite: 1, expires_at: '2027-01-01' }],
+    favorites: [{ id: 1, title: 'Contrato arriendo' }],
+    recent: [{ id: 1, title: 'Contrato arriendo' }],
+    currentFolder: null,
+    view: 'grid',
+    q: '',
+  });
+  console.log('ok - documentos.ejs renders (grid)');
+
+  await render('documentos.ejs', {
+    user: fakeUser,
+    flash: null,
+    folders: [],
+    documents: [],
+    favorites: [],
+    recent: [],
+    currentFolder: null,
+    view: 'list',
+    q: '',
+  });
+  console.log('ok - documentos.ejs renders with empty state (list)');
+
   console.log('Todos los tests pasaron.');
 }
 

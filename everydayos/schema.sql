@@ -100,11 +100,17 @@ CREATE TABLE IF NOT EXISTS medical_appointments (
   INDEX idx_medical_appointments_date (appt_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 03-18. Módulos genéricos (Fitness, Nutrición, Hábitos, Estudios, Trabajo,
--- Hogar, Relaciones, Viajes, Vehículos, Mascotas, Entretenimiento, Objetivos,
--- Documentos): una tabla compartida, una fila por registro, filtrada por
--- `module`. Mantiene el esquema simple mientras cada módulo tiene su propia
--- página y rutas reales.
+-- 03-18. Módulos genéricos (Fitness, Hogar, Relaciones, Viajes, Vehículos,
+-- Mascotas, Entretenimiento, Objetivos): una tabla compartida, una fila por
+-- registro, filtrada por `module`. Hábitos y Trabajo (Proyectos) tienen
+-- además su propia vista dedicada, aunque siguen almacenando en esta
+-- tabla. Alimentación, Aprendizaje y Documentos NO usan esta tabla: tienen
+-- sus propias tablas normalizadas, creadas y mantenidas automáticamente al
+-- iniciar el servidor por `lib/db.js::migrate()` (ver ese archivo para su
+-- definición exacta: recipes, ingredients, recipe_ingredients,
+-- meal_plan_items, shopping_lists, shopping_list_items, meal_logs, courses,
+-- lessons, study_sessions, learning_notes, learning_materials, doc_folders,
+-- documents).
 CREATE TABLE IF NOT EXISTS module_items (
   id           INT AUTO_INCREMENT PRIMARY KEY,
   user_id      INT NOT NULL,

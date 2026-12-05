@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: recipe.title + ' — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'nutricion', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1100px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: recipe.title, subtitle: recipe.category || 'Receta' }) %>
+
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+
+  <a href="/nutricion" class="inline-flex items-center gap-1 text-[12px] font-semibold text-indigo-600 mb-4">&larr; Volver a Alimentación</a>
+
+  <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mb-4 fade-up">
+    <% if (recipe.image_url) { %>
+      <div class="h-48 bg-slate-100 bg-cover bg-center" style="background-image:url('<%= recipe.image_url %>')"></div>
+    <% } else { %>
+      <div class="h-40 bg-gradient-to-br from-emerald-100 to-emerald-50 flex items-center justify-center">
+        <svg class="w-12 h-12 text-emerald-400" viewBox="0 0 24 24" fill="none"><path d="M7 3v7a2 2 0 002 2v9M9 3v6M11 3v6M17 3c-1.5 2-2 4-2 7a2 2 0 002 2v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    <% } %>
+    <div class="p-5">
+      <div class="flex items-center gap-4 text-[12px] text-slate-500 font-semibold mb-3">
+        <% if (recipe.prep_minutes) { %><span>⏱ <%= recipe.prep_minutes %> min</span><% } %>
+        <% if (recipe.servings) { %><span>🍽 <%= recipe.servings %> porciones</span><% } %>
+        <span><%= recipe.category || 'General' %></span>
+      </div>
+      <% if (recipe.instructions) { %>
+        <p class="text-[13.5px] text-slate-600 leading-relaxed whitespace-pre-line"><%= recipe.instructions %></p>
+      <% } else { %>
+        <p class="text-[13px] text-slate-400">Sin instrucciones de preparación todavía.</p>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 mb-4 fade-up fade-d1">
+    <h3 class="font-bold text-[15px] mb-3">Ingredientes</h3>
+    <% if (!ingredients.length) { %><p class="text-slate-400 text-[12.5px] mb-3">Sin ingredientes todavía.</p><% } %>
+    <div class="flex flex-col divide-y divide-slate-100 mb-3">
+      <% ingredients.forEach(function(ing) { %>
+        <div class="flex items-center gap-2.5 py-2">
+          <span class="flex-1 text-[13px]"><%= ing.name %><% if (ing.quantity) { %> <span class="text-slate-400">· <%= ing.quantity %></span><% } %></span>
+          <form method="post" action="/nutricion/ingredientes/<%= ing.id %>/delete"><button class="text-[11px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
+        </div>
+      <% }); %>
+    </div>
+    <form method="post" action="/nutricion/recetas/<%= recipe.id %>/ingredientes" class="flex gap-2">
+      <input type="text" name="name" required placeholder="Nombre del ingrediente" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[12.5px]">
+      <input type="text" name="quantity" placeholder="Cantidad" class="w-28 rounded-lg border border-slate-200 px-3 py-2 text-[12.5px]">
+      <button class="bg-[#2457d6] text-white font-semibold text-[11.5px] px-3.5 py-2 rounded-lg" type="submit">Añadir</button>
+    </form>
+  </div>
+
+  <form method="post" action="/nutricion/recetas/<%= recipe.id %>/delete" class="fade-up fade-d2">
+    <button class="text-[12px] text-rose-600 font-semibold" type="submit">Eliminar receta completa</button>
+  </form>
+  </div>
+</div>
+</body>
+</html>
