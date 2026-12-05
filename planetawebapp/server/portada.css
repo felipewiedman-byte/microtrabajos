@@ -496,12 +496,15 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 /* Barra de fechas y estado: nunca se sale de su columna (antes la caja de la derecha tapaba "Programados") */
 .bar{flex-wrap:wrap;row-gap:4px;gap:3px;min-width:0}.bar a,.bar .ar2{padding:6px 5px!important}.bar .tb{gap:4px}.bar .tb a{padding:7px 9px!important}
 
-/* Encabezado del partido: escudos grandes en los extremos; nombre y gol de cada equipo pegados al centro (sin recuadros) */
-.b2h{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px!important;padding:2px 0}
-.b2h .t{display:flex;align-items:center;gap:14px!important;font-size:21px!important;min-width:0}.b2h .t>div small{display:none!important}
-.b2h .t:first-child .pbc,.b2h .t:first-child i.cr{margin-right:auto}.b2h .t:last-child .pbc,.b2h .t:last-child i.cr{margin-left:auto}
-.b2h .gl{font:800 40px Inter,Poppins,sans-serif;line-height:1;min-width:26px;text-align:center}
-.b2h .sc2{display:flex!important;flex-direction:column;align-items:center;gap:4px;font-size:12px!important;white-space:nowrap;line-height:1.2}
-.b2h .sc2 .vs{font:800 26px Inter,Poppins,sans-serif}
-.b2h .sc2 small{margin:0!important;font-size:12px!important;font-weight:700;color:#cfe0ff}.b2h .sc2 em{font-size:10px!important;padding:3px 9px!important}
-@media(max-width:700px){.b2h{gap:6px!important}.b2h .t{font-size:13px!important;gap:6px!important}.b2h .pbc{--s:44px!important}.b2h .t i.cr{width:44px!important;height:44px!important}.b2h .gl{font-size:26px}.b2h .sc2 small{font-size:10px!important;white-space:normal;text-align:center}}
+/* Encabezado del partido: escudo grande y nombre al lado; goles junto al reloj en vivo (sin recuadros) */
+.b2h{display:grid!important;grid-template-columns:1fr auto 1fr;gap:14px!important;align-items:center;padding:2px 0}
+.b2h .t{display:flex;align-items:center;gap:14px!important;font-size:26px!important;line-height:1.05;min-width:0}.b2h .t:first-child{justify-content:flex-start}.b2h .t:last-child{justify-content:flex-end}.b2h .t:last-child>div{text-align:right}
+.b2h .t small{display:block!important;font-size:12px!important;font-weight:600;color:#a9c1e8;letter-spacing:.04em;margin-top:3px}
+.b2h .t .pbc,.b2h .t i.cr{margin:0!important;flex:none}.b2h .pbc{--s:84px!important}.b2h .t i.cr{width:84px!important;height:84px!important}
+.b2h .sc2{display:flex!important;align-items:center;gap:22px;white-space:nowrap}
+.b2h .gl{font:800 46px Inter,Poppins,sans-serif;line-height:1;min-width:24px;text-align:center}
+.b2h .sc2 .vs{font:800 28px Inter,Poppins,sans-serif}
+.b2h .inf{display:flex;flex-direction:column;align-items:center;gap:3px}
+.b2h .ck{font:800 22px Inter,Poppins,sans-serif;font-variant-numeric:tabular-nums;color:#fff;letter-spacing:.02em}
+.b2h .inf small{font-size:11px!important;color:#a9c1e8;letter-spacing:.08em;margin:0!important}.b2h .inf em{font-size:10px!important;padding:3px 10px!important}
+@media(max-width:700px){.b2h{grid-template-columns:1fr auto 1fr;gap:6px!important}.b2h .t{font-size:13px!important;gap:6px!important;flex-direction:column;text-align:center}.b2h .t:last-child{flex-direction:column-reverse}.b2h .t:last-child>div{text-align:center}.b2h .pbc{--s:48px!important}.b2h .t i.cr{width:48px!important;height:48px!important}.b2h .t small{display:none!important}.b2h .gl{font-size:28px}.b2h .sc2{gap:8px}.b2h .ck{font-size:15px}.b2h .inf small{font-size:9px!important;max-width:70px;white-space:normal;text-align:center}}
