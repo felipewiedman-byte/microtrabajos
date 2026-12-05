@@ -78,7 +78,7 @@ export function pitch3d(o) {
     if (!visible() || document.hidden) return
     size(); if (!cv.width) return
     setCam(!follow)
-    if (follow) { const tx = live ? Math.max(26, Math.min(W - 26, ball.x)) : W / 2 + 26 * Math.sin(t / 7000); camX += (tx - camX) * Math.min(1, dt * 2.4); F = 1900 * Wc / 1280 * Math.max(1, Math.min(1.7, 820 / Wc)); OFF = 0; camY += ((live ? H / 2 + (ball.y - H / 2) * .6 : H / 2) - camY) * Math.min(1, dt * 2); const q = pr(camX, camY, 0); OFF = Hc * .54 - q[1]; K = 1 }
+    if (follow) { const tx = live ? Math.max(26, Math.min(W - 26, ball.x)) : W / 2 + 26 * Math.sin(t / 7000); camX += (tx - camX) * Math.min(1, dt * 2.4); F = 1900 * Wc / 1280 * Math.max(1, Math.min(1.7, 820 / Wc)); OFF = 0; camY += ((live ? H / 2 + (ball.y - H / 2) * .9 : H / 2) - camY) * Math.min(1, dt * 2); const q = pr(camX, camY, 0); OFF = Hc * .54 - q[1]; K = 1 }
     else { camX += (W / 2 - camX) * Math.min(1, dt * 4); F = FULLF; OFF = FULLOFF; K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(camX, H / 2, 0)[2]))) }
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, Hc)
     // objetivos
