@@ -781,3 +781,13 @@ table .lo.ini,.lgx .lo.ini{width:20px!important;height:20px!important;min-width:
 .bpx .bpc:has(.bet-go:nth-child(2)){flex:1 1 100%!important;border-left:0!important;padding:0!important}
 .bpx .bpc:has(.bet-go:nth-child(2)) .bet-go{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bpx .bpg:has(.bpc .bet-go:nth-child(2)){flex-wrap:wrap!important}.bpx .bpg:has(.bpc .bet-go:nth-child(2)) .bpk{flex:1 1 30%}
+
+/* escritorio: los lados quedan fijos y solo se mueve el centro (cada columna tiene su propio scroll fino) */
+@media(min-width:1181px){
+body:not(#z){height:100vh!important;min-height:0!important;overflow:hidden!important;grid-template-rows:52px minmax(0,1fr)!important}
+body:not(#z)>.w{min-height:0!important;overflow:hidden;align-items:stretch}
+body:not(#z)>.w>.sd,body:not(#z)>.w>.mn,body:not(#z)>.w>.sdr{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;align-self:stretch!important}
+body:not(#z)>.w>.sd{display:flex}
+body:not(#z)>.w>.mn{padding-right:2px}
+}
+@media(min-width:1181px){body:not(#z)>.w>.sd>*{flex:none!important}body:not(#z)>.w>.sdr>*{flex-shrink:0}}
