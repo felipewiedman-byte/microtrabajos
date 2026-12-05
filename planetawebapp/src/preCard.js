@@ -61,7 +61,7 @@ function scene(sk, w, h) {
   const vg = d.createRadialGradient(w / 2, h / 2, h * .35, w / 2, h / 2, w * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.35)'); d.fillStyle = vg; d.fillRect(0, 0, w, h)
   return o
 }
-export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still = false, box = null } = {}) {
+export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still = false, box = null, share = false } = {}) {
   try { await Promise.all(['300 20px', '400 20px', '500 20px', '600 20px', '700 20px'].map(f => document.fonts.load(`${f} "Manrope Variable"`))) } catch { /* fuente de respaldo */ }
   const [logo, ihome, iaway] = await Promise.all([loadImg(site.logoDark || site.logoLight), loadImg(m.hl), loadImg(m.al)])
   const w = 1200, h = 710; cv.width = w; cv.height = h; const c = cv.getContext('2d'), bg = scene(pre.sk || 'futbol', w + 80, h + 48)
@@ -97,7 +97,7 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
       txt(c, done ? 'FINAL' : (m.st === 'HT' ? 'ENTRETIEMPO' : m.info ? 'EN VIVO · ' + String(m.info).toUpperCase() : 'EN VIVO' + (m.el ? ` · ${m.el}'` : '')), 600, 326, { size: 14, weight: 600, color: done ? '#cfd8d1' : '#ff8a90', align: 'center', sp: 5 })
     } else {
       txt(c, 'VS', 600, 262, { size: 40, weight: 300, color: '#e8efe9', align: 'center', sp: 10 }); txt(c, hora, 600, 310, { size: 28, weight: 500, color: '#fff', align: 'center' })
-      txt(c, cd(), 600, 346, { size: 13, weight: 600, color: '#8fd9bf', align: 'center', sp: 4 })
+      if (!share) txt(c, cd(), 600, 346, { size: 13, weight: 600, color: '#8fd9bf', align: 'center', sp: 4 })   // la cuenta atrás no va en la imagen que se comparte (quedaría desfasada)
     }
     c.restore()
     if (venue) { c.save(); c.globalAlpha = fade(t, .7); c.font = `400 16px ${FONT}`; const vw = Math.min(textWidth(c, venue, 0), 560); c.beginPath(); c.arc(600 - vw / 2 - 14, 449, 3, 0, Math.PI * 2); c.fillStyle = '#8fd9bf'; c.fill(); txt(c, venue, 600, 455, { size: 16, weight: 400, color: '#b9c5bd', align: 'center', max: 560 }); c.restore() }
@@ -122,4 +122,15 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
   const loop = ts => { raf = requestAnimationFrame(loop); if (!on || document.hidden || ts - last < 50) return; last = ts; frame((ts - t0) / 1000) }   // ~20 cuadros por segundo, solo si se ve
   raf = requestAnimationFrame(loop); frame(0)
   return () => { cancelAnimationFrame(raf); io?.disconnect() }
+}
+
+// Imagen que se comparte en redes: la MISMA tarjeta, en el formato de vista previa de enlaces (1200x630)
+export async function preMatchBlob({ m, city, site = {}, pre = {} }) {
+  const cv = document.createElement('canvas'); await preMatchLive(cv, { m, city, site, pre }, { still: true, share: true })
+  const W = 1200, H = 630, k = H / cv.height, cw = Math.round(cv.width * k), o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d')
+  c.drawImage(scene(pre.sk || 'futbol', W, H), 0, 0)
+  const t = document.createElement('canvas'); t.width = cw; t.height = H; const x = t.getContext('2d'); x.drawImage(cv, 0, 0, cw, H)
+  x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, cw, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(70 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1 - 70 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, cw, H)
+  c.drawImage(t, (W - cw) / 2, 0)
+  return await new Promise((ok, bad) => o.toBlob(b => b ? ok(b) : bad(new Error('No se pudo crear la imagen.')), 'image/jpeg', 0.88))
 }

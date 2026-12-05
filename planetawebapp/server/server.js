@@ -267,11 +267,12 @@ const smCache = new Map()   // mapa del sitio ya armado
 let portalCss = null   // hoja de estilos del portal ya comprimida
 let portalBytes = 0   // tamaño aproximado de la caché de páginas (tope 40 MB)
 const portalCache = new Map()   // páginas del portal ya armadas: se reutilizan unos segundos (muchas visitas a la vez = una sola consulta)
+db.exec('CREATE TABLE IF NOT EXISTS card_trash (key TEXT PRIMARY KEY, at INTEGER NOT NULL)')
 async function storeMatchCard(mid, tok, cur, b) {   // guarda la imagen única del partido (R2 o disco)
   if (r2) {
     const key = `cards/m${tok}-${Math.floor(now() / 1000)}.jpg`, old = db.prepare('SELECT key FROM match_cards WHERE mid = ?').get(mid), pub = await R2.put(r2, key, b, 'image/jpeg')
     db.prepare('INSERT INTO match_cards (mid, key, url, k, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(mid) DO UPDATE SET key = excluded.key, url = excluded.url, k = excluded.k, at = excluded.at').run(mid, key, pub, cur, now())
-    if (old && old.key && old.key !== key) R2.del(r2, old.key).catch(() => {})
+    if (old && old.key && old.key !== key) db.prepare('INSERT OR REPLACE INTO card_trash (key, at) VALUES (?, ?)').run(old.key, now())   // la versión anterior se conserva 30 días (por si alguna red aún guarda su enlace)
     return
   }
   const f = mcardFile(tok); fs.mkdirSync(CARDS, { recursive: true }); const tmp = f + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, b); fs.renameSync(tmp, f)
@@ -1900,6 +1901,7 @@ function cleanCards() { try {
   try {
     for (const c of db.prepare('SELECT mid, key FROM match_cards WHERE mid NOT IN (SELECT id FROM match_archive)').all()) { if (r2 && c.key) R2.del(r2, c.key).catch(() => {}); else try { fs.unlinkSync(mcardFile((c.mid < 0 ? 'e' + -c.mid : 's' + c.mid))) } catch { /* ya no está */ } db.prepare('DELETE FROM match_cards WHERE mid = ?').run(c.mid) }
   } catch { /* nada */ }
+  if (r2) { try { for (const c of db.prepare('SELECT key FROM card_trash WHERE at < ?').all(now() - 30 * 864e5)) { R2.del(r2, c.key).catch(() => {}); db.prepare('DELETE FROM card_trash WHERE key = ?').run(c.key) } } catch { /* nada */ } }
   if (r2) for (const c of db.prepare('SELECT post_id, key FROM og_cards WHERE post_id NOT IN (SELECT id FROM posts) AND post_id NOT IN (SELECT post_id FROM post_gone)').all()) { R2.del(r2, c.key).catch(() => {}); db.prepare('DELETE FROM og_cards WHERE post_id = ?').run(c.post_id) }
   else if (fs.existsSync(CARDS)) for (const f of fs.readdirSync(CARDS)) { const m = /^(\d+)\.jpg$/.exec(f); if (m && !db.prepare('SELECT 1 FROM posts WHERE id = ?').get(+m[1])) fs.unlink(path.join(CARDS, f), () => {}) }
 } catch (e) { console.error('limpieza de tarjetas', e.message) } }

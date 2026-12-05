@@ -122,6 +122,14 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-sl
 
 // tarjeta del partido para la vista previa del enlace (WhatsApp, Facebook, X…): este navegador la dibuja y el servidor la guarda
 const cards = new Map()
+const SPL = { futbol: 'Fútbol', baloncesto: 'Baloncesto', beisbol: 'Béisbol', hockey: 'Hockey', nfl: 'NFL', tenis: 'Tenis', mma: 'MMA' }
+// la imagen que se comparte es la misma tarjeta del recuadro (mismo fondo del deporte y misma información)
+const ogBlob = async d => {
+  const { preMatchBlob } = await import('./preCard'), site = JSON.parse(document.body.dataset.site || '{}'), box = $('.rf-pre-im')
+  let pre = {}; if (box && cardData && d.id === cardData.id) { try { pre = JSON.parse(box.dataset.pre || '{}') } catch { /* sin datos extra */ } }
+  const sk = d.m.sp || 'futbol'; pre = { ...pre, sk: pre.sk || sk, sp: pre.sp || SPL[sk] || '' }; if (!pre.f) pre.nf = 1
+  return preMatchBlob({ m: d.m, city: d.city, site, pre })
+}
 const genCard = d => {
   if (!d) return Promise.resolve()
   const key = d.id + (d.k || ''); if (cards.has(key)) return cards.get(key)
@@ -129,13 +137,12 @@ const genCard = d => {
     try {
       if (!d.m) { const r = await fetch('/api/match-card/' + d.id); if (!r.ok) return; d = await r.json() }   // en la lista solo viaja lo mínimo: los datos de la tarjeta se piden al compartir
       if (!d.need) return
-      const { matchOgBlob } = await import('./shareCard'), site = JSON.parse(document.body.dataset.site || '{}')
-      let blob = await matchOgBlob({ m: d.m, city: d.city, site, link: d.link })
+      let blob = await ogBlob(d)
       let r = await fetch('/api/match-card/' + d.id + '?k=' + encodeURIComponent(d.k) + '&t=' + encodeURIComponent(d.t || ''), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob })
       if (r.status === 409) {   // el marcador cambió mientras se dibujaba (partido en vivo): se pide el dato actual y se dibuja otra vez
         const f = await fetch('/api/match-card/' + d.id); if (!f.ok) return
         d = await f.json(); if (!d.need) return
-        blob = await matchOgBlob({ m: d.m, city: d.city, site, link: d.link })
+        blob = await ogBlob(d)
         r = await fetch('/api/match-card/' + d.id + '?k=' + encodeURIComponent(d.k) + '&t=' + encodeURIComponent(d.t || ''), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob })
       }
     } catch { /* el enlace se comparte igual */ }

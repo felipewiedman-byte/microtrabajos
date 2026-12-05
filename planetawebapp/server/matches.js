@@ -229,15 +229,15 @@ module.exports = function matches({ db, S, now, broadcast }) {
   try { db.exec('ALTER TABLE match_cards ADD COLUMN shared INTEGER NOT NULL DEFAULT 0') } catch { /* ya existe */ }
   // un partido que alguien COMPARTIÓ se guarda para siempre (su página y su imagen): ya quedó registrado en Google, Facebook y WhatsApp
   const markShared = mid => { try { return db.prepare('UPDATE match_cards SET shared = 1 WHERE mid = ?').run(mid).changes > 0 } catch { return false } }
-  const cardK = r => `${r.gh ?? ''}-${r.ga ?? ''}-${r.status}`
+  const cardK = r => `v2-${r.gh ?? ''}-${r.ga ?? ''}-${r.status}`
   const qCardK = db.prepare('SELECT gh, ga, status FROM match_archive WHERE id = ?'), qCard = db.prepare('SELECT url, k, at FROM match_cards WHERE mid = ?'), qRow = db.prepare('SELECT * FROM match_archive WHERE id = ?')
   const cardKey = id => { const r = qCardK.get(id); return r ? cardK(r) : null }
   // permiso para subir la tarjeta: solo lo tiene quien abrió la página (se firma con una clave que cambia al reiniciar y vale entre 6 y 12 horas)
   const CSEC = require('crypto').randomBytes(32), cbucket = () => Math.floor(now() / (6 * 3600e3))
   const cardTok = (mid, k, b) => require('crypto').createHmac('sha256', CSEC).update(mid + '|' + k + '|' + b).digest('hex').slice(0, 24)
   const cardTokOk = (mid, k, t) => typeof t === 'string' && t.length === 24 && (t === cardTok(mid, k, cbucket()) || t === cardTok(mid, k, cbucket() - 1))
-  const cardOf = r => { const c = qCard.get(r.id), tok = (r.id < 0 ? 'e' + -r.id : 's' + r.id), k = cardK(r); return { id: tok, k, t: cardTok(r.id, k, cbucket()), need: !c || c.k !== k, og: c ? (c.url || `/og/m/${tok}.jpg?v=${Math.floor(c.at / 1000)}`) : '' } }
-  const cardPayload = r => { const c = cardOf(r), sp = r.sport && r.sport !== 'futbol'; return { id: c.id, k: c.k, t: c.t, need: c.need, m: { h: tn(r.home), a: tn(r.away), hl: img(r.hl), al: img(r.al), gh: r.gh, ga: r.ga, st: r.status, el: sp ? null : r.el, info: sp ? infoEs(r.sport, r.info) : '', ko: r.kickoff, league: lgName(r), venue: r.venue || '' }, city: r.city || '', link: '__HOST__' } }
+  const cardOf = r => { const c = qCard.get(r.id), tok = (r.id < 0 ? 'e' + -r.id : 's' + r.id), k = cardK(r); return { id: tok, k, t: cardTok(r.id, k, cbucket()), need: !c || c.k !== k, og: c ? `/og/m/${tok}.jpg?v=${Math.floor(c.at / 1000)}` : '' } }   // siempre la dirección fija del sitio (redirige a la imagen vigente): así las redes y Google nunca guardan un enlace que luego se borra
+  const cardPayload = r => { const c = cardOf(r), sp = r.sport && r.sport !== 'futbol'; return { id: c.id, k: c.k, t: c.t, need: c.need, m: { sp: r.sport || 'futbol', h: tn(r.home), a: tn(r.away), hl: img(r.hl), al: img(r.al), gh: r.gh, ga: r.ga, st: r.status, el: sp ? null : r.el, info: sp ? infoEs(r.sport, r.info) : '', ko: r.kickoff, league: lgName(r), venue: r.venue || '' }, city: r.city || '', link: '__HOST__' } }
   const cardPayloadById = id => { const r = qRow.get(id); return r ? cardPayload(r) : null }
   // ---- presentación: portal compacto, sobrio y denso (claro por defecto; oscuro automático si el equipo lo usa) ----
   const stLabel = r => (r.sport && r.sport !== 'futbol') ? (LIVE.includes(r.status) ? (infoEs(r.sport, r.info) || 'VIVO') : DONE.includes(r.status) ? 'FIN' : r.status === 'PST' ? 'APL' : hhmm(r.kickoff)) : LIVE.includes(r.status) ? (r.status === 'HT' ? 'ENT' : (r.el ? r.el + "'" : 'VIVO')) : DONE.includes(r.status) ? (r.status === 'PEN' ? 'FIN·P' : r.status === 'AET' ? 'FIN·PR' : 'FIN') : r.status === 'PST' ? 'APL' : hhmm(r.kickoff)
