@@ -92,10 +92,37 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
     c.save(); c.fillStyle = 'rgba(63,174,122,.95)'; c.beginPath(); c.moveTo(ex, 0); c.lineTo(ex + 14, 0); c.lineTo(ex + 14 - sk, h); c.lineTo(ex - sk, h); c.closePath(); c.fill()
     c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(ex + 14, 0); c.lineTo(ex + 20, 0); c.lineTo(ex + 20 - sk, h); c.lineTo(ex + 14 - sk, h); c.closePath(); c.fill(); c.restore()
   }
+  // Partido de fondo: jugadores y balón en movimiento sobre la cancha propia de cada deporte
+  const sk0 = pre.sk || 'futbol', SPEC = { futbol: [11, 'f'], baloncesto: [5, 'b'], beisbol: [9, 'd'], hockey: [5, 'h'], nfl: [11, 'n'], tenis: [1, 't'], mma: [1, 'o'] }, [NP, KIND] = SPEC[sk0] || SPEC.futbol
+  const PX = (u, v) => { const ww = w * (.62 + .5 * v); return [w / 2 + (u - .5) * ww, 150 + v * 520] }
+  const base = [], ph = []; for (let tm = 0; tm < 2; tm++) for (let i = 0; i < NP; i++) { const col = NP === 1 ? .5 : (i % Math.min(4, NP) + .5) / Math.min(4, NP), row = NP === 1 ? 0 : Math.floor(i / Math.min(4, NP)) / Math.ceil(NP / Math.min(4, NP)); base.push([NP === 1 ? .5 : col, tm ? .98 - row * .42 - .08 : .02 + row * .42 + .08]); ph.push([Math.random() * 6, .5 + Math.random() * .6, Math.random() * 6]) }
+  const where = (k, t) => { const [bu, bv] = base[k], f = ph[k]; return [Math.min(.97, Math.max(.03, bu + .09 * Math.sin(t * .8 * f[1] + f[0]) + (KIND === 'o' ? .12 * Math.sin(t * .9 + k * 3) : 0))), Math.min(.97, Math.max(.03, bv + .08 * Math.cos(t * .7 * f[1] + f[2]) + (KIND === 'o' ? .1 * Math.cos(t * .9 + k) : 0)))] }
+  const poly = (pts, close = true) => { c.beginPath(); pts.forEach(([u, v], i) => { const [x, y] = PX(u, v); i ? c.lineTo(x, y) : c.moveTo(x, y) }); if (close) c.closePath(); c.stroke() }
+  const arena = () => {
+    c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.34)'
+    if (KIND === 'o') { const o = [[.3, 0], [.7, 0], [1, .3], [1, .7], [.7, 1], [.3, 1], [0, .7], [0, .3]]; poly(o); poly(o.map(([u, v]) => [.5 + (u - .5) * .6, .5 + (v - .5) * .6])); return }
+    poly([[0, 0], [1, 0], [1, 1], [0, 1]])
+    if (KIND === 'd') { poly([[.5, .92], [.9, .5], [.5, .1], [.1, .5]]); return }
+    if (KIND === 't') { poly([[.12, 0], [.12, 1]], false); poly([[.88, 0], [.88, 1]], false); poly([[.12, .3], [.88, .3]], false); poly([[.12, .7], [.88, .7]], false); poly([[.5, .3], [.5, .7]], false) }
+    if (KIND === 'n') for (let i = 1; i < 10; i++) poly([[0, i / 10], [1, i / 10]], false)
+    poly([[0, .5], [1, .5]], false)
+    if (KIND === 'f' || KIND === 'b' || KIND === 'h') { const r = .13, cc = []; for (let a = 0; a < 6.3; a += .3) cc.push([.5 + Math.cos(a) * r * 1.1, .5 + Math.sin(a) * r * .55]); poly(cc) }
+    if (KIND === 'f') { poly([[.22, 0], [.22, .15], [.78, .15], [.78, 0]], false); poly([[.22, 1], [.22, .85], [.78, .85], [.78, 1]], false) }
+    if (KIND === 'b') { poly([[.35, 0], [.35, .22], [.65, .22], [.65, 0]], false); poly([[.35, 1], [.35, .78], [.65, .78], [.65, 1]], false) }
+  }
+  const match = t => {
+    c.save(); c.globalAlpha = .75; arena()
+    const L = []; for (let k = 0; k < NP * 2; k++) L.push(where(k, t))
+    const hop = 1.1, n = Math.floor(t / hop), q = (t / hop) % 1, pick = i => (i * 7 + (i % 2) * NP + (i * 3) % NP) % (NP * 2), A = L[pick(n)], B = L[pick(n + 1)]
+    L.forEach(([u, v], k) => { const [x, y] = PX(u, v), r = 7 + 9 * v; c.beginPath(); c.ellipse(x, y + r * .9, r * .9, r * .35, 0, 0, 7); c.fillStyle = 'rgba(0,0,0,.28)'; c.fill(); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = k < NP ? 'rgba(110,165,255,.5)' : 'rgba(255,120,120,.5)'; c.fill() })
+    const e = q * q * (3 - 2 * q), bu = A[0] + (B[0] - A[0]) * e, bv = A[1] + (B[1] - A[1]) * e, [bx, by] = PX(bu, bv), lift = Math.sin(q * Math.PI) * 26; c.beginPath(); c.arc(bx, by - lift, 5 + 4 * bv, 0, 7); c.fillStyle = '#fff'; c.shadowColor = 'rgba(255,255,255,.9)'; c.shadowBlur = 12; c.fill()
+    c.restore()
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(.5, 'rgba(0,0,0,.40)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = g; c.fillRect(0, 0, w, h)
+  }
   const frame = T => {
-    const cyc = !still && !live && !done, t = cyc ? T % 9 : T
+    const t = T
     upd(); c.clearRect(0, 0, w, h)
-    const z = 1 + .03 * Math.min(1, T / 30), bx = (w - (w + 80) * z) / 2, by = (h - (h + 48) * z) / 2; c.drawImage(bg, bx, by, (w + 80) * z, (h + 48) * z)   // el césped se acerca muy despacio
+    const z = 1 + .03 * Math.min(1, T / 30), bx = (w - (w + 80) * z) / 2, by = (h - (h + 48) * z) / 2; c.drawImage(bg, bx, by, (w + 80) * z, (h + 48) * z); match(still ? 3.2 : t)   // el césped se acerca muy despacio
     c.save(); c.globalAlpha = fade(t, 0, .6)
     if (logo) { const lh = 30, lw = Math.min(logo.width * lh / logo.height, 220); c.drawImage(logo, 48, 34, lw, lw * logo.height / logo.width) } else txt(c, site.name || 'Worbita.com', 48, 58, { size: 24, weight: 600 })
     txt(c, tag, w - 48, 58, { size: 14, weight: 600, align: 'right', sp: 5, color: live ? '#ff8a90' : '#d7dfd9' })
@@ -128,8 +155,6 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
     if (!hh.length) txt(c, 'Sin enfrentamientos guardados', 600, 618 + yo, { size: 14, weight: 400, color: '#9aa8a0', align: 'center' })
     hh.forEach((x, n) => { const yy = 590 + n * 26 + yo; txt(c, x[0], 600 - 30, yy, { size: 13, weight: 500, align: 'right', max: 150, color: '#e3eae5' }); txt(c, `${x[1] ?? '–'} - ${x[2] ?? '–'}`, 600, yy, { size: 14, weight: 700, align: 'center' }); txt(c, x[3], 600 + 30, yy, { size: 13, weight: 500, align: 'left', max: 150, color: '#e3eae5' }) })
     c.restore()
-    if (cyc && t > 3.4 && t < 4.6) { const q = (t - 3.4) / 1.2, x = -300 + q * (w + 600); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(x, 0, x + 220, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.transform(1, 0, -.3, 1, 0, 0); c.fillRect(x, 0, 220, h); c.restore() }
-    if (!still) { if (t < .9) wipe(1 - t / .9, 1); if (cyc && t > 8.2) wipe((t - 8.2) / .8, -1) }
   }
   if (still) { frame(10); return () => {} }
   let raf = 0, last = 0, on = true, t0 = performance.now(); const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { on = es[0].isIntersecting }) : null; io?.observe(cv)
