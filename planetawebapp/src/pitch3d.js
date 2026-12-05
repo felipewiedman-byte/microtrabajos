@@ -193,16 +193,16 @@ export function pitch3d(o) {
     const me = sim.car, dr = dirOf(P[me].t); let best = -1, bs = -1e9
     if (bad) { const [o] = oppNear(me); if (o >= 0 && dist(R[o], R[me]) < 30) { const d = dist(R[o], R[me]); kick(o, R[o].x, R[o].y, d / 16 + .3, Math.min(d * .07, 2.5), 'p', me); return } }
     mates(me).forEach(m => { const d = dist(R[m], R[me]); if (d < 5 || d > 36) return; const od = oppNear(m)[1]
-      const sc = (R[m].x - R[me].x) * dr * (forced ? 3 : 1.1) + Math.min(od, 10) * 1.2 - Math.abs(d - 16) * .25 + rnd(-8, 8) - (P[m].gk ? 30 : 0) - (sim.rc[m] || 0) * 3 - (m === sim.prev ? 6 : 0) + (forced && m === sim.fscorer ? 14 : 0)
+      const sc = (R[m].x - R[me].x) * dr * (forced ? 3 : .45 + sty.dir * .55) + Math.min(od, 10) * 1.2 - Math.abs(d - 16) * .25 + rnd(-11, 11) - (P[m].gk ? 30 : 0) - (sim.rc[m] || 0) * 5 + (ROLE[m] === 'm' ? 3 : ROLE[m] === 'd' ? 1.5 : 0) - (m === sim.prev ? 6 : 0) + (forced && m === sim.fscorer ? 14 : 0)
       if (sc > bs) { bs = sc; best = m } })
     if (best < 0) { const ms = mates(me); if (!ms.length) return; best = ms[Math.floor(rnd(0, ms.length))] }
-    sim.rc = sim.rc.map(v => v * .85); sim.rc[best] = (sim.rc[best] || 0) + 1; sim.prev = me
+    sim.rc = sim.rc.map(v => v * .93); sim.rc[best] = (sim.rc[best] || 0) + 1; sim.prev = me
     const tx = cl(R[best].x + R[best].vx * .4, .5, W - .5); let ty = cl(R[best].y + R[best].vy * .4, .5, H - .5), d = Math.hypot(tx - ball.x, ty - ball.y)
     if (!forced && Math.random() < .06) { ty = ty < H / 2 ? .3 : H - .3; d = Math.hypot(tx - ball.x, ty - ball.y); kick(-1, tx, ty, d / 16 + .3, Math.min(d * .07, 3), 'o', me) } else kick(best, tx, ty, d / 16 + .3, Math.min(d * .07, 3.4) + (d > 24 ? 1 : 0), 'p', me)
   }
   const doCross = () => {
     const me = sim.car, gx = P[me].t ? 0 : W; let best = -1, bs = -1e9
-    mates(me).forEach(m => { if (P[m].gk) return; const sc = -Math.abs(R[m].x - (gx + (P[me].t ? 9 : -9))) - Math.abs(R[m].y - H / 2) * .8 + rnd(-5, 5); if (sc > bs) { bs = sc; best = m } })
+    mates(me).forEach(m => { if (P[m].gk) return; const sc = -Math.abs(R[m].x - (gx + (P[me].t ? 9 : -9))) * .6 - Math.abs(R[m].y - H / 2) * .5 + rnd(-9, 9) - (sim.rc[m] || 0) * 3 + (ROLE[m] === 'm' ? 2 : ROLE[m] === 'd' ? -1 : 0); if (sc > bs) { bs = sc; best = m } })
     if (best < 0) return doPass()
     const tx = cl(gx + (P[me].t ? 9 : -9) + rnd(-3, 3), 1, W - 1), ty = H / 2 + rnd(-5, 5), d = Math.hypot(tx - ball.x, ty - ball.y)
     kick(best, tx, ty, d / 15 + .5, 3.6, 'c', me)
@@ -221,6 +221,8 @@ export function pitch3d(o) {
     if (p.gk) return doPass()
     if (sim.force === p.t) { if (dg < 34 && (me === sim.fscorer || dg < 20 || sim.ft > 9)) return doShot(true); return doPass(true) }
     if ((dg < 30 && !wide && r < .5) || (dg < 20 && r < .65) || (dg < 42 && r < .08)) return doShot()
+    if (ROLE[me] === 'm' && dg < 36 && !wide && r < .12) return doShot()
+    if (ROLE[me] === 'd' && dg < 24 && r < .2) return doShot()
     if (wide && dg < 40 && dg > 9 && r < .35 + sty.wing * .5) return doCross()
     if (od < 4.5 && r < .22 + sty.press * .25 && doTackle()) return
     if (dg > 40 && r < .12 + sty.hold * .2) return doBack()
@@ -242,6 +244,8 @@ export function pitch3d(o) {
       else if (k >= 0) deadBall('arco', t ? 5.5 : W - 5.5, H / 2, 1 - t); else setCar(nearestTo(1 - t, ball.x, ball.y, true)) }
   }
   const simStart = () => { const [gx0, gy0] = getBall(); ball.x = gx0; ball.y = gy0; ball.z = .22; ball.from = null; sim.on = true; const k = nearestTo(null, gx0, gy0, false); setCar(k < 0 ? 0 : k) }
+  const T = P.map(() => ({ g: rnd(.78, 1.25), sp: rnd(5.5, 7.1), ph: rnd(0, 6.28), f1: rnd(.22, .55), f2: rnd(.18, .45), a1: rnd(1, 3.2), a2: rnd(1, 3.6), lg: rnd(.9, 2.4), bx: W / 2, by: H / 2, run: null, rt: rnd(1, 6), off: rnd(-3, 3) }))
+  const ROLE = P.map(p => p.gk ? 'g' : (() => { const d = Math.abs(p.bx - (p.t ? W : 0)); return d < 28 ? 'd' : d < 54 ? 'm' : 'f' })())
   const simStep = dt => {
     if (sim.force != null) { sim.ft += dt; if (sim.mode === 'own' && sim.car >= 0 && P[sim.car].t !== sim.force) { const a = nearestTo(sim.force, ball.x, ball.y, true); if (a >= 0) { setCar(a); sim.decide = .7 } } }
     if (sim.mode === 'celeb') { const cb = sim.celeb; cb.t += dt; if (cb.t > 6) { sim.mode = 'reset'; sim.rs = 0 } }
@@ -261,14 +265,21 @@ export function pitch3d(o) {
       else { ball.x = d0.x; ball.y = d0.y }
       if (dist(tk, ball) < 1.1) { d0.wait += dt; if (d0.kind === 'banda' && d0.wait > .5) sim.up = d0.tk
         if (d0.wait > (d0.kind === 'corner' ? 1.5 : d0.kind === 'libre' ? 2.2 : 1.1)) { const me = d0.tk, k = d0.kind; setCar(me)
-          if (k === 'corner') { const gxA = d0.tt ? 0 : W, ms = mates(me).sort((a, b) => Math.hypot(R[a].x - (gxA + (d0.tt ? 9 : -9)), R[a].y - H / 2) - Math.hypot(R[b].x - (gxA + (d0.tt ? 9 : -9)), R[b].y - H / 2)); if (ms.length) kick(ms[0], R[ms[0]].x, R[ms[0]].y, 1.3, 4.2, 'c', me); else sim.decide = .3 }
+          if (k === 'corner') { const gxA = d0.tt ? 0 : W, ms = mates(me).sort((a, b) => Math.hypot(R[a].x - (gxA + (d0.tt ? 9 : -9)), R[a].y - H / 2) - Math.hypot(R[b].x - (gxA + (d0.tt ? 9 : -9)), R[b].y - H / 2)); if (ms.length) { const pk = ms.slice(0, 6).filter(k => k !== me), q = pk[Math.floor(Math.random() * pk.length)] ?? ms[0]; sim.rc[q] = (sim.rc[q] || 0) + 1; kick(q, R[q].x, R[q].y, 1.3, 4.2, 'c', me) } else sim.decide = .3 }
           else if (k === 'libre') { const gA = P[me].t ? 0 : W; if (Math.abs(gA - ball.x) < 34) { doShot(); sim.fly.curve = (Math.random() < .5 ? -1 : 1) * rnd(1.5, 3.5); sim.fly.h += 1.4 } else sim.decide = .1 }
           else sim.decide = k === 'banda' ? .15 : .4 } } }
     // jugadores
     const rk = P.map((q, i) => i)
     P.forEach((p, i) => { const r = R[i]; if (p.gone) { r.vx = r.vy = 0; return }
-      let tx, ty, sp = 6.6; const dr = dirOf(p.t), has = p.t === sim.poss; if (r.lie > 0) r.lie -= dt
-      tx = p.bx + (ball.x - W / 2) * (p.gk ? .04 : .5) + (has ? (Math.abs(p.by - H / 2) > 18 ? 22 : 12) : -4) * dr * (p.gk ? 0 : 1); ty = p.by + (ball.y - H / 2) * (p.gk ? .12 : .28)
+      const T0 = T[i], ro = ROLE[i], clk = performance.now() / 1000, dr = dirOf(p.t), has = p.t === sim.poss, wd = Math.abs(p.by - H / 2) > 18; let tx, ty, sp = T0.sp; if (r.lie > 0) r.lie -= dt
+      T0.bx += (ball.x - T0.bx) * Math.min(1, dt / T0.lg); T0.by += (ball.y - T0.by) * Math.min(1, dt / T0.lg)   // cada uno reacciona a su ritmo
+      const gain = (ro === 'd' ? .36 : ro === 'm' ? .52 : .6) * T0.g, push = has ? (ro === 'f' ? 15 : ro === 'm' ? 9 : wd ? 14 : 3) : (ro === 'f' ? -2 : ro === 'm' ? -6 : -8)
+      tx = p.bx + (T0.bx - W / 2) * (p.gk ? .04 : gain) + (p.gk ? 0 : push * dr * (.7 + .6 * (Math.sin(T0.ph + clk * .13) + 1) / 2) + T0.off + Math.sin(clk * T0.f1 + T0.ph) * T0.a1); ty = p.by + (T0.by - H / 2) * (p.gk ? .12 : .2 + .1 * T0.g) + (p.gk ? 0 : Math.cos(clk * T0.f2 + T0.ph * 1.7) * T0.a2)
+      if (!p.gk && sim.mode === 'own') {
+        if (has && i !== sim.car && !T0.run && ro !== 'd' && (T0.rt -= dt) < 0) { T0.rt = rnd(3, 9); if (Math.random() < .6) T0.run = { t: rnd(2, 3.8), x: cl(r.x + dr * rnd(14, 26), 6, W - 6), y: wd ? (p.by < H / 2 ? 3 : H - 3) : cl(r.y + rnd(-16, 16), 4, H - 4) } }   // desmarques y apoyos de los que no tienen el balón
+        if (T0.run) { T0.run.t -= dt; if (T0.run.t <= 0 || !has) T0.run = null; else { tx = T0.run.x; ty = T0.run.y; sp = 7.5 } }
+        else if (!has && ro !== 'f') { const o = nearestTo(1 - p.t, tx, ty, true); if (o >= 0 && Math.hypot(R[o].x - tx, R[o].y - ty) < 15) { tx = tx * .55 + (R[o].x - dr * 1.8) * .45; ty = ty * .55 + R[o].y * .45 } }   // marca al rival más cercano
+      }
       if (p.gk) { tx = p.t ? W - 3 : 3; ty = H / 2 + (ball.y - H / 2) * .12 } else { tx = cl(tx, 3, W - 3); ty = cl(ty, 3, H - 3) }
       if (sim.mode === 'celeb') { const cb = sim.celeb, sc = R[cb.sc]
         if (i === cb.sc) { tx = cl(cb.gx + (cb.side ? 4 : -4), 2, W - 2); ty = sc.y < H / 2 ? 2 : H - 2; sp = 8 }
@@ -284,7 +295,7 @@ export function pitch3d(o) {
       else if (sim.mode === 'dead' && sim.dead.kind === 'corner' && !p.gk) { const gxA = sim.dead.tt ? 0 : W, inw = sim.dead.tt ? 1 : -1, n = rank[i] % 5; tx = gxA + inw * (p.t === sim.dead.tt ? 5 + n * 2.6 : 4 + n * 2.2); ty = H / 2 - 7 + ((rank[i] * 3) % 13); sp = 7 }
       else if (!has && sim.mode === 'own' && !p.gk) { const dd = Math.hypot(ball.x - r.x, ball.y - r.y); if (dd < 14 && rk.filter(k => P[k].t === p.t && !P[k].gk && !P[k].gone && Math.hypot(ball.x - R[k].x, ball.y - R[k].y) < dd - .01).length < 2) { tx = ball.x; ty = ball.y; sp = 7.6 } }
       const ex = tx - r.x, ey = ty - r.y, d = Math.hypot(ex, ey) || 1, v = Math.min(sp, d * 1.6)
-      r.vx += (ex / d * v - r.vx) * Math.min(1, dt * 3.2); r.vy += (ey / d * v - r.vy) * Math.min(1, dt * 3.2) })
+      const ak = Math.min(1, dt * (2.3 + T[i].g * 1.3)); r.vx += (ex / d * v - r.vx) * ak; r.vy += (ey / d * v - r.vy) * ak })
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { if (P[i].gone || P[j].gone) continue; const a = R[i], b = R[j], dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy); if (d < 1.4 && d > .01) { const k = (1.4 - d) * .5; a.x += dx / d * k; a.y += dy / d * k; b.x -= dx / d * k; b.y -= dy / d * k } }
     P.forEach((p, i) => { const r = R[i]; if (p.gone) return; r.x = cl(r.x + r.vx * dt, 0, W); r.y = cl(r.y + r.vy * dt, 0, H); const sp = Math.hypot(r.vx, r.vy); r.v = sp; r.ph += sp * dt * 1.45
       if (sp > .6) { r.fx += (r.vx / sp - r.fx) * Math.min(1, dt * 7); r.fy += (r.vy / sp - r.fy) * Math.min(1, dt * 7) }
