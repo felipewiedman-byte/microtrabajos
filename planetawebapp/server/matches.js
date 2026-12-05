@@ -229,7 +229,7 @@ module.exports = function matches({ db, S, now, broadcast }) {
   try { db.exec('ALTER TABLE match_cards ADD COLUMN shared INTEGER NOT NULL DEFAULT 0') } catch { /* ya existe */ }
   // un partido que alguien COMPARTIÓ se guarda para siempre (su página y su imagen): ya quedó registrado en Google, Facebook y WhatsApp
   const markShared = mid => { try { return db.prepare('UPDATE match_cards SET shared = 1 WHERE mid = ?').run(mid).changes > 0 } catch { return false } }
-  const cardK = r => `v3-${r.gh ?? ''}-${r.ga ?? ''}-${r.status}`
+  const cardK = r => `v4-${r.gh ?? ''}-${r.ga ?? ''}-${r.status}`
   const qCardK = db.prepare('SELECT gh, ga, status FROM match_archive WHERE id = ?'), qCard = db.prepare('SELECT url, k, at FROM match_cards WHERE mid = ?'), qRow = db.prepare('SELECT * FROM match_archive WHERE id = ?')
   const cardKey = id => { const r = qCardK.get(id); return r ? cardK(r) : null }
   // permiso para subir la tarjeta: solo lo tiene quien abrió la página (se firma con una clave que cambia al reiniciar y vale entre 6 y 12 horas)
