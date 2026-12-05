@@ -300,7 +300,7 @@ export function pitch3d(o) {
     if (!visible() || document.hidden) return
     size(); if (!cv.width) return
     const tt = (t / 1000) % TT; setCam(!follow)
-    const goalOn = sim.force != null || sim.mode === 'celeb' || sim.mode === 'reset', ht = live && !pre && !goalOn && !!half(); if (ht && !htOn) { htT0 = t; ball.x = W / 2; ball.y = H / 2; ball.z = .22 } htOn = ht; const th = ((t - htT0) / 1000) % TH
+    const goalOn = sim.force != null || sim.mode === 'celeb' || sim.mode === 'reset', ht = live && !pre && !goalOn && !!half(); if (ht && !htOn) { htT0 = t; ball.x = W / 2; ball.y = H / 2; ball.z = .22 } const wasHt = htOn; htOn = ht; if (!ht && !pre) { if (wasHt) P.forEach((q, i) => { R[i].x = q.bx; R[i].y = q.by; R[i].v = 0 }); hid.fill(false); refHid = false } const th = ((t - htT0) / 1000) % TH
     const useSim = live && !pre && !ht && (!busy() || goalOn); if (useSim && !sim.on) simStart(); else if (!useSim) sim.on = false
     if (follow) { const tx = live ? Math.max(12, Math.min(W - 12, ball.x)) : pre ? (tt < 13 ? W / 2 + 22 * Math.sin(t / 3500) : W / 2) : W / 2 + 26 * Math.sin(t / 7000); camX += (tx - camX) * Math.min(1, dt * 2.4); F = 1900 * Wc / 1280 * Math.max(1, Math.min(1.7, 820 / Wc)) * zk; OFF = 0; camY += ((live ? H / 2 + (ball.y - H / 2) * .9 : H / 2) - camY) * Math.min(1, dt * 2); const q = pr(camX, camY, 0); OFF = Hc * .54 - q[1]; K = 1 }
     else { camX += (W / 2 - camX) * Math.min(1, dt * 4); F = FULLF; OFF = FULLOFF; K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(camX, H / 2, 0)[2]))) }
