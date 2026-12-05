@@ -26,39 +26,39 @@
   %>
 
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <div class="flex items-center gap-2.5 mb-3">
-        <span class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 6px rgba(99,102,241,0.12)">
+    <div class="vivid-card bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all" style="--vc-grad:linear-gradient(135deg,#6366f1,#0ea5e9)">
+      <div class="flex items-center gap-2.5 mb-3 relative z-10">
+        <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md" style="background:linear-gradient(135deg,#6366f1,#0ea5e9)">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.6"/></svg>
         </span>
         <p class="text-slate-500 text-[11.5px] font-semibold">Balance del mes</p>
       </div>
-      <div class="flex items-center justify-between">
-        <p class="text-[24px] font-extrabold tracking-tight">$<%= balance.toLocaleString('es-CO') %></p>
+      <div class="flex items-center justify-between relative z-10">
+        <p class="text-[24px] font-extrabold tracking-tight count-pop">$<%= balance.toLocaleString('es-CO') %></p>
         <%- pill(balanceChangePct) %>
       </div>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <div class="flex items-center gap-2.5 mb-3">
-        <span class="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 6px rgba(16,185,129,0.12)">
+    <div class="vivid-card bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all" style="--vc-grad:linear-gradient(135deg,#10b981,#06b6d4)">
+      <div class="flex items-center gap-2.5 mb-3 relative z-10">
+        <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md" style="background:linear-gradient(135deg,#10b981,#06b6d4)">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="#fff" stroke-width="1.6"/></svg>
         </span>
         <p class="text-slate-500 text-[11.5px] font-semibold">Ingresos del mes</p>
       </div>
-      <div class="flex items-center justify-between">
-        <p class="text-[24px] font-extrabold tracking-tight text-slate-900">$<%= income.toLocaleString('es-CO') %></p>
+      <div class="flex items-center justify-between relative z-10">
+        <p class="text-[24px] font-extrabold tracking-tight text-slate-900 count-pop">$<%= income.toLocaleString('es-CO') %></p>
         <%- pill(incomeChangePct) %>
       </div>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <div class="flex items-center gap-2.5 mb-3">
-        <span class="w-10 h-10 rounded-full bg-rose-500 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 6px rgba(244,63,94,0.12)">
+    <div class="vivid-card bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all" style="--vc-grad:linear-gradient(135deg,#f43f5e,#f59e0b)">
+      <div class="flex items-center gap-2.5 mb-3 relative z-10">
+        <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md" style="background:linear-gradient(135deg,#f43f5e,#f59e0b)">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#fff" stroke-width="1.6"/></svg>
         </span>
         <p class="text-slate-500 text-[11.5px] font-semibold">Gastos del mes</p>
       </div>
-      <div class="flex items-center justify-between">
-        <p class="text-[24px] font-extrabold tracking-tight text-slate-900">$<%= expense.toLocaleString('es-CO') %></p>
+      <div class="flex items-center justify-between relative z-10">
+        <p class="text-[24px] font-extrabold tracking-tight text-slate-900 count-pop">$<%= expense.toLocaleString('es-CO') %></p>
         <%- pill(expenseChangePct) %>
       </div>
     </div>
@@ -112,7 +112,7 @@
               <span class="text-slate-400">$<%= Number(b.spent).toLocaleString('es-CO') %> / $<%= Number(b.monthly_limit).toLocaleString('es-CO') %></span>
             </div>
             <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
-              <div class="h-full rounded-full <%= over ? 'bg-rose-500' : 'bg-[#2457d6]' %>" style="width:<%= Math.min(pct,100) %>%"></div>
+              <div class="h-full rounded-full" style="background:<%= over ? 'linear-gradient(90deg,#f43f5e,#ef4444)' : 'linear-gradient(90deg,#6366f1,#06b6d4)' %>;width:<%= Math.min(pct,100) %>%"></div>
             </div>
             <div class="flex items-center justify-between mt-1">
               <span class="text-[10.5px] <%= over ? 'text-rose-500 font-semibold' : 'text-slate-400' %>"><%= pct %>%<%= over ? ' · excedido' : '' %></span>
@@ -125,13 +125,13 @@
     <form method="post" action="/finanzas/presupuesto" class="bg-slate-50 rounded-xl p-3 flex flex-col sm:flex-row gap-2.5">
       <input type="text" name="category" placeholder="Categoría (ej: Comida)" required class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
       <input type="number" step="0.01" min="0" name="monthlyLimit" placeholder="Límite mensual" required class="w-full sm:w-44 rounded-lg border border-slate-200 px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      <button class="bg-[#2457d6] text-white font-semibold text-[12.5px] px-4 py-2 rounded-lg" type="submit">Guardar presupuesto</button>
+      <button class="text-white font-semibold text-[12.5px] px-4 py-2 rounded-lg shadow-md hover:shadow-lg transition-shadow" style="background:linear-gradient(135deg,#6366f1,#06b6d4)" type="submit">Guardar presupuesto</button>
     </form>
   </div>
 
   <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
     <div class="flex items-center gap-2.5 mb-4">
-      <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-300 flex items-center justify-center">
+      <span class="w-8 h-8 rounded-xl flex items-center justify-center shadow-md" style="background:linear-gradient(135deg,#6366f1,#0ea5e9)">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="#fff" stroke-width="1.6"/></svg>
       </span>
       <h3 class="font-bold text-[14.5px]">Registrar movimiento</h3>
@@ -162,7 +162,7 @@
         <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Descripción (opcional)</label>
         <input type="text" name="description" placeholder="Ej: Mercado de la semana" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
       </div>
-      <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Registrar</button>
+      <button class="mt-4 inline-flex items-center gap-1.5 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-shadow" style="background:linear-gradient(135deg,#6366f1,#0ea5e9)" type="submit">+ Registrar</button>
     </form>
   </div>
 
@@ -191,17 +191,18 @@
   const evolCtx = document.getElementById('evolChart');
   if (evolCtx) {
     const evolGrad = evolCtx.getContext('2d').createLinearGradient(0, 0, 0, 160);
-    evolGrad.addColorStop(0, 'rgba(36,87,214,0.25)');
-    evolGrad.addColorStop(1, 'rgba(36,87,214,0.02)');
+    evolGrad.addColorStop(0, 'rgba(99,102,241,0.3)');
+    evolGrad.addColorStop(1, 'rgba(6,182,212,0.02)');
     new Chart(evolCtx, {
       type: 'line',
       data: {
         labels: <%- JSON.stringify(monthlySeries.map(m => m.label)) %>,
-        datasets: [{ label: 'Balance', data: <%- JSON.stringify(monthlySeries.map(m => m.balance)) %>, borderColor: '#2457d6', backgroundColor: evolGrad, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#2457d6', pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2.5 }]
+        datasets: [{ label: 'Balance', data: <%- JSON.stringify(monthlySeries.map(m => m.balance)) %>, borderColor: '#6366f1', backgroundColor: evolGrad, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#6366f1', pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2.5 }]
       },
       options: {
         responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => '$' + ctx.parsed.y.toLocaleString('es-CO') } } },
+        animation: { duration: 1400, easing: 'easeOutQuart' },
+        plugins: { legend: { display: false }, tooltip: { padding: 10, cornerRadius: 8, backgroundColor: '#312e81', callbacks: { label: (ctx) => '$' + ctx.parsed.y.toLocaleString('es-CO') } } },
         scales: {
           y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 }, callback: v => '$' + v.toLocaleString('es-CO') } },
           x: { grid: { display: false }, ticks: { font: { size: 10 } } }
@@ -212,8 +213,8 @@
 
   new Chart(document.getElementById('catDonut'), {
     type: 'doughnut',
-    data: { labels: <%- JSON.stringify(catLabels) %>, datasets: [{ data: <%- JSON.stringify(catData) %>, backgroundColor: <%- JSON.stringify(catColors) %>, borderWidth: 0, hoverOffset: 6 }] },
-    options: { cutout: '68%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    data: { labels: <%- JSON.stringify(catLabels) %>, datasets: [{ data: <%- JSON.stringify(catData) %>, backgroundColor: <%- JSON.stringify(catColors) %>, borderWidth: 3, borderColor: '#fff', hoverOffset: 8 }] },
+    options: { cutout: '68%', responsive: true, maintainAspectRatio: false, animation: { duration: 1500, easing: 'easeOutBack', animateScale: true }, plugins: { legend: { display: false }, tooltip: { padding: 10, cornerRadius: 8 } } }
   });
 
   new Chart(document.getElementById('incExpBar'), {
@@ -221,12 +222,13 @@
     data: {
       labels: ['Este mes'],
       datasets: [
-        { label: 'Ingresos', data: [<%= income %>], backgroundColor: '#16a34a', borderRadius: 8, maxBarThickness: 60 },
-        { label: 'Gastos', data: [<%= expense %>], backgroundColor: '#e11d48', borderRadius: 8, maxBarThickness: 60 },
+        { label: 'Ingresos', data: [<%= income %>], backgroundColor: '#10b981', borderRadius: 8, maxBarThickness: 60 },
+        { label: 'Gastos', data: [<%= expense %>], backgroundColor: '#f43f5e', borderRadius: 8, maxBarThickness: 60 },
       ]
     },
     options: {
-      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 }, usePointStyle: true } } },
+      animation: { duration: 1300, easing: 'easeOutQuart' },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 }, usePointStyle: true } }, tooltip: { padding: 10, cornerRadius: 8 } },
       scales: {
         y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 }, callback: v => '$' + v.toLocaleString('es-CO') } },
         x: { grid: { display: false }, ticks: { font: { size: 10 } } }

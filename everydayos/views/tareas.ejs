@@ -20,46 +20,47 @@
   %>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr_1fr_0.9fr] gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <div class="flex items-center justify-between mb-3">
-        <span class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 6px rgba(99,102,241,0.12)">
+    <div class="vivid-card bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all" style="--vc-grad:linear-gradient(135deg,#6366f1,#a855f7)">
+      <div class="flex items-center justify-between mb-3 relative z-10">
+        <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md" style="background:linear-gradient(135deg,#6366f1,#a855f7)">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.6"/><path d="M8 12h8" stroke="#fff" stroke-width="1.6"/></svg>
         </span>
         <span class="text-[11px] font-bold px-2.5 py-1 rounded-full text-indigo-600 bg-indigo-50"><%= pctDone %>% completado</span>
       </div>
-      <p class="text-slate-500 text-[11.5px] font-semibold">Pendientes</p>
-      <p class="mt-1.5 text-[26px] font-extrabold tracking-tight"><%= pendingTasks.length %></p>
+      <p class="text-slate-500 text-[11.5px] font-semibold relative z-10">Pendientes</p>
+      <p class="mt-1.5 text-[26px] font-extrabold tracking-tight relative z-10 count-pop"><%= pendingTasks.length %></p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <div class="flex items-center gap-2.5 mb-3">
-        <span class="w-10 h-10 rounded-full bg-rose-500 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 6px rgba(244,63,94,0.12)">
+    <div class="vivid-card bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all" style="--vc-grad:linear-gradient(135deg,#f43f5e,#f59e0b)">
+      <div class="flex items-center gap-2.5 mb-3 relative z-10">
+        <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md" style="background:linear-gradient(135deg,#f43f5e,#f59e0b)">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="1.6"/><path d="M12 7v6l4 2" stroke="#fff" stroke-width="1.6"/></svg>
         </span>
         <p class="text-slate-500 text-[11.5px] font-semibold">Vencidas</p>
       </div>
-      <p class="text-[26px] font-extrabold tracking-tight text-rose-600"><%= overdueTasks.length %></p>
+      <p class="text-[26px] font-extrabold tracking-tight text-rose-600 relative z-10 count-pop"><%= overdueTasks.length %></p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
-      <div class="flex items-center gap-2.5 mb-3">
-        <span class="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 6px rgba(16,185,129,0.12)">
+    <div class="vivid-card bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all" style="--vc-grad:linear-gradient(135deg,#10b981,#06b6d4)">
+      <div class="flex items-center gap-2.5 mb-3 relative z-10">
+        <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md" style="background:linear-gradient(135deg,#10b981,#06b6d4)">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="#fff" stroke-width="1.8"/></svg>
         </span>
         <p class="text-slate-500 text-[11.5px] font-semibold">Completadas</p>
       </div>
-      <p class="text-[26px] font-extrabold tracking-tight text-emerald-600"><%= doneTasks.length %></p>
+      <p class="text-[26px] font-extrabold tracking-tight text-emerald-600 relative z-10 count-pop"><%= doneTasks.length %></p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 flex flex-col items-center justify-center">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 flex flex-col items-center justify-center hover:shadow-lg transition-shadow">
+      <div class="flex items-center gap-1.5 mb-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span><span class="text-[9px] font-bold text-slate-400 tracking-wide">EN VIVO</span></div>
       <div class="w-[72px] h-[72px] relative shrink-0">
         <canvas id="tasksDonut"></canvas>
         <div class="absolute inset-0 flex items-center justify-center text-[13px] font-extrabold text-slate-900"><%= pctDone %>%</div>
       </div>
-      <p class="mt-2 text-[10.5px] text-slate-400 font-semibold">Progreso total</p>
+      <p class="mt-1 text-[10.5px] text-slate-400 font-semibold">Progreso total</p>
     </div>
   </div>
 
   <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
     <div class="flex items-center gap-2.5 mb-4">
-      <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-purple-300 flex items-center justify-center">
+      <span class="w-8 h-8 rounded-xl flex items-center justify-center shadow-md" style="background:linear-gradient(135deg,#6366f1,#ec4899)">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M9 11l2 2 4-4" stroke="#fff" stroke-width="2"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.7"/></svg>
       </span>
       <h3 class="font-bold text-[14.5px]">Nueva tarea</h3>
@@ -87,7 +88,7 @@
           <input type="text" name="area" placeholder="Trabajo, Hogar..." class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
       </div>
-      <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Añadir</button>
+      <button class="mt-4 inline-flex items-center gap-1.5 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-shadow" style="background:linear-gradient(135deg,#6366f1,#ec4899)" type="submit">+ Añadir</button>
     </form>
   </div>
 
@@ -151,11 +152,13 @@
       data: {
         datasets: [{
           data: [<%= doneTasks.length %>, <%= overdueTasks.length %>, <%= Math.max(pendingTasks.length - overdueTasks.length, 0) %>],
-          backgroundColor: ['#16a34a', '#e11d48', '#4f46e5'],
-          borderWidth: 0
+          backgroundColor: ['#10b981', '#f43f5e', '#6366f1'],
+          borderWidth: 3,
+          borderColor: '#fff',
+          hoverOffset: 6
         }]
       },
-      options: { cutout: '72%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, animation: { animateRotate: true, duration: 900 } }
+      options: { cutout: '72%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, animation: { animateRotate: true, animateScale: true, duration: 1300, easing: 'easeOutBack' } }
     });
   }
 </script>
