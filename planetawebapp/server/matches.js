@@ -1932,16 +1932,21 @@ ${kpi ? `<div class="kp">${kpi.map(([l, v]) => `<div><b>${esc(v)}</b><span>${esc
     const body = `${css}<h1>Calendario de partidos</h1><div class="cl-h"><a href="/partidos/calendario?m=${nav(-1)}">‹ ${mname(-1)}</a><b style="text-transform:capitalize">${MESES[mo]} ${y}</b><a href="/partidos/calendario?m=${nav(1)}">${mname(1)} ›</a></div><div class="cl-w">${['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(x => `<span>${x}</span>`).join('')}</div><div class="cl-g">${cells}</div><div class="sub" style="margin-top:10px">Toca un día para ver todos sus partidos.</div>`
     return { status: 200, cache: 300, html: shell({ title: `Calendario de partidos · ${MESES[mo]} ${y}`, desc: 'Calendario de partidos por día: fútbol, baloncesto, béisbol, hockey, NFL, tenis y MMA.', path: '/partidos/calendario', body, nav: 'l' }) }
   }
-  async function standingsPage() {
-    const slugs = TOPORDER.filter(sl => db.prepare('SELECT 1 FROM match_archive WHERE slug = ? LIMIT 1').get(sl)).slice(0, 8)
-    const parts = await Promise.all(slugs.map(async sl => { const rows = db.prepare('SELECT ' + COLS + ' FROM match_archive WHERE slug = ? ORDER BY kickoff DESC LIMIT 400').all(sl), t = await tablaDe(sl, rows, 4000).catch(() => null); return t ? `<h2><a href="/liga/${esc(sl)}">${esc(lgName(rows[0]))}</a></h2>${t.groups.map(g => stTable(sl, g)).join('')}` : '' }))
-    const body = `<h1>Clasificaciones</h1><div class="sub">Tablas de posiciones de las ligas principales · <a href="/ligas">ver todas las ligas</a></div>${parts.join('') || '<div class="lg"><div class="empty">Las tablas no están disponibles en este momento.</div></div>'}`
-    return { status: 200, cache: 600, html: shell({ title: 'Clasificaciones: tablas de posiciones de las ligas', desc: 'Tablas de posiciones de las principales ligas de fútbol.', path: '/partidos/clasificaciones', body, nav: 'l' }) }
+  const lgChips = (base, cur, slugs, allLabel) => `<style>.lgc{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}.lgc a{padding:7px 12px;border-radius:999px;background:#ffffff14;color:inherit;text-decoration:none;font-size:13px;white-space:nowrap}.lgc a.on{background:#2563eb;color:#fff}</style><div class="lgc">${allLabel ? `<a class="${cur ? '' : 'on'}" href="${base}">${allLabel}</a>` : ''}${slugs.map(([sl, nm]) => `<a class="${cur === sl ? 'on' : ''}" href="${base}/${esc(sl)}">${esc(nm)}</a>`).join('')}</div>`
+  const lgList = () => { const rows = db.prepare("SELECT slug, MAX(league) league, MAX(country) country, COUNT(*) n FROM match_archive WHERE slug != '' AND sport = 'futbol' GROUP BY slug").all(), by = new Map(rows.map(r => [r.slug, r])); const top = TOPORDER.filter(x => by.has(x)), rest = rows.filter(r => !TOPORDER.includes(r.slug)).sort((a, b) => b.n - a.n).map(r => r.slug); return [...top, ...rest].slice(0, 60).map(sl => [sl, lgName(by.get(sl))]) }
+  async function standingsPage(slug) {
+    const L = lgList(); if (!slug) slug = L[0]?.[0]
+    if (slug && !L.some(x => x[0] === slug)) return null
+    let inner = '<div class="lg"><div class="empty">Todavía no hay ligas con partidos guardados.</div></div>', nm = 'Clasificaciones'
+    if (slug) { const rows = db.prepare('SELECT ' + COLS + ' FROM match_archive WHERE slug = ? ORDER BY kickoff DESC LIMIT 400').all(slug), t = await tablaDe(slug, rows, 5000).catch(() => null); nm = lgName(rows[0]); inner = t ? t.groups.map(g => stTable(slug, g)).join('') + (t.calc ? '<div class="sub">Tabla calculada con los partidos guardados (no es la oficial).</div>' : '') : '<div class="lg"><div class="empty">La tabla de esta liga no está disponible en este momento.</div></div>'; inner += `<div class="sub" style="margin-top:8px"><a href="/liga/${esc(slug)}">Resultados, goleadores y estadísticas de ${esc(nm)} ›</a></div>` }
+    const body = `<h1>Clasificaciones${slug ? ' · ' + esc(nm) : ''}</h1>${lgChips('/partidos/clasificaciones', slug, L, '')}${inner}`
+    return { status: 200, cache: 600, html: shell({ title: `Clasificación ${nm}: tabla de posiciones`, desc: `Tabla de posiciones de ${nm}.`, path: '/partidos/clasificaciones' + (slug ? '/' + slug : ''), body, nav: 'l' }) }
   }
-  function scorersPage() {
-    const rows = db.prepare('SELECT ' + COLS + " FROM match_archive WHERE sport = 'futbol' AND kickoff > ? ORDER BY kickoff DESC LIMIT 1500").all(now() - 60 * 864e5), sc = scorers(rows)
-    const body = `<h1>Goleadores</h1><div class="sub">Máximos goleadores de los últimos 60 días en todas las ligas · <a href="/ligas">goleadores por liga</a></div><div class="lg lgx"><h3>Goleadores</h3>${sc.length ? scorersBox(sc, 50) : '<div class="empty">Todavía no hay goles guardados.</div>'}</div>`
-    return { status: 200, cache: 600, html: shell({ title: 'Goleadores: máximos anotadores', desc: 'Máximos goleadores de las principales ligas de fútbol.', path: '/partidos/goleadores', body, nav: 'l' }) }
+  function scorersPage(slug) {
+    const L = lgList(); if (slug && !L.some(x => x[0] === slug)) return null
+    const rows = slug ? db.prepare('SELECT ' + COLS + ' FROM match_archive WHERE slug = ? ORDER BY kickoff DESC LIMIT 600').all(slug) : db.prepare('SELECT ' + COLS + " FROM match_archive WHERE sport = 'futbol' AND kickoff > ? ORDER BY kickoff DESC LIMIT 1500").all(now() - 60 * 864e5), sc = scorers(rows), nm = slug ? (L.find(x => x[0] === slug) || [])[1] : ''
+    const body = `<h1>Goleadores${nm ? ' · ' + esc(nm) : ''}</h1><div class="sub">${slug ? 'Máximos goleadores de la liga' : 'Máximos goleadores de los últimos 60 días en todas las ligas'}</div>${lgChips('/partidos/goleadores', slug, L, 'Todas las ligas')}<div class="lg lgx"><h3>Goleadores</h3>${sc.length ? scorersBox(sc, 50) : '<div class="empty">Todavía no hay goles guardados.</div>'}</div>`
+    return { status: 200, cache: 600, html: shell({ title: `Goleadores${nm ? ' de ' + nm : ''}: máximos anotadores`, desc: 'Máximos goleadores del fútbol.', path: '/partidos/goleadores' + (slug ? '/' + slug : ''), body, nav: 'l' }) }
   }
   function leaguesPage() {
     warmLogos().catch(() => {})
@@ -2111,7 +2116,7 @@ ${!hasPl && !singles ? `<div class="pt1">${courtOf(r.sport, [], false)}</div><di
   }
   async function page(pathname, search = '') {
     const res = await page0(pathname, search)
-    if (!res || res.status !== 200 || !REFON() || S().designOld === true || !/^\/(ligas\/?|liga\/[^/]+|partidos\/(pronosticos|amigos|calendario|clasificaciones|goleadores)\/?)$/.test(pathname)) return res
+    if (!res || res.status !== 200 || !REFON() || S().designOld === true || !/^\/(ligas\/?|liga\/[^/]+|partidos\/(pronosticos|amigos|calendario|(clasificaciones|goleadores)(\/[a-z0-9._-]+)?)\/?)$/.test(pathname)) return res
     try { return { ...res, html: await portInner(res, pathname) } } catch (e) { console.error('[portada interna]', e.message); return res }
   }
   async function page0(pathname, search = '') {
@@ -2122,8 +2127,7 @@ ${!hasPl && !singles ? `<div class="pt1">${courtOf(r.sport, [], false)}</div><di
     if (pathname === '/partidos/futbol' || pathname === '/partidos/futbol/') return dayPage(dayOf(now()), true, REFON(), false, null, REFON() ? 'futbol' : '')
     if (pathname === '/ligas' || pathname === '/ligas/') return leaguesPage()
     if (pathname === '/partidos/calendario' || pathname === '/partidos/calendario/') return calendarPage(new URLSearchParams(search).get('m'))
-    if (pathname === '/partidos/clasificaciones' || pathname === '/partidos/clasificaciones/') return standingsPage()
-    if (pathname === '/partidos/goleadores' || pathname === '/partidos/goleadores/') return scorersPage()
+    { const mq = /^\/partidos\/(clasificaciones|goleadores)(?:\/([a-z0-9._-]+))?\/?$/.exec(pathname); if (mq) return mq[1] === 'clasificaciones' ? standingsPage(mq[2]) : scorersPage(mq[2]) }
     if (pathname === '/partidos/clasico' || pathname === '/partidos/clasico/') return dayPage(dayOf(now()), true, true)
     if (pathname === '/partidos/vista-previa' || pathname === '/partidos/vista-previa/'){
       const t = now(), rows = db.prepare('SELECT ' + COLS + ' FROM match_archive WHERE kickoff > ? AND kickoff < ? ORDER BY kickoff LIMIT 300').all(t - 14 * 3600e3, t + 30 * 3600e3)
