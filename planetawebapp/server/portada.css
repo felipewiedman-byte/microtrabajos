@@ -663,3 +663,12 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 @media(max-width:820px){#pb-list .pbr{grid-template-columns:minmax(0,1fr) 28px 62px 28px minmax(0,1fr);row-gap:4px;height:auto!important;max-height:none!important;overflow:visible!important;padding:8px 10px}#pb-list .pbr>*{grid-row:1}#pb-list .pbr>b{white-space:normal;font-size:13px;line-height:1.15}#pb-list .pbr>.rf-od{grid-column:1/-1;grid-row:2;max-width:240px;justify-self:center;width:100%}#pb-list .pbr>em{grid-column:1/-1;grid-row:3;text-align:center}#pb-list .pbr>em:empty{display:none}}
 /* escudos con iniciales en las tablas: siempre círculo (antes se estiraban a óvalo) */
 table .lo.ini,.lgx .lo.ini{width:20px!important;height:20px!important;min-width:20px;aspect-ratio:1/1;flex:none;font-size:8px!important;border-radius:50%!important}
+/* apuestas: mismos colores y esquinas de la web (azul oscuro, sin verdes ni píldoras) */
+.bpx{border:1px solid #ffffff26!important;background:#0d2447!important;border-radius:6px!important}
+.bpx .bph{background:linear-gradient(180deg,#14325f,#0e2547)!important;border-bottom:1px solid #ffffff1f}
+.bpx .bpk{border:1px solid #ffffff2a!important;background:#ffffff0d!important;border-radius:4px!important}
+.bpx .bpk b{color:#fff!important}
+.bpx .bpc .bet-go,.bpx .bet-go{background:#1d5fd0!important;border:1px solid #ffffff33;border-radius:4px!important;height:28px}
+.bpx .bet-go:hover{background:#2a72ea!important}
+#pb-list .pbr>.rf-od span{color:#0e2547!important;background:#e8f0fc!important;border:1px solid #9db8e6!important;border-radius:4px!important}
+#pb-list .pbr>.rf-od i{color:#476ca8!important}
