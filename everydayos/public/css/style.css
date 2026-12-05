@@ -106,6 +106,18 @@ input::placeholder { color: #a6abc0; }
 }
 .navpill:hover { background: #f3f4f8; color: #13161f; }
 .navpill.active { background: #13161f; color: #fff; box-shadow: 0 4px 10px rgba(19,22,31,.25); }
+.topbar-search {
+  flex: 1;
+  max-width: 340px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f3f4f8;
+  border-radius: 999px;
+  padding: 9px 16px;
+  color: #9aa0b4;
+  font-size: 12.5px;
+}
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .avatar-chip {
   width: 34px; height: 34px; border-radius: 50%;

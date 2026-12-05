@@ -27,6 +27,7 @@ async function run() {
     incomeChangePct: -5,
     expenseChangePct: null,
     upcomingEvents: [{ title: 'Dentista', category: 'Salud', event_date: '2026-12-10', event_time: '09:00:00' }],
+    transactions: [{ type: 'gasto', amount: 200000, category: 'Comida', description: 'Mercado', tx_date: '2026-12-01' }],
     topCategories: [{ category: 'Comida', total: 200000 }],
   };
   await render('dashboard.ejs', { user: fakeUser, stats });
@@ -79,7 +80,7 @@ async function run() {
   // empty-state variants (no tasks/events/transactions) must not throw
   await render('dashboard.ejs', {
     user: fakeUser,
-    stats: { todaysTasks: [], overdueTasks: [], doneThisWeekCount: 0, pendingTasks: [], balance: 0, income: 0, expense: 0, balanceChangePct: null, incomeChangePct: null, expenseChangePct: null, upcomingEvents: [], topCategories: [] },
+    stats: { todaysTasks: [], overdueTasks: [], doneThisWeekCount: 0, pendingTasks: [], balance: 0, income: 0, expense: 0, balanceChangePct: null, incomeChangePct: null, expenseChangePct: null, upcomingEvents: [], transactions: [], topCategories: [] },
   });
   console.log('ok - dashboard.ejs renders with empty state');
 

@@ -1,6 +1,6 @@
 <div class="topbar">
   <div class="topbar-brand">
-    <svg width="26" height="26" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="9" fill="url(#gTop)"/><path d="M16 8l6 3.5v9L16 24l-6-3.5v-9L16 8z" stroke="#fff" stroke-width="1.6"/><circle cx="16" cy="16" r="2" fill="#fff"/><defs><linearGradient id="gTop" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#7b85ff"/><stop offset="1" stop-color="#5146d6"/></linearGradient></defs></svg>
+    <div style="width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#5146d6,#8b7bff)"></div>
     <span>EVERYDAY OS</span>
   </div>
   <nav class="topnav">
@@ -10,6 +10,10 @@
     <a class="navpill <%= active === 'finanzas' ? 'active' : '' %>" href="/finanzas">Finanzas</a>
     <a class="navpill <%= active === 'salud' ? 'active' : '' %>" href="/salud">Salud</a>
   </nav>
+  <div class="topbar-search">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#9aa0b4" stroke-width="1.8"/><path d="M21 21l-4-4" stroke="#9aa0b4" stroke-width="1.8"/></svg>
+    Pregúntame lo que sea...
+  </div>
   <div class="topbar-right">
     <div class="more-pill" tabindex="0">
       <span class="navpill" style="cursor:pointer">+15 más</span>
@@ -23,6 +27,10 @@
         <span class="navitem-sm" style="opacity:.5;cursor:default">+9 módulos más</span>
       </div>
     </div>
+    <span style="width:34px;height:34px;border-radius:50%;background:#f3f4f8;display:flex;align-items:center;justify-content:center;position:relative">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3a6 6 0 00-6 6v3.5L4 16h16l-2-3.5V9a6 6 0 00-6-6z" stroke="#13161f" stroke-width="1.6"/></svg>
+      <span style="position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#d8392c"></span>
+    </span>
     <div class="avatar-chip" title="<%= user.name %>"><%= (user.name||'U').split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase() %></div>
     <form method="post" action="/logout"><button title="Cerrar sesión" style="background:none;border:none;color:#9aa0b4;cursor:pointer;font-size:15px">⏻</button></form>
   </div>

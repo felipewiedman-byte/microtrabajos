@@ -9,9 +9,15 @@
   <%- include('partials/sidebar', { active: 'dashboard', user }) %>
   <main style="display:flex;flex-direction:column;gap:16px">
 
-    <div>
-      <h1 style="margin:0;font-size:23px;font-weight:800">Dashboard Overview</h1>
-      <p style="margin:6px 0 0;color:#6b7280;font-size:13px">Tu panorama real de hoy, con datos de tus propios módulos.</p>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h1 style="margin:0;font-size:23px;font-weight:800">Dashboard Overview</h1>
+        <p style="margin:6px 0 0;color:#6b7280;font-size:13px">Tu panorama financiero y de tareas, con datos reales y notas automáticas.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:8px 14px;box-shadow:0 1px 2px rgba(19,22,31,.06);font-size:12.5px;font-weight:600">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="#13161f" stroke-width="1.6"/><path d="M3 10h18" stroke="#13161f" stroke-width="1.6"/></svg>
+        <%= new Date().toLocaleDateString('es-CO', {month:'long', year:'numeric'}) %>
+      </div>
     </div>
 
     <%
@@ -25,63 +31,80 @@
         if (pct === null || pct === undefined) return '';
         const up = pct >= 0;
         const color = up ? '#1a9f5c' : '#d8392c';
-        const bg = up ? 'rgba(26,159,92,0.12)' : 'rgba(216,57,44,0.12)';
+        const bg = up ? 'rgba(26,159,92,0.1)' : 'rgba(216,57,44,0.1)';
         return `<span class="badge" style="color:${color};background:${bg}">${up ? '↗' : '↘'} ${Math.abs(pct)}%</span>`;
       }
+      const topCats = stats.topCategories.length ? stats.topCategories : [{ category: 'Sin datos', total: 1 }];
+      const catColors = ['#5146d6', '#2f80ed', '#1fb894', '#e85d4a', '#9b6ae3'];
+      const catTotal = topCats.reduce((s, c) => s + c.total, 0) || 1;
+      let acc = 0;
+      const catStops = topCats.map((c, i) => {
+        const from = (acc / catTotal) * 100;
+        acc += c.total;
+        const to = (acc / catTotal) * 100;
+        return `${catColors[i % catColors.length]} ${from}% ${to}%`;
+      }).join(', ');
     %>
 
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
       <div class="card" style="padding:20px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-          <span class="iconbadge" style="background:linear-gradient(135deg,#1a9f5c,#3ec97f);box-shadow:0 8px 16px -4px rgba(26,159,92,.4)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.7"/></svg>
-          </span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <span style="width:34px;height:34px;border-radius:50%;background:#13161f;display:flex;align-items:center;justify-content:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.7"/></svg></span>
+        </div>
+        <p style="margin:0;color:#6b7280;font-size:12.5px">Balance total</p>
+        <div style="display:flex;align-items:baseline;gap:9px;margin-top:6px">
+          <span style="font-size:27px;font-weight:800;color:<%= stats.balance >= 0 ? '#13161f' : '#d8392c' %>">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></span>
           <%- pill(stats.balanceChangePct) %>
         </div>
-        <p style="margin:0;color:#6b7280;font-size:12.5px;font-weight:600">Balance del mes</p>
-        <p style="margin:6px 0 0;font-size:26px;font-weight:800;color:<%= stats.balance >= 0 ? '#1a9f5c' : '#d8392c' %>">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
-        <p style="margin:8px 0 0;font-size:11.5px;color:#9aa0b4"><%= stats.balanceChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+        <p style="margin:8px 0 0;font-size:12px;color:#9aa0b4"><%= stats.balanceChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       </div>
 
       <div class="card" style="padding:20px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-          <span class="iconbadge" style="background:linear-gradient(135deg,#2f80ed,#5aa0ff);box-shadow:0 8px 16px -4px rgba(47,128,237,.4)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="#fff" stroke-width="1.7"/></svg>
-          </span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <span style="width:34px;height:34px;border-radius:50%;background:#13161f;display:flex;align-items:center;justify-content:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="#fff" stroke-width="1.7"/></svg></span>
+        </div>
+        <p style="margin:0;color:#6b7280;font-size:12.5px">Ingresos del mes</p>
+        <div style="display:flex;align-items:baseline;gap:9px;margin-top:6px">
+          <span style="font-size:27px;font-weight:800">$<%= stats.income.toLocaleString('es-CO') %></span>
           <%- pill(stats.incomeChangePct) %>
         </div>
-        <p style="margin:0;color:#6b7280;font-size:12.5px;font-weight:600">Ingresos del mes</p>
-        <p style="margin:6px 0 0;font-size:26px;font-weight:800">$<%= stats.income.toLocaleString('es-CO') %></p>
-        <p style="margin:8px 0 0;font-size:11.5px;color:#9aa0b4"><%= stats.incomeChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+        <p style="margin:8px 0 0;font-size:12px;color:#9aa0b4"><%= stats.incomeChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       </div>
 
       <div class="card" style="padding:20px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-          <span class="iconbadge" style="background:linear-gradient(135deg,#e85d4a,#f08a6c);box-shadow:0 8px 16px -4px rgba(232,93,74,.4)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#fff" stroke-width="1.7"/></svg>
-          </span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <span style="width:34px;height:34px;border-radius:50%;background:#13161f;display:flex;align-items:center;justify-content:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#fff" stroke-width="1.7"/></svg></span>
+        </div>
+        <p style="margin:0;color:#6b7280;font-size:12.5px">Gastos del mes</p>
+        <div style="display:flex;align-items:baseline;gap:9px;margin-top:6px">
+          <span style="font-size:27px;font-weight:800">$<%= stats.expense.toLocaleString('es-CO') %></span>
           <%- pill(stats.expenseChangePct) %>
         </div>
-        <p style="margin:0;color:#6b7280;font-size:12.5px;font-weight:600">Gastos del mes</p>
-        <p style="margin:6px 0 0;font-size:26px;font-weight:800">$<%= stats.expense.toLocaleString('es-CO') %></p>
-        <p style="margin:8px 0 0;font-size:11.5px;color:#9aa0b4"><%= stats.expenseChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+        <p style="margin:8px 0 0;font-size:12px;color:#9aa0b4"><%= stats.expenseChangePct !== null ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       </div>
 
-      <div class="card" style="padding:20px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-          <span class="iconbadge" style="background:linear-gradient(135deg,#9b6ae3,#c49bff);box-shadow:0 8px 16px -4px rgba(155,106,227,.4)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 11l2 2 4-4" stroke="#fff" stroke-width="2"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.6"/></svg>
-          </span>
+      <div class="card" style="padding:20px;display:flex;flex-direction:column;align-items:center">
+        <div style="display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:6px">
+          <span style="font-size:12.5px;color:#6b7280;font-weight:600">Desglose de gastos</span>
         </div>
-        <p style="margin:0;color:#6b7280;font-size:12.5px;font-weight:600">Tareas pendientes</p>
-        <p style="margin:6px 0 0;font-size:26px;font-weight:800"><%= stats.pendingTasks.length %></p>
-        <p style="margin:8px 0 0;font-size:11.5px;color:#9aa0b4"><%= stats.doneThisWeekCount %> completadas esta semana</p>
+        <% if (!stats.topCategories.length) { %>
+          <p style="color:#9aa0b4;font-size:12px;margin:auto 0;text-align:center">Sin gastos este mes.</p>
+        <% } else { %>
+          <div style="width:100px;height:100px;border-radius:50%;background:conic-gradient(<%- catStops %>);display:flex;align-items:center;justify-content:center;margin:6px 0">
+            <div style="width:68px;height:68px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;text-align:center">$<%= Math.round(stats.expense/1000) %>K</div>
+          </div>
+          <div style="display:flex;gap:8px;font-size:10px;color:#6b7280;flex-wrap:wrap;justify-content:center;margin-top:8px">
+            <% topCats.slice(0,3).forEach(function(c, i) { %>
+              <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:<%= catColors[i % catColors.length] %>;margin-right:4px"></span><%= c.category %></span>
+            <% }); %>
+          </div>
+        <% } %>
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px">
+    <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:16px">
       <div class="card" style="padding:22px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
           <h3 style="margin:0;font-size:15px;font-weight:700">Tareas de hoy</h3>
           <a href="/tareas" style="font-size:11.5px;color:#5146d6;font-weight:700">Ver todas →</a>
         </div>
@@ -89,72 +112,65 @@
           <p style="color:#9aa0b4;font-size:12.5px;margin:0">No tienes tareas con fecha para hoy.</p>
         <% } else { %>
           <div style="display:flex;flex-direction:column;gap:13px">
-            <% stats.todaysTasks.slice(0,5).forEach(function(t) { %>
+            <% stats.todaysTasks.slice(0,6).forEach(function(t) { %>
               <div style="display:flex;align-items:center;gap:10px">
                 <span style="width:8px;height:8px;border-radius:50%;background:<%= t.is_done ? '#1a9f5c' : '#5146d6' %>;flex:0 0 8px"></span>
                 <span style="font-size:13px;flex:1;<%= t.is_done ? 'text-decoration:line-through;color:#9aa0b4' : '' %>"><%= t.title %></span>
-                <span class="badge" style="color:<%= t.is_done ? '#1a9f5c' : '#5146d6' %>;background:<%= t.is_done ? 'rgba(26,159,92,0.12)' : 'rgba(81,70,214,0.12)' %>"><%= t.is_done ? 'HECHA' : 'PENDIENTE' %></span>
+                <span class="badge" style="color:<%= t.is_done ? '#1a9f5c' : '#5146d6' %>;background:<%= t.is_done ? 'rgba(26,159,92,0.1)' : 'rgba(81,70,214,0.1)' %>"><%= t.is_done ? 'HECHA' : 'PENDIENTE' %></span>
               </div>
             <% }); %>
           </div>
         <% } %>
       </div>
 
-      <div class="card" style="padding:22px;background:linear-gradient(135deg,#5146d6,#7b85ff);color:#fff;display:flex;flex-direction:column;justify-content:space-between">
+      <div class="card" style="padding:22px;background:linear-gradient(135deg,#5146d6,#8b7bff);color:#fff;display:flex;flex-direction:column;justify-content:space-between">
         <div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-            <span style="width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center">
+            <span style="width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7.2-6.3-4.5-6.3 4.5 2.3-7.2-6-4.4h7.6z" fill="#fff"/></svg>
             </span>
-            <span style="font-size:13.5px;font-weight:700">Insight</span>
+            <span style="font-size:13.5px;font-weight:700">Insight automático</span>
           </div>
           <p style="margin:0;font-size:13.5px;line-height:1.6"><%= insight.text %></p>
         </div>
-        <a href="<%= insight.href %>" style="margin-top:16px;background:#fff;color:#5146d6;padding:9px 15px;border-radius:10px;font-size:12.5px;font-weight:700;display:inline-flex;align-self:flex-start">
+        <a href="<%= insight.href %>" style="margin-top:18px;background:#fff;color:#5146d6;padding:10px 16px;border-radius:10px;font-size:12.5px;font-weight:700;display:inline-flex;align-self:flex-start">
           <%= insight.cta %> →
         </a>
-      </div>
-
-      <div class="card" style="padding:22px;display:flex;flex-direction:column;align-items:center">
-        <h3 style="margin:0 0 14px;font-size:15px;font-weight:700;align-self:flex-start">Ingresos vs. gastos</h3>
-        <% if (!stats.income && !stats.expense) { %>
-          <p style="color:#9aa0b4;font-size:12px;margin:auto 0;text-align:center">Sin movimientos este mes todavía.</p>
-        <% } else { %>
-          <div style="width:112px;height:112px;border-radius:50%;background:conic-gradient(#1a9f5c 0% <%= incomePct %>%, #d8392c <%= incomePct %>% 100%);display:flex;align-items:center;justify-content:center">
-            <div style="width:76px;height:76px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800"><%= incomePct %>%</div>
-          </div>
-          <div style="display:flex;gap:16px;margin-top:14px;font-size:11.5px">
-            <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#1a9f5c;margin-right:5px"></span>Ingresos</span>
-            <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#d8392c;margin-right:5px"></span>Gastos</span>
-          </div>
-        <% } %>
       </div>
     </div>
 
     <div class="card" style="padding:22px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <h3 style="margin:0;font-size:15px;font-weight:700">Próximos eventos</h3>
+        <h3 style="margin:0;font-size:15px;font-weight:700">Próximos eventos y últimos movimientos</h3>
         <a href="/calendario" style="font-size:11.5px;color:#5146d6;font-weight:700">Ver calendario →</a>
       </div>
-      <% if (!stats.upcomingEvents.length) { %>
-        <p style="color:#9aa0b4;font-size:12.5px;margin:0">No tienes eventos próximos agendados.</p>
+      <% const rows = []; %>
+      <% stats.upcomingEvents.slice(0,4).forEach(function(e) { rows.push({ kind: 'evento', title: e.title, sub: e.category || 'General', right: e.event_time ? e.event_time.slice(0,5) : '—', date: e.event_date }); }); %>
+      <% stats.transactions.slice(0,4).forEach(function(t) { rows.push({ kind: t.type, title: t.description || t.category, sub: t.category, right: (t.type === 'ingreso' ? '+' : '-') + '$' + Number(t.amount).toLocaleString('es-CO'), date: t.tx_date }); }); %>
+      <% if (!rows.length) { %>
+        <p style="color:#9aa0b4;font-size:12.5px;margin:0">No tienes eventos ni movimientos registrados todavía.</p>
       <% } else { %>
         <table style="width:100%;border-collapse:collapse">
           <thead>
             <tr style="text-align:left;font-size:11px;color:#9aa0b4;text-transform:uppercase">
-              <th style="padding:0 0 10px;font-weight:600">Evento</th>
-              <th style="padding:0 0 10px;font-weight:600">Categoría</th>
-              <th style="padding:0 0 10px;font-weight:600">Fecha</th>
-              <th style="padding:0 0 10px;font-weight:600">Hora</th>
+              <th style="padding:0 0 10px;font-weight:600">Nombre</th>
+              <th style="font-weight:600">Tipo</th>
+              <th style="font-weight:600">Fecha</th>
+              <th style="font-weight:600">Detalle</th>
             </tr>
           </thead>
           <tbody>
-            <% stats.upcomingEvents.forEach(function(e) { %>
+            <% rows.forEach(function(r) {
+                 const icon = r.kind === 'evento' ? '📅' : r.kind === 'ingreso' ? '💼' : '🧾';
+                 const iconBg = r.kind === 'evento' ? '#eef1ff' : r.kind === 'ingreso' ? '#eaf6ef' : '#fdeceb';
+                 const typeLabel = r.kind === 'evento' ? 'Evento' : r.kind === 'ingreso' ? 'Ingreso' : 'Gasto';
+                 const rightColor = r.kind === 'evento' ? '#5146d6' : r.kind === 'ingreso' ? '#1a9f5c' : '#d8392c';
+            %>
               <tr style="border-top:1px solid #eef1f6">
-                <td style="padding:12px 0;font-size:13px;font-weight:600"><%= e.title %></td>
-                <td style="padding:12px 0;font-size:12.5px;color:#6b7280"><%= e.category || 'General' %></td>
-                <td style="padding:12px 0;font-size:12.5px;color:#6b7280"><%= new Date(e.event_date).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'numeric'}) %></td>
-                <td style="padding:12px 0;font-size:12.5px;color:#6b7280"><%= e.event_time ? e.event_time.slice(0,5) : '—' %></td>
+                <td style="padding:13px 0;font-weight:600;display:flex;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:8px;background:<%= iconBg %>;display:flex;align-items:center;justify-content:center;font-size:13px"><%= icon %></span><%= r.title %></td>
+                <td style="color:#6b7280"><%= typeLabel %></td>
+                <td style="color:#6b7280"><%= new Date(r.date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></td>
+                <td style="font-weight:700;color:<%= rightColor %>"><%= r.right %></td>
               </tr>
             <% }); %>
           </tbody>
