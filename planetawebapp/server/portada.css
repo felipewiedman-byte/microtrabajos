@@ -712,3 +712,21 @@ table .lo.ini,.lgx .lo.ini{width:20px!important;height:20px!important;min-width:
 .bpx .bpfree .pq,.bpx .bpfree .pd,.bpx .bpfree .ok{margin:0!important;padding:0!important;font-size:12.5px!important;color:#e6efff}
 .bpx .bpfree .pr{margin:0!important;padding:0!important}
 .bpx .bpfree .go{margin:0!important;display:inline-block!important;width:auto!important;padding:3px 12px;border:1px solid #4f8cff;background:#1d5fd0;color:#fff;border-radius:4px;font-weight:700;font-size:12px;text-decoration:none}
+
+/* pronóstico gratis: celdas ordenadas en cuadrícula (3 columnas), pie con el botón a la derecha */
+.pred{display:block}
+.pred .pgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px 0}
+.pred .pg{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:4px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pred .pg .pq{padding:0!important;margin:0!important;font:700 11.5px Inter,sans-serif;color:#9fd0ff;letter-spacing:.02em}
+.pred .pg .pr{display:flex;gap:4px;padding:0!important;margin:0!important;flex-wrap:nowrap;align-items:center}
+.pred .pg .pr button{flex:1 1 0;min-width:0;height:30px;padding:0 4px;border-radius:4px;border:1px solid #ffffff2e;background:#ffffff12;color:#fff;font:600 12px Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pred .pg .pr button.on{background:#1d5fd0;border-color:#4f8cff;color:#fff}
+.pred .pg .pr input[type=number]{flex:1 1 0;min-width:0;width:100%;height:30px;padding:0;border-radius:4px;border:1px solid #ffffff2e;background:#ffffff12;color:#fff;font:800 14px Inter,sans-serif;text-align:center}
+.pred .pg .pr .vs2{color:#8aa0c4}
+.pred .pf{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:8px 12px 0}
+.pred .pf .ok{margin:0!important;padding:0!important;font-size:12px;color:#7fe0b8;flex:1}
+.pred .pf .go{margin:0!important;width:auto!important;height:32px;padding:0 18px!important;border-radius:4px;border:1px solid #4f8cff;background:#1d5fd0;color:#fff;font:700 13px Inter,sans-serif}
+.bpx .bpfree{display:block!important;padding:8px 12px 10px!important}
+.bpx .bpfree h4{margin:0 0 2px!important}
+@media(max-width:760px){.pred .pgs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.pred .pgs{grid-template-columns:1fr}}

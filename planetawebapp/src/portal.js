@@ -352,18 +352,18 @@ const predInit = async (box = $('#pred')) => {
   }
   if (!g.me) { box.append(el('div', 'pq', 'Entra a tu cuenta de PLANETA para pronosticar y subir en el ranking.')); const l = el('a', 'go', 'Entrar'); l.href = '/'; l.onclick = e => { e.preventDefault(); window.__auth?.('login') }; l.style.display = 'block'; l.style.textAlign = 'center'; box.append(l); if (comm) box.append(comm); return }
   const group = (q, opts, key) => {
-    box.append(el('div', 'pq', q)); const row = el('div', 'pr')
+    const row = el('div', 'pr')
     for (const [v, t] of opts) { const b = el('button', pick[key] === v ? 'on' : '', t); b.type = 'button'; b.onclick = () => { pick[key] = pick[key] === v ? undefined : v; if (pick[key] === undefined) delete pick[key]; [...row.children].forEach((c, i) => c.classList.toggle('on', pick[key] === opts[i][0])); msg.textContent = '' }; row.append(b) }
-    box.append(row)
+    gr.append(el('div', 'pg', el('div', 'pq', q), row))
   }
-  const msg = el('div', 'ok')
+  const gr = el('div', 'pgs'), msg = el('div', 'ok')
   const fut = g.sport === 'futbol'
+  box.append(gr)
   group(fut ? PQ.res + ` (+${g.points.res})` : `¿Quién gana? (+${g.points.res})`, fut ? [['H', h], ['D', 'Empate'], ['A', a]] : [['H', h], ['A', a]], 'res')
-  if (!fut) { const go = el('button', 'go', 'Guardar pronóstico'); go.type = 'button'; go.onclick = async () => { go.disabled = true; msg.textContent = ''; try { const r = await fetch('/api/pred/m/' + box.dataset.mid, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pick: { res: pick.res } }) }), j = await r.json().catch(() => ({})); msg.textContent = r.ok ? 'Guardado ✓ Puedes cambiarlo hasta que empiece.' : (j.error || 'No se pudo guardar.') } catch { msg.textContent = 'Sin conexión. Intenta otra vez.' } go.disabled = false }; box.append(go, msg); if (comm) box.append(comm); return }
-  box.append(el('div', 'pq', PQ.score + ` (+${g.points.score})`))
+  if (!fut) { const go = el('button', 'go', 'Guardar pronóstico'); go.type = 'button'; go.onclick = async () => { go.disabled = true; msg.textContent = ''; try { const r = await fetch('/api/pred/m/' + box.dataset.mid, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pick: { res: pick.res } }) }), j = await r.json().catch(() => ({})); msg.textContent = r.ok ? 'Guardado ✓ Puedes cambiarlo hasta que empiece.' : (j.error || 'No se pudo guardar.') } catch { msg.textContent = 'Sin conexión. Intenta otra vez.' } go.disabled = false }; box.append(el('div', 'pf', msg, go)); if (comm) box.append(comm); return }
   const ih = el('input'), ia = el('input'); for (const i of [ih, ia]) { i.type = 'number'; i.min = 0; i.max = 20; i.inputMode = 'numeric'; i.setAttribute('aria-label', 'Goles') }
   ih.value = pick.gh ?? ''; ia.value = pick.ga ?? ''; ih.oninput = ia.oninput = () => { msg.textContent = '' }
-  box.append(el('div', 'pr', ih, el('span', 'vs2', '-'), ia))
+  gr.append(el('div', 'pg', el('div', 'pq', PQ.score + ` (+${g.points.score})`), el('div', 'pr', ih, el('span', 'vs2', '-'), ia)))
   group(PQ.tg + ` (+${g.points.tg})`, [['u', 'Menos de 2,5'], ['o', 'Más de 2,5']], 'tg')
   group(PQ.tc + ` (+${g.points.tc})`, [['u', 'Menos de 4,5'], ['o', 'Más de 4,5']], 'tc')
   group(PQ.pen + ` (+${g.points.pen})`, [['s', 'Sí'], ['n', 'No']], 'pen')
@@ -376,7 +376,7 @@ const predInit = async (box = $('#pred')) => {
     try { const r = await fetch('/api/pred/m/' + box.dataset.mid, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pick: body }) }); const j = await r.json().catch(() => ({})); msg.textContent = r.ok ? 'Guardado ✓ Puedes cambiarlo hasta que empiece el partido.' : (j.error || 'No se pudo guardar.') } catch { msg.textContent = 'Sin conexión. Intenta otra vez.' }
     go.disabled = false
   }
-  box.append(go, msg); if (comm) box.append(comm)
+  box.append(el('div', 'pf', msg, go)); if (comm) box.append(comm)
 }
 const predMine = async () => {
   const box = $('#pr-mine'); if (!box) return
