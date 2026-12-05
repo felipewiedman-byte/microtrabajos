@@ -1401,6 +1401,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
       out = out.replace(/<link rel="stylesheet" href="\/portal\.css[^>]*>[\s\S]*?(<script>try\{var t=localStorage)/, () => '<style>' + PORTCSS + '</style><script>try{var t=localStorage')
       out = out.replace(/(<body[^>]*>)[\s\S]*?(<script type="module")/, (m0, a1, a2) => a1 + own + a2)
     }
+    if (st.pronosOn === false) out = out.replace(/<a [^>]*href="\/partidos\/pronosticos"[^>]*>(?:(?!<\/a>)[\s\S])*<\/a>/g, '')   // interruptor del admin: sin Pronósticos en ningún menú
     return out
   }
   // botones para compartir: la tarjeta con tu marca (la misma del mapa) y enlaces directos a las redes
