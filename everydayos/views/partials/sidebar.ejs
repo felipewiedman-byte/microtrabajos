@@ -1,37 +1,56 @@
-<header class="bg-white rounded-2xl shadow-sm px-5 py-3 flex items-center gap-5 mb-5 flex-wrap">
-  <div class="flex items-center gap-2">
-    <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600"></div>
-    <span class="font-extrabold text-[15px] text-slate-900">EVERYDAY OS</span>
+<aside class="w-[230px] shrink-0 bg-[#111322] min-h-screen flex flex-col py-6 px-4 sticky top-0 self-start h-screen">
+  <div class="flex items-center gap-2.5 px-2 mb-8">
+    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center text-white font-black text-sm">E</div>
+    <span class="font-extrabold text-[15px] text-white tracking-tight">EVERYDAY OS</span>
   </div>
-  <nav class="flex gap-1 flex-wrap">
-    <a href="/dashboard" class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold <%= active === 'dashboard' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100' %>">Mi vida</a>
-    <a href="/tareas" class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold <%= active === 'tareas' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100' %>">Tareas</a>
-    <a href="/calendario" class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold <%= active === 'calendario' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100' %>">Calendario</a>
-    <a href="/finanzas" class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold <%= active === 'finanzas' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100' %>">Finanzas</a>
-    <a href="/salud" class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold <%= active === 'salud' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100' %>">Salud</a>
-  </nav>
-  <div class="flex-1 max-w-sm flex items-center gap-2 bg-slate-100 rounded-full px-4 py-2 text-slate-400 text-[12.5px]">
-    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="1.8"/></svg>
-    <span>Pregúntame lo que sea...</span>
-  </div>
-  <div class="ml-auto flex items-center gap-3">
+
+  <nav class="flex flex-col gap-1 flex-1">
+    <span class="px-3 mb-1 text-[10.5px] font-bold text-slate-500 uppercase tracking-widest">Principal</span>
+    <a href="/dashboard" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition <%= active === 'dashboard' ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-900/40' : 'text-slate-400 hover:bg-white/5 hover:text-white' %>">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="currentColor" stroke-width="1.7"/></svg>
+      Mi vida
+    </a>
+    <a href="/tareas" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition <%= active === 'tareas' ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-900/40' : 'text-slate-400 hover:bg-white/5 hover:text-white' %>">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M9 11l2 2 4-4" stroke="currentColor" stroke-width="2"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.6"/></svg>
+      Tareas
+    </a>
+    <a href="/calendario" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition <%= active === 'calendario' ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-900/40' : 'text-slate-400 hover:bg-white/5 hover:text-white' %>">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6"/></svg>
+      Calendario
+    </a>
+    <a href="/finanzas" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition <%= active === 'finanzas' ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-900/40' : 'text-slate-400 hover:bg-white/5 hover:text-white' %>">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="currentColor" stroke-width="1.6"/></svg>
+      Finanzas
+    </a>
+    <a href="/salud" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition <%= active === 'salud' ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-900/40' : 'text-slate-400 hover:bg-white/5 hover:text-white' %>">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.35-9.5-8.5C.8 9 2 5 6 5c2 0 3.5 1.2 4 2 0.5-0.8 2-2 4-2 4 0 5.2 4 3.5 7.5C19 16.65 12 21 12 21z" stroke="currentColor" stroke-width="1.6"/></svg>
+      Salud
+    </a>
+
+    <span class="px-3 mt-5 mb-1 text-[10.5px] font-bold text-slate-500 uppercase tracking-widest">Próximamente</span>
     <div class="relative group">
-      <span class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">+15 más</span>
-      <div class="hidden group-hover:block group-focus-within:block absolute right-0 top-11 bg-white rounded-2xl shadow-xl p-2 min-w-[200px] z-20">
-        <span class="block px-2.5 py-2 rounded-lg text-[12.5px] text-slate-300">Fitness (próximamente)</span>
-        <span class="block px-2.5 py-2 rounded-lg text-[12.5px] text-slate-300">Nutrición (próximamente)</span>
-        <span class="block px-2.5 py-2 rounded-lg text-[12.5px] text-slate-300">Estudios (próximamente)</span>
-        <span class="block px-2.5 py-2 rounded-lg text-[12.5px] text-slate-300">Trabajo (próximamente)</span>
-        <span class="block px-2.5 py-2 rounded-lg text-[12.5px] text-slate-300">+11 módulos más</span>
+      <span class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 cursor-pointer">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6"/></svg>
+        +15 módulos más
+      </span>
+      <div class="hidden group-hover:block absolute left-full top-0 ml-2 bg-[#1a1d2e] rounded-2xl shadow-2xl p-2 min-w-[190px] z-20 border border-white/5">
+        <span class="block px-3 py-2 rounded-lg text-[12.5px] text-slate-400">Fitness</span>
+        <span class="block px-3 py-2 rounded-lg text-[12.5px] text-slate-400">Nutrición</span>
+        <span class="block px-3 py-2 rounded-lg text-[12.5px] text-slate-400">Estudios</span>
+        <span class="block px-3 py-2 rounded-lg text-[12.5px] text-slate-400">Trabajo</span>
+        <span class="block px-3 py-2 rounded-lg text-[12.5px] text-slate-500">y 11 más...</span>
       </div>
     </div>
-    <span class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center relative">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M12 3a6 6 0 00-6 6v3.5L4 16h16l-2-3.5V9a6 6 0 00-6-6z" stroke="#13161f" stroke-width="1.6"/></svg>
-      <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-red-500 ring-2 ring-white"></span>
-    </span>
-    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-bold" title="<%= user.name %>">
+  </nav>
+
+  <div class="mt-auto pt-4 border-t border-white/10 flex items-center gap-2.5 px-2">
+    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
       <%= (user.name||'U').split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase() %>
     </div>
-    <form method="post" action="/logout"><button title="Cerrar sesión" class="text-slate-400 hover:text-slate-700 text-base">⏻</button></form>
+    <div class="flex-1 min-w-0">
+      <p class="text-[12.5px] font-semibold text-white truncate"><%= user.name %></p>
+      <p class="text-[11px] text-slate-500 truncate"><%= user.email %></p>
+    </div>
+    <form method="post" action="/logout"><button title="Cerrar sesión" class="text-slate-500 hover:text-rose-400 text-base">⏻</button></form>
   </div>
-</header>
+</aside>
