@@ -9,7 +9,7 @@ export function pitch3d(o) {
   const c = cv.getContext('2d'); let Wc = 0, Hc = 0, dpr = 1
   const CY = -36, CZ = 42, TH = Math.atan2(CZ, 34 - CY), cs = Math.cos(TH), sn = Math.sin(TH)
   let F = 1000, OFF = 0, K = 1.6, camX = W / 2, FULLF = 1000, FULLOFF = 0
-  let follow = !!live; try { follow = !!live && localStorage.getItem('lp3dFull') !== '1' } catch { /* sin almacenamiento */ }
+  let follow = true; try { follow = !live || localStorage.getItem('lp3dFull') !== '1' } catch { /* sin almacenamiento */ }
   const pr = (x, y, z) => { const dy = y - CY, dz = z - CZ, d = dy * cs - dz * sn, v = dy * sn + dz * cs, s = F / d; return [Wc / 2 + (x - camX) * s, Hc / 2 - v * s + OFF, s] }
   const size = () => {
     const r = host.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1)
@@ -68,7 +68,7 @@ export function pitch3d(o) {
     c.fillStyle = '#e8b896'; c.beginPath(); c.arc(hd[0], hd[1], s * .14, 0, 7); c.fill(); c.fillStyle = '#2b1a10'; c.beginPath(); c.arc(hd[0], hd[1] - s * .02, s * .145, Math.PI, 0); c.closePath(); c.fill()
     return [hd[0], hd[1] - s * .22, s]
   }
-  const label = (x, y, txt, col) => { c.font = '700 ' + Math.max(8, Math.min(12, Wc / 70)) + 'px Arial'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#000b'; c.strokeText(txt, x, y); c.fillStyle = col || '#fff'; c.fillText(txt, x, y) }
+  const label = (x, y, txt) => { c.font = '500 ' + Math.max(8, Math.min(11, Wc / 85)) + 'px system-ui,Arial'; c.textAlign = 'center'; c.lineWidth = 2.4; c.strokeStyle = '#0009'; c.strokeText(txt, x, y); c.fillStyle = '#ffffffd9'; c.fillText(txt, x, y) }
   const att0 = el => el?.getAttribute('fill') || '#2f6fe0'
   let last = 0
   const frame = t => {
@@ -77,7 +77,7 @@ export function pitch3d(o) {
     if (!visible() || document.hidden) return
     size(); if (!cv.width) return
     const dmid = (34 - CY) * cs + CZ * sn
-    if (follow) { const tx = Math.max(24, Math.min(W - 24, ball.x)); camX += (tx - camX) * Math.min(1, dt * 2.4); F += (0.96 * Wc * dmid / 66 - F) * Math.min(1, dt * 4); const q = pr(camX, H / 2, 0); OFF += (Hc * .8 - (q[1] - OFF) - OFF) * Math.min(1, dt * 4) }
+    if (follow) { const tx = live ? Math.max(24, Math.min(W - 24, ball.x)) : W / 2 + 26 * Math.sin(t / 7000); camX += (tx - camX) * Math.min(1, dt * 2.4); F += (0.96 * Wc * dmid / 66 - F) * Math.min(1, dt * 4); const q = pr(camX, H / 2, 0); OFF += (Hc * .8 - (q[1] - OFF) - OFF) * Math.min(1, dt * 4) }
     else { camX += (W / 2 - camX) * Math.min(1, dt * 4); F += (FULLF - F) * Math.min(1, dt * 4); OFF += (FULLOFF - OFF) * Math.min(1, dt * 4) }
     K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(camX, H / 2, 0)[2])))
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, Hc)
@@ -85,11 +85,10 @@ export function pitch3d(o) {
     const [bx, by] = getBall()
     if (Math.abs(bx - ball.tx) > .01 || Math.abs(by - ball.ty) > .01) { ball.from = [ball.x, ball.y]; ball.tx = bx; ball.ty = by; ball.t = 0; const d = Math.hypot(bx - ball.from[0], by - ball.from[1]); ball.dur = Math.max(.35, Math.min(1.1, d / 26)); ball.h = Math.min(d * .09, 4.5) }
     if (ball.from) { ball.t += dt; const k = Math.min(1, ball.t / ball.dur), e = k * k * (3 - 2 * k); ball.x = ball.from[0] + (ball.tx - ball.from[0]) * e; ball.y = ball.from[1] + (ball.ty - ball.from[1]) * e; ball.z = .22 + 4 * ball.h * k * (1 - k); if (k >= 1) ball.from = null } else { ball.x = ball.tx; ball.y = ball.ty; ball.z = .22 }
-    P.forEach((p, i) => { att(R[i], p.x, p.y, dt, p.gk ? 5 : 8.2) })
+    P.forEach((p, i) => { if (live) att(R[i], p.x, p.y, dt, p.gk ? 5 : 8.2); else att(R[i], p.x + Math.sin(t / 1300 + i * 1.7) * 1.8, p.y + Math.cos(t / 1700 + i * 2.3) * 1.5, dt, 1.6) })
     att(RR, RF.x, RF.y, dt, 6)
     drawScene(t / 1000)
     // jugador con el balón / cercanos
-    const near = P.map((p, i) => [Math.hypot(R[i].x - ball.x, R[i].y - ball.y), i]).sort((a, b) => a[0] - b[0]).slice(0, 2).map(a => a[1])
     const list = []
     P.forEach((p, i) => { if (!p.gone) list.push([pr(R[i].x, R[i].y, 0)[1], 'p', i]) })
     list.push([pr(RR.x, RR.y, 0)[1], 'r']); list.push([pr(ball.x, ball.y, 0)[1] - .01, 'b']); list.sort((a, b) => a[0] - b[0])
@@ -99,7 +98,7 @@ export function pitch3d(o) {
       const p = P[i], g = dots[i], cl = g.classList, shirt = att0(g.querySelector('.jb')), shorts = att0(g.querySelector('.jo')), cel = cl.contains('cel'), sad = cl.contains('sad')
       const jump = cel ? Math.abs(Math.sin(t / 180 + i)) * .5 : 0
       const hd = fig(R[i], shirt, shorts, t, { up: cel, sad, jump })
-      if (near.includes(i) || p.cards || p.goals) label(hd[0], hd[1] - 2, (near.includes(i) ? p.nm || '' : '') || '', near.includes(i) ? '#fde047' : '#fff')
+            if (p.nm) label(hd[0], hd[1] - 4, p.nm)
       let bx2 = hd[0] - ((p.cards ? 1 : 0) + (p.goals || 0)) * 4
       if (p.cards) { c.fillStyle = p.cards >= 2 || p.red ? '#e74c3c' : '#f4d03f'; c.fillRect(bx2, hd[1] - 22, 6, 9); bx2 += 8 }
       for (let q = 0; q < (p.goals || 0); q++) { c.fillStyle = '#fff'; c.strokeStyle = '#222'; c.lineWidth = 1; c.beginPath(); c.arc(bx2 + 3 + q * 7, hd[1] - 17, 3.2, 0, 7); c.fill(); c.stroke() }
