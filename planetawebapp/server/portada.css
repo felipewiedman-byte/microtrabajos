@@ -517,3 +517,6 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 .b2h .t>div{min-width:0;overflow:hidden;white-space:nowrap}.b2h .t>div small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Ningún texto largo se parte en 2 líneas: se corta con puntos suspensivos */
 .sd a,.rw b,.gp span,.gp b,.gp small,.cd h3,.bx h3,.rf-bx a,.kp span,.ds b,.ds small,.tnn,.b2tabs a,.mini span,.mini b,.mini small,.lc small,.lc .n2,.pn,.ch a,.bar a,.tb a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Clasificaciones: con muchas ligas se elige en una lista (todas las ligas, una sola línea); sin recuadros extra */
+.cd.wt .pl:has(.stsel) b{display:none}.cd.wt .stsel{width:100%;font:600 12px Poppins,Inter,sans-serif;color:#14325f;background:#e6ecf6;border:1px solid #d3dcea;border-radius:4px;padding:5px 8px;cursor:pointer}
