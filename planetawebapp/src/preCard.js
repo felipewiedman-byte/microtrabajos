@@ -138,13 +138,40 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
   return () => { cancelAnimationFrame(raf); io?.disconnect() }
 }
 
-// Imagen que se comparte en redes: la MISMA tarjeta, en el formato de vista previa de enlaces (1200x630)
+// Imagen que se comparte en redes (1200x630): diseño propio con escudos y letras grandes, para que se lea aun en la vista previa pequeña
 export async function preMatchBlob({ m, city, site = {}, pre = {} }) {
-  const cv = document.createElement('canvas'); await preMatchLive(cv, { m, city, site, pre }, { still: true, share: true })
-  const W = 1200, H = 630, k = H / cv.height, cw = Math.round(cv.width * k), o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d')
+  try { await Promise.all(['400 20px', '600 20px', '700 20px'].map(f => document.fonts.load(`${f} "Manrope Variable"`))) } catch { /* fuente de respaldo */ }
+  const [logo, ihome, iaway] = await Promise.all([loadImg(site.logoDark || site.logoLight), loadImg(m.hl), loadImg(m.al)])
+  const W = 1200, H = 630, o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d')
   c.drawImage(scene(pre.sk || 'futbol', W, H), 0, 0)
-  const t = document.createElement('canvas'); t.width = cw; t.height = H; const x = t.getContext('2d'); x.drawImage(cv, 0, 0, cw, H)
-  x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, cw, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(70 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1 - 70 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, cw, H)
-  c.drawImage(t, (W - cw) / 2, 0)
-  return await new Promise((ok, bad) => o.toBlob(b => b ? ok(b) : bad(new Error('No se pudo crear la imagen.')), 'image/jpeg', 0.88))
+  const g0 = c.createLinearGradient(0, 0, 0, H); g0.addColorStop(0, 'rgba(0,0,0,.35)'); g0.addColorStop(.5, 'rgba(0,0,0,.12)'); g0.addColorStop(1, 'rgba(0,0,0,.5)'); c.fillStyle = g0; c.fillRect(0, 0, W, H)
+  const LIVE = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'], DONE = ['FT', 'AET', 'PEN', 'AWD', 'WO'], live = LIVE.includes(m.st), done = DONE.includes(m.st)
+  const tag = live ? 'EN VIVO' : done ? 'FINAL' : esHoy(m.ko) ? 'HOY' : fechaLarga(m.ko).split(',')[0].toUpperCase(), fecha = fechaLarga(m.ko).replace(/^./, x => x.toUpperCase()), venue = [m.venue, city].filter(Boolean).join(' · ')
+  if (logo) { const lh = 44, lw = Math.min(logo.width * lh / logo.height, 280); c.drawImage(logo, 44, 30, lw, lw * logo.height / logo.width) } else txt(c, site.name || 'Worbita.com', 44, 62, { size: 30, weight: 700 })
+  txt(c, tag, W - 44, 62, { size: 26, weight: 700, align: 'right', sp: 6, color: live ? '#ff8a90' : '#fff' })
+  txt(c, String(m.league || '').toUpperCase(), 600, 100, { size: 30, weight: 700, align: 'center', sp: 7, max: 760 })
+  txt(c, fecha, 600, 138, { size: 26, weight: 400, align: 'center', color: '#e4ece6' })
+  const crest = (img, name, cx) => {
+    c.save(); c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 24; c.shadowOffsetY = 10
+    if (img) { const r = Math.min(220 / img.width, 220 / img.height); c.drawImage(img, cx - img.width * r / 2, 258 - img.height * r / 2, img.width * r, img.height * r); c.restore() }
+    else { c.beginPath(); c.arc(cx, 258, 100, 0, 7); c.fillStyle = 'rgba(255,255,255,.14)'; c.fill(); c.restore(); txt(c, String(name).split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase(), cx, 282, { size: 72, weight: 300, align: 'center' }) }
+    txt(c, name, cx, 408, { size: 44, weight: 700, align: 'center', max: 390 })
+  }
+  crest(ihome, m.h, 215); crest(iaway, m.a, 985)
+  if (live || done) {
+    txt(c, `${m.gh ?? 0} - ${m.ga ?? 0}`, 600, 290, { size: 112, weight: 600, align: 'center' })
+    txt(c, done ? 'FINAL' : (m.st === 'HT' ? 'ENTRETIEMPO' : 'EN VIVO' + (m.el ? ` · ${m.el}'` : '')), 600, 336, { size: 26, weight: 700, align: 'center', sp: 5, color: done ? '#fff' : '#ff8a90' })
+  } else {
+    txt(c, 'VS', 600, 232, { size: 60, weight: 300, align: 'center', sp: 12, color: '#f0f5f1' })
+    txt(c, horaCorta(m.ko), 600, 306, { size: 62, weight: 700, align: 'center' })
+  }
+  if (venue) txt(c, venue, 600, 458, { size: 25, weight: 400, align: 'center', color: '#e4ece6', max: 900 })
+  // franja inferior: forma de cada equipo y último cara a cara
+  c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(44, 492, W - 88, 2)
+  const cols = { g: '#3fae7a', e: '#c9a53a', p: '#d65a5f' }
+  ;[[0, 215], [1, 985]].forEach(([i, cx]) => { const f = (pre.f?.[i] || []).slice(0, 5); f.forEach((k, n) => { const x = cx + (n - (f.length - 1) / 2) * 56; c.beginPath(); c.arc(x, 548, 20, 0, 7); c.fillStyle = cols[k] || '#888'; c.fill(); txt(c, { g: 'G', e: 'E', p: 'P' }[k] || '', x, 556, { size: 21, weight: 700, align: 'center' }) }); if (f.length) txt(c, 'ÚLTIMOS 5', cx, 604, { size: 17, weight: 600, align: 'center', sp: 4, color: '#d5e0d8' }) })
+  const h0 = (pre.h || [])[0]
+  if (h0) { txt(c, 'ÚLTIMO CARA A CARA', 600, 526, { size: 18, weight: 600, align: 'center', sp: 4, color: '#d5e0d8' }); txt(c, `${h0[0]}  ${h0[1] ?? '–'} - ${h0[2] ?? '–'}  ${h0[3]}`, 600, 566, { size: 28, weight: 600, align: 'center', max: 460 }) }
+  else if (pre.nf) txt(c, `${String(pre.sp || '').toUpperCase()}  ·  ${String(m.league || '').toUpperCase()}`, 600, 556, { size: 26, weight: 700, align: 'center', sp: 5, color: '#e4ece6', max: 900 })
+  return await new Promise((ok, bad) => o.toBlob(b => b ? ok(b) : bad(new Error('No se pudo crear la imagen.')), 'image/jpeg', 0.93))
 }
