@@ -9,18 +9,23 @@
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
   <%- include('partials/topbar', { title: 'Todos los módulos', subtitle: 'Cada parte de tu vida, en un solo lugar' }) %>
 
+  <% const palette = [
+    ['bg-indigo-600','rgba(99,102,241,0.12)'], ['bg-emerald-500','rgba(16,185,129,0.12)'],
+    ['bg-rose-500','rgba(244,63,94,0.12)'], ['bg-blue-500','rgba(59,130,246,0.12)'],
+    ['bg-violet-500','rgba(139,92,246,0.12)'], ['bg-amber-500','rgba(245,158,11,0.12)'],
+  ]; %>
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-    <% Object.keys(modules).forEach(function(key) { const m = modules[key]; %>
+    <% Object.keys(modules).forEach(function(key, i) { const m = modules[key]; const c = palette[i % palette.length]; %>
       <a href="/<%= key %>" class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-md transition">
-        <span class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
-          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><%- m.icon %></svg>
+        <span class="w-10 h-10 rounded-full <%= c[0] %> flex items-center justify-center text-white shrink-0" style="box-shadow:0 0 0 6px <%= c[1] %>">
+          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><%- m.icon.replace(/stroke="currentColor"/g, 'stroke="#fff"') %></svg>
         </span>
         <p class="mt-2 text-[13px] font-bold"><%= m.title %></p>
         <p class="mt-0.5 text-[11px] text-slate-400 line-clamp-2"><%= m.subtitle %></p>
       </a>
     <% }); %>
-    <div class="bg-slate-100 rounded-2xl p-4 border border-slate-200 opacity-60">
-      <span class="w-10 h-10 rounded-xl bg-slate-200 flex items-center justify-center text-slate-500">
+    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 opacity-70">
+      <span class="w-10 h-10 rounded-full bg-slate-300 flex items-center justify-center text-white shrink-0">
         <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><rect x="5" y="8" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v5M9 13v2M15 13v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="3" r="1" fill="currentColor"/></svg>
       </span>
       <p class="mt-2 text-[13px] font-bold text-slate-500">Asistente IA</p>

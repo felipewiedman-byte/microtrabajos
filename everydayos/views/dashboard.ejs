@@ -57,41 +57,41 @@
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-    <div class="rounded-2xl shadow-lg shadow-slate-900/30 p-4 bg-gradient-to-br from-[#14172b] to-[#2a2560] text-white">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center justify-between mb-4">
-        <span class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center backdrop-blur">
+        <span class="w-11 h-11 rounded-full bg-indigo-600 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 7px rgba(99,102,241,0.12)">
           <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.7"/></svg>
         </span>
-        <% if (balancePill) { %><span class="text-[11px] font-bold px-2.5 py-1 rounded-full <%= balancePill.up ? 'text-emerald-300 bg-emerald-400/10' : 'text-rose-300 bg-rose-400/10' %>"><%= balancePill.arrow %> <%= balancePill.val %>%</span><% } %>
+        <% if (balancePill) { %><span class="text-[11px] font-bold px-2.5 py-1 rounded-full <%= balancePill.cls %>"><%= balancePill.arrow %> <%= balancePill.val %>%</span><% } %>
       </div>
-      <p class="text-white/50 text-[12.5px] font-medium">Balance total</p>
-      <p class="mt-1.5 text-[28px] font-extrabold tracking-tight">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
-      <p class="mt-1 text-[11.5px] text-white/40"><%= balancePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
+      <p class="text-slate-500 text-[12.5px] font-medium">Balance total</p>
+      <p class="mt-1.5 text-[26px] font-extrabold tracking-tight text-slate-900">$<%= Math.abs(stats.balance).toLocaleString('es-CO') %></p>
+      <p class="mt-1 text-[11.5px] text-slate-400"><%= balancePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       <div class="h-9 mt-2 -mx-1"><canvas id="sparkBalance"></canvas></div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center justify-between mb-4">
-        <span class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center">
-          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="#10b981" stroke-width="1.7"/></svg>
+        <span class="w-11 h-11 rounded-full bg-emerald-500 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 7px rgba(16,185,129,0.12)">
+          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="#fff" stroke-width="1.7"/></svg>
         </span>
         <% if (incomePill) { %><span class="text-[11px] font-bold px-2.5 py-1 rounded-full <%= incomePill.cls %>"><%= incomePill.arrow %> <%= incomePill.val %>%</span><% } %>
       </div>
       <p class="text-slate-500 text-[12.5px] font-medium">Ingresos del mes</p>
-      <p class="mt-1.5 text-[28px] font-extrabold tracking-tight text-slate-900">$<%= stats.income.toLocaleString('es-CO') %></p>
+      <p class="mt-1.5 text-[26px] font-extrabold tracking-tight text-slate-900">$<%= stats.income.toLocaleString('es-CO') %></p>
       <p class="mt-1 text-[11.5px] text-slate-400"><%= incomePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       <div class="h-9 mt-2 -mx-1"><canvas id="sparkIncome"></canvas></div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <div class="flex items-center justify-between mb-4">
-        <span class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center">
-          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#e11d48" stroke-width="1.7"/></svg>
+        <span class="w-11 h-11 rounded-full bg-rose-500 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 7px rgba(244,63,94,0.12)">
+          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#fff" stroke-width="1.7"/></svg>
         </span>
         <% if (expensePill) { %><span class="text-[11px] font-bold px-2.5 py-1 rounded-full <%= expensePill.cls %>"><%= expensePill.arrow %> <%= expensePill.val %>%</span><% } %>
       </div>
       <p class="text-slate-500 text-[12.5px] font-medium">Gastos del mes</p>
-      <p class="mt-1.5 text-[28px] font-extrabold tracking-tight text-slate-900">$<%= stats.expense.toLocaleString('es-CO') %></p>
+      <p class="mt-1.5 text-[26px] font-extrabold tracking-tight text-slate-900">$<%= stats.expense.toLocaleString('es-CO') %></p>
       <p class="mt-1 text-[11.5px] text-slate-400"><%= expensePill ? 'vs. mes pasado' : 'sin datos del mes pasado' %></p>
       <div class="h-9 mt-2 -mx-1"><canvas id="sparkExpense"></canvas></div>
     </div>
