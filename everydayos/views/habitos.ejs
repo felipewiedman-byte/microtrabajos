@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Hábitos — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'habitos', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Hábitos', subtitle: 'Tu constancia día a día, con datos reales' }) %>
+
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Hábitos activos</p>
+      <p class="text-[22px] font-extrabold text-slate-900"><%= habitList.length %></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Racha actual</p>
+      <p class="text-[22px] font-extrabold text-slate-900"><%= currentStreak %> día<%= currentStreak === 1 ? '' : 's' %></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Mejor racha</p>
+      <p class="text-[22px] font-extrabold text-slate-900"><%= bestStreak %> día<%= bestStreak === 1 ? '' : 's' %></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Cumplimiento semanal</p>
+      <p class="text-[22px] font-extrabold text-slate-900"><%= weekCompletionPct %>%</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mb-4 fade-up fade-d1">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Cumplimiento por día (esta semana)</h3>
+      <div style="height:140px"><canvas id="weekChart"></canvas></div>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Esta semana vs. la anterior</h3>
+      <div class="flex items-center justify-around h-[140px]">
+        <div class="flex flex-col items-center">
+          <div class="w-[90px] h-[90px] rounded-full flex items-center justify-center" style="background:conic-gradient(#94a3b8 <%= prevWeekCompletionPct*3.6 %>deg, #eef1f7 0deg)">
+            <div class="w-[72px] h-[72px] rounded-full bg-white flex items-center justify-center text-[14px] font-extrabold"><%= prevWeekCompletionPct %>%</div>
+          </div>
+          <p class="mt-2 text-[10.5px] font-semibold text-slate-500">Semana anterior</p>
+        </div>
+        <div class="flex flex-col items-center">
+          <div class="w-[90px] h-[90px] rounded-full flex items-center justify-center" style="background:conic-gradient(#2457d6 <%= weekCompletionPct*3.6 %>deg, #eef1f7 0deg)">
+            <div class="w-[72px] h-[72px] rounded-full bg-white flex items-center justify-center text-[14px] font-extrabold"><%= weekCompletionPct %>%</div>
+          </div>
+          <p class="mt-2 text-[10.5px] font-semibold text-slate-500">Esta semana</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
+    <h3 class="font-bold text-[15px] mb-3">Calendario de constancia (últimos 35 días)</h3>
+    <div class="grid grid-cols-7 gap-1.5">
+      <% calendarDays.forEach(function(d) { %>
+        <div class="aspect-square rounded-md flex items-center justify-center text-[9.5px] font-semibold <%= d.filled ? 'bg-[#2457d6] text-white' : 'bg-slate-100 text-slate-400' %>" title="<%= d.key %>"><%= d.day %></div>
+      <% }); %>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mb-4 fade-up fade-d3">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[14.5px] mb-3">Tus hábitos</h3>
+      <% if (!habitList.length) { %>
+        <p class="text-slate-400 text-[12.5px]">Aún no has registrado hábitos.</p>
+      <% } else { %>
+        <div class="flex flex-col divide-y divide-slate-100">
+          <% habitList.forEach(function(h) { %>
+            <div class="flex items-center gap-3 py-2.5">
+              <span class="w-9 h-9 rounded-full bg-orange-100 text-orange-500 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c3 6 7 8 7 13a7 7 0 11-14 0c0-5 4-7 7-13z"/></svg>
+              </span>
+              <div class="flex-1 min-w-0">
+                <p class="text-[13px] font-semibold truncate"><%= h.name %></p>
+                <p class="text-[11px] text-slate-400"><%= h.count %> registro<%= h.count === 1 ? '' : 's' %><% if (h.lastDate) { %> · último <%= new Date(h.lastDate).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %></p>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[14.5px] mb-4">Registrar hábito</h3>
+      <form method="post" action="/habitos" class="bg-slate-50 rounded-xl p-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Hábito</label>
+            <input type="text" name="title" required placeholder="Beber agua" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Categoría</label>
+            <input type="text" name="category" placeholder="Agua, Meditar, Leer..." class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Fecha</label>
+            <input type="date" name="itemDate" value="<%= new Date().toISOString().slice(0,10) %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Cantidad</label>
+            <input type="number" step="1" name="numberValue" placeholder="2000 ml / 1 vez" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+        <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Guardar</button>
+      </form>
+
+      <% if (items.length) { %>
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col divide-y divide-slate-100 max-h-[260px] overflow-y-auto">
+          <% items.slice(0,8).forEach(function(it) { %>
+            <div class="flex items-center gap-3 py-2">
+              <div class="flex-1 min-w-0">
+                <p class="text-[12.5px] font-semibold truncate"><%= it.title %></p>
+                <p class="text-[10.5px] text-slate-400"><%= it.category || 'General' %><% if (it.item_date) { %> · <%= new Date(it.item_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %></p>
+              </div>
+              <form method="post" action="/habitos/<%= it.id %>/delete"><button class="text-[11px] text-slate-400 hover:text-rose-600 font-semibold px-2" type="submit">Eliminar</button></form>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+  </div>
+</div>
+<script>
+  new Chart(document.getElementById('weekChart'), {
+    type: 'bar',
+    data: {
+      labels: <%- JSON.stringify(weekdayNames7) %>,
+      datasets: [{ data: <%- JSON.stringify(weekCounts) %>, backgroundColor: '#f59e0b', borderRadius: 8, maxBarThickness: 30 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+</script>
+</body>
+</html>

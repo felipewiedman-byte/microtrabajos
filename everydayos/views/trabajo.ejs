@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Proyectos — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'trabajo', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Proyectos', subtitle: 'Tu centro de gestión de proyectos y tareas de trabajo' }) %>
+
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+  <%
+    const STATUS_LABEL = { pendiente: 'Pendiente', en_progreso: 'En progreso', completado: 'Completado' };
+    const STATUS_COLOR = { pendiente: '#94a3b8', en_progreso: '#f59e0b', completado: '#16a34a' };
+  %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_0.8fr] gap-3 mb-4 fade-up">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Proyectos activos</p>
+      <p class="text-[22px] font-extrabold text-slate-900"><%= byStatus.pendiente.length + byStatus.en_progreso.length %></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Completados</p>
+      <p class="text-[22px] font-extrabold text-slate-900"><%= byStatus.completado.length %></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Total</p>
+      <p class="text-[22px] font-extrabold text-slate-900"><%= total %></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 flex flex-col items-center justify-center">
+      <div class="w-14 h-14 relative"><canvas id="progressDonut"></canvas>
+        <div class="absolute inset-0 flex items-center justify-center text-[12px] font-extrabold"><%= completedPct %>%</div>
+      </div>
+      <p class="mt-1.5 text-[9.5px] text-slate-400 font-semibold">Progreso global</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
+    <div class="flex items-center gap-2.5 mb-4">
+      <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-300 flex items-center justify-center">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M9 11l2 2 4-4" stroke="#fff" stroke-width="2"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.6"/></svg>
+      </span>
+      <h3 class="font-bold text-[14.5px]">Nuevo proyecto</h3>
+    </div>
+    <form method="post" action="/trabajo" class="bg-slate-50 rounded-xl p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Título</label>
+          <input type="text" name="title" required placeholder="Lanzamiento v2" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Cliente / Proyecto</label>
+          <input type="text" name="category" placeholder="Proyecto X" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Fecha límite</label>
+          <input type="date" name="itemDate" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Estado</label>
+          <select name="status" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="pendiente">Pendiente</option>
+            <option value="en_progreso">En progreso</option>
+            <option value="completado">Completado</option>
+          </select>
+        </div>
+      </div>
+      <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Crear proyecto</button>
+    </form>
+  </div>
+
+  <% if (!total) { %>
+    <div class="bg-white rounded-2xl shadow-sm p-8 text-center border border-slate-100 fade-up fade-d2">
+      <p class="text-slate-400 text-[13.5px]">Aún no tienes proyectos. Crea el primero arriba.</p>
+    </div>
+  <% } else { %>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 fade-up fade-d2">
+    <% ['pendiente','en_progreso','completado'].forEach(function(st) { %>
+      <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="w-2.5 h-2.5 rounded-full" style="background:<%= STATUS_COLOR[st] %>"></span>
+          <h3 class="font-bold text-[13.5px]"><%= STATUS_LABEL[st] %></h3>
+          <span class="text-[11px] text-slate-400 font-semibold">(<%= byStatus[st].length %>)</span>
+        </div>
+        <% if (!byStatus[st].length) { %>
+          <p class="text-slate-400 text-[12px]">Sin proyectos aquí.</p>
+        <% } else { %>
+          <div class="flex flex-col gap-2.5">
+            <% byStatus[st].forEach(function(p) { %>
+              <div class="rounded-xl border border-slate-100 p-3">
+                <p class="text-[13px] font-semibold truncate"><%= p.title %></p>
+                <p class="mt-0.5 text-[11px] text-slate-400"><%= p.category || 'Sin categoría' %><% if (p.item_date) { %> · vence <%= new Date(p.item_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %></p>
+                <div class="mt-2 flex items-center gap-1.5">
+                  <% ['pendiente','en_progreso','completado'].forEach(function(s2) { %>
+                    <form method="post" action="/trabajo/<%= p.id %>/status">
+                      <input type="hidden" name="status" value="<%= s2 %>">
+                      <button type="submit" class="text-[9.5px] font-bold px-2 py-1 rounded-full <%= s2 === st ? 'opacity-40 cursor-default' : 'bg-slate-100 text-slate-500 hover:bg-slate-200' %>" <%= s2 === st ? 'disabled' : '' %>><%= STATUS_LABEL[s2].slice(0,4) %></button>
+                    </form>
+                  <% }); %>
+                  <form method="post" action="/trabajo/<%= p.id %>/delete" class="ml-auto"><button class="text-[10.5px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
+      </div>
+    <% }); %>
+  </div>
+  <% } %>
+  </div>
+</div>
+<script>
+  new Chart(document.getElementById('progressDonut'), {
+    type: 'doughnut',
+    data: { datasets: [{ data: [<%= completedPct %>, <%= 100 - completedPct %>], backgroundColor: ['#16a34a', '#eef1f7'], borderWidth: 0 }] },
+    options: { cutout: '72%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+  });
+</script>
+</body>
+</html>

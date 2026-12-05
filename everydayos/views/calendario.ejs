@@ -56,6 +56,25 @@
 
   <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
     <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold text-[15px]" id="monthTitle">Vista mensual</h3>
+      <div class="flex items-center gap-1.5">
+        <button id="prevMonthBtn" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600" type="button">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+        <button id="todayBtn" class="px-3 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-600" type="button">Hoy</button>
+        <button id="nextMonthBtn" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600" type="button">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="grid grid-cols-7 gap-1 mb-1 text-center">
+      <% ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].forEach(function(d) { %><span class="text-[10px] font-bold text-slate-400"><%= d %></span><% }); %>
+    </div>
+    <div id="monthGrid" class="grid grid-cols-7 gap-1"></div>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
+    <div class="flex items-center justify-between mb-3">
       <h3 class="font-bold text-[15px]">Eventos por día de la semana</h3>
     </div>
     <canvas id="weekChart" height="90"></canvas>
@@ -115,6 +134,56 @@
   </div>
 </div>
 <script>
+  (function () {
+    const events = <%- JSON.stringify(events.map(e => ({ date: e.event_date, title: e.title, category: e.category }))) %>;
+    const eventsByDate = {};
+    events.forEach(e => { const k = String(e.date).slice(0,10); (eventsByDate[k] = eventsByDate[k] || []).push(e); });
+    const catColor = (c) => {
+      const colors = { 'Médico':'#e11d48', 'Trabajo':'#2457d6', 'Personal':'#16a34a', 'General':'#f59e0b' };
+      return colors[c] || '#7c3aed';
+    };
+    const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    let view = new Date(); view.setDate(1);
+    const todayKey = new Date().toISOString().slice(0,10);
+
+    function render() {
+      document.getElementById('monthTitle').textContent = MESES[view.getMonth()] + ' ' + view.getFullYear();
+      const grid = document.getElementById('monthGrid');
+      grid.innerHTML = '';
+      const firstDay = new Date(view.getFullYear(), view.getMonth(), 1).getDay();
+      const daysInMonth = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement('div'));
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = view.getFullYear() + '-' + String(view.getMonth()+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+        const dayEvents = eventsByDate[key] || [];
+        const cell = document.createElement('div');
+        cell.className = 'rounded-lg p-1 min-h-[52px] border text-left ' + (key === todayKey ? 'border-[#2457d6] bg-indigo-50' : 'border-slate-100');
+        const num = document.createElement('div');
+        num.className = 'text-[10.5px] font-bold ' + (key === todayKey ? 'text-[#2457d6]' : 'text-slate-600');
+        num.textContent = day;
+        cell.appendChild(num);
+        dayEvents.slice(0,2).forEach(ev => {
+          const dot = document.createElement('div');
+          dot.className = 'mt-0.5 truncate text-[8.5px] font-semibold rounded px-1 py-0.5 text-white';
+          dot.style.background = catColor(ev.category);
+          dot.textContent = ev.title;
+          cell.appendChild(dot);
+        });
+        if (dayEvents.length > 2) {
+          const more = document.createElement('div');
+          more.className = 'text-[8px] text-slate-400 font-semibold mt-0.5';
+          more.textContent = '+' + (dayEvents.length - 2) + ' más';
+          cell.appendChild(more);
+        }
+        grid.appendChild(cell);
+      }
+    }
+    document.getElementById('prevMonthBtn').addEventListener('click', () => { view.setMonth(view.getMonth() - 1); render(); });
+    document.getElementById('nextMonthBtn').addEventListener('click', () => { view.setMonth(view.getMonth() + 1); render(); });
+    document.getElementById('todayBtn').addEventListener('click', () => { view = new Date(); view.setDate(1); render(); });
+    render();
+  })();
+
   new Chart(document.getElementById('weekChart'), {
     type: 'bar',
     data: {

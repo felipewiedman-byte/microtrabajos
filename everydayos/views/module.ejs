@@ -12,6 +12,27 @@
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
   <% if (items.length) {
+       const thisMonthKey = new Date().toISOString().slice(0,7);
+       const thisMonthCount = items.filter(it => it.item_date && it.item_date.slice(0,7) === thisMonthKey).length;
+       const catSet = new Set(items.map(it => it.category || 'General'));
+  %>
+  <div class="grid grid-cols-3 gap-3 mb-4 fade-up">
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+      <p class="text-[18px] font-extrabold text-slate-900"><%= items.length %></p>
+      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Total registros</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+      <p class="text-[18px] font-extrabold text-slate-900"><%= thisMonthCount %></p>
+      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Este mes</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+      <p class="text-[18px] font-extrabold text-slate-900"><%= catSet.size %></p>
+      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Categorías</p>
+    </div>
+  </div>
+  <% } %>
+
+  <% if (items.length) {
        const catCounts = {};
        items.forEach(it => { const k = it.category || 'General'; catCounts[k] = (catCounts[k] || 0) + 1; });
        var catEntries = Object.entries(catCounts).sort((a,b) => b[1]-a[1]).slice(0, 6);

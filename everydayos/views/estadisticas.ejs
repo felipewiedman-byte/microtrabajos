@@ -37,7 +37,35 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 fade-up fade-d2">
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mt-4 fade-up fade-d2">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Estado de tareas</h3>
+      <div class="flex items-center gap-4">
+        <div class="w-[90px] h-[90px] relative shrink-0"><canvas id="taskStatusDonut"></canvas></div>
+        <div class="flex-1 flex flex-col gap-1.5 text-[11.5px]">
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Completadas: <b><%= stats.tasks.length - stats.pendingTasks.length %></b></div>
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Vencidas: <b><%= stats.overdueTasks.length %></b></div>
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>Pendientes: <b><%= Math.max(stats.pendingTasks.length - stats.overdueTasks.length, 0) %></b></div>
+        </div>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <h3 class="font-bold text-[15px] mb-3">Objetivo actual</h3>
+      <% if (stats.objectiveItem) { %>
+        <p class="text-[14px] font-extrabold text-slate-900 truncate"><%= stats.objectiveItem.title %></p>
+        <% if (stats.objectiveItem.number_value !== null) { %>
+          <div class="mt-3 flex items-center gap-2">
+            <div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-[#2457d6]" style="width:<%= Math.min(stats.objectiveItem.number_value,100) %>%"></div></div>
+            <span class="text-[11px] font-bold text-slate-400"><%= stats.objectiveItem.number_value %>%</span>
+          </div>
+        <% } %>
+      <% } else { %>
+        <p class="text-slate-400 text-[12.5px]">No tienes un objetivo activo. Crea uno en el módulo Objetivos.</p>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 fade-up fade-d3">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
       <p class="text-slate-500 text-[12.5px] font-semibold">Balance del mes</p>
       <p class="mt-1.5 text-[20px] font-extrabold text-slate-900">$<%= stats.balance.toLocaleString('es-CO') %></p>
@@ -49,5 +77,22 @@
   </div>
   </div>
 </div>
+<script>
+  new Chart(document.getElementById('taskStatusDonut'), {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [
+          <%= stats.tasks.length - stats.pendingTasks.length %>,
+          <%= stats.overdueTasks.length %>,
+          <%= Math.max(stats.pendingTasks.length - stats.overdueTasks.length, 0) %>
+        ],
+        backgroundColor: ['#10b981', '#f43f5e', '#818cf8'],
+        borderWidth: 0
+      }]
+    },
+    options: { cutout: '68%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+</script>
 </body>
 </html>

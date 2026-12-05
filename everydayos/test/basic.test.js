@@ -44,6 +44,41 @@ async function run() {
   await render('estadisticas.ejs', { user: fakeUser, stats });
   console.log('ok - estadisticas.ejs renders');
 
+  await render('habitos.ejs', {
+    user: fakeUser,
+    flash: null,
+    items: [{ id: 1, title: 'Beber agua', category: 'Agua', item_date: '2026-12-04', number_value: 2000, notes: null }],
+    currentStreak: 3,
+    bestStreak: 10,
+    weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
+    weekCounts: [1,0,2,0,1,0,0],
+    weekCompletionPct: 57,
+    prevWeekCompletionPct: 43,
+    calendarDays: Array.from({length:35}, (_,i) => ({ key: '2026-11-' + (i+1), day: i+1, filled: i % 2 === 0 })),
+    habitList: [{ name: 'Agua', count: 4, lastDate: '2026-12-04' }],
+  });
+  console.log('ok - habitos.ejs renders');
+
+  await render('habitos.ejs', {
+    user: fakeUser, flash: null, items: [], currentStreak: 0, bestStreak: 0,
+    weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], weekCounts: [0,0,0,0,0,0,0],
+    weekCompletionPct: 0, prevWeekCompletionPct: 0, calendarDays: [], habitList: [],
+  });
+  console.log('ok - habitos.ejs renders with empty state');
+
+  await render('trabajo.ejs', {
+    user: fakeUser, flash: null,
+    items: [{ id: 1, title: 'Lanzamiento v2', category: 'Proyecto X', item_date: '2026-12-20', status: 'en_progreso' }],
+    byStatus: { pendiente: [], en_progreso: [{ id: 1, title: 'Lanzamiento v2', category: 'Proyecto X', item_date: '2026-12-20' }], completado: [] },
+    total: 1, completedPct: 0,
+  });
+  console.log('ok - trabajo.ejs renders');
+
+  await render('trabajo.ejs', {
+    user: fakeUser, flash: null, items: [], byStatus: { pendiente: [], en_progreso: [], completado: [] }, total: 0, completedPct: 0,
+  });
+  console.log('ok - trabajo.ejs renders with empty state');
+
   await render('asistente.ejs', { user: fakeUser });
   console.log('ok - asistente.ejs renders');
 
@@ -67,9 +102,36 @@ async function run() {
     balance: 50000,
     income: 100000,
     expense: 50000,
+    incomeChangePct: 10,
+    expenseChangePct: -5,
+    balanceChangePct: null,
+    monthlySeries: [
+      { label: 'Jul 26', income: 80000, expense: 40000, balance: 40000 },
+      { label: 'Ago 26', income: 90000, expense: 45000, balance: 45000 },
+      { label: 'Sep 26', income: 85000, expense: 50000, balance: 35000 },
+      { label: 'Oct 26', income: 95000, expense: 48000, balance: 47000 },
+      { label: 'Nov 26', income: 100000, expense: 55000, balance: 45000 },
+      { label: 'Dic 26', income: 100000, expense: 50000, balance: 50000 },
+    ],
+    budgetRows: [{ id: 1, category: 'Comida', monthly_limit: 300000, spent: 50000 }],
     transactions: [{ id: 1, type: 'gasto', amount: 50000, category: 'Comida', description: 'Mercado', tx_date: '2026-12-01' }],
   });
   console.log('ok - finanzas.ejs renders');
+
+  await render('finanzas.ejs', {
+    user: fakeUser,
+    flash: null,
+    balance: 0,
+    income: 0,
+    expense: 0,
+    incomeChangePct: null,
+    expenseChangePct: null,
+    balanceChangePct: null,
+    monthlySeries: [],
+    budgetRows: [],
+    transactions: [],
+  });
+  console.log('ok - finanzas.ejs renders with empty state');
 
   await render('salud.ejs', {
     user: fakeUser,

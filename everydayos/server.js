@@ -82,6 +82,135 @@ app.get('/asistente', requireAuth, (req, res) => {
   res.render('asistente', { user: res.locals.user });
 });
 
+// ---------- Proyectos (vista dedicada, module 'trabajo') ----------
+const PROJECT_STATUSES = ['pendiente', 'en_progreso', 'completado'];
+app.get('/trabajo', requireAuth, async (req, res, next) => {
+  try {
+    const items = await db.query(
+      "SELECT * FROM module_items WHERE user_id = ? AND module = 'trabajo' ORDER BY item_date IS NULL, item_date ASC, id DESC",
+      [req.session.userId]
+    );
+    const byStatus = { pendiente: [], en_progreso: [], completado: [] };
+    items.forEach((it) => { (byStatus[it.status] || byStatus.pendiente).push(it); });
+    const total = items.length;
+    const completedPct = total ? Math.round((byStatus.completado.length / total) * 100) : 0;
+    res.render('trabajo', {
+      user: res.locals.user,
+      items,
+      byStatus,
+      total,
+      completedPct,
+      flash: req.query.flash || null,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/trabajo', requireAuth, async (req, res) => {
+  const { title, category, itemDate, numberValue, notes, status } = req.body;
+  if (!title || !title.trim()) return res.redirect('/trabajo');
+  await db.query(
+    'INSERT INTO module_items (user_id, module, title, category, item_date, number_value, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [req.session.userId, 'trabajo', title.trim(), (category || '').trim() || null, itemDate || null, numberValue === '' ? null : numberValue, PROJECT_STATUSES.includes(status) ? status : 'pendiente', (notes || '').trim() || null]
+  );
+  res.redirect('/trabajo?flash=' + encodeURIComponent('Proyecto añadido'));
+});
+
+app.post('/trabajo/:id/status', requireAuth, async (req, res) => {
+  const { status } = req.body;
+  if (!PROJECT_STATUSES.includes(status)) return res.redirect('/trabajo');
+  await db.query("UPDATE module_items SET status = ? WHERE id = ? AND user_id = ? AND module = 'trabajo'", [status, req.params.id, req.session.userId]);
+  res.redirect('/trabajo');
+});
+
+// ---------- Hábitos (vista dedicada) ----------
+app.get('/habitos', requireAuth, async (req, res, next) => {
+  try {
+    const items = await db.query(
+      "SELECT * FROM module_items WHERE user_id = ? AND module = 'habitos' ORDER BY item_date DESC, id DESC",
+      [req.session.userId]
+    );
+    const dates = new Set(items.map((h) => h.item_date).filter(Boolean));
+
+    function streakFrom(startDate) {
+      let streak = 0;
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(startDate);
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        if (dates.has(key)) streak++;
+        else break;
+      }
+      return streak;
+    }
+    const currentStreak = streakFrom(new Date());
+
+    let bestStreak = 0;
+    const sortedDates = [...dates].sort();
+    let run = 0;
+    let prev = null;
+    sortedDates.forEach((d) => {
+      if (prev) {
+        const diffDays = (new Date(d) - new Date(prev)) / 86400000;
+        run = diffDays === 1 ? run + 1 : 1;
+      } else {
+        run = 1;
+      }
+      bestStreak = Math.max(bestStreak, run);
+      prev = d;
+    });
+
+    const weekdayNames7 = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const today = new Date();
+    const last7 = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      last7.push({ key: d.toISOString().slice(0, 10), label: weekdayNames7[d.getDay() === 0 ? 6 : d.getDay() - 1] });
+    }
+    const weekCounts = last7.map((d) => items.filter((h) => h.item_date === d.key).length);
+    const weekCompletionPct = Math.round((last7.filter((d) => dates.has(d.key)).length / 7) * 100);
+
+    const prevWeek = [];
+    for (let i = 13; i >= 7; i--) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      prevWeek.push(d.toISOString().slice(0, 10));
+    }
+    const prevWeekCompletionPct = Math.round((prevWeek.filter((k) => dates.has(k)).length / 7) * 100);
+
+    const calendarDays = [];
+    for (let i = 34; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      calendarDays.push({ key, day: d.getDate(), filled: dates.has(key) });
+    }
+
+    const habitNames = {};
+    items.forEach((h) => {
+      const name = h.category || h.title;
+      if (!habitNames[name]) habitNames[name] = { name, count: 0, lastDate: h.item_date };
+      habitNames[name].count++;
+      if (h.item_date && (!habitNames[name].lastDate || h.item_date > habitNames[name].lastDate)) habitNames[name].lastDate = h.item_date;
+    });
+    const habitList = Object.values(habitNames).sort((a, b) => b.count - a.count);
+
+    res.render('habitos', {
+      user: res.locals.user,
+      items,
+      currentStreak,
+      bestStreak,
+      weekdayNames7,
+      weekCounts,
+      weekCompletionPct,
+      prevWeekCompletionPct,
+      calendarDays,
+      habitList,
+      flash: req.query.flash || null,
+    });
+  } catch (err) { next(err); }
+});
+
 // ---------- Tareas ----------
 app.get('/tareas', requireAuth, async (req, res, next) => {
   try {
@@ -145,23 +274,72 @@ app.post('/calendario/:id/delete', requireAuth, async (req, res) => {
 // ---------- Finanzas ----------
 app.get('/finanzas', requireAuth, async (req, res, next) => {
   try {
-    const transactions = await db.query(
-      'SELECT * FROM transactions WHERE user_id = ? ORDER BY tx_date DESC, id DESC',
-      [req.session.userId]
-    );
+    const [transactions, budgets] = await Promise.all([
+      db.query('SELECT * FROM transactions WHERE user_id = ? ORDER BY tx_date DESC, id DESC', [req.session.userId]),
+      db.query('SELECT * FROM budgets WHERE user_id = ? ORDER BY category', [req.session.userId]),
+    ]);
+
     const month = new Date().toISOString().slice(0, 7);
     const monthTx = transactions.filter((t) => t.tx_date.slice(0, 7) === month);
     const income = monthTx.filter((t) => t.type === 'ingreso').reduce((s, t) => s + Number(t.amount), 0);
     const expense = monthTx.filter((t) => t.type === 'gasto').reduce((s, t) => s + Number(t.amount), 0);
+
+    const prevMonthDate = new Date();
+    prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
+    const prevMonth = prevMonthDate.toISOString().slice(0, 7);
+    const prevMonthTx = transactions.filter((t) => t.tx_date.slice(0, 7) === prevMonth);
+    const prevIncome = prevMonthTx.filter((t) => t.type === 'ingreso').reduce((s, t) => s + Number(t.amount), 0);
+    const prevExpense = prevMonthTx.filter((t) => t.type === 'gasto').reduce((s, t) => s + Number(t.amount), 0);
+    const pctChange = (cur, prev) => (!prev ? null : Math.round(((cur - prev) / prev) * 100));
+
+    const months = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date();
+      d.setMonth(d.getMonth() - i);
+      months.push(d.toISOString().slice(0, 7));
+    }
+    const monthlySeries = months.map((m) => {
+      const tx = transactions.filter((t) => t.tx_date.slice(0, 7) === m);
+      const inc = tx.filter((t) => t.type === 'ingreso').reduce((s, t) => s + Number(t.amount), 0);
+      const exp = tx.filter((t) => t.type === 'gasto').reduce((s, t) => s + Number(t.amount), 0);
+      const [y, mm] = m.split('-');
+      return { label: `${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][Number(mm) - 1]} ${y.slice(2)}`, income: inc, expense: exp, balance: inc - exp };
+    });
+
+    const spentByCategory = {};
+    monthTx.filter((t) => t.type === 'gasto').forEach((t) => { spentByCategory[t.category] = (spentByCategory[t.category] || 0) + Number(t.amount); });
+    const budgetRows = budgets.map((b) => ({ ...b, spent: spentByCategory[b.category] || 0 }));
+
     res.render('finanzas', {
       user: res.locals.user,
       transactions,
       income,
       expense,
       balance: income - expense,
+      incomeChangePct: pctChange(income, prevIncome),
+      expenseChangePct: pctChange(expense, prevExpense),
+      balanceChangePct: pctChange(income - expense, prevIncome - prevExpense),
+      monthlySeries,
+      budgetRows,
       flash: req.query.flash || null,
     });
   } catch (err) { next(err); }
+});
+
+app.post('/finanzas/presupuesto', requireAuth, async (req, res) => {
+  const { category, monthlyLimit } = req.body;
+  const limit = parseFloat(monthlyLimit);
+  if (!category || !category.trim() || !Number.isFinite(limit) || limit <= 0) return res.redirect('/finanzas');
+  await db.query(
+    'INSERT INTO budgets (user_id, category, monthly_limit) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE monthly_limit = VALUES(monthly_limit)',
+    [req.session.userId, category.trim(), limit]
+  );
+  res.redirect('/finanzas?flash=' + encodeURIComponent('Presupuesto guardado'));
+});
+
+app.post('/finanzas/presupuesto/:id/delete', requireAuth, async (req, res) => {
+  await db.query('DELETE FROM budgets WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+  res.redirect('/finanzas');
 });
 
 app.post('/finanzas', requireAuth, async (req, res) => {
