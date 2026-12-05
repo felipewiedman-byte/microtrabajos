@@ -141,11 +141,11 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
 
 // Imagen que se comparte en redes: la MISMA tarjeta, en el formato de vista previa de enlaces (1200x630)
 export async function preMatchBlob({ m, city, site = {}, pre = {} }) {
-  const cv = document.createElement('canvas'); await preMatchLive(cv, { m, city, site, pre }, { still: true, share: true, scale: 2 })   // se dibuja al doble de resolución: tras la compresión de las redes sigue nítida
-  const W = 2400, H = 1260, k = H / cv.height, cw = Math.round(cv.width * k), o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d')
-  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(scene(pre.sk || 'futbol', 1200, 630), 0, 0, W, H)
+  const cv = document.createElement('canvas'); await preMatchLive(cv, { m, city, site, pre }, { still: true, share: true })
+  const W = 1200, H = 630, k = H / cv.height, cw = Math.round(cv.width * k), o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d')
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(scene(pre.sk || 'futbol', W, H), 0, 0)
   const t = document.createElement('canvas'); t.width = cw; t.height = H; const x = t.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, cw, H)
-  x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, cw, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(140 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1 - 140 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, cw, H)
+  x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, cw, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(70 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1 - 70 / cw, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, cw, H)
   c.drawImage(t, (W - cw) / 2, 0)
-  return await new Promise((ok, bad) => o.toBlob(b => b ? ok(b) : bad(new Error('No se pudo crear la imagen.')), 'image/jpeg', 0.92))
+  return await new Promise((ok, bad) => o.toBlob(b => b ? ok(b) : bad(new Error('No se pudo crear la imagen.')), 'image/jpeg', 0.95))
 }
