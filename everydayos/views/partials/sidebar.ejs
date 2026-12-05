@@ -1,37 +1,37 @@
-<div class="topbar">
-  <div class="topbar-brand">
-    <div style="width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#5146d6,#8b7bff)"></div>
-    <span>EVERYDAY OS</span>
+<header class="bg-white rounded-2xl shadow-sm px-5 py-3 flex items-center gap-5 mb-5 flex-wrap">
+  <div class="flex items-center gap-2">
+    <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600"></div>
+    <span class="font-extrabold text-[15px] text-slate-900">EVERYDAY OS</span>
   </div>
-  <nav class="topnav">
-    <a class="navpill <%= active === 'dashboard' ? 'active' : '' %>" href="/dashboard">Mi vida</a>
-    <a class="navpill <%= active === 'tareas' ? 'active' : '' %>" href="/tareas">Tareas</a>
-    <a class="navpill <%= active === 'calendario' ? 'active' : '' %>" href="/calendario">Calendario</a>
-    <a class="navpill <%= active === 'finanzas' ? 'active' : '' %>" href="/finanzas">Finanzas</a>
-    <a class="navpill <%= active === 'salud' ? 'active' : '' %>" href="/salud">Salud</a>
+  <nav class="flex gap-1 flex-wrap">
+    <a href="/dashboard" class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold <%= active === 'dashboard' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100' %>">Mi vida</a>
+    <a href="/tareas" class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold <%= active === 'tareas' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100' %>">Tareas</a>
+    <a href="/calendario" class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold <%= active === 'calendario' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100' %>">Calendario</a>
+    <a href="/finanzas" class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold <%= active === 'finanzas' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100' %>">Finanzas</a>
+    <a href="/salud" class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold <%= active === 'salud' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100' %>">Salud</a>
   </nav>
-  <div class="topbar-search">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#9aa0b4" stroke-width="1.8"/><path d="M21 21l-4-4" stroke="#9aa0b4" stroke-width="1.8"/></svg>
-    Pregúntame lo que sea...
+  <div class="flex-1 max-w-sm flex items-center gap-2 bg-slate-100 rounded-full px-4 py-2 text-slate-400 text-[12.5px]">
+    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="1.8"/></svg>
+    <span>Pregúntame lo que sea...</span>
   </div>
-  <div class="topbar-right">
-    <div class="more-pill" tabindex="0">
-      <span class="navpill" style="cursor:pointer">+15 más</span>
-      <div class="more-menu">
-        <span class="navitem-sm" style="opacity:.5;cursor:default">Fitness (próximamente)</span>
-        <span class="navitem-sm" style="opacity:.5;cursor:default">Nutrición (próximamente)</span>
-        <span class="navitem-sm" style="opacity:.5;cursor:default">Estudios (próximamente)</span>
-        <span class="navitem-sm" style="opacity:.5;cursor:default">Trabajo (próximamente)</span>
-        <span class="navitem-sm" style="opacity:.5;cursor:default">Hogar (próximamente)</span>
-        <span class="navitem-sm" style="opacity:.5;cursor:default">Viajes (próximamente)</span>
-        <span class="navitem-sm" style="opacity:.5;cursor:default">+9 módulos más</span>
+  <div class="ml-auto flex items-center gap-3">
+    <div class="relative group">
+      <span class="px-3.5 py-2 rounded-full text-[12.5px] font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">+15 más</span>
+      <div class="hidden group-hover:block group-focus-within:block absolute right-0 top-11 bg-white rounded-2xl shadow-xl p-2 min-w-[200px] z-20">
+        <span class="block px-2.5 py-2 rounded-lg text-[12.5px] text-slate-300">Fitness (próximamente)</span>
+        <span class="block px-2.5 py-2 rounded-lg text-[12.5px] text-slate-300">Nutrición (próximamente)</span>
+        <span class="block px-2.5 py-2 rounded-lg text-[12.5px] text-slate-300">Estudios (próximamente)</span>
+        <span class="block px-2.5 py-2 rounded-lg text-[12.5px] text-slate-300">Trabajo (próximamente)</span>
+        <span class="block px-2.5 py-2 rounded-lg text-[12.5px] text-slate-300">+11 módulos más</span>
       </div>
     </div>
-    <span style="width:34px;height:34px;border-radius:50%;background:#f3f4f8;display:flex;align-items:center;justify-content:center;position:relative">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3a6 6 0 00-6 6v3.5L4 16h16l-2-3.5V9a6 6 0 00-6-6z" stroke="#13161f" stroke-width="1.6"/></svg>
-      <span style="position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#d8392c"></span>
+    <span class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center relative">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M12 3a6 6 0 00-6 6v3.5L4 16h16l-2-3.5V9a6 6 0 00-6-6z" stroke="#13161f" stroke-width="1.6"/></svg>
+      <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-red-500 ring-2 ring-white"></span>
     </span>
-    <div class="avatar-chip" title="<%= user.name %>"><%= (user.name||'U').split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase() %></div>
-    <form method="post" action="/logout"><button title="Cerrar sesión" style="background:none;border:none;color:#9aa0b4;cursor:pointer;font-size:15px">⏻</button></form>
+    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-bold" title="<%= user.name %>">
+      <%= (user.name||'U').split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase() %>
+    </div>
+    <form method="post" action="/logout"><button title="Cerrar sesión" class="text-slate-400 hover:text-slate-700 text-base">⏻</button></form>
   </div>
-</div>
+</header>

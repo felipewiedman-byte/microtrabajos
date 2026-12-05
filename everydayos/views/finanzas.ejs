@@ -1,98 +1,105 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><title>Finanzas — EVERYDAY OS</title>
-<link rel="stylesheet" href="/css/style.css?v=<%= Date.now() %>">
+<%- include('partials/head', { pageTitle: 'Finanzas — EVERYDAY OS' }) %>
 </head>
-<body>
-<div style="width:100%;min-height:100vh;padding:22px 30px">
+<body class="font-sans text-slate-900">
+<div class="w-full min-h-screen p-6 lg:p-8">
   <%- include('partials/sidebar', { active: 'finanzas', user }) %>
-  <main style="display:flex;flex-direction:column;gap:16px">
-    <div>
-      <h1 style="margin:0;font-size:21px;font-weight:800">Finanzas personales</h1>
-      <p style="margin:4px 0 0;color:#6b7086;font-size:12.5px">Ingresos, gastos y a dónde se va tu plata, este mes</p>
-    </div>
 
-    <% if (flash) { %><div class="flash"><%= flash %></div><% } %>
+  <div class="mb-5">
+    <h1 class="text-xl font-extrabold">Finanzas personales</h1>
+    <p class="mt-1 text-slate-500 text-[12.5px]">Ingresos, gastos y a dónde se va tu plata, este mes</p>
+  </div>
 
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
-      <div class="card" style="padding:18px">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          <span class="iconbadge" style="width:32px;height:32px;background:linear-gradient(135deg,#1a9f5c,#3ec97f);box-shadow:0 6px 12px -3px rgba(26,159,92,.4)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.6"/></svg>
-          </span>
-          <p style="margin:0;color:#6b7280;font-size:11.5px;font-weight:600">Balance del mes</p>
-        </div>
-        <p style="margin:0;font-size:22px;font-weight:800;color:<%= balance >= 0 ? '#1a9f5c' : '#d8392c' %>">$<%= balance.toLocaleString('es-CO') %></p>
-      </div>
-      <div class="card" style="padding:18px">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          <span class="iconbadge" style="width:32px;height:32px;background:linear-gradient(135deg,#2f80ed,#5aa0ff);box-shadow:0 6px 12px -3px rgba(47,128,237,.4)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="#fff" stroke-width="1.6"/></svg>
-          </span>
-          <p style="margin:0;color:#6b7280;font-size:11.5px;font-weight:600">Ingresos del mes</p>
-        </div>
-        <p style="margin:0;font-size:22px;font-weight:800;color:#1a9f5c">$<%= income.toLocaleString('es-CO') %></p>
-      </div>
-      <div class="card" style="padding:18px">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          <span class="iconbadge" style="width:32px;height:32px;background:linear-gradient(135deg,#e85d4a,#f08a6c);box-shadow:0 6px 12px -3px rgba(232,93,74,.4)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#fff" stroke-width="1.6"/></svg>
-          </span>
-          <p style="margin:0;color:#6b7280;font-size:11.5px;font-weight:600">Gastos del mes</p>
-        </div>
-        <p style="margin:0;font-size:22px;font-weight:800;color:#d8392c">$<%= expense.toLocaleString('es-CO') %></p>
-      </div>
-    </div>
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
-    <div class="card" style="padding:22px">
-      <div class="section-head">
-        <span class="iconbadge" style="background:linear-gradient(135deg,#5146d6,#7b85ff)">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="#fff" stroke-width="1.6"/></svg>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+    <div class="bg-white rounded-2xl shadow-sm p-5">
+      <div class="flex items-center gap-2.5 mb-2.5">
+        <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-300 flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z" stroke="#fff" stroke-width="1.6"/></svg>
         </span>
-        <h3>Registrar movimiento</h3>
+        <p class="text-slate-500 text-[11.5px] font-semibold">Balance del mes</p>
       </div>
-      <form method="post" action="/finanzas" class="form-panel">
-        <div class="field-grid">
-          <div class="field">
-            <label>Tipo</label>
-            <select name="type">
-              <option value="gasto">Gasto</option>
-              <option value="ingreso">Ingreso</option>
-            </select>
-          </div>
-          <div class="field"><label>Monto</label><input type="number" step="0.01" min="0" name="amount" placeholder="50000" required></div>
-          <div class="field"><label>Categoría</label><input type="text" name="category" placeholder="Comida, Arriendo..." required></div>
-          <div class="field"><label>Fecha</label><input type="date" name="txDate" value="<%= new Date().toISOString().slice(0,10) %>"></div>
-        </div>
-        <div class="field" style="margin-top:12px">
-          <label>Descripción (opcional)</label>
-          <input type="text" name="description" placeholder="Ej: Mercado de la semana">
-        </div>
-        <button class="btn-primary" type="submit" style="margin-top:14px">Registrar</button>
-      </form>
+      <p class="text-[22px] font-extrabold <%= balance >= 0 ? 'text-emerald-600' : 'text-rose-600' %>">$<%= balance.toLocaleString('es-CO') %></p>
     </div>
+    <div class="bg-white rounded-2xl shadow-sm p-5">
+      <div class="flex items-center gap-2.5 mb-2.5">
+        <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-blue-300 flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M7 17l5-10 5 10M9 13h6" stroke="#fff" stroke-width="1.6"/></svg>
+        </span>
+        <p class="text-slate-500 text-[11.5px] font-semibold">Ingresos del mes</p>
+      </div>
+      <p class="text-[22px] font-extrabold text-emerald-600">$<%= income.toLocaleString('es-CO') %></p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-5">
+      <div class="flex items-center gap-2.5 mb-2.5">
+        <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 to-orange-300 flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M7 7l5 10 5-10" stroke="#fff" stroke-width="1.6"/></svg>
+        </span>
+        <p class="text-slate-500 text-[11.5px] font-semibold">Gastos del mes</p>
+      </div>
+      <p class="text-[22px] font-extrabold text-rose-600">$<%= expense.toLocaleString('es-CO') %></p>
+    </div>
+  </div>
 
-    <% if (!transactions.length) { %>
-      <div class="card" style="padding:30px;text-align:center">
-        <p style="color:#9aa0b4;font-size:13.5px;margin:0">No has registrado movimientos todavía.</p>
-      </div>
-    <% } else { %>
-    <div class="card" style="padding:10px 16px">
-      <% transactions.forEach(function(t) { %>
-        <div class="list-row">
-          <span style="width:40px;height:40px;border-radius:12px;background:<%= t.type === 'ingreso' ? 'rgba(26,159,92,0.12)' : 'rgba(216,57,44,0.12)' %>;display:flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 40px;color:<%= t.type === 'ingreso' ? '#1a9f5c' : '#d8392c' %>"><%= t.type === 'ingreso' ? '↑' : '↓' %></span>
-          <div style="flex:1;min-width:0">
-            <p style="margin:0;font-size:13.5px;font-weight:600"><%= t.description || t.category %></p>
-            <p style="margin:2px 0 0;font-size:11px;color:#9aa0b4"><%= t.category %> · <%= new Date(t.tx_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>
-          </div>
-          <p style="margin:0;font-size:14.5px;font-weight:700;color:<%= t.type === 'ingreso' ? '#1a9f5c' : '#d8392c' %>"><%= t.type === 'ingreso' ? '+' : '-' %>$<%= Number(t.amount).toLocaleString('es-CO') %></p>
-          <form method="post" action="/finanzas/<%= t.id %>/delete"><button class="btn-ghost" type="submit">Eliminar</button></form>
-        </div>
-      <% }); %>
+  <div class="bg-white rounded-2xl shadow-sm p-5 mb-5">
+    <div class="flex items-center gap-2.5 mb-4">
+      <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-300 flex items-center justify-center">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="#fff" stroke-width="1.6"/></svg>
+      </span>
+      <h3 class="font-bold text-[14.5px]">Registrar movimiento</h3>
     </div>
-    <% } %>
-  </main>
+    <form method="post" action="/finanzas" class="bg-slate-50 rounded-xl p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Tipo</label>
+          <select name="type" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="gasto">Gasto</option>
+            <option value="ingreso">Ingreso</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Monto</label>
+          <input type="number" step="0.01" min="0" name="amount" placeholder="50000" required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Categoría</label>
+          <input type="text" name="category" placeholder="Comida, Arriendo..." required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Fecha</label>
+          <input type="date" name="txDate" value="<%= new Date().toISOString().slice(0,10) %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+      </div>
+      <div class="mt-3">
+        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Descripción (opcional)</label>
+        <input type="text" name="description" placeholder="Ej: Mercado de la semana" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Registrar</button>
+    </form>
+  </div>
+
+  <% if (!transactions.length) { %>
+    <div class="bg-white rounded-2xl shadow-sm p-8 text-center">
+      <p class="text-slate-400 text-[13.5px]">No has registrado movimientos todavía.</p>
+    </div>
+  <% } else { %>
+  <div class="bg-white rounded-2xl shadow-sm px-4 divide-y divide-slate-100">
+    <% transactions.forEach(function(t) { %>
+      <div class="flex items-center gap-3.5 py-3">
+        <span class="w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0 <%= t.type === 'ingreso' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600' %>"><%= t.type === 'ingreso' ? '↑' : '↓' %></span>
+        <div class="flex-1 min-w-0">
+          <p class="text-[13.5px] font-semibold truncate"><%= t.description || t.category %></p>
+          <p class="mt-0.5 text-[11px] text-slate-400"><%= t.category %> · <%= new Date(t.tx_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>
+        </div>
+        <p class="text-[14.5px] font-bold <%= t.type === 'ingreso' ? 'text-emerald-600' : 'text-rose-600' %>"><%= t.type === 'ingreso' ? '+' : '-' %>$<%= Number(t.amount).toLocaleString('es-CO') %></p>
+        <form method="post" action="/finanzas/<%= t.id %>/delete"><button class="text-[12px] text-slate-400 hover:text-rose-600 font-semibold px-2" type="submit">Eliminar</button></form>
+      </div>
+    <% }); %>
+  </div>
+  <% } %>
 </div>
 </body>
 </html>

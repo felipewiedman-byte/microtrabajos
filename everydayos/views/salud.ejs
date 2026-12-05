@@ -1,157 +1,174 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><title>Salud — EVERYDAY OS</title>
-<link rel="stylesheet" href="/css/style.css?v=<%= Date.now() %>">
+<%- include('partials/head', { pageTitle: 'Salud — EVERYDAY OS' }) %>
 </head>
-<body>
-<div style="width:100%;min-height:100vh;padding:22px 30px">
+<body class="font-sans text-slate-900">
+<div class="w-full min-h-screen p-6 lg:p-8">
   <%- include('partials/sidebar', { active: 'salud', user }) %>
-  <main style="display:flex;flex-direction:column;gap:16px">
-    <div>
-      <h1 style="margin:0;font-size:21px;font-weight:800">Salud y bienestar</h1>
-      <p style="margin:4px 0 0;color:#6b7280;font-size:12.5px">Peso, sueño, ánimo y tus citas médicas, en un solo lugar</p>
+
+  <div class="mb-5">
+    <h1 class="text-xl font-extrabold">Salud y bienestar</h1>
+    <p class="mt-1 text-slate-500 text-[12.5px]">Peso, sueño, ánimo y tus citas médicas, en un solo lugar</p>
+  </div>
+
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+    <div class="bg-white rounded-2xl shadow-sm p-5">
+      <div class="flex items-center gap-2.5 mb-2.5">
+        <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 to-orange-300 flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.35-9.5-8.5C.8 9 2 5 6 5c2 0 3.5 1.2 4 2 0.5-0.8 2-2 4-2 4 0 5.2 4 3.5 7.5C19 16.65 12 21 12 21z" stroke="#fff" stroke-width="1.6"/></svg>
+        </span>
+        <p class="text-slate-500 text-[12.5px] font-semibold">Último peso registrado</p>
+      </div>
+      <p class="text-[24px] font-extrabold"><%= latest && latest.weight_kg ? Number(latest.weight_kg).toFixed(1) + ' kg' : '—' %></p>
+      <p class="mt-1.5 text-[11.5px] text-slate-400"><%= latest ? new Date(latest.log_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) : 'Sin registros aún' %></p>
     </div>
-
-    <% if (flash) { %><div class="flash"><%= flash %></div><% } %>
-
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
-      <div class="card" style="padding:18px">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          <span class="iconbadge" style="width:32px;height:32px;background:linear-gradient(135deg,#e85d4a,#f08a6c);box-shadow:0 6px 12px -3px rgba(232,93,74,.4)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.35-9.5-8.5C.8 9 2 5 6 5c2 0 3.5 1.2 4 2 0.5-0.8 2-2 4-2 4 0 5.2 4 3.5 7.5C19 16.65 12 21 12 21z" stroke="#fff" stroke-width="1.6"/></svg>
-          </span>
-          <p style="margin:0;color:#6b7280;font-size:12.5px;font-weight:600">Último peso registrado</p>
-        </div>
-        <p style="margin:0;font-size:24px;font-weight:800"><%= latest && latest.weight_kg ? Number(latest.weight_kg).toFixed(1) + ' kg' : '—' %></p>
-        <p style="margin:6px 0 0;font-size:11.5px;color:#9aa0b4"><%= latest ? new Date(latest.log_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) : 'Sin registros aún' %></p>
+    <div class="bg-white rounded-2xl shadow-sm p-5">
+      <div class="flex items-center gap-2.5 mb-2.5">
+        <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-blue-300 flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M21 12.5A8.5 8.5 0 0111.5 3 7 7 0 1021 12.5z" stroke="#fff" stroke-width="1.6"/></svg>
+        </span>
+        <p class="text-slate-500 text-[12.5px] font-semibold">Sueño promedio (14 días)</p>
       </div>
-
-      <div class="card" style="padding:18px">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          <span class="iconbadge" style="width:32px;height:32px;background:linear-gradient(135deg,#2f80ed,#5aa0ff);box-shadow:0 6px 12px -3px rgba(47,128,237,.4)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M21 12.5A8.5 8.5 0 0111.5 3 7 7 0 1021 12.5z" stroke="#fff" stroke-width="1.6"/></svg>
-          </span>
-          <p style="margin:0;color:#6b7280;font-size:12.5px;font-weight:600">Sueño promedio (14 días)</p>
-        </div>
-        <p style="margin:0;font-size:24px;font-weight:800"><%= avgSleep !== null ? avgSleep.toFixed(1) + ' h' : '—' %></p>
-        <p style="margin:6px 0 0;font-size:11.5px;color:#9aa0b4">Basado en <%= logs.filter(l => l.sleep_hours !== null).length %> registro(s)</p>
-      </div>
-
-      <div class="card" style="padding:18px">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          <span class="iconbadge" style="width:32px;height:32px;background:linear-gradient(135deg,#9b6ae3,#c49bff);box-shadow:0 6px 12px -3px rgba(155,106,227,.4)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M3 10h18" stroke="#fff" stroke-width="1.6"/></svg>
-          </span>
-          <p style="margin:0;color:#6b7280;font-size:12.5px;font-weight:600">Próximas citas médicas</p>
-        </div>
-        <p style="margin:0;font-size:24px;font-weight:800"><%= upcomingAppointments.length %></p>
-        <p style="margin:6px 0 0;font-size:11.5px;color:#9aa0b4"><%= upcomingAppointments.length ? ('Próxima: ' + upcomingAppointments[0].title) : 'Sin citas agendadas' %></p>
-      </div>
+      <p class="text-[24px] font-extrabold"><%= avgSleep !== null ? avgSleep.toFixed(1) + ' h' : '—' %></p>
+      <p class="mt-1.5 text-[11.5px] text-slate-400">Basado en <%= logs.filter(l => l.sleep_hours !== null).length %> registro(s)</p>
     </div>
+    <div class="bg-white rounded-2xl shadow-sm p-5">
+      <div class="flex items-center gap-2.5 mb-2.5">
+        <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-300 flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M3 10h18" stroke="#fff" stroke-width="1.6"/></svg>
+        </span>
+        <p class="text-slate-500 text-[12.5px] font-semibold">Próximas citas médicas</p>
+      </div>
+      <p class="text-[24px] font-extrabold"><%= upcomingAppointments.length %></p>
+      <p class="mt-1.5 text-[11.5px] text-slate-400"><%= upcomingAppointments.length ? ('Próxima: ' + upcomingAppointments[0].title) : 'Sin citas agendadas' %></p>
+    </div>
+  </div>
 
-    <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:16px">
-      <div class="card" style="padding:22px">
-        <div class="section-head">
-          <span class="iconbadge" style="background:linear-gradient(135deg,#1a9f5c,#3ec97f)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 11l2 2 4-4" stroke="#fff" stroke-width="2"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.7"/></svg>
-          </span>
-          <h3>Registrar hoy</h3>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="bg-white rounded-2xl shadow-sm p-5">
+      <div class="flex items-center gap-2.5 mb-4">
+        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-300 flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M9 11l2 2 4-4" stroke="#fff" stroke-width="2"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.7"/></svg>
+        </span>
+        <h3 class="font-bold text-[14.5px]">Registrar hoy</h3>
+      </div>
+      <form method="post" action="/salud/registro" class="bg-slate-50 rounded-xl p-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Fecha</label>
+            <input type="date" name="logDate" value="<%= new Date().toISOString().slice(0,10) %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Peso (kg)</label>
+            <input type="number" step="0.1" min="0" name="weightKg" placeholder="70.5" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Horas de sueño</label>
+            <input type="number" step="0.5" min="0" max="24" name="sleepHours" placeholder="7.5" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Ánimo</label>
+            <select name="mood" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">Sin dato</option>
+              <option value="excelente">Excelente</option>
+              <option value="bien">Bien</option>
+              <option value="regular">Regular</option>
+              <option value="mal">Mal</option>
+            </select>
+          </div>
         </div>
-        <form method="post" action="/salud/registro" class="form-panel">
-          <div class="field-grid">
-            <div class="field"><label>Fecha</label><input type="date" name="logDate" value="<%= new Date().toISOString().slice(0,10) %>"></div>
-            <div class="field"><label>Peso (kg)</label><input type="number" step="0.1" min="0" name="weightKg" placeholder="70.5"></div>
-            <div class="field"><label>Horas de sueño</label><input type="number" step="0.5" min="0" max="24" name="sleepHours" placeholder="7.5"></div>
-            <div class="field">
-              <label>Ánimo</label>
-              <select name="mood">
-                <option value="">Sin dato</option>
-                <option value="excelente">Excelente</option>
-                <option value="bien">Bien</option>
-                <option value="regular">Regular</option>
-                <option value="mal">Mal</option>
-              </select>
+        <div class="mt-3">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Nota (opcional)</label>
+          <input type="text" name="notes" placeholder="¿Algo que quieras recordar de hoy?" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Guardar registro</button>
+      </form>
+
+      <h3 class="mt-6 mb-2.5 font-bold text-[14.5px]">Últimos registros</h3>
+      <% if (!logs.length) { %>
+        <p class="text-slate-400 text-[12.5px]">Aún no has registrado nada. Usa el formulario de arriba.</p>
+      <% } else { %>
+        <% const moodCls = { excelente: 'text-emerald-600 bg-emerald-50', bien: 'text-blue-600 bg-blue-50', regular: 'text-amber-600 bg-amber-50', mal: 'text-rose-600 bg-rose-50' }; %>
+        <div class="divide-y divide-slate-100">
+          <% logs.forEach(function(l) { %>
+            <div class="flex items-center gap-3 py-2.5">
+              <div class="w-10 h-10 rounded-xl bg-slate-100 flex flex-col items-center justify-center shrink-0">
+                <span class="text-[9px] text-indigo-600 uppercase font-bold"><%= new Date(l.log_date).toLocaleDateString('es-CO', {month:'short'}) %></span>
+                <span class="text-[14px] font-extrabold"><%= new Date(l.log_date).getDate() %></span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-[13px] font-semibold">
+                  <%= l.weight_kg ? Number(l.weight_kg).toFixed(1) + ' kg' : 'Sin peso' %>
+                  <%= l.sleep_hours ? ' · ' + Number(l.sleep_hours).toFixed(1) + 'h sueño' : '' %>
+                </p>
+                <% if (l.notes) { %><p class="mt-0.5 text-[11.5px] text-slate-400"><%= l.notes %></p><% } %>
+              </div>
+              <% if (l.mood) { %><span class="text-[10.5px] font-bold px-2.5 py-1 rounded-full <%= moodCls[l.mood] %>"><%= l.mood.toUpperCase() %></span><% } %>
+              <form method="post" action="/salud/registro/<%= l.id %>/delete"><button class="text-[12px] text-slate-400 hover:text-rose-600 font-semibold px-2" type="submit">Eliminar</button></form>
             </div>
-          </div>
-          <div class="field" style="margin-top:12px">
-            <label>Nota (opcional)</label>
-            <input type="text" name="notes" placeholder="¿Algo que quieras recordar de hoy?">
-          </div>
-          <button class="btn-primary" type="submit" style="margin-top:14px">Guardar registro</button>
-        </form>
-
-        <h3 style="margin:22px 0 10px;font-size:14.5px;font-weight:700">Últimos registros</h3>
-        <% if (!logs.length) { %>
-          <p style="color:#9aa0b4;font-size:12.5px;margin:0">Aún no has registrado nada. Usa el formulario de arriba.</p>
-        <% } else { %>
-          <div style="display:flex;flex-direction:column">
-            <% const moodColor = { excelente: '#1a9f5c', bien: '#2f80ed', regular: '#c98a1f', mal: '#d8392c' }; %>
-            <% logs.forEach(function(l) { %>
-              <div class="list-row">
-                <div style="width:42px;height:42px;border-radius:12px;background:#f3f4f8;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 42px">
-                  <span style="font-size:9px;color:#5146d6;text-transform:uppercase;font-weight:700"><%= new Date(l.log_date).toLocaleDateString('es-CO', {month:'short'}) %></span>
-                  <span style="font-size:14px;font-weight:800"><%= new Date(l.log_date).getDate() %></span>
-                </div>
-                <div style="flex:1;min-width:0">
-                  <p style="margin:0;font-size:13px;font-weight:600">
-                    <%= l.weight_kg ? Number(l.weight_kg).toFixed(1) + ' kg' : 'Sin peso' %>
-                    <%= l.sleep_hours ? ' · ' + Number(l.sleep_hours).toFixed(1) + 'h sueño' : '' %>
-                  </p>
-                  <% if (l.notes) { %><p style="margin:2px 0 0;font-size:11.5px;color:#9aa0b4"><%= l.notes %></p><% } %>
-                </div>
-                <% if (l.mood) { %><span class="badge" style="color:<%= moodColor[l.mood] %>;background:<%= moodColor[l.mood] %>22"><%= l.mood.toUpperCase() %></span><% } %>
-                <form method="post" action="/salud/registro/<%= l.id %>/delete"><button class="btn-ghost" type="submit">Eliminar</button></form>
-              </div>
-            <% }); %>
-          </div>
-        <% } %>
-      </div>
-
-      <div class="card" style="padding:22px">
-        <div class="section-head">
-          <span class="iconbadge" style="background:linear-gradient(135deg,#9b6ae3,#c49bff)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M3 10h18M8 3v4M16 3v4" stroke="#fff" stroke-width="1.6"/></svg>
-          </span>
-          <h3>Agendar cita médica</h3>
+          <% }); %>
         </div>
-        <form method="post" action="/salud/citas" class="form-panel">
-          <div class="field-grid">
-            <div class="field" style="grid-column:1/-1"><label>Motivo</label><input type="text" name="title" placeholder="Control odontólogo" required></div>
-            <div class="field"><label>Especialidad</label><input type="text" name="specialty" placeholder="Opcional"></div>
-            <div class="field"><label>Fecha</label><input type="date" name="apptDate" required></div>
-            <div class="field"><label>Hora</label><input type="time" name="apptTime"></div>
-          </div>
-          <div class="field" style="margin-top:12px">
-            <label>Nota (opcional)</label>
-            <input type="text" name="notes" placeholder="Algo que no quieras olvidar">
-          </div>
-          <button class="btn-primary" type="submit" style="margin-top:14px">Agendar</button>
-        </form>
-
-        <h3 style="margin:22px 0 10px;font-size:14.5px;font-weight:700">Próximas</h3>
-        <% if (!upcomingAppointments.length) { %>
-          <p style="color:#9aa0b4;font-size:12.5px;margin:0">No tienes citas médicas próximas.</p>
-        <% } else { %>
-          <div style="display:flex;flex-direction:column">
-            <% upcomingAppointments.forEach(function(a) { %>
-              <div class="list-row">
-                <div style="width:42px;height:42px;border-radius:12px;background:rgba(155,106,227,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 42px">
-                  <span style="font-size:9px;color:#9b6ae3;text-transform:uppercase;font-weight:700"><%= new Date(a.appt_date).toLocaleDateString('es-CO', {month:'short'}) %></span>
-                  <span style="font-size:14px;font-weight:800"><%= new Date(a.appt_date).getDate() %></span>
-                </div>
-                <div style="flex:1;min-width:0">
-                  <p style="margin:0;font-size:13px;font-weight:600"><%= a.title %></p>
-                  <p style="margin:2px 0 0;font-size:11px;color:#9aa0b4"><%= a.specialty || 'General' %><% if (a.appt_time) { %> · <%= a.appt_time.slice(0,5) %><% } %></p>
-                </div>
-                <form method="post" action="/salud/citas/<%= a.id %>/delete"><button class="btn-ghost" type="submit">Eliminar</button></form>
-              </div>
-            <% }); %>
-          </div>
-        <% } %>
-      </div>
+      <% } %>
     </div>
-  </main>
+
+    <div class="bg-white rounded-2xl shadow-sm p-5">
+      <div class="flex items-center gap-2.5 mb-4">
+        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-purple-300 flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M3 10h18M8 3v4M16 3v4" stroke="#fff" stroke-width="1.6"/></svg>
+        </span>
+        <h3 class="font-bold text-[14.5px]">Agendar cita médica</h3>
+      </div>
+      <form method="post" action="/salud/citas" class="bg-slate-50 rounded-xl p-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="col-span-2">
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Motivo</label>
+            <input type="text" name="title" placeholder="Control odontólogo" required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Especialidad</label>
+            <input type="text" name="specialty" placeholder="Opcional" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Fecha</label>
+            <input type="date" name="apptDate" required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Hora</label>
+            <input type="time" name="apptTime" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+        <div class="mt-3">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Nota (opcional)</label>
+          <input type="text" name="notes" placeholder="Algo que no quieras olvidar" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Agendar</button>
+      </form>
+
+      <h3 class="mt-6 mb-2.5 font-bold text-[14.5px]">Próximas</h3>
+      <% if (!upcomingAppointments.length) { %>
+        <p class="text-slate-400 text-[12.5px]">No tienes citas médicas próximas.</p>
+      <% } else { %>
+        <div class="divide-y divide-slate-100">
+          <% upcomingAppointments.forEach(function(a) { %>
+            <div class="flex items-center gap-3 py-2.5">
+              <div class="w-10 h-10 rounded-xl bg-violet-50 flex flex-col items-center justify-center shrink-0">
+                <span class="text-[9px] text-violet-600 uppercase font-bold"><%= new Date(a.appt_date).toLocaleDateString('es-CO', {month:'short'}) %></span>
+                <span class="text-[14px] font-extrabold"><%= new Date(a.appt_date).getDate() %></span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-[13px] font-semibold"><%= a.title %></p>
+                <p class="mt-0.5 text-[11px] text-slate-400"><%= a.specialty || 'General' %><% if (a.appt_time) { %> · <%= a.appt_time.slice(0,5) %><% } %></p>
+              </div>
+              <form method="post" action="/salud/citas/<%= a.id %>/delete"><button class="text-[12px] text-slate-400 hover:text-rose-600 font-semibold px-2" type="submit">Eliminar</button></form>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </div>
+  </div>
 </div>
 </body>
 </html>
