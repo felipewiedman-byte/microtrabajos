@@ -96,18 +96,27 @@ $('.bar2 a.on')?.scrollIntoView({ inline: 'center', block: 'nearest' })
 // tiras de partidos: desfilan solas en continuo (tarjetas duplicadas para el bucle); se detienen al pasar el mouse o tocar
 let slideTouch = 0
 addEventListener('touchstart', () => { slideTouch = Date.now() }, { passive: true })
-const slideLoop = () => {
-  $$('.v2hub .lw .lcs').forEach(r => {
-    const half = r.scrollWidth / 2, dup = $('.dup', r)
-    if (!dup || half <= r.clientWidth + 8) { r.classList.add('fit'); return }
-    r.classList.remove('fit')
-    if (r.matches(':hover') || Date.now() - slideTouch < 3000 || document.hidden) { r._p = r.scrollLeft; return }
-    if (r._p == null || Math.abs(r._p - r.scrollLeft) > 2) r._p = r.scrollLeft
-    r._p += 0.55; if (r._p >= half) r._p -= half
-    r.scrollLeft = r._p
+// sin leer el diseño en cada cuadro: las medidas se toman cada 2,5 s y solo se mueven las tiras que se ven
+let slideRows = [], slideLast = 0
+const slideMeasure = () => {
+  slideRows = $$('.v2hub .lw .lcs')
+  slideRows.forEach(r => {
+    if (!r._w) { r._w = 1; r.addEventListener('mouseenter', () => { r._hov = 1 }); r.addEventListener('mouseleave', () => { r._hov = 0 }); if ('IntersectionObserver' in window) { r._vis = false; new IntersectionObserver(es => { r._vis = es[0].isIntersecting }).observe(r) } else r._vis = true }
+    const half = r.scrollWidth / 2, fit = !$('.dup', r) || half <= r.clientWidth + 8; r._half = half
+    if (r._fit !== fit) { r._fit = fit; r.classList.toggle('fit', fit) }
   })
+}
+const slideLoop = t => {
+  const dt = Math.min(64, t - slideLast || 16); slideLast = t
+  if (!document.hidden && Date.now() - slideTouch >= 3000) for (const r of slideRows) {
+    if (r._fit || r._hov || !r._vis || !r.isConnected) continue
+    if (r._p == null || Math.abs(r._p - r.scrollLeft) > 2) r._p = r.scrollLeft
+    r._p += dt * .033; if (r._p >= r._half) r._p -= r._half
+    r.scrollLeft = r._p
+  }
   requestAnimationFrame(slideLoop)
 }
+slideMeasure(); addEventListener('resize', slideMeasure); addEventListener('load', slideMeasure); setInterval(() => { if (!document.hidden) slideMeasure() }, 2500)
 requestAnimationFrame(slideLoop)
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-slide]'); if (!b) return; const r = $('.lcs', b.parentElement); r?.scrollBy({ left: +b.dataset.slide * r.clientWidth * 0.8, behavior: 'smooth' }) })
 
