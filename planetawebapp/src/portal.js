@@ -587,11 +587,11 @@ function livePitch() {
     <text class="nm" y="11" text-anchor="middle" font-size="8.5" font-weight="700" font-family="system-ui,sans-serif" fill="#f2c230" stroke="#0009" stroke-width="2.4" paint-order="stroke">Árbitro</text></g>
   <g class="bl"><ellipse cx="0" cy="2" rx="7" ry="2.2" fill="#0007"/><g class="bs"><circle r="7" cy="-6" fill="url(#lpbl)" stroke="#333" stroke-width=".6"/>
   <path d="M0,-9.2 L2.6,-7.3 L1.6,-4.3 L-1.6,-4.3 L-2.6,-7.3 Z" fill="#1b1b1b"/><path d="M-5.6,-10 L-3.6,-9.6 L-4.2,-7.2 L-6.6,-7.6 Z M5.6,-10 L3.6,-9.6 L4.2,-7.2 L6.6,-7.6 Z M-4.4,-1.8 L-2.6,-2.6 L-1.4,-0.6 L-3.4,0.2 Z M4.4,-1.8 L2.6,-2.6 L1.4,-0.6 L3.4,0.2 Z" fill="#1b1b1b"/></g></g></svg>
-  <div class="lp-ov"><div><b></b><span></span></div></div></div>
+  <div class="lp-ov"><div><b></b><span></span></div></div><div class="lp-tk" hidden><div></div></div></div>
   <div class="lp-tl"></div>
   <div class="lp-c">${live ? 'Animación ilustrativa · goles, tarjetas y marcador reales' : 'Así forman los equipos · empieza a las ' + esc2(d.dataset.ko)}</div></div>${xi('a', ap, as2)}</div>`
   ;($('.mh') || d).after(box)
-  const dots = $$('.pl', box), ball = $('.bl', box), spin = $('.bs', box), ov = $('.lp-ov', box), small = $('.lp-sc small', box), score = $('.lp-sc b', box), tl = $('.lp-tl', box)
+  const dots = $$('.pl', box), ball = $('.bl', box), spin = $('.bs', box), ov = $('.lp-ov', box), small = $('.lp-sc small', box), score = $('.lp-sc b', box), tl = $('.lp-tl', box), tk = $('.lp-tk', box)
   // colores de camiseta desde el escudo (si no se puede leer: azul y rojo; si se parecen, el visitante cambia)
   const lum = c => { const [r, g, b] = c.match(/\w\w/g).map(h => parseInt(h, 16)); return 0.299 * r + 0.587 * g + 0.114 * b }
   const dist = (a, b) => { const x = a.match(/\w\w/g).map(h => parseInt(h, 16)), y = b.match(/\w\w/g).map(h => parseInt(h, 16)); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) }
@@ -746,8 +746,9 @@ function livePitch() {
       tl.innerHTML = `<div class="tl-ln" style="top:${46 + off}px"></div><div class="tl-pg" style="top:${46 + off}px;width:${pos(nm2)}"></div><div class="tl-ht" style="left:${pos(45)}"></div>` +
         [0, 15, 30, 45, 60, 75, 90].map((m, k) => `<div class="tl-dt" style="left:${pos(m)};top:${42 + off}px"></div>` + (m <= nm2 && live ? `<div class="tl-fl" style="left:${pos(m)};top:${24 + off}px;--c:${cols[k]}"></div>` : '')).join('') +
         (live && st !== 'FT' ? `<div class="tl-now" style="left:${pos(nm2)};top:${46 + off}px"><i></i><b></b></div>` : '') +
-        place.map(([e, k, nm3]) => `<div class="tl-ev ${e[2] ? 'a' : 'h'}" style="left:${pos(e[1])};top:${e[2] ? 62 + off + k * 17 : off - k * 17}px">${e[0] === 'g' || e[0] === 'og' ? '⚽' : `<i class="${e[0]}"></i>`}<span>${esc2(nm3)}<em> ${e[1]}'</em></span></div>`).join('')
+        ''
     }
+    if (tk) { const it = evs.slice().sort((a, b) => a[1] - b[1]).map(e => `${e[0] === 'g' || e[0] === 'og' ? '⚽' : `<i class="${e[0]}"></i>`} ${e[1]}' ${esc2(String(e[3]).split(' ').slice(-1)[0])}`).join('<s>•</s>'); if (tk.dataset.k !== it) { tk.dataset.k = it; tk.hidden = !it; tk.firstChild.innerHTML = it ? `<span>${it}<s>•</s></span><span>${it}<s>•</s></span>` : '' } }
     // avance en tiempo real (sin reconstruir nada)
     const pg = $('.tl-pg', tl), now = $('.tl-now', tl); if (pg) pg.style.width = pos(nm2); if (now) { now.style.left = pos(nm2); $('b', now).textContent = Math.floor(nm2) + "'" }
   }

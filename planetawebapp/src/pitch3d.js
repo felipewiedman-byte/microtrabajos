@@ -26,7 +26,7 @@ export function pitch3d(o) {
     K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(W / 2, H / 2, 0)[2])));
   }
   const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'lp-tg'; if (live) host.appendChild(tg)
-  const lab = () => { tg.textContent = follow ? '⤢ Ver cancha completa' : '🎥 Seguir el balón' }; lab()
+  const lab = () => { tg.textContent = '⛶'; tg.title = tg.ariaLabel = follow ? 'Ver cancha completa' : 'Seguir el balón' }; lab()
   tg.addEventListener('click', () => { follow = !follow; try { localStorage.setItem('lp3dFull', follow ? '0' : '1') } catch { /* sin almacenamiento */ } lab() })
   const cc = document.createElement('div'); cc.className = 'lp-cc'
   const mk = (txt, ttl, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = ttl; b.setAttribute('aria-label', ttl); b.addEventListener('click', e => { e.stopPropagation(); fn(); try { localStorage.setItem('lp3dZ', zk); localStorage.setItem('lp3dA', ang) } catch { /* sin almacenamiento */ } }); cc.appendChild(b) }
@@ -212,12 +212,19 @@ export function pitch3d(o) {
   const doShot = forced => { const me = sim.car, t = P[me].t, r = Math.random(), res = forced ? 'goal' : r < .5 ? 'save' : r < .85 ? 'wide' : 'block'
     const gx = t ? 0 : W, ex = res === 'wide' ? gx : res === 'goal' ? gx : gx + (t ? 1.3 : -1.3), gy = res === 'wide' ? H / 2 + (Math.random() < .5 ? -1 : 1) * rnd(4.8, 9) : H / 2 + rnd(-2.6, 2.6), d = Math.hypot(ex - ball.x, gy - ball.y)
     kick(-1, ex, gy, d / 20 + .3, res === 'wide' ? rnd(.5, 3) : rnd(.3, 1.4), 's', me); sim.fly.res = res }
+  const sty = { wing: rnd(.35, .8), dir: rnd(.3, .8), hold: rnd(.1, .4), press: rnd(.2, .6), long: rnd(.04, .16) }
+  const doBack = () => { const me = sim.car, dr = dirOf(P[me].t); let b = -1, bs = -1e9; mates(me).forEach(m => { const d = dist(R[m], R[me]); if (d < 6 || d > 30 || P[m].gk) return; const sc = -(R[m].x - R[me].x) * dr + oppNear(m)[1] + rnd(-6, 6); if (sc > bs) { bs = sc; b = m } }); if (b < 0) return doPass(); const tx = R[b].x, ty = R[b].y, d = Math.hypot(tx - ball.x, ty - ball.y); sim.prev = me; kick(b, tx, ty, d / 15 + .3, 1, 'p', me) }
+  const doSwitch = () => { const me = sim.car, up = R[me].y > H / 2; let b = -1, bs = -1e9; mates(me).forEach(m => { if (P[m].gk) return; const dy = Math.abs(R[m].y - R[me].y); if (dy < 24) return; const sc = dy + oppNear(m)[1] * 1.5 + rnd(-6, 6); if (sc > bs) { bs = sc; b = m } }); if (b < 0) return doPass(); const tx = R[b].x + R[b].vx * .5, ty = R[b].y, d = Math.hypot(tx - ball.x, ty - ball.y); sim.prev = me; kick(b, cl(tx, 1, W - 1), ty, d / 18 + .5, 4, 'p', me) }
+  const doTackle = () => { const [o, d] = oppNear(sim.car); if (o < 0 || d > 6) return false; if (Math.random() < .3) { const t = P[o].t; deadBall('libre', ball.x, ball.y, 1 - t); return true } setCar(o); sim.decide = rnd(.8, 1.6); sim.bt = 0; sim.ba = .4; return true }
   const decideAct = () => {
     const me = sim.car, p = P[me], c = R[me], gx = p.t ? 0 : W, dg = Math.abs(gx - c.x), og = W - dg, wide = Math.abs(c.y - H / 2) > 17, od = oppNear(me)[1], r = Math.random()
     if (p.gk) return doPass()
     if (sim.force === p.t) { if (dg < 34 && (me === sim.fscorer || dg < 20 || sim.ft > 9)) return doShot(true); return doPass(true) }
     if ((dg < 30 && !wide && r < .5) || (dg < 20 && r < .65) || (dg < 42 && r < .08)) return doShot()
-    if (wide && dg < 34 && dg > 9 && r < .6) return doCross()
+    if (wide && dg < 40 && dg > 9 && r < .35 + sty.wing * .5) return doCross()
+    if (od < 4.5 && r < .22 + sty.press * .25 && doTackle()) return
+    if (dg > 40 && r < .12 + sty.hold * .2) return doBack()
+    if (r < sty.long && og > 30) return doSwitch()
     if (og < 26 && od < 5 && r < .5) return doClear()
     if (r < .07) return doPass(false, true)
     if (r < .27 && od > 4) { sim.decide = rnd(1.2, 2.2); return }
