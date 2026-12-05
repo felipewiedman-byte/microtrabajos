@@ -1603,7 +1603,7 @@ function serveFile(req, res, file, cache) {
           out(buf)
         }
         // Brotli (≈15 % menos que gzip) en los navegadores que lo aceptan; se comprime una sola vez y queda en memoria
-        if (enc === 'br') zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }, done)
+        if (enc === 'br') zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }, done)
         else zlib.gzip(raw, { level: 9 }, done)
       })
     }
@@ -1662,11 +1662,13 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/manifest.webmanifest') { const st = S(); const icon = st.favicon || './icon.svg'; res.writeHead(200, { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify({ name: st.name, short_name: st.name.slice(0, 12), description: st.description, start_url: './', display: 'standalone', background_color: st.colors.bg, theme_color: st.colors.bg, icons: [{ src: icon, sizes: 'any', type: icon.endsWith('.svg') ? 'image/svg+xml' : 'image/png', purpose: 'any' }] })) }
     // páginas de resultados (HTML propio, permanente): /partidos, /partidos/AAAA-MM-DD, /partido/e123-…, /liga/eng.1
+    const pgFlight = server.pgFlight || (server.pgFlight = new Map())
     if (SPORTS && SPORTS.ARCH && /^\/(partidos|partido|ligas|liga)(\/|$)/.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
       const origin = portalOrigin(req), ck = origin + url.pathname, ae = String(req.headers['accept-encoding'] || ''), enc = /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : ''
       let ent = portalCache.get(ck)
       if (!ent || ent.exp < Date.now()) {
-        const pg = await SPORTS.ARCH.page(url.pathname, url.search).catch(() => null)
+        const pk = ck + url.search; let pr = pgFlight.get(pk); if (!pr) { pr = SPORTS.ARCH.page(url.pathname, url.search).catch(() => null); pgFlight.set(pk, pr); pr.finally(() => pgFlight.delete(pk)) }   // 100 visitantes a la vez = 1 solo armado de la página
+        const pg = await pr
         if (pg && pg.location) { res.writeHead(301, { Location: origin + pg.location, 'Cache-Control': 'public, max-age=86400' }); return res.end() }   // partido ya borrado: su enlace lleva a su liga
         if (!pg) ent = null
         else {
@@ -1679,6 +1681,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (ent) {
         const h = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': ent.status === 200 ? (ent.cache <= 60 ? 'public, max-age=0, must-revalidate' : 'public, max-age=' + ent.cache) : 'no-store', Vary: 'Accept-Encoding' }
+        if (ent.status === 200) { ent.tag = ent.tag || 'W/"' + require('crypto').createHash('md5').update(ent.html).digest('base64url').slice(0, 16) + '"'; h.ETag = ent.tag; if (req.headers['if-none-match'] === ent.tag) { res.writeHead(304, h); return res.end() } }   // misma página = 304 sin cuerpo (ahorra el HTML completo en cada refresco)
         if (req.method === 'HEAD') { res.writeHead(ent.status, h); return res.end() }
         if (enc) { try { ent[enc] = ent[enc] || (enc === 'br' ? zlib.brotliCompressSync(ent.html, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }) : zlib.gzipSync(ent.html, { level: 6 })); h['Content-Encoding'] = enc; res.writeHead(ent.status, h); return res.end(ent[enc]) } catch { /* sin comprimir */ } }
         res.writeHead(ent.status, h); return res.end(ent.html)

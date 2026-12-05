@@ -32,7 +32,7 @@ async function getJSON(url) {
 const ymd = ms => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '')
 
 // partidos de ESPN de esas fechas (UTC); si "all" falla, liga por liga (los fallos de una liga no frenan las demás)
-const evMemo = new Map()
+const evMemo = new Map(), dayMemo = new Map()
 async function events(dates) {
   const mk = dates.join(','), hit = evMemo.get(mk); if (hit && Date.now() - hit.t < 20e3) return hit.v   // varias tareas piden lo mismo en el mismo instante: una sola consulta
   const v = await events0(dates); evMemo.set(mk, { t: Date.now(), v }); if (evMemo.size > 20) evMemo.delete(evMemo.keys().next().value); return v
@@ -49,7 +49,8 @@ async function events0(dates) {
     }
   }
   for (const day of dates) {
-    try { add(await getJSON(`${BASE}/all/scoreboard?dates=${day}&limit=1000`)) } catch { /* se prueba liga por liga */ }
+    try { const m = dayMemo.get(day), ttl = Math.abs(Date.parse(String(day).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3') + 'T12:00:00Z') - Date.now()) < 14 * 3600e3 ? 20e3 : 8 * 60e3   // hoy: 20 s; ayer y mañana casi no cambian: 8 min
+      if (m && Date.now() - m.t < ttl) add(m.d); else { const d = await getJSON(`${BASE}/all/scoreboard?dates=${day}&limit=1000`); dayMemo.set(day, { t: Date.now(), d }); if (dayMemo.size > 40) dayMemo.delete(dayMemo.keys().next().value); add(d) } } catch { /* se prueba liga por liga */ }
   }
   if (!out.size) for (const lg of LEAGUES) for (const day of dates) { try { add(await getJSON(`${BASE}/${lg}/scoreboard?dates=${day}`)) } catch { /* esa liga no está */ } }
   return [...out.values()]

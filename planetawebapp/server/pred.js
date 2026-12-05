@@ -38,7 +38,7 @@ module.exports = function pred({ db, S, now, DONE, LIVE, detail }) {
   const last = new Map()   // un guardado por segundo y usuario como máximo
   function put(uid, mid, raw, merge) {
     if (!on()) return { code: 403, error: 'Los pronósticos están apagados.' }
-    const t = now(); if (t - (last.get(uid) || 0) < 1000) return { code: 429, error: 'Más despacio, intenta otra vez.' }; last.set(uid, t); if (last.size > 5000) last.clear()
+    const t = now(); if (t - (last.get(uid) || 0) < 1000) return { code: 429, error: 'Más despacio, intenta otra vez.' }; last.set(uid, t); if (last.size > 5000) last.clear(); if (last.size > 5000) last.clear()
     const r = qMatch.get(mid); if (!r) return { code: 404, error: 'Partido no encontrado.' }
     if (!open(r)) return { code: 409, error: 'Este partido ya empezó: no se pueden cambiar los pronósticos.' }
     let pick = clean(raw, (r.sport || 'futbol') === 'futbol'); if (!Object.keys(pick).length) return { code: 400, error: 'Elige al menos una opción.' }
