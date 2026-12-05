@@ -1,5 +1,5 @@
 import { startStage, hasStage, SPORT_TITLES } from './sportStage'
-import { SCRIPT, whistle, crowd, speak, soundOn, unlock, locked } from './matchAudio'
+import { SCRIPT, SCRIPT_MORE, foulMode, whistle, crowd, speak, soundOn, unlock, locked } from './matchAudio'
 import { pitch3d } from './pitch3d'
 // Script de las páginas de resultados (/partidos, /liga, /partido): búsqueda, tema claro/oscuro, expandir/contraer y compartir la tarjeta del partido.
 // La tarjeta es la MISMA que se comparte desde el mapa (se dibuja en el navegador de quien la pide).
@@ -216,7 +216,7 @@ const queue = []; let busyQ = false
 const runQ = async () => {
   if (busyQ) return; busyQ = true
   while (queue.length) {
-    const e = queue.shift(), s = SCRIPT[e.kind]?.(e); if (!s) continue
+    const e = queue.shift(), s = (SCRIPT[e.kind] || SCRIPT_MORE[e.kind])?.(e); if (!s) continue
     toast(e, s)
     if (soundOn() && siteCfg.snd !== false) { const ms = whistle(s.w); if (s.crowd && siteCfg.crowd !== false) crowd(2.5); await new Promise(r => setTimeout(r, ms + 150)); await speak(s.say) }
     else await new Promise(r => setTimeout(r, 2500))
@@ -227,7 +227,8 @@ const onEvent = ev => {
   try { document.querySelector('.rf-sb')?._ev?.(ev.type === 'goal' ? { ...ev, kind: 'goal' } : ev) } catch { /* nada */ }
   const e = ev.type === 'goal' ? { ...ev, kind: 'goal' } : ev.type === 'matchev' ? ev : null; if (!e) return
   if ((siteCfg.scope || 'all') !== 'all' && e.imp === 0) return
-  if (voiceMine() && !(isF(e.h) || isF(e.a))) return   // el usuario eligió oír solo a sus equipos
+  if (voiceMine() && !(isF(e.h) || isF(e.a))) return
+  if (e.kind === 'foul') { const fm = foulMode(); if (fm === 'off' || (fm !== 'all' && !e.danger) || Date.now() - (onEvent.lastFoul || 0) < 30e3) return; onEvent.lastFoul = Date.now() }   // faltas: solo las peligrosas y no más de una cada 30 s (todas si se elige)   // el usuario eligió oír solo a sus equipos
   if (queue.length >= 5) queue.shift()
   queue.push(e)
   if (soundOn() && siteCfg.snd !== false && locked() && !$('.pt-lock')) {

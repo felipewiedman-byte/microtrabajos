@@ -201,4 +201,9 @@ async function summaryPath(path, id) {
   const rec = {}; for (const c of d?.header?.competitions?.[0]?.competitors || []) { const k = c.homeAway; if (k === 'home' || k === 'away') rec[k] = String(c.record?.[0]?.displayValue || c.record?.[0]?.summary || '').slice(0, 30) }
   return { v: 2, stats: stats.slice(0, 40), lineups, subs: [], evs: [], rec, attendance: +d?.gameInfo?.attendance || 0 }
 }
-module.exports = { usage, events, match, toFixture, topIds, sweep, summary, summaryPath, leagueSlugs, leagueName, teamsOf, TOP, ymd, _test: { status, plays, same } }
+// comentario minuto a minuto (faltas, penales cobrados…): ESPN lo publica en el resumen del partido
+async function commentary(slug, id) {
+  const d = await getJSON(`${BASE}/${encodeURIComponent(slug || 'all')}/summary?event=${encodeURIComponent(id)}`)
+  return (d?.commentary || []).map(x => ({ seq: x.sequence, t: Number(x.time?.value) || 0, min: String(x.time?.displayValue || '').replace(/'/g, ''), text: String(x.text || ''), ptext: String(x.play?.text || ''), type: String(x.play?.type?.text || '') }))
+}
+module.exports = { usage, events, match, toFixture, topIds, sweep, commentary, summary, summaryPath, leagueSlugs, leagueName, teamsOf, TOP, ymd, _test: { status, plays, same } }

@@ -56,6 +56,12 @@ export const SCRIPT = {
   yellow: e => ({ w: [[0, 0.3]], say: `Tarjeta amarilla para ${e.player ? e.player + ' de ' + e.team : e.team}${e.min ? ', minuto ' + e.min : ''}`, title: 'Tarjeta amarilla', tone: 'yellow' }),
   red: e => ({ w: [[0, 0.5]], say: `¡Tarjeta roja! ${e.player ? e.player + ' de ' + e.team : e.team}${e.min ? ', minuto ' + e.min : ''}`, title: 'Tarjeta roja', tone: 'red', crowd: true })
 }
+// faltas y penales cobrados (solo el portal los usa; el mapa no los reconoce): el penal siempre; las faltas, las peligrosas (o todas si la persona lo pide)
+export const SCRIPT_MORE = {
+  penalty: e => ({ w: [[0, 0.7]], say: `¡Penal para ${e.team || 'el equipo'}! Falta de ${e.player || 'un defensor'}${e.oteam ? ', de ' + e.oteam : ''}${e.victim ? ', sobre ' + e.victim : ''}${e.min ? ', minuto ' + e.min : ''}`, title: '¡Penal!', tone: 'red', crowd: true }),
+  foul: e => ({ w: [[0, 0.25]], say: `Falta de ${e.player}${e.team ? ', de ' + e.team : ''}${e.victim ? ', sobre ' + e.victim : ''}`, title: 'Falta', tone: 'yellow' })
+}
+export const foulMode = () => { try { return localStorage.getItem('voiceFouls') || 'smart' } catch { return 'smart' } }
 // prueba desde el panel: suena cada tipo de aviso una vez
 export async function testSounds(withCrowd = true) {
   unlock()

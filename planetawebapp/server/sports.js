@@ -33,7 +33,7 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
   const sentEv = new Map()
   const broadcast = ev => {
     if (ev && (ev.type === 'goal' || ev.type === 'matchev')) {
-      const t = now(), card = ['yellow', 'red', 'penmiss'].includes(ev.kind)
+      const t = now(), card = ['yellow', 'red', 'penmiss', 'foul', 'penalty'].includes(ev.kind)
       if (sentEv.size > 400) for (const [k, v] of sentEv) if (t - v > 6 * 3600e3) sentEv.delete(k)
       const k = [ev.type, ev.kind || '', canonName(ev.h), canonName(ev.a), ev.gh, ev.ga, card ? canonName(ev.player || '') + (ev.min || '') : ''].join('|')
       if (sentEv.has(k)) return
@@ -692,6 +692,41 @@ module.exports = function sports({ db, S, secret, WORLD, broadcast: rawBroadcast
       for (let i = 0; i < past.length; i += 2) archiveIngest(await ESPN.events(past.slice(i, i + 2)))
     } catch { /* se intenta mañana */ }
   }
+  // ===== faltas y penales cobrados: ESPN los publica en el comentario minuto a minuto, no en el marcador =====
+  const comSeen = new Map(), comSkip = new Map()
+  let comBusy = false
+  const RE_FOUL = /^Foul by (.+?) \((.+?)\)\.?\s*$/i, RE_WINS = /^(.+?) \((.+?)\) wins a free kick (.*?)\.?\s*$/i
+  const RE_PC = /^Penalty conceded by (.+?) \((.+?)\) after a foul in the penalty area/i, RE_PD = /^Penalty (.+?)\. (.+?) draws a foul in the penalty area/i
+  async function commentaryLive() {
+    if (comBusy || S().partidosOn === false || S().matchSound === false) return
+    comBusy = true
+    try {
+      const rows = db.prepare(`SELECT id, slug, eid, home, away, gh, ga FROM match_archive WHERE (sport IS NULL OR sport = '' OR sport = 'futbol') AND status IN (${LIVE.map(() => '?').join(',')}) AND eid IS NOT NULL LIMIT 10`).all(...LIVE)
+      for (const r of rows) {
+        if ((comSkip.get(r.id) || 0) > now()) continue
+        let items; try { items = await ESPN.commentary(r.slug, r.eid) } catch { continue }
+        if (!items.some(x => x.type === 'Foul' || /enalty/.test(x.text + x.ptext))) { comSkip.set(r.id, now() + 20 * 60e3); continue }   // esta liga solo publica goles y tarjetas
+        const first = !comSeen.has(r.id), seen = comSeen.get(r.id) || new Set(); comSeen.set(r.id, seen)
+        const fresh = items.filter(x => !seen.has(x.seq)); fresh.forEach(x => seen.add(x.seq))
+        if (first || !fresh.length) continue   // lo que ya había al abrir el partido no se repite
+        const g = new Map()   // por minuto: quién cometió y a quién se la hicieron
+        for (const x of fresh) {
+          const isPen = /enalty/.test(x.text + ' ' + x.ptext); if (x.type !== 'Foul' && !isPen) continue
+          const k = x.min + '|' + (isPen ? 'p' : 'f'), o = g.get(k) || { min: x.min, pen: isPen }; g.set(k, o)
+          for (const tx of [x.text, x.ptext]) { let m   // cada línea trae dos textos: la jugada y su narración; entre los dos están quién la hizo y a quién
+            if ((m = RE_PC.exec(tx))) { o.by = m[1]; o.byTeam = m[2] } else if ((m = RE_PD.exec(tx))) { o.team = m[1]; o.victim = m[2] }
+            else if ((m = RE_FOUL.exec(tx))) { o.by = m[1]; o.byTeam = m[2] } else if ((m = RE_WINS.exec(tx))) { o.victim = m[1]; o.vteam = m[2]; o.danger = /attacking half/i.test(m[3]) } }
+        }
+        const base = { type: 'matchev', map: false, imp: 1, h: r.home, a: r.away, gh: r.gh ?? 0, ga: r.ga ?? 0, logo: '' }
+        for (const o of [...g.values()].slice(-3)) {
+          if (o.pen) { if (o.by || o.victim) broadcast({ ...base, kind: 'penalty', team: o.team || o.vteam || '', player: o.by || '', oteam: o.byTeam || '', victim: o.victim || '', min: o.min }) }
+          else if (o.by) broadcast({ ...base, kind: 'foul', team: o.byTeam || '', player: o.by, victim: o.victim || '', vteam: o.vteam || '', danger: !!o.danger, min: o.min })
+        }
+      }
+      if (comSeen.size > 300) comSeen.delete(comSeen.keys().next().value)
+    } finally { comBusy = false }
+  }
+  setInterval(() => { commentaryLive().catch(() => {}) }, 35e3).unref()
   setTimeout(() => { archiveBackfill().catch(() => {}); archiveSync(true).catch(() => {}) }, 45e3).unref()
   setInterval(() => { archiveSync(false).catch(() => {}) }, 40e3).unref()
   setInterval(() => { const u = ESPN.usage(), m = process.memoryUsage(); console.log(`[consumo] ESPN: ${u.n} consultas en 10 min (${u.e} con error) · RAM: ${Math.round(m.rss / 1048576)} MB · memoria de JS: ${Math.round(m.heapUsed / 1048576)} MB`) }, 600e3).unref()   // con partidos en juego se mira cada 40 s; sin ellos, cada 9 min
