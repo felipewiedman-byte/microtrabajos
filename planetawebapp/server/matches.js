@@ -1920,17 +1920,21 @@ ${kpi ? `<div class="kp">${kpi.map(([l, v]) => `<div><b>${esc(v)}</b><span>${esc
   // ---- páginas propias: calendario, clasificaciones y goleadores ----
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
   function calendarPage(q) {
-    const t0 = new Date(now()); let y = t0.getUTCFullYear(), mo = t0.getUTCMonth()
-    const mm = /^(\d{4})-(\d{2})$/.exec(q || ''); if (mm && +mm[2] >= 1 && +mm[2] <= 12 && +mm[1] > 2000 && +mm[1] < 2100) { y = +mm[1]; mo = +mm[2] - 1 }
-    const pad = n => String(n).padStart(2, '0'), first = `${y}-${pad(mo + 1)}-01`, nd = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(), last = `${y}-${pad(mo + 1)}-${pad(nd)}`
+    const pad = n => String(n).padStart(2, '0'), t0 = new Date(now()); let y = t0.getUTCFullYear(), mo = t0.getUTCMonth(), sel = dayOf(now())
+    const md = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(q || '')
+    if (md && +md[2] >= 1 && +md[2] <= 12 && +md[1] > 2000 && +md[1] < 2100) { y = +md[1]; mo = +md[2] - 1; sel = md[3] ? `${md[1]}-${md[2]}-${md[3]}` : (y === t0.getUTCFullYear() && mo === t0.getUTCMonth() ? dayOf(now()) : `${y}-${pad(mo + 1)}-01`) }
+    const first = `${y}-${pad(mo + 1)}-01`, nd = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(), last = `${y}-${pad(mo + 1)}-${pad(nd)}`
     const cnt = new Map(db.prepare('SELECT day, COUNT(*) n, SUM(CASE WHEN status IN (' + LIVE.map(() => '?').join(',') + ') THEN 1 ELSE 0 END) v FROM match_archive WHERE day >= ? AND day <= ? GROUP BY day').all(...LIVE, first, last).map(r => [r.day, r]))
     const lead = (new Date(Date.UTC(y, mo, 1)).getUTCDay() + 6) % 7, today = dayOf(now()), nav = d => { const x = new Date(Date.UTC(y, mo + d, 1)); return `${x.getUTCFullYear()}-${pad(x.getUTCMonth() + 1)}` }
     let cells = ''; for (let i = 0; i < lead; i++) cells += '<span class="cl-e"></span>'
-    for (let d = 1; d <= nd; d++) { const k = `${y}-${pad(mo + 1)}-${pad(d)}`, c = cnt.get(k); cells += `<a class="cl-d${k === today ? ' hoy' : ''}${c ? ' has' : ''}" href="/partidos/${k}"><b>${d}</b>${c ? `<small>${c.n} partido${c.n === 1 ? '' : 's'}${c.v ? ' · <i>en vivo</i>' : ''}</small>` : ''}</a>` }
-    const css = '<style>.cl-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 12px}.cl-h a{padding:8px 14px;border-radius:8px;background:#ffffff14;color:inherit;text-decoration:none;white-space:nowrap}.cl-w,.cl-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.cl-w span{text-align:center;font-size:12px;opacity:.7;text-transform:uppercase}.cl-d{display:flex;flex-direction:column;gap:2px;min-height:64px;padding:7px 8px;border-radius:8px;background:#ffffff0d;color:inherit;text-decoration:none;overflow:hidden}.cl-d b{font-size:15px}.cl-d small{font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cl-d.has{background:#2563eb33}.cl-d.hoy{outline:2px solid #22c55e}.cl-d i{color:#f87171;font-style:normal}.cl-e{min-height:64px}@media(max-width:600px){.cl-d{min-height:52px;padding:5px}.cl-d small{font-size:9px}}</style>'
+    for (let d = 1; d <= nd; d++) { const k = `${y}-${pad(mo + 1)}-${pad(d)}`, c = cnt.get(k); cells += `<a class="cl-d${k === today ? ' hoy' : ''}${c ? ' has' : ''}${k === sel ? ' sel' : ''}" href="/partidos/calendario/${k}"><b>${d}</b>${c ? `<small>${c.n}${c.v ? ' <i>●</i>' : ''}</small>` : ''}</a>` }
+    const css = '<style>.cl-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 10px}.cl-h a{padding:7px 14px;border-radius:8px;background:#ffffff14;color:inherit;text-decoration:none;white-space:nowrap}.cl-w,.cl-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.cl-w span{text-align:center;font-size:11px;opacity:.7;text-transform:uppercase}.cl-d{display:flex;align-items:center;justify-content:space-between;gap:4px;height:34px;padding:0 9px;border-radius:7px;background:#ffffff0d;color:inherit;text-decoration:none;overflow:hidden}.cl-d b{font-size:13px}.cl-d small{font-size:12px;font-weight:700;color:#7dd3fc}.cl-d.has{background:#2563eb33}.cl-d.hoy{outline:2px solid #22c55e}.cl-d.sel{background:#2563eb;color:#fff}.cl-d.sel small{color:#fff}.cl-d i{color:#f87171;font-style:normal}.cl-e{height:34px}.cl-t{margin:16px 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.cl-t h2{margin:0;font-size:16px;text-transform:none}.cl-t h2::first-letter{text-transform:uppercase}.cl-t a{font-size:13px;white-space:nowrap}</style>'
+    const rs = db.prepare('SELECT ' + COLS + ' FROM match_archive WHERE day = ? ORDER BY kickoff').all(sel), byL = new Map()
+    for (const r of rs) { const k = (r.sport && r.sport !== 'futbol' ? '' : '') + lgName(r); if (!byL.has(k)) byL.set(k, []); byL.get(k).push(r) }
+    const list = rs.length ? [...byL.entries()].map(([n, a]) => `<section class="lg"><h3>${esc(n)}</h3><div class="gr">${a.map(r => matchRow(r)).join('')}</div></section>`).join('') : '<div class="lg"><div class="empty">No hay partidos guardados de este día.</div></div>'
     const mname = i => MESES[((mo + i) % 12 + 12) % 12]
-    const body = `${css}<h1>Calendario de partidos</h1><div class="cl-h"><a href="/partidos/calendario?m=${nav(-1)}">‹ ${mname(-1)}</a><b style="text-transform:capitalize">${MESES[mo]} ${y}</b><a href="/partidos/calendario?m=${nav(1)}">${mname(1)} ›</a></div><div class="cl-w">${['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(x => `<span>${x}</span>`).join('')}</div><div class="cl-g">${cells}</div><div class="sub" style="margin-top:10px">Toca un día para ver todos sus partidos.</div>`
-    return { status: 200, cache: 300, html: shell({ title: `Calendario de partidos · ${MESES[mo]} ${y}`, desc: 'Calendario de partidos por día: fútbol, baloncesto, béisbol, hockey, NFL, tenis y MMA.', path: '/partidos/calendario', body, nav: 'l' }) }
+    const body = `${css}<h1>Calendario de partidos</h1><div class="cl-h"><a href="/partidos/calendario/${nav(-1)}">‹ ${mname(-1)}</a><b style="text-transform:capitalize">${MESES[mo]} ${y}</b><a href="/partidos/calendario/${nav(1)}">${mname(1)} ›</a></div><div class="cl-w">${['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(x => `<span>${x}</span>`).join('')}</div><div class="cl-g">${cells}</div><div class="cl-t"><h2>${esc(longDay(sel))} · ${rs.length} partido${rs.length === 1 ? '' : 's'}</h2><a href="/partidos/${sel}">Ver el día completo ›</a></div>${list}`
+    return { status: 200, cache: 300, html: shell({ title: `Partidos del ${longDay(sel)}`, desc: 'Calendario de partidos por día con resultados y horarios.', path: '/partidos/calendario/' + sel, body, nav: 'l' }) }
   }
   const lgChips = (base, cur, slugs, allLabel) => {
     const main = slugs.slice(0, 6), shown = cur && !main.some(x => x[0] === cur) ? [...main.slice(0, 5), slugs.find(x => x[0] === cur)] : main
@@ -2119,7 +2123,7 @@ ${!hasPl && !singles ? `<div class="pt1">${courtOf(r.sport, [], false)}</div><di
   }
   async function page(pathname, search = '') {
     const res = await page0(pathname, search)
-    if (!res || res.status !== 200 || !REFON() || S().designOld === true || !/^\/(ligas\/?|liga\/[^/]+|partidos\/(pronosticos|amigos|calendario|(clasificaciones|goleadores)(\/[a-z0-9._-]+)?)\/?)$/.test(pathname)) return res
+    if (!res || res.status !== 200 || !REFON() || S().designOld === true || !/^\/(ligas\/?|liga\/[^/]+|partidos\/(pronosticos|amigos|calendario(\/[0-9-]+)?|(clasificaciones|goleadores)(\/[a-z0-9._-]+)?)\/?)$/.test(pathname)) return res
     try { return { ...res, html: await portInner(res, pathname) } } catch (e) { console.error('[portada interna]', e.message); return res }
   }
   async function page0(pathname, search = '') {
@@ -2129,7 +2133,7 @@ ${!hasPl && !singles ? `<div class="pt1">${courtOf(r.sport, [], false)}</div><di
     if (pathname === '/partidos' || pathname === '/partidos/') return dayPage(dayOf(now()), true, true)
     if (pathname === '/partidos/futbol' || pathname === '/partidos/futbol/') return dayPage(dayOf(now()), true, REFON(), false, null, REFON() ? 'futbol' : '')
     if (pathname === '/ligas' || pathname === '/ligas/') return leaguesPage()
-    if (pathname === '/partidos/calendario' || pathname === '/partidos/calendario/') return calendarPage(new URLSearchParams(search).get('m'))
+    { const mc = /^\/partidos\/calendario(?:\/(\d{4}-\d{2}(?:-\d{2})?))?\/?$/.exec(pathname); if (mc) return calendarPage(mc[1]) }
     { const mq = /^\/partidos\/(clasificaciones|goleadores)(?:\/([a-z0-9._-]+))?\/?$/.exec(pathname); if (mq) return mq[1] === 'clasificaciones' ? standingsPage(mq[2]) : scorersPage(mq[2]) }
     if (pathname === '/partidos/clasico' || pathname === '/partidos/clasico/') return dayPage(dayOf(now()), true, true)
     if (pathname === '/partidos/vista-previa' || pathname === '/partidos/vista-previa/'){
