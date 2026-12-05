@@ -1398,7 +1398,7 @@ ${st.designOld === true ? '' : `<div class="v2f"><div><span class="lg1">${name}<
       out = out.replace(/<header class="top">[\s\S]*?<\/header>/, () => fr.top).replace(/<aside class="v2s">[\s\S]*?<\/aside>/, () => fr.sd)
     }
     if (own) {
-      out = out.replace(/<link rel="stylesheet" href="\/portal\.css[^>]*>[\s\S]*?(<script>try\{var t=localStorage)/, () => '<style>' + PORTCSS + '</style><script>try{var t=localStorage')
+      out = out.replace(/<link rel="stylesheet" href="\/portal\.css[^>]*>[\s\S]*?(<script>try\{var t=localStorage)/, () => '<style>:root{--ulg:' + (Math.max(60, Math.min(220, +st.uiLogo || 100)) / 100) + ';--utm:' + (Math.max(70, Math.min(170, +st.uiTeam || 100)) / 100) + ';--utx:' + (Math.max(70, Math.min(150, +st.uiText || 100)) / 100) + '}' + PORTCSS + '</style><script>try{var t=localStorage')
       out = out.replace(/(<body[^>]*>)[\s\S]*?(<script type="module")/, (m0, a1, a2) => a1 + own + a2)
     }
     if (st.pronosOn === false) out = out.replace(/<a [^>]*href="\/partidos\/pronosticos"[^>]*>(?:(?!<\/a>)[\s\S])*<\/a>/g, '')   // interruptor del admin: sin Pronósticos en ningún menú

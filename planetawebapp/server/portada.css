@@ -633,3 +633,7 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 .rf-mm.nl>.rf-pc:has(.rf-sb),.rf-mm>.rf-pc:has(.rf-sb),.rf-pc:has(.rf-sb){aspect-ratio:auto!important;height:auto!important;min-height:0!important;border:0!important;border-radius:6px}
 /* sin desenfoque de fondo (vidrio): provocaba líneas atravesadas y tirones al recargar o cambiar de sección; el aspecto de vidrio se mantiene con el degradado translúcido */
 :root:root:root:root body *,:root:root:root:root body *::before,:root:root:root:root body *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* tamaños del admin (logo, nombre de equipo, texto) también en el diseño nuevo */
+.pbc,.rf-pc .lo,.rf-row .lo,.rf-row img{zoom:var(--ulg,1)}
+.b2h .t>div,.lc .n2,.rf-row .rf-n,.rf-row b{zoom:var(--utm,1)}
+.bx td,.bx li,.rf-row small,.lc small,.sd a{zoom:var(--utx,1)}
