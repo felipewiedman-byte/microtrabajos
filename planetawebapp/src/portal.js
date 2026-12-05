@@ -714,7 +714,7 @@ function livePitch() {
   const onReal = e => {
     if (!(same(e.h, d.dataset.h) || same(e.a, d.dataset.a))) return   // solo el partido de ESTA cancha
     if (e.type === 'goal') {
-      const home = same(e.team, d.dataset.h); busy = 1; own = home ? 0 : 1; plan = []
+      const home = same(e.team, d.dataset.h); box.__lp3d?.goal(home ? 0 : 1, e.own ? -1 : who(home ? 0 : 1, e.player)); busy = 1; own = home ? 0 : 1; plan = []
       ballTo(home ? W - 0.3 : 0.3, H / 2 + R(-2.5, 2.5)); draw()
       if (e.gh != null) { gh = e.gh; ga = e.ga } else if (home) gh++; else ga++
       score.innerHTML = gh + '<i></i>' + ga; addEv([e.own ? 'og' : 'g', +e.min || 0, home ? 0 : 1, e.player || '']); if (!e.own) markGoal(home ? 0 : 1, e.player); confeti($('.jb', dots[home ? 5 : 16])?.getAttribute('fill') || '#ffd34d'); show('¡GOL!', (e.player ? e.player + ' ' : '') + (e.min ? e.min + "'" : '') + ' · ' + (home ? d.dataset.hn : d.dataset.an), 4500)

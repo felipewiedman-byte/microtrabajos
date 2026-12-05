@@ -154,7 +154,7 @@ export function pitch3d(o) {
   const vig = () => { const v = c.createRadialGradient(Wc / 2, Hc * .55, Hc * .35, Wc / 2, Hc * .55, Hc * 1.05); v.addColorStop(0, '#0000'); v.addColorStop(1, '#0000009a'); c.fillStyle = v; c.fillRect(0, 0, Wc, Hc) }
   // ---- juego en vivo: balón pegado al pie de quien lo lleva, pases con vuelo, remates, atajadas, saques de banda y córners ----
   const rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v)), dirOf = t => t ? -1 : 1
-  const sim = { on: false, mode: 'own', car: 0, fly: null, dead: null, decide: 1.2, poss: 0, up: -1, pt: 0, bt: 9, ba: 0 }
+  const sim = { on: false, mode: 'own', car: 0, fly: null, dead: null, decide: 1.2, poss: 0, up: -1, pt: 0, bt: 9, ba: 0, rc: P.map(() => 0), prev: -1, force: null, fscorer: -1, ft: 0, celeb: null, rs: 0 }
   R.forEach(r => { r.vx = 0; r.vy = 0 })
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
   const mates = i => P.map((q, k) => k).filter(k => k !== i && P[k].t === P[i].t && !P[k].gone)
@@ -169,32 +169,64 @@ export function pitch3d(o) {
     const d0 = { kind, x, y, tk, wait: 0, tt, rt: 0, roll: !!rv, vx: rv ? rv[0] : 0, vy: rv ? rv[1] : 0, wall: [] }
     if (kind === 'libre') { const gxA = tt ? 0 : W, dir = Math.sign(gxA - x) || 1; d0.dir = dir; d0.wall = P.map((q, k) => k).filter(k => P[k].t !== tt && !P[k].gk && !P[k].gone).sort((a, b) => Math.hypot(R[a].x - x, R[a].y - y) - Math.hypot(R[b].x - x, R[b].y - y)).slice(0, 4) }
     sim.mode = 'dead'; sim.dead = d0; sim.car = -1; sim.fly = null }
-  const doPass = () => {
+  const doPass = (forced, bad) => {
     const me = sim.car, dr = dirOf(P[me].t); let best = -1, bs = -1e9
-    mates(me).forEach(m => { const d = dist(R[m], R[me]); if (d < 6 || d > 34) return; const od = oppNear(m)[1]; const sc = (R[m].x - R[me].x) * dr * 1.6 + Math.min(od, 10) * 1.2 - Math.abs(d - 17) * .25 + rnd(-4, 4) - (P[m].gk ? 30 : 0); if (sc > bs) { bs = sc; best = m } })
+    if (bad) { const [o] = oppNear(me); if (o >= 0 && dist(R[o], R[me]) < 30) { const d = dist(R[o], R[me]); kick(o, R[o].x, R[o].y, d / 16 + .3, Math.min(d * .07, 2.5), 'p', me); return } }
+    mates(me).forEach(m => { const d = dist(R[m], R[me]); if (d < 5 || d > 36) return; const od = oppNear(m)[1]
+      const sc = (R[m].x - R[me].x) * dr * (forced ? 3 : 1.1) + Math.min(od, 10) * 1.2 - Math.abs(d - 16) * .25 + rnd(-8, 8) - (P[m].gk ? 30 : 0) - (sim.rc[m] || 0) * 3 - (m === sim.prev ? 6 : 0) + (forced && m === sim.fscorer ? 14 : 0)
+      if (sc > bs) { bs = sc; best = m } })
     if (best < 0) { const ms = mates(me); if (!ms.length) return; best = ms[Math.floor(rnd(0, ms.length))] }
+    sim.rc = sim.rc.map(v => v * .85); sim.rc[best] = (sim.rc[best] || 0) + 1; sim.prev = me
     const tx = cl(R[best].x + R[best].vx * .4, .5, W - .5); let ty = cl(R[best].y + R[best].vy * .4, .5, H - .5), d = Math.hypot(tx - ball.x, ty - ball.y)
-    if (Math.random() < .07) { ty = ty < H / 2 ? .3 : H - .3; d = Math.hypot(tx - ball.x, ty - ball.y); kick(-1, tx, ty, d / 16 + .3, Math.min(d * .07, 3), 'o', me) } else kick(best, tx, ty, d / 16 + .3, Math.min(d * .07, 3.4), 'p', me)
+    if (!forced && Math.random() < .06) { ty = ty < H / 2 ? .3 : H - .3; d = Math.hypot(tx - ball.x, ty - ball.y); kick(-1, tx, ty, d / 16 + .3, Math.min(d * .07, 3), 'o', me) } else kick(best, tx, ty, d / 16 + .3, Math.min(d * .07, 3.4) + (d > 24 ? 1 : 0), 'p', me)
   }
-  const doShot = () => { const me = sim.car, t = P[me].t, r = Math.random(), res = r < .5 ? 'save' : r < .85 ? 'wide' : 'block'
-    const gx = t ? 0 : W, ex = res === 'wide' ? gx : gx + (t ? 1.3 : -1.3), gy = res === 'wide' ? H / 2 + (Math.random() < .5 ? -1 : 1) * rnd(4.8, 9) : H / 2 + rnd(-2.6, 2.6), d = Math.hypot(ex - ball.x, gy - ball.y)
+  const doCross = () => {
+    const me = sim.car, gx = P[me].t ? 0 : W; let best = -1, bs = -1e9
+    mates(me).forEach(m => { if (P[m].gk) return; const sc = -Math.abs(R[m].x - (gx + (P[me].t ? 9 : -9))) - Math.abs(R[m].y - H / 2) * .8 + rnd(-5, 5); if (sc > bs) { bs = sc; best = m } })
+    if (best < 0) return doPass()
+    const tx = cl(gx + (P[me].t ? 9 : -9) + rnd(-3, 3), 1, W - 1), ty = H / 2 + rnd(-5, 5), d = Math.hypot(tx - ball.x, ty - ball.y)
+    kick(best, tx, ty, d / 15 + .5, 3.6, 'c', me)
+  }
+  const doClear = () => { const me = sim.car, dr = dirOf(P[me].t), tx = cl(ball.x + dr * rnd(30, 44), 4, W - 4), ty = cl(H / 2 + rnd(-22, 22), 3, H - 3), a = nearestTo(P[me].t, tx, ty, true), b = nearestTo(1 - P[me].t, tx, ty, true)
+    kick(a, tx, ty, 1.6, 5, 'x', me); sim.fly.cand = [a, b] }
+  const doShot = forced => { const me = sim.car, t = P[me].t, r = Math.random(), res = forced ? 'goal' : r < .5 ? 'save' : r < .85 ? 'wide' : 'block'
+    const gx = t ? 0 : W, ex = res === 'wide' ? gx : res === 'goal' ? gx : gx + (t ? 1.3 : -1.3), gy = res === 'wide' ? H / 2 + (Math.random() < .5 ? -1 : 1) * rnd(4.8, 9) : H / 2 + rnd(-2.6, 2.6), d = Math.hypot(ex - ball.x, gy - ball.y)
     kick(-1, ex, gy, d / 20 + .3, res === 'wide' ? rnd(.5, 3) : rnd(.3, 1.4), 's', me); sim.fly.res = res }
+  const decideAct = () => {
+    const me = sim.car, p = P[me], c = R[me], gx = p.t ? 0 : W, dg = Math.abs(gx - c.x), og = W - dg, wide = Math.abs(c.y - H / 2) > 17, od = oppNear(me)[1], r = Math.random()
+    if (p.gk) return doPass()
+    if (sim.force === p.t) { if (dg < 34 && (me === sim.fscorer || dg < 20 || sim.ft > 9)) return doShot(true); return doPass(true) }
+    if ((dg < 30 && !wide && r < .5) || (dg < 20 && r < .65) || (dg < 42 && r < .08)) return doShot()
+    if (wide && dg < 34 && dg > 9 && r < .6) return doCross()
+    if (og < 26 && od < 5 && r < .5) return doClear()
+    if (r < .07) return doPass(false, true)
+    if (r < .27 && od > 4) { sim.decide = rnd(1.2, 2.2); return }
+    doPass()
+  }
   const land = f => {
     if (f.kind === 'p') { const [o, d] = oppNear(f.to); setCar(d < 1.8 && Math.random() < .3 ? o : f.to); sim.bt = 0; sim.ba = Math.min(1, f.h / 2.2) }
     else if (f.kind === 'o') deadBall('banda', f.x1, f.y1, 1 - P[f.from].t, [(f.x1 - f.x0) / f.dur * .3, (f.y1 - f.y0) / f.dur * .3])
     else if (f.kind === 'c') { setCar(f.to); sim.decide = .5; sim.bt = 0; sim.ba = 1 }
+    else if (f.kind === 'x') { const [a, b] = f.cand || [f.to, -1]; setCar(b >= 0 && Math.random() < .4 ? b : a); sim.bt = 0; sim.ba = 1 }
+    else if (f.res === 'goal') { const t = P[f.from].t, k = P.findIndex(q => q.t !== t && q.gk && !q.gone); sim.mode = 'celeb'; sim.celeb = { t: 0, side: t, sc: f.from, gx: f.x1, gy: f.y1 }; sim.force = null; if (k >= 0) R[k].lie = 4
+      ball.x = f.x1 + (t ? -.9 : .9); ball.y = f.y1; ball.z = .5 }
     else { const t = P[f.from].t, k = P.findIndex(q => q.t !== t && q.gk && !q.gone)
       if (f.res === 'save' && k >= 0) { setCar(k); sim.decide = 1.2 } else if (f.res === 'block' || Math.random() < .25) deadBall('corner', t ? 0 : W, f.y1 < H / 2 ? .6 : H - .6, t)
       else if (k >= 0) deadBall('arco', t ? 5.5 : W - 5.5, H / 2, 1 - t); else setCar(nearestTo(1 - t, ball.x, ball.y, true)) }
   }
   const simStart = () => { const [gx0, gy0] = getBall(); ball.x = gx0; ball.y = gy0; ball.z = .22; ball.from = null; sim.on = true; const k = nearestTo(null, gx0, gy0, false); setCar(k < 0 ? 0 : k) }
   const simStep = dt => {
+    if (sim.force != null) { sim.ft += dt; if (sim.mode === 'own' && sim.car >= 0 && P[sim.car].t !== sim.force) { const a = nearestTo(sim.force, ball.x, ball.y, true); if (a >= 0) { setCar(a); sim.decide = .7 } } }
+    if (sim.mode === 'celeb') { const cb = sim.celeb; cb.t += dt; if (cb.t > 6) { sim.mode = 'reset'; sim.rs = 0 } }
+    else if (sim.mode === 'reset') { sim.rs += dt; ball.x = W / 2; ball.y = H / 2; ball.z = .22
+      if (sim.rs > 4) { const t = 1 - sim.celeb.side, k = nearestTo(t, W / 2, H / 2, true); if (k >= 0) { R[k].x = W / 2 - dirOf(t) * .6; R[k].y = H / 2; setCar(k); sim.decide = 1.4; sim.poss = t } } }
     if (sim.mode === 'own' && (sim.car < 0 || P[sim.car].gone)) setCar(Math.max(0, nearestTo(null, ball.x, ball.y, false)))
-    if (sim.mode === 'fly') { const f = sim.fly; f.t += dt; const k = Math.min(1, f.t / f.dur); f.k = k; ball.x = f.x0 + (f.x1 - f.x0) * k; ball.y = f.y0 + (f.y1 - f.y0) * k + (f.curve || 0) * Math.sin(k * Math.PI); ball.z = .22 + 4 * f.h * k * (1 - k); if (k >= 1) { sim.fly = null; sim.mode = 'x'; land(f); if (sim.mode === 'x') setCar(Math.max(0, nearestTo(null, ball.x, ball.y, false))) } }
+    if (sim.mode === 'celeb' || sim.mode === 'reset') { /* escena de gol */ }
+    else if (sim.mode === 'fly') { const f = sim.fly; f.t += dt; const k = Math.min(1, f.t / f.dur); f.k = k; ball.x = f.x0 + (f.x1 - f.x0) * k; ball.y = f.y0 + (f.y1 - f.y0) * k + (f.curve || 0) * Math.sin(k * Math.PI); ball.z = .22 + 4 * f.h * k * (1 - k); if (k >= 1) { sim.fly = null; sim.mode = 'x'; land(f); if (sim.mode === 'x') setCar(Math.max(0, nearestTo(null, ball.x, ball.y, false))) } }
     else if (sim.mode === 'own') { const c = R[sim.car]; ball.x += ((c.x + c.fx * .8) - ball.x) * Math.min(1, dt * 14); ball.y += ((c.y + c.fy * .8) - ball.y) * Math.min(1, dt * 14); sim.bt += dt; ball.z = .22 + Math.abs(Math.sin(c.ph * 1.2)) * .18 + (sim.bt < 1 ? Math.abs(Math.sin(sim.bt * 10)) * .7 * sim.ba * Math.exp(-sim.bt * 3.2) : 0)
-      sim.decide -= dt; sim.pt += dt; const gx = P[sim.car].t ? 0 : W
-      if (sim.decide <= 0) { if (Math.abs(gx - c.x) < (sim.pt > 9 ? 48 : 34) && Math.random() < (sim.pt > 9 ? .8 : .5) && !P[sim.car].gk) doShot(); else doPass() }
-      else { const [o, d] = oppNear(sim.car); if (d < 1.6 && Math.random() < dt * .6 && !P[sim.car].gk) {
+      sim.decide -= dt; sim.pt += dt
+      if (sim.decide <= 0) { sim.decide = rnd(1.4, 2.8); decideAct() }
+      else { const [o, d] = oppNear(sim.car); if (sim.force !== P[sim.car].t && d < 1.6 && Math.random() < dt * .8 && !P[sim.car].gk) {
         const me = sim.car; R[o].lie = .6
         if (Math.random() < .3) { R[me].lie = 1.8; deadBall('libre', cl(R[me].x, 2, W - 2), cl(R[me].y, 1, H - 1), P[me].t, null, me) } else setCar(o) } } }
     else if (sim.mode === 'dead') { const d0 = sim.dead, tk = R[d0.tk]
@@ -209,11 +241,16 @@ export function pitch3d(o) {
     const rk = P.map((q, i) => i)
     P.forEach((p, i) => { const r = R[i]; if (p.gone) { r.vx = r.vy = 0; return }
       let tx, ty, sp = 6.6; const dr = dirOf(p.t), has = p.t === sim.poss; if (r.lie > 0) r.lie -= dt
-      tx = p.bx + (ball.x - W / 2) * (p.gk ? .04 : .5) + (has ? 12 : -4) * dr * (p.gk ? 0 : 1); ty = p.by + (ball.y - H / 2) * (p.gk ? .12 : .28)
+      tx = p.bx + (ball.x - W / 2) * (p.gk ? .04 : .5) + (has ? (Math.abs(p.by - H / 2) > 18 ? 22 : 12) : -4) * dr * (p.gk ? 0 : 1); ty = p.by + (ball.y - H / 2) * (p.gk ? .12 : .28)
       if (p.gk) { tx = p.t ? W - 3 : 3; ty = H / 2 + (ball.y - H / 2) * .12 } else { tx = cl(tx, 3, W - 3); ty = cl(ty, 3, H - 3) }
-      if (r.lie > 0) { tx = r.x; ty = r.y; sp = 0 }
+      if (sim.mode === 'celeb') { const cb = sim.celeb, sc = R[cb.sc]
+        if (i === cb.sc) { tx = cl(cb.gx + (cb.side ? 4 : -4), 2, W - 2); ty = sc.y < H / 2 ? 2 : H - 2; sp = 8 }
+        else if (p.t === cb.side && !p.gk) { const a = rank[i] * 2.4; tx = sc.x + Math.cos(a) * 2.2; ty = sc.y + Math.sin(a) * 2.2; sp = 7.5 }
+        else if (r.lie > 0) { tx = r.x; ty = r.y; sp = 0 } else { tx = p.bx; ty = p.by; sp = p.t === cb.side ? 3 : 2 } }
+      else if (sim.mode === 'reset') { tx = p.bx; ty = p.by; sp = 6.5 }
+      else if (r.lie > 0) { tx = r.x; ty = r.y; sp = 0 }
       else if (sim.mode === 'dead' && sim.dead.kind === 'libre' && sim.dead.wall.includes(i)) { const q = sim.dead.wall.indexOf(i); tx = sim.dead.x + sim.dead.dir * 9; ty = sim.dead.y + (H / 2 - sim.dead.y) * .25 + (q - 1.5) * 1.1; sp = 7 }
-      else if (sim.mode === 'own' && i === sim.car) { if (p.gk) { tx = r.x; ty = r.y; sp = 0 } else { tx = r.x + dr * 20; ty = r.y + (H / 2 - r.y) * .6; sp = 5.4 } }
+      else if (sim.mode === 'own' && i === sim.car) { if (p.gk) { tx = r.x; ty = r.y; sp = 0 } else { tx = r.x + dr * 20; ty = r.y + (H / 2 - r.y) * (Math.abs(r.y - H / 2) > 17 ? .1 : .6); sp = sim.force === p.t ? 7.4 : 5.4 } }
       else if (sim.mode === 'fly' && sim.fly.kind === 's' && p.gk && p.t !== P[sim.fly.from].t && sim.fly.res !== 'wide') { tx = sim.fly.x1; ty = sim.fly.y1; sp = 9 }
       else if (sim.mode === 'fly' && (sim.fly.kind === 'p' || sim.fly.kind === 'c') && sim.fly.to === i) { tx = sim.fly.x1; ty = sim.fly.y1; sp = 8 }
       else if (sim.mode === 'dead' && i === sim.dead.tk) { tx = sim.dead.x; ty = sim.dead.y; sp = 7.5 }
@@ -228,6 +265,7 @@ export function pitch3d(o) {
     att(RR, cl(ball.x - 7 * dirOf(sim.poss), 4, W - 4), cl(ball.y + (ball.y < H / 2 ? 9 : -9), 3, H - 3), dt, 6)
   }
   box.__sim = { sim, ball, deadBall, R }
+  box.__lp3d = { goal: (side, idx) => { if (!sim.on) return; sim.force = side; sim.fscorer = idx >= 0 && P[idx] && P[idx].t === side ? idx : -1; sim.ft = 0 } }
   let last = 0
   const frame = t => {
     requestAnimationFrame(frame)
@@ -235,7 +273,7 @@ export function pitch3d(o) {
     if (!visible() || document.hidden) return
     size(); if (!cv.width) return
     const tt = (t / 1000) % TT; setCam(!follow)
-    const useSim = live && !pre && !busy(); if (useSim && !sim.on) simStart(); else if (!useSim) sim.on = false
+    const goalOn = sim.force != null || sim.mode === 'celeb' || sim.mode === 'reset', useSim = live && !pre && (!busy() || goalOn); if (useSim && !sim.on) simStart(); else if (!useSim) sim.on = false
     if (follow) { const tx = live ? Math.max(12, Math.min(W - 12, ball.x)) : pre ? (tt < 13 ? W / 2 + 22 * Math.sin(t / 3500) : W / 2) : W / 2 + 26 * Math.sin(t / 7000); camX += (tx - camX) * Math.min(1, dt * 2.4); F = 1900 * Wc / 1280 * Math.max(1, Math.min(1.7, 820 / Wc)) * zk; OFF = 0; camY += ((live ? H / 2 + (ball.y - H / 2) * .9 : H / 2) - camY) * Math.min(1, dt * 2); const q = pr(camX, camY, 0); OFF = Hc * .54 - q[1]; K = 1 }
     else { camX += (W / 2 - camX) * Math.min(1, dt * 4); F = FULLF; OFF = FULLOFF; K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(camX, H / 2, 0)[2]))) }
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, Hc)
@@ -263,8 +301,9 @@ export function pitch3d(o) {
       if (sim.on) { const f = sim.fly
         if (sim.mode === 'fly' && f) { if (f.h > 1.5 && f.k > .72 && (i === f.to || i === f.opp)) jump = (i === f.to ? .55 : .4) * Math.sin(Math.min(1, (f.k - .72) / .28) * Math.PI)
           if (f.kind === 's' && f.res !== 'wide' && p.gk && p.t !== P[f.from].t && f.k > .3) { jump = .5 * Math.sin(Math.min(1, (f.k - .3) / .7) * Math.PI); up = true; lean = .9 * (R[i].fx < 0 ? -1 : 1) } }
+        if (sim.mode === 'celeb' && sim.celeb && p.t === sim.celeb.side && !p.gk && (i === sim.celeb.sc || dist(R[i], R[sim.celeb.sc]) < 7)) { up = true; jump = Math.abs(Math.sin(t / 150 + i)) * .45 }
         if (R[i].lie > 0) { lean = 1.4 * (R[i].fx < 0 ? -1 : 1); jump = 0; up = false } }
-      const hd = fig(R[i], shirt, shorts, t, { up, sad, jump, lean })
+      const hd = fig(R[i], shirt, shorts, t, { up, sad: sad || (sim.on && sim.mode === 'celeb' && sim.celeb && p.t !== sim.celeb.side), jump, lean })
             if (p.nm) label(hd[0], hd[1] - 4, p.n + ' ' + p.nm)
       let bx2 = hd[0] - ((p.cards ? 1 : 0) + (p.goals || 0)) * 4
       if (p.cards) { c.fillStyle = p.cards >= 2 || p.red ? '#e74c3c' : '#f4d03f'; c.fillRect(bx2, hd[1] - 22, 6, 9); bx2 += 8 }
