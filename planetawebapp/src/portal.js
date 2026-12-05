@@ -223,6 +223,8 @@ const runQ = async () => {
   }
   busyQ = false
 }
+const goLive = () => { const me = location.pathname, l = [...document.querySelectorAll('.lv2 a.lc')].find(x => x.querySelector('span.lv') && new URL(x.href, location.href).pathname !== me); if (l) location.href = l.href; return !!l }
+if ($('#mm')?.dataset.fin) setTimeout(function t() { if (!goLive()) setTimeout(t, 30e3) }, 5e3)   // partido recién terminado: no se queda pegado
 const onEvent = ev => {
   try { if (ev.kind === 'end' && $('#mm') && mineEv(ev) && !onEvent.nx) onEvent.nx = setTimeout(() => {   // terminó el partido que miras: pasa al siguiente en vivo (la tira ya viene ordenada por importancia)
     const me = location.pathname, l = [...document.querySelectorAll('.lv2 a.lc')].find(x => x.querySelector('span.lv') && new URL(x.href, location.href).pathname !== me)
