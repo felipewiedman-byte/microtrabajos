@@ -113,6 +113,8 @@ const CSS=`.rf-sb{position:relative;width:100%;aspect-ratio:1500/800;overflow:hi
 .rf-sb .st{position:absolute;left:0;top:0;width:1500px;height:800px;transform-origin:0 0}
 .rf-sb *{box-sizing:border-box;margin:0}
 .rf-sb svg.fl,.rf-sb canvas{position:absolute;left:0;top:0;width:1500px;height:800px}
+.rf-sb svg.fl.t3{transform:perspective(1600px) rotateX(42deg);transform-origin:50% 50%}
+.rf-sb .cr{position:absolute;left:0;top:0;width:1500px;height:430px;background:radial-gradient(circle at 12% 30%,#fff9 0 3px,#fff0 40px),radial-gradient(circle at 38% 22%,#fff9 0 3px,#fff0 40px),radial-gradient(circle at 64% 26%,#fff9 0 3px,#fff0 40px),radial-gradient(circle at 88% 22%,#fff9 0 3px,#fff0 40px),radial-gradient(circle,#ffd54acc 0 1.6px,#0000 2px) 0 0/17px 13px,radial-gradient(circle,#ff5d5db0 0 1.6px,#0000 2px) 6px 5px/23px 17px,radial-gradient(circle,#9db8e8a0 0 1.5px,#0000 2px) 11px 8px/19px 15px,linear-gradient(#040b1c,#183b80)}
 .rf-sb .pill{position:absolute;background:rgba(5,12,32,.82);border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .rf-sb .evb{position:absolute;left:250px;right:250px;top:290px;padding:26px 0;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,0));text-align:center;font-weight:800;font-size:92px;letter-spacing:3px;text-shadow:0 4px 0 #000c,0 8px 30px #000;-webkit-text-stroke:2px #0008;opacity:0;pointer-events:none;text-transform:uppercase}
 .rf-sb .evb small{display:block;font-size:34px;letter-spacing:2px;margin-top:6px;font-weight:700}
@@ -144,6 +146,27 @@ const ballDraw = (c, x, y, sp, z = 0) => {
 }
 const trailDraw = (c, tr) => { for (const t of tr) { c.save(); c.globalAlpha = Math.max(0, t.a); c.strokeStyle = '#ffd24a'; c.lineWidth = 5; c.setLineDash([4, 14]); c.lineCap = 'round'; c.beginPath(); c.moveTo(t.x0, t.y0); c.lineTo(t.x1, t.y1); c.stroke(); c.restore() } }
 const NUMS = [[4, 15, 27, 3, 9], [7, 11, 44, 21, 2]]
+
+// ---- vista 3D (hockey y baloncesto): el suelo se inclina con CSS y las figuras se proyectan con la MISMA matemática ----
+const T3 = { A: 42 * Math.PI / 180, P: 1600 }
+const pj = (x, y, z = 0) => { const dy = y - 400, k = 1 / (1 - dy * Math.sin(T3.A) / T3.P); return [750 + (x - 750) * k, 400 + dy * Math.cos(T3.A) * k - z * k, k] }
+const man3 = (c, x, y, num, team, o = {}) => {
+  const [sx, sy, k] = pj(x, y), u = (o.h || 70) * k, w = u * (o.fat || .27), run = o.idle ? 0 : Math.sin(o.ph || 0) * u * .1, dk = COL3[team], dir = o.dir || 1
+  c.save(); c.lineCap = 'round'
+  c.fillStyle = 'rgba(0,0,0,.38)'; c.beginPath(); c.ellipse(sx + u * .08, sy, w * 1.55, w * .5, 0, 0, 7); c.fill()
+  if (o.hl) { c.strokeStyle = '#ffd24a'; c.lineWidth = 3.5; c.beginPath(); c.ellipse(sx, sy, w * 2.1, w * .8, 0, 0, 7); c.stroke() }
+  c.strokeStyle = '#0a1a3a'; c.lineWidth = w * .55
+  c.beginPath(); c.moveTo(sx - w * .35, sy - u * .46); c.lineTo(sx - w * .45 - run, sy); c.moveTo(sx + w * .35, sy - u * .46); c.lineTo(sx + w * .45 + run, sy); c.stroke()
+  if (o.stick) { c.strokeStyle = '#d9b36a'; c.lineWidth = Math.max(2, w * .17); c.beginPath(); c.moveTo(sx + dir * w * .7, sy - u * .4); c.lineTo(sx + dir * w * 1.9, sy - u * .02); c.stroke() }
+  const g = c.createLinearGradient(sx - w, 0, sx + w, 0); g.addColorStop(0, COL3[team]); g.addColorStop(.45, COL[team]); g.addColorStop(1, COL3[team])
+  c.fillStyle = g; c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.4, w * .1); c.beginPath(); c.roundRect(sx - w * .66, sy - u * .92, w * 1.32, u * .5, w * .4); c.fill(); c.stroke()
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(sx - w * .66, sy - u * .66, w * 1.32, u * .07)
+  c.fillStyle = o.skin || '#e7c6a1'; c.strokeStyle = dk; c.lineWidth = Math.max(1.2, w * .1); c.beginPath(); c.arc(sx, sy - u * 1.02, w * .54, 0, 7); c.fill(); c.stroke()
+  if (o.helm) { c.fillStyle = COL[team]; c.beginPath(); c.arc(sx, sy - u * 1.06, w * .56, Math.PI, 0); c.fill() }
+  if (num != null) { c.fillStyle = '#fff'; c.font = `800 ${Math.max(9, Math.round(u * .24))}px Inter,system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(num), sx, sy - u * .67 + 1) }
+  c.restore()
+}
+const poly3 = (c, pts, fill, stroke) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); if (fill) { c.fillStyle = fill; c.fill() } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 2; c.stroke() } }
 
 // ---- baloncesto y hockey: posesión, pases, desmarques y tiros; solo se anota cuando los datos reales dicen que hubo anotación ----
 function teamSim(sp, api) {
@@ -210,7 +233,35 @@ function teamSim(sp, api) {
         if (this.t > .75 + R() * .5) { this.t = 0; if (q.length && !q.some(s => s.team === poss) && passes >= 1) { shoot(); fl.miss = true } else if (passes >= want) shoot(); else pass() }
       } else { const h = P[poss][hold]; ball.x = lerp(ball.x, h.x, .2); ball.y = lerp(ball.y, h.y, .2) }
     },
+    draw3(c) {
+      const X0 = hk ? 150 : 80, X1 = hk ? 1350 : 1420
+      // pared del fondo (hockey: banda + vidrio) ; baloncesto: franja de pantalla LED
+      if (hk) { poly3(c, [pj(X0, 64, 0), pj(X1, 64, 0), pj(X1, 64, 44), pj(X0, 64, 44)], '#1d3a73'); poly3(c, [pj(X0, 64, 44), pj(X1, 64, 44), pj(X1, 64, 50), pj(X0, 64, 50)], '#ffd24a'); poly3(c, [pj(X0, 64, 50), pj(X1, 64, 50), pj(X1, 64, 120), pj(X0, 64, 120)], 'rgba(190,225,255,.16)', 'rgba(255,255,255,.25)') }
+      else poly3(c, [pj(X0, 30, 0), pj(X1, 30, 0), pj(X1, 30, 30), pj(X0, 30, 30)], '#122a5c')
+      // porterías / aros del fondo
+      B.g.forEach(g => { const d = g[0] > 750 ? 1 : -1
+        if (hk) { const a = [pj(g[0], g[1] - 38, 0), pj(g[0] + d * 38, g[1] - 34, 0), pj(g[0] + d * 38, g[1] + 34, 0), pj(g[0], g[1] + 38, 0)]; poly3(c, a, 'rgba(120,170,230,.35)'); const top = [pj(g[0], g[1] - 38, 46), pj(g[0], g[1] + 38, 46)]; c.strokeStyle = '#d62b3a'; c.lineWidth = 4; c.beginPath(); c.moveTo(...pj(g[0], g[1] - 38, 0).slice(0, 2)); c.lineTo(...top[0].slice(0, 2)); c.lineTo(...top[1].slice(0, 2)); c.lineTo(...pj(g[0], g[1] + 38, 0).slice(0, 2)); c.stroke() }
+        else { const gx = g[0] + d * 6; c.strokeStyle = '#8fa0b8'; c.lineWidth = 5; c.beginPath(); c.moveTo(...pj(gx + d * 40, g[1], 0).slice(0, 2)); c.lineTo(...pj(gx + d * 40, g[1], 150).slice(0, 2)); c.stroke(); poly3(c, [pj(gx + d * 20, g[1] - 44, 110), pj(gx + d * 20, g[1] + 44, 110), pj(gx + d * 20, g[1] + 44, 175), pj(gx + d * 20, g[1] - 44, 175)], 'rgba(255,255,255,.35)', '#fff'); const rg = pj(gx, g[1], 118); c.strokeStyle = '#ff7a2a'; c.lineWidth = 5; c.beginPath(); c.ellipse(rg[0], rg[1], 22 * rg[2], 9 * rg[2], 0, 0, 7); c.stroke() } })
+      // estela del pase / tiro
+      for (const t of trail) { const a = pj(t.x0, t.y0, 8), b = pj(t.x1, t.y1, 8); c.save(); c.globalAlpha = Math.max(0, t.a); c.strokeStyle = '#ffd24a'; c.lineWidth = 5 * a[2]; c.setLineDash([4, 14]); c.lineCap = 'round'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.restore() }
+      // figuras de lejos a cerca
+      const L = []
+      for (const T of [0, 1]) P[T].forEach((p, i) => L.push({ y: p.y, f: () => man3(c, p.x, p.y, p.num, T, { stick: hk, helm: hk, ph: tt * 9 + i * 1.7 + T, hl: T === poss && i === hold && !fl && !idle, dir: T ? -1 : 1, idle }) }))
+      if (gk) gk.forEach((g, i) => L.push({ y: g.y, f: () => man3(c, g.x, g.y, 1, i, { stick: 1, helm: 1, fat: .36, h: 74, dir: i ? 1 : -1, idle: true }) }))
+      L.sort((a, b) => a.y - b.y).forEach(o => o.f())
+      // balón / disco
+      const z = fl ? Math.sin(Math.min(1, fl.k) * Math.PI) * (fl.kind === 'shot' ? 46 : 22) : 0, g0 = pj(ball.x, ball.y, 0), b0 = pj(ball.x, ball.y, z + (hk ? 3 : 20)), r = (hk ? 11 : 15) * b0[2]
+      c.save(); c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(g0[0], g0[1], r * 1.1, r * .45, 0, 0, 7); c.fill()
+      const gl = c.createRadialGradient(b0[0], b0[1], 2, b0[0], b0[1], 44 * b0[2]); gl.addColorStop(0, 'rgba(255,210,74,.55)'); gl.addColorStop(1, 'rgba(255,210,74,0)'); c.fillStyle = gl; c.beginPath(); c.arc(b0[0], b0[1], 44 * b0[2], 0, 7); c.fill()
+      c.fillStyle = hk ? '#111' : '#ff8a1f'; c.strokeStyle = '#fff'; c.lineWidth = 2.2; c.beginPath(); if (hk) c.ellipse(b0[0], b0[1], r, r * .45, 0, 0, 7); else c.arc(b0[0], b0[1], r, 0, 7); c.fill(); c.stroke()
+      if (!hk) { c.strokeStyle = '#222'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(b0[0] - r, b0[1]); c.lineTo(b0[0] + r, b0[1]); c.moveTo(b0[0], b0[1] - r); c.lineTo(b0[0], b0[1] + r); c.stroke() }
+      c.restore()
+      // banda cercana con publicidad
+      poly3(c, [pj(X0, 756, 0), pj(X1, 756, 0), pj(X1, 756, 34), pj(X0, 756, 34)], '#1d3a73'); poly3(c, [pj(X0, 756, 34), pj(X1, 756, 34), pj(X1, 756, 40), pj(X0, 756, 40)], '#ffd24a')
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 0; i < 5; i++) { const q = pj(X0 + (X1 - X0) * (i + .5) / 5, 756, 17); c.font = `800 ${Math.round(18 * q[2])}px Inter,system-ui,sans-serif`; c.fillText('WORBITA', q[0], q[1]) }
+    },
     draw(c) {
+      if (api.t3) return this.draw3(c)
       trailDraw(c, trail)
       for (const T of [0, 1]) P[T].forEach((p, i) => tok(c, p.x, p.y, p.num, T, 22, T === poss && i === hold && !fl))
       if (gk) gk.forEach((g, i) => tok(c, g.x, g.y, 1, i, 18))
@@ -376,7 +427,8 @@ export function mountBoard(host) {
   }
   const build = () => {
     const sp = SP[d.sp] ? d.sp : 'baloncesto', two = d.gh == null || d.ga == null
-    host.innerHTML = `<div class="st"><svg class="fl" viewBox="0 0 1500 800">${defs}${court(sp)}</svg><canvas></canvas>
+    const t3 = sp === 'hockey' || sp === 'baloncesto'; api.t3 = t3
+    host.innerHTML = `<div class="st">${t3 ? '<div class="cr"></div>' : ''}<svg class="fl${t3 ? ' t3' : ''}" viewBox="0 0 1500 800">${defs}${court(sp)}</svg><canvas></canvas>
 <div class="pill" style="left:24px;top:20px;padding:10px 16px;font-weight:700;font-size:21px;max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:#ff5252">●</span>&nbsp; EN VIVO &nbsp;<span style="color:#9fb9ea;font-weight:500">${esc(d.venue || d.lg)}</span></div>
 <div class="pill" style="left:50%;top:18px;transform:translateX(-50%);white-space:nowrap;height:58px;display:flex;overflow:hidden;font-weight:800;font-size:28px;align-items:center"><div style="background:${COL[0]};padding:0 18px;height:100%;display:grid;place-items:center">${esc(abbr(d.h))}</div>${two ? '' : '<div style="padding:0 16px" data-s="h"></div>'}<div style="background:#fff;color:#0a1d4a;padding:0 18px;height:100%;display:grid;place-items:center;font-size:23px" data-k="clk"></div>${two ? '' : '<div style="padding:0 16px" data-s="a"></div>'}<div style="background:${COL[1]};padding:0 18px;height:100%;display:grid;place-items:center">${esc(abbr(d.a))}</div></div>
 <div class="evb"></div></div>`
