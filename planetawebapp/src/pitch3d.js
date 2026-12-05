@@ -60,7 +60,7 @@ export function pitch3d(o) {
   const ball = { x: W / 2, y: H / 2, z: .22, from: null, to: null, t: 0, dur: .55, h: 0, tx: W / 2, ty: H / 2 }
   const att = (cur, tx, ty, dt, max) => { const ex = tx - cur.x, ey = ty - cur.y, d = Math.hypot(ex, ey); if (d < .05) { cur.v *= .8; return } const sp = Math.min(max, d * 2.4), vx = ex / d * sp, vy = ey / d * sp; cur.x += vx * dt; cur.y += vy * dt; cur.v = sp; cur.ph += sp * dt * 1.4; cur.fx += (vx / sp - cur.fx) * Math.min(1, dt * 8); cur.fy += (vy / sp - cur.fy) * Math.min(1, dt * 8) }
   const fig = (r, col, shorts, t, o2 = {}) => {
-    let [gx, gy, s0] = pr(r.x, r.y, 0); const s = s0 * K, sw = Math.sin(r.ph), cw = Math.cos(r.ph), run = Math.min(1, r.v / 4), jump = o2.jump || 0
+    let [gx, gy, s0] = pr(r.x, r.y, 0); if (o2.lean) { c.save(); c.translate(gx, gy); c.rotate(o2.lean); c.translate(-gx, -gy) } const s = s0 * K, sw = Math.sin(r.ph), cw = Math.cos(r.ph), run = Math.min(1, r.v / 4), jump = o2.jump || 0
     gy -= 0
     c.fillStyle = '#0006'; c.beginPath(); c.ellipse(gx + s * .12, gy + s * .03, s * .5, s * .16, 0, 0, 7); c.fill()
     const Z = z => { const q = pr(r.x, r.y, z + jump); return [q[0], gy - (gy - q[1]) * K] }
@@ -73,45 +73,102 @@ export function pitch3d(o) {
     c.fillStyle = col; c.beginPath(); c.moveTo(hip[0] - s * .2, hip[1]); c.lineTo(hip[0] + s * .2, hip[1]); c.lineTo(sh0[0] + s * .27, sh0[1]); c.lineTo(sh0[0] - s * .27, sh0[1]); c.closePath(); c.fill()
     c.fillStyle = '#ffffff30'; c.fillRect(sh0[0] - s * .27, sh0[1], s * .54, s * .07)
     c.fillStyle = '#e8b896'; c.beginPath(); c.arc(hd[0], hd[1], s * .14, 0, 7); c.fill(); c.fillStyle = '#2b1a10'; c.beginPath(); c.arc(hd[0], hd[1] - s * .02, s * .145, Math.PI, 0); c.closePath(); c.fill()
+    if (o2.lean) c.restore()
     return [hd[0], hd[1] - s * .22, s]
   }
   const lbs = []; const label = (x, y, txt) => { c.font = '500 ' + Math.max(8, Math.min(11, Wc / 85)) + 'px system-ui,Arial'; c.textAlign = 'center'; c.lineWidth = 2.4; const tw = c.measureText(txt).width / 2 + 3; if (x < tw || x > Wc - tw || y < 14 || y > Hc - 6) return; const r = [x - tw, x + tw, y - 13, y + 4]; if (lbs.some(q => r[0] < q[1] && r[1] > q[0] && r[2] < q[3] && r[3] > q[2])) return; lbs.push(r); c.strokeStyle = '#0009'; c.strokeText(txt, x, y); c.fillStyle = '#ffffffd9'; c.fillText(txt, x, y) }
   const att0 = el => el?.getAttribute('fill') || '#2f6fe0'
-  // antes del partido: calentamiento, salida al campo en fila, sorteo con moneda y formación (se repite)
-  const TT = 46, rank = P.map((p, i) => P.slice(0, i).filter(q => q.t === p.t).length), hid = P.map(() => false); let refHid = false
+  // antes del partido: calentamiento, vestuario (charla y grito), túnel, salida en fila, sorteo con moneda y formación (se repite)
+  const TT = 62, rank = P.map((p, i) => P.slice(0, i).filter(q => q.t === p.t).length), hid = P.map(() => false); let refHid = false
+  const names = o.names || ['Local', 'Visitante']
   const show = (t, tt, dt) => {
     P.forEach((p, i) => {
-      const j = rank[i], sg = p.t ? 1 : -1, sl = [W / 2 + sg * (.9 + j * 1.1), H / 2 + 5], en = [W / 2 + sg * .9, H + 1.2], s0 = 17 + j * .55
+      const j = rank[i], sg = p.t ? 1 : -1, sl = [W / 2 + sg * (.9 + j * 1.1), H / 2 + 5], en = [W / 2 + sg * .9, H + 1.2], s0 = 32 + j * .5
       let tg, sp = 3, h = false
       if (tt < 13) tg = [p.bx + 3.5 * Math.cos(t / 2000 + i * 1.3), p.by + 3 * Math.sin(t / 1700 + i * .9)]
-      else if (tt < s0) { tg = en; sp = 8; h = tt >= 15 && Math.hypot(R[i].x - en[0], R[i].y - en[1]) < 2.5 }
-      else if (tt < 29) { tg = sl; sp = 4.2 }
-      else if (tt < 37) { if (j === 1 && tt >= 30) { tg = [W / 2 + sg * 1.6, H / 2]; sp = 3.5 } else tg = sl }
-      else { tg = [p.bx, p.by]; sp = tt < 43 ? 5 : 3 }
+      else if (tt < s0) { R[i].x = en[0]; R[i].y = en[1]; R[i].v = 0; tg = en; h = true }
+      else if (tt < 44) { tg = sl; sp = 4.2 }
+      else if (tt < 52) { if (j === 1 && tt >= 45) { tg = [W / 2 + sg * 1.6, H / 2]; sp = 3.5 } else tg = sl }
+      else { tg = [p.bx, p.by]; sp = tt < 58 ? 5 : 3 }
       att(R[i], tg[0], tg[1], dt, sp); hid[i] = h
     })
-    let rt, rs = 3
-    if (tt < 15) rt = [W / 2 + 10 * Math.sin(t / 2500), H / 2 + 6 * Math.cos(t / 3100)]
-    else if (tt < 16.5) { rt = [W / 2, H + 1.2]; rs = 8 }
-    else if (tt < 29) rt = [W / 2, H / 2 + 5]
-    else if (tt < 37) rt = [W / 2, H / 2]
+    let rt
+    if (tt < 13) rt = [W / 2 + 10 * Math.sin(t / 2500), H / 2 + 6 * Math.cos(t / 3100)]
+    else if (tt < 31.5) { RR.x = W / 2; RR.y = H + 1.2; RR.v = 0; rt = [RR.x, RR.y] }
+    else if (tt < 44) rt = [W / 2, H / 2 + 5]
+    else if (tt < 52) rt = [W / 2, H / 2]
     else rt = [RF.x, RF.y]
-    refHid = tt >= 15 && tt < 16.7 && Math.hypot(RR.x - W / 2, RR.y - (H + 1.2)) < 2.5
-    att(RR, rt[0], rt[1], dt, rs > 3 ? rs : 4.2)
-    if (tt < 17) { const a = 2 + Math.floor(tt / 1.4) % 4, k = Math.min(1, dt * 5); ball.x += (R[a].x + .6 - ball.x) * k; ball.y += (R[a].y - ball.y) * k } else { const k = Math.min(1, dt * 3); ball.x += (W / 2 - ball.x) * k; ball.y += (H / 2 - ball.y) * k }
+    refHid = tt >= 13 && tt < 31.7
+    att(RR, rt[0], rt[1], dt, 4.2)
+    if (tt < 13) { const a = 2 + Math.floor(tt / 1.4) % 4, k = Math.min(1, dt * 5); ball.x += (R[a].x + .6 - ball.x) * k; ball.y += (R[a].y - ball.y) * k } else { const k = Math.min(1, dt * 3); ball.x += (W / 2 - ball.x) * k; ball.y += (H / 2 - ball.y) * k }
     ball.z = .22; ball.from = null; ball.tx = ball.x; ball.ty = ball.y
   }
+  // figura plana (vestuario y túnel): de pie o sentada, con brazos arriba si celebra
+  const stick = (x, fy, s, shirt, shorts, o2 = {}) => {
+    const b = o2.bob || 0, y0 = fy + b
+    c.lineCap = 'round'
+    if (!o2.sit) { const sw = o2.walk ? Math.sin(o2.walk) * s * .08 : 0
+      c.fillStyle = '#f3e6c8'; c.fillRect(x - s * .13 + sw, y0 - s * .36, s * .1, s * .32); c.fillRect(x + s * .03 - sw, y0 - s * .36, s * .1, s * .32)
+      c.fillStyle = '#111'; c.fillRect(x - s * .15 + sw, y0 - s * .05, s * .13, s * .05); c.fillRect(x + s * .02 - sw, y0 - s * .05, s * .13, s * .05)
+      c.fillStyle = shorts; c.fillRect(x - s * .15, y0 - s * .5, s * .3, s * .15) }
+    else { c.fillStyle = shorts; c.fillRect(x - s * .15, y0 - s * .17, s * .3, s * .14); c.fillStyle = '#f3e6c8'; c.fillRect(x - s * .12, y0 - s * .04, s * .09, s * .3); c.fillRect(x + s * .03, y0 - s * .04, s * .09, s * .3); c.fillStyle = '#111'; c.fillRect(x - s * .14, y0 + s * .24, s * .12, s * .05); c.fillRect(x + s * .02, y0 + s * .24, s * .12, s * .05) }
+    const ty = o2.sit ? y0 - s * .5 : y0 - s * .82, th = o2.sit ? s * .36 : s * .34
+    c.strokeStyle = shirt; c.lineWidth = s * .09
+    ;[-1, 1].forEach(k => { const up = o2.up, ang = up ? -1.9 + Math.sin((o2.ph || 0) + k) * .35 : 1.5 + Math.sin((o2.ph || 0) * .7 + k) * .08; c.beginPath(); c.moveTo(x + k * s * .14, ty + s * .05); c.lineTo(x + k * s * .14 + Math.cos(ang) * s * .22 * k * (up ? .45 : .2), ty + s * .05 + Math.sin(ang) * s * .26 * (up ? 1 : -1) * (up ? -1 : -1)); c.stroke() })
+    c.fillStyle = shirt; c.fillRect(x - s * .15, ty, s * .3, th)
+    c.fillStyle = '#e8b896'; c.beginPath(); c.arc(x + (o2.look || 0) * s * .03, ty - s * .09, s * .085, 0, 7); c.fill(); c.fillStyle = '#2b1a10'; c.beginPath(); c.arc(x + (o2.look || 0) * s * .03, ty - s * .105, s * .088, Math.PI, 0); c.closePath(); c.fill()
+  }
+  const teamCol = tm => { const i = P.findIndex(q => q.t === tm && !q.gk); return [att0(dots[i].querySelector('.jb')), att0(dots[i].querySelector('.jo'))] }
+  const tag = txt => { c.font = '600 ' + Math.max(10, Math.min(13, Wc / 60)) + 'px system-ui,Arial'; c.textAlign = 'left'; const w = c.measureText(txt).width + 18; const x0 = Wc - w - 8; c.fillStyle = '#071230d9'; c.fillRect(x0, 8, w, 22); c.fillStyle = '#fff'; c.fillText(txt, x0 + 9, 23) }
+  const drawRoom = (t, tt) => {
+    const ph = tt - 13, side = ph < 7 ? 0 : 1, lt = side ? ph - 7 : ph, huddle = lt > 4.6, [shirt, shorts] = teamCol(side)
+    const g = c.createLinearGradient(0, 0, 0, Hc); g.addColorStop(0, '#1a2744'); g.addColorStop(.6, '#0e1630'); g.addColorStop(.6, '#2a3547'); g.addColorStop(1, '#121a29'); c.fillStyle = g; c.fillRect(0, 0, Wc, Hc)
+    for (let k = 0; k < 3; k++) { const x = Wc * (.17 + .33 * k); c.fillStyle = '#e0f2fe'; c.fillRect(x - Wc * .07, Hc * .035, Wc * .14, Hc * .016); const gl = c.createRadialGradient(x, Hc * .04, 2, x, Hc * .04, Hc * .45); gl.addColorStop(0, '#9fd3ff40'); gl.addColorStop(1, '#0000'); c.fillStyle = gl; c.fillRect(0, 0, Wc, Hc * .6) }
+    const pl = P.map((q, i) => i).filter(i => P[i].t === side), n = 12, lw = Wc / n
+    for (let k = 0; k < n; k++) { c.fillStyle = k % 2 ? '#27344f' : '#2d3b58'; c.fillRect(k * lw + 2, Hc * .1, lw - 4, Hc * .44); c.fillStyle = '#0b1226'; c.fillRect(k * lw + lw * .2, Hc * .14, lw * .6, Hc * .1); c.fillStyle = '#fde68a'; c.font = '700 ' + Math.max(8, lw * .22) + 'px system-ui,Arial'; c.textAlign = 'center'; const q = pl[k % pl.length]; c.fillText(String(P[q].n), k * lw + lw / 2, Hc * .36) }
+    c.fillStyle = '#4a3a2a'; c.fillRect(Wc * .03, Hc * .8, Wc * .94, Hc * .045)
+    const s = Math.min(Hc * .44, Wc * .15)
+    if (!huddle) {
+      pl.forEach((i, k) => { const x = Wc * (.09 + .82 * k / (pl.length - 1)); stick(x, Hc * .8, s, shirt, shorts, { sit: true, bob: Math.sin(t * 1.4 + k) * s * .01, look: Math.sin(t * .6 + k * .7) * 1.4 }) })
+      // entrenador con la pizarra
+      const cx = Wc * .5, fy = Hc * 1.02, cs2 = Hc * .5, sw = Math.sin(t * 1.1) * cs2 * .02
+      c.fillStyle = '#1b2233'; c.fillRect(cx - cs2 * .14, fy - cs2 * .46, cs2 * .12, cs2 * .46); c.fillRect(cx + cs2 * .02, fy - cs2 * .46, cs2 * .12, cs2 * .46)
+      c.fillStyle = '#0f172a'; c.fillRect(cx - cs2 * .17 + sw, fy - cs2 * .84, cs2 * .34, cs2 * .4)
+      c.fillStyle = '#e8b896'; c.beginPath(); c.arc(cx + sw, fy - cs2 * .93, cs2 * .075, 0, 7); c.fill(); c.fillStyle = '#c9ccd2'; c.beginPath(); c.arc(cx + sw, fy - cs2 * .95, cs2 * .078, Math.PI, 0); c.closePath(); c.fill()
+      const bw = Wc * .22, bh = Hc * .3, bx0 = cx - bw / 2 + Wc * .17, by0 = Hc * .52; c.fillStyle = '#e8eef7'; c.fillRect(bx0, by0, bw, bh); c.fillStyle = '#2c8b46'; c.fillRect(bx0 + 4, by0 + 4, bw - 8, bh - 8); c.strokeStyle = '#ffffffb0'; c.lineWidth = 1.2; c.strokeRect(bx0 + 8, by0 + 8, bw - 16, bh - 16); c.beginPath(); c.moveTo(bx0 + bw / 2, by0 + 8); c.lineTo(bx0 + bw / 2, by0 + bh - 8); c.stroke()
+      for (let k = 0; k < 10; k++) { const a = k < 5, x = bx0 + bw * (.16 + (k % 5) * .17 + .03 * Math.sin(t * 1.2 + k)), y = by0 + bh * (a ? .28 + .08 * Math.sin(t + k) : .62 + .08 * Math.cos(t * .9 + k)); c.fillStyle = a ? shirt : '#f8fafc'; c.beginPath(); c.arc(x, y, Math.max(2.2, bw * .02), 0, 7); c.fill() }
+      c.strokeStyle = '#0f172a'; c.lineWidth = cs2 * .06; c.beginPath(); c.moveTo(cx + cs2 * .14 + sw, fy - cs2 * .78); c.lineTo(bx0 + bw * .1, by0 + bh * .55); c.stroke()
+      c.beginPath(); c.moveTo(cx - cs2 * .14 + sw, fy - cs2 * .78); c.lineTo(cx - cs2 * .26 + Math.sin(t * 2) * cs2 * .05, fy - cs2 * .6 - Math.abs(Math.sin(t * 2)) * cs2 * .08); c.stroke()
+    } else pl.forEach((i, k) => { const x = Wc * .5 + (k - (pl.length - 1) / 2) * Math.min(Wc * .07, s * .5), fy = Hc * .97 - Math.abs(Math.sin(t * 6 + k)) * s * .1; stick(x, fy, s * 1.1, shirt, shorts, { up: true, ph: t * 7 + k, bob: 0 }) })
+    tag('Vestuario · ' + (names[side] || ''))
+  }
+  const drawTunnel = (t, tt) => {
+    const k = (tt - 27) / 5, vx = Wc / 2, vy = Hc * .44
+    const g = c.createLinearGradient(0, 0, 0, Hc); g.addColorStop(0, '#070b16'); g.addColorStop(1, '#0d1424'); c.fillStyle = g; c.fillRect(0, 0, Wc, Hc)
+    for (let q = 0; q < 9; q++) { const z = (q / 9 + k * .15) % 1, sc = 1 - z * .9, hw = Wc * .55 * sc, hh = Hc * .52 * sc; c.strokeStyle = `rgba(120,170,255,${.5 * (1 - z)})`; c.lineWidth = 2; c.strokeRect(vx - hw, vy - hh * .9, hw * 2, hh * 1.7) }
+    const lw = Wc * (.05 + .22 * Math.min(1, k * 1.2)), lg = c.createRadialGradient(vx, vy, 1, vx, vy, lw * 2.6); lg.addColorStop(0, '#ffffff'); lg.addColorStop(.35, '#bfe4ff90'); lg.addColorStop(1, '#0000'); c.fillStyle = lg; c.fillRect(0, 0, Wc, Hc); c.fillStyle = '#e9f6ff'; c.fillRect(vx - lw * .5, vy - lw * .38, lw, lw * .76)
+    const cols = [teamCol(0), teamCol(1)]
+    for (let q = 6; q >= 0; q--) [0, 1].forEach(sd => { const z = .3 + q * .1, sc = 1 - z, x = vx + (sd ? 1 : -1) * Wc * .2 * sc, fy = vy + Hc * .55 * sc, s = Hc * .5 * sc; stick(x, fy, s, cols[sd][0], cols[sd][1], { walk: t * 4 + q + sd, bob: Math.abs(Math.sin(t * 4 + q + sd)) * -s * .015 }) })
+    tag('Túnel de vestuarios')
+  }
+  const vig = () => { const v = c.createRadialGradient(Wc / 2, Hc * .55, Hc * .35, Wc / 2, Hc * .55, Hc * 1.05); v.addColorStop(0, '#0000'); v.addColorStop(1, '#0000009a'); c.fillStyle = v; c.fillRect(0, 0, Wc, Hc) }
   // ---- juego en vivo: balón pegado al pie de quien lo lleva, pases con vuelo, remates, atajadas, saques de banda y córners ----
   const rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v)), dirOf = t => t ? -1 : 1
-  const sim = { on: false, mode: 'own', car: 0, fly: null, dead: null, decide: 1.2, poss: 0, up: -1, pt: 0 }
+  const sim = { on: false, mode: 'own', car: 0, fly: null, dead: null, decide: 1.2, poss: 0, up: -1, pt: 0, bt: 9, ba: 0 }
   R.forEach(r => { r.vx = 0; r.vy = 0 })
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
   const mates = i => P.map((q, k) => k).filter(k => k !== i && P[k].t === P[i].t && !P[k].gone)
   const nearestTo = (t, x, y, noGk) => { let b = -1, bd = 1e9; P.forEach((q, k) => { if ((t != null && q.t !== t) || q.gone || (noGk && q.gk)) return; const d = Math.hypot(R[k].x - x, R[k].y - y); if (d < bd) { bd = d; b = k } }); return b }
   const oppNear = i => { const k = nearestTo(1 - P[i].t, R[i].x, R[i].y, false); return k < 0 ? [-1, 99] : [k, dist(R[k], R[i])] }
   const setCar = i => { if (P[i].t !== sim.poss) sim.pt = 0; sim.car = i; sim.poss = P[i].t; sim.mode = 'own'; sim.fly = null; sim.dead = null; sim.up = -1; sim.decide = rnd(1.8, 3.2) }
-  const kick = (to, x1, y1, dur, h, kind, from) => { sim.mode = 'fly'; sim.fly = { x0: ball.x, y0: ball.y, x1, y1, t: 0, dur, h, kind, to, from }; sim.car = -1 }
-  const deadBall = (kind, x, y, tt) => { ball.x = x; ball.y = y; ball.z = .22; const tk = kind === 'arco' ? P.findIndex(q => q.t === tt && q.gk && !q.gone) : nearestTo(tt, x, y, true); sim.mode = 'dead'; sim.dead = { kind, x, y, tk: tk < 0 ? nearestTo(tt, x, y, false) : tk, wait: 0, tt }; sim.car = -1; sim.fly = null }
+  const kick = (to, x1, y1, dur, h, kind, from) => { sim.mode = 'fly'; sim.fly = { x0: ball.x, y0: ball.y, x1, y1, t: 0, dur, h, kind, to, from, k: 0, opp: to >= 0 ? nearestTo(1 - P[to].t, x1, y1, true) : -1 }; sim.car = -1 }
+  const deadBall = (kind, x, y, tt, rv, ex) => { ball.x = x; ball.y = y; ball.z = .22
+    let tk = kind === 'arco' ? P.findIndex(q => q.t === tt && q.gk && !q.gone) : -1
+    if (tk < 0) { let bd = 1e9; P.forEach((q, k) => { if (q.t !== tt || q.gone || q.gk || k === ex) return; const d = Math.hypot(R[k].x - x, R[k].y - y); if (d < bd) { bd = d; tk = k } }) }
+    if (tk < 0) tk = nearestTo(tt, x, y, false)
+    const d0 = { kind, x, y, tk, wait: 0, tt, rt: 0, roll: !!rv, vx: rv ? rv[0] : 0, vy: rv ? rv[1] : 0, wall: [] }
+    if (kind === 'libre') { const gxA = tt ? 0 : W, dir = Math.sign(gxA - x) || 1; d0.dir = dir; d0.wall = P.map((q, k) => k).filter(k => P[k].t !== tt && !P[k].gk && !P[k].gone).sort((a, b) => Math.hypot(R[a].x - x, R[a].y - y) - Math.hypot(R[b].x - x, R[b].y - y)).slice(0, 4) }
+    sim.mode = 'dead'; sim.dead = d0; sim.car = -1; sim.fly = null }
   const doPass = () => {
     const me = sim.car, dr = dirOf(P[me].t); let best = -1, bs = -1e9
     mates(me).forEach(m => { const d = dist(R[m], R[me]); if (d < 6 || d > 34) return; const od = oppNear(m)[1]; const sc = (R[m].x - R[me].x) * dr * 1.6 + Math.min(od, 10) * 1.2 - Math.abs(d - 17) * .25 + rnd(-4, 4) - (P[m].gk ? 30 : 0); if (sc > bs) { bs = sc; best = m } })
@@ -123,9 +180,9 @@ export function pitch3d(o) {
     const gx = t ? 0 : W, ex = res === 'wide' ? gx : gx + (t ? 1.3 : -1.3), gy = res === 'wide' ? H / 2 + (Math.random() < .5 ? -1 : 1) * rnd(4.8, 9) : H / 2 + rnd(-2.6, 2.6), d = Math.hypot(ex - ball.x, gy - ball.y)
     kick(-1, ex, gy, d / 20 + .3, res === 'wide' ? rnd(.5, 3) : rnd(.3, 1.4), 's', me); sim.fly.res = res }
   const land = f => {
-    if (f.kind === 'p') { const [o, d] = oppNear(f.to); setCar(d < 1.8 && Math.random() < .3 ? o : f.to) }
-    else if (f.kind === 'o') deadBall('banda', f.x1, f.y1, 1 - P[f.from].t)
-    else if (f.kind === 'c') { setCar(f.to); sim.decide = .5 }
+    if (f.kind === 'p') { const [o, d] = oppNear(f.to); setCar(d < 1.8 && Math.random() < .3 ? o : f.to); sim.bt = 0; sim.ba = Math.min(1, f.h / 2.2) }
+    else if (f.kind === 'o') deadBall('banda', f.x1, f.y1, 1 - P[f.from].t, [(f.x1 - f.x0) / f.dur * .3, (f.y1 - f.y0) / f.dur * .3])
+    else if (f.kind === 'c') { setCar(f.to); sim.decide = .5; sim.bt = 0; sim.ba = 1 }
     else { const t = P[f.from].t, k = P.findIndex(q => q.t !== t && q.gk && !q.gone)
       if (f.res === 'save' && k >= 0) { setCar(k); sim.decide = 1.2 } else if (f.res === 'block' || Math.random() < .25) deadBall('corner', t ? 0 : W, f.y1 < H / 2 ? .6 : H - .6, t)
       else if (k >= 0) deadBall('arco', t ? 5.5 : W - 5.5, H / 2, 1 - t); else setCar(nearestTo(1 - t, ball.x, ball.y, true)) }
@@ -133,23 +190,30 @@ export function pitch3d(o) {
   const simStart = () => { const [gx0, gy0] = getBall(); ball.x = gx0; ball.y = gy0; ball.z = .22; ball.from = null; sim.on = true; const k = nearestTo(null, gx0, gy0, false); setCar(k < 0 ? 0 : k) }
   const simStep = dt => {
     if (sim.mode === 'own' && (sim.car < 0 || P[sim.car].gone)) setCar(Math.max(0, nearestTo(null, ball.x, ball.y, false)))
-    if (sim.mode === 'fly') { const f = sim.fly; f.t += dt; const k = Math.min(1, f.t / f.dur); ball.x = f.x0 + (f.x1 - f.x0) * k; ball.y = f.y0 + (f.y1 - f.y0) * k; ball.z = .22 + 4 * f.h * k * (1 - k); if (k >= 1) { sim.fly = null; sim.mode = 'x'; land(f); if (sim.mode === 'x') setCar(Math.max(0, nearestTo(null, ball.x, ball.y, false))) } }
-    else if (sim.mode === 'own') { const c = R[sim.car]; ball.x += ((c.x + c.fx * .8) - ball.x) * Math.min(1, dt * 14); ball.y += ((c.y + c.fy * .8) - ball.y) * Math.min(1, dt * 14); ball.z = .22 + Math.abs(Math.sin(c.ph * 1.2)) * .18
+    if (sim.mode === 'fly') { const f = sim.fly; f.t += dt; const k = Math.min(1, f.t / f.dur); f.k = k; ball.x = f.x0 + (f.x1 - f.x0) * k; ball.y = f.y0 + (f.y1 - f.y0) * k + (f.curve || 0) * Math.sin(k * Math.PI); ball.z = .22 + 4 * f.h * k * (1 - k); if (k >= 1) { sim.fly = null; sim.mode = 'x'; land(f); if (sim.mode === 'x') setCar(Math.max(0, nearestTo(null, ball.x, ball.y, false))) } }
+    else if (sim.mode === 'own') { const c = R[sim.car]; ball.x += ((c.x + c.fx * .8) - ball.x) * Math.min(1, dt * 14); ball.y += ((c.y + c.fy * .8) - ball.y) * Math.min(1, dt * 14); sim.bt += dt; ball.z = .22 + Math.abs(Math.sin(c.ph * 1.2)) * .18 + (sim.bt < 1 ? Math.abs(Math.sin(sim.bt * 10)) * .7 * sim.ba * Math.exp(-sim.bt * 3.2) : 0)
       sim.decide -= dt; sim.pt += dt; const gx = P[sim.car].t ? 0 : W
       if (sim.decide <= 0) { if (Math.abs(gx - c.x) < (sim.pt > 9 ? 48 : 34) && Math.random() < (sim.pt > 9 ? .8 : .5) && !P[sim.car].gk) doShot(); else doPass() }
-      else { const [o, d] = oppNear(sim.car); if (d < 1.5 && Math.random() < dt * .55 && !P[sim.car].gk) setCar(o) } }
-    else if (sim.mode === 'dead') { const d0 = sim.dead, tk = R[d0.tk]; ball.x = d0.x; ball.y = d0.y
+      else { const [o, d] = oppNear(sim.car); if (d < 1.6 && Math.random() < dt * .6 && !P[sim.car].gk) {
+        const me = sim.car; R[o].lie = .6
+        if (Math.random() < .3) { R[me].lie = 1.8; deadBall('libre', cl(R[me].x, 2, W - 2), cl(R[me].y, 1, H - 1), P[me].t, null, me) } else setCar(o) } } }
+    else if (sim.mode === 'dead') { const d0 = sim.dead, tk = R[d0.tk]
+      if (d0.roll) { d0.rt += dt; ball.x += d0.vx * dt; ball.y += d0.vy * dt; const f = Math.exp(-2.4 * dt); d0.vx *= f; d0.vy *= f; ball.z = .22 + Math.abs(Math.sin(d0.rt * 9)) * .55 * Math.exp(-d0.rt * 1.7); d0.x = ball.x; d0.y = ball.y; if (Math.hypot(d0.vx, d0.vy) < .5) { d0.roll = false; ball.z = .22; if (d0.kind === 'banda') { d0.y = d0.y < H / 2 ? .3 : H - .3; d0.x = cl(d0.x, 1, W - 1); ball.x = d0.x; ball.y = d0.y } } }
+      else { ball.x = d0.x; ball.y = d0.y }
       if (dist(tk, ball) < 1.1) { d0.wait += dt; if (d0.kind === 'banda' && d0.wait > .5) sim.up = d0.tk
-        if (d0.wait > (d0.kind === 'corner' ? 1.5 : 1.1)) { const me = d0.tk, k = d0.kind; setCar(me)
+        if (d0.wait > (d0.kind === 'corner' ? 1.5 : d0.kind === 'libre' ? 2.2 : 1.1)) { const me = d0.tk, k = d0.kind; setCar(me)
           if (k === 'corner') { const gxA = d0.tt ? 0 : W, ms = mates(me).sort((a, b) => Math.hypot(R[a].x - (gxA + (d0.tt ? 9 : -9)), R[a].y - H / 2) - Math.hypot(R[b].x - (gxA + (d0.tt ? 9 : -9)), R[b].y - H / 2)); if (ms.length) kick(ms[0], R[ms[0]].x, R[ms[0]].y, 1.3, 4.2, 'c', me); else sim.decide = .3 }
+          else if (k === 'libre') { const gA = P[me].t ? 0 : W; if (Math.abs(gA - ball.x) < 34) { doShot(); sim.fly.curve = (Math.random() < .5 ? -1 : 1) * rnd(1.5, 3.5); sim.fly.h += 1.4 } else sim.decide = .1 }
           else sim.decide = k === 'banda' ? .15 : .4 } } }
     // jugadores
     const rk = P.map((q, i) => i)
     P.forEach((p, i) => { const r = R[i]; if (p.gone) { r.vx = r.vy = 0; return }
-      let tx, ty, sp = 6.6; const dr = dirOf(p.t), has = p.t === sim.poss
+      let tx, ty, sp = 6.6; const dr = dirOf(p.t), has = p.t === sim.poss; if (r.lie > 0) r.lie -= dt
       tx = p.bx + (ball.x - W / 2) * (p.gk ? .04 : .5) + (has ? 12 : -4) * dr * (p.gk ? 0 : 1); ty = p.by + (ball.y - H / 2) * (p.gk ? .12 : .28)
       if (p.gk) { tx = p.t ? W - 3 : 3; ty = H / 2 + (ball.y - H / 2) * .12 } else { tx = cl(tx, 3, W - 3); ty = cl(ty, 3, H - 3) }
-      if (sim.mode === 'own' && i === sim.car) { if (p.gk) { tx = r.x; ty = r.y; sp = 0 } else { tx = r.x + dr * 20; ty = r.y + (H / 2 - r.y) * .6; sp = 5.4 } }
+      if (r.lie > 0) { tx = r.x; ty = r.y; sp = 0 }
+      else if (sim.mode === 'dead' && sim.dead.kind === 'libre' && sim.dead.wall.includes(i)) { const q = sim.dead.wall.indexOf(i); tx = sim.dead.x + sim.dead.dir * 9; ty = sim.dead.y + (H / 2 - sim.dead.y) * .25 + (q - 1.5) * 1.1; sp = 7 }
+      else if (sim.mode === 'own' && i === sim.car) { if (p.gk) { tx = r.x; ty = r.y; sp = 0 } else { tx = r.x + dr * 20; ty = r.y + (H / 2 - r.y) * .6; sp = 5.4 } }
       else if (sim.mode === 'fly' && sim.fly.kind === 's' && p.gk && p.t !== P[sim.fly.from].t && sim.fly.res !== 'wide') { tx = sim.fly.x1; ty = sim.fly.y1; sp = 9 }
       else if (sim.mode === 'fly' && (sim.fly.kind === 'p' || sim.fly.kind === 'c') && sim.fly.to === i) { tx = sim.fly.x1; ty = sim.fly.y1; sp = 8 }
       else if (sim.mode === 'dead' && i === sim.dead.tk) { tx = sim.dead.x; ty = sim.dead.y; sp = 7.5 }
@@ -163,7 +227,7 @@ export function pitch3d(o) {
       if (sim.mode === 'own' && i === sim.car && sp < .6) { r.fx = dirOf(p.t); r.fy = 0 } })
     att(RR, cl(ball.x - 7 * dirOf(sim.poss), 4, W - 4), cl(ball.y + (ball.y < H / 2 ? 9 : -9), 3, H - 3), dt, 6)
   }
-  box.__sim = { sim, ball }
+  box.__sim = { sim, ball, deadBall, R }
   let last = 0
   const frame = t => {
     requestAnimationFrame(frame)
@@ -183,6 +247,7 @@ export function pitch3d(o) {
     else if (ball.from) { ball.t += dt; const k = Math.min(1, ball.t / ball.dur), e = k * k * (3 - 2 * k); ball.x = ball.from[0] + (ball.tx - ball.from[0]) * e; ball.y = ball.from[1] + (ball.ty - ball.from[1]) * e; ball.z = .22 + 4 * ball.h * k * (1 - k); if (k >= 1) ball.from = null } else { ball.x = ball.tx; ball.y = ball.ty; ball.z = .22 }
     if (!pre && !sim.on) P.forEach((p, i) => { if (live) att(R[i], p.x, p.y, dt, p.gk ? 5 : 8.2); else att(R[i], p.x + Math.sin(t / 1300 + i * 1.7) * 1.8, p.y + Math.cos(t / 1700 + i * 2.3) * 1.5, dt, 1.6) })
     if (!pre && !sim.on) att(RR, RF.x, RF.y, dt, 6)
+    if (pre && tt >= 13 && tt < 32) { const f = tt < 13.5 ? (tt - 13) / .5 : tt > 31.5 ? (32 - tt) / .5 : 1; if (tt < 27) drawRoom(t / 1000, tt); else drawTunnel(t / 1000, tt); if (f < 1) { c.fillStyle = `rgba(0,0,0,${1 - f})`; c.fillRect(0, 0, Wc, Hc) } vig(); return }
     drawScene(t / 1000)
     // jugador con el balón / cercanos
     const list = []
@@ -190,18 +255,22 @@ export function pitch3d(o) {
     if (!refHid) list.push([pr(RR.x, RR.y, 0)[1], 'r']); list.push([pr(ball.x, ball.y, 0)[1] - .01, 'b']); list.sort((a, b) => a[0] - b[0])
     lbs.length = 0; list.forEach(([, k, i]) => {
       if (k === 'b') { const g = pr(ball.x, ball.y, 0), b = pr(ball.x, ball.y, ball.z); c.fillStyle = '#0007'; c.beginPath(); c.ellipse(g[0], g[1], g[2] * K * .3, g[2] * K * .1, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.strokeStyle = '#111'; c.lineWidth = 1.2; c.beginPath(); c.arc(b[0], g[1] - (g[1] - b[1]) * K, Math.max(2.6, b[2] * K * .22), 0, 7); c.fill(); c.stroke(); return }
-      if (k === 'r') { const up = ref.classList.contains('up'), cd = ref.classList.contains('card'); const hd = fig(RR, '#161616', '#161616', t, { up: up || cd }); if (cd) { const s = pr(RR.x, RR.y, 0)[2]; c.fillStyle = att0(ref.querySelector('.rcc')); c.fillRect(hd[0] + s * K * .18, hd[1] - s * K * .5, s * K * .16, s * K * .24) }
+      if (k === 'r') { const up = ref.classList.contains('up'), cd = ref.classList.contains('card'); const hd = fig(RR, '#161616', '#161616', t, { up: up || cd || (sim.on && sim.mode === 'dead' && sim.dead.kind === 'libre' && sim.dead.wait < 1.2) }); if (cd) { const s = pr(RR.x, RR.y, 0)[2]; c.fillStyle = att0(ref.querySelector('.rcc')); c.fillRect(hd[0] + s * K * .18, hd[1] - s * K * .5, s * K * .16, s * K * .24) }
         if (pre && tt > 31.5 && tt < 33.8) { const k = (tt - 31.5) / 2.3, q = pr(RR.x, RR.y, 2 + 3.2 * 4 * k * (1 - k)), sx = q[0], sy = q[1] - (q[1] - pr(RR.x, RR.y, 0)[1]) * (K - 1), rw = Math.max(2, q[2] * K * .1); c.fillStyle = '#fbbf24'; c.beginPath(); c.ellipse(sx + hd[0] * 0, sy, rw, rw * Math.abs(Math.cos(t / 60)), 0, 0, 7); c.fill() }
         return }
       const p = P[i], g = dots[i], cl = g.classList, shirt = att0(g.querySelector('.jb')), shorts = att0(g.querySelector('.jo')), cel = cl.contains('cel'), sad = cl.contains('sad')
-      const jump = cel ? Math.abs(Math.sin(t / 180 + i)) * .5 : 0
-      const hd = fig(R[i], shirt, shorts, t, { up: cel || (sim.on && sim.up === i), sad, jump })
+      let jump = cel ? Math.abs(Math.sin(t / 180 + i)) * .5 : 0, up = cel || (sim.on && sim.up === i), lean = 0
+      if (sim.on) { const f = sim.fly
+        if (sim.mode === 'fly' && f) { if (f.h > 1.5 && f.k > .72 && (i === f.to || i === f.opp)) jump = (i === f.to ? .55 : .4) * Math.sin(Math.min(1, (f.k - .72) / .28) * Math.PI)
+          if (f.kind === 's' && f.res !== 'wide' && p.gk && p.t !== P[f.from].t && f.k > .3) { jump = .5 * Math.sin(Math.min(1, (f.k - .3) / .7) * Math.PI); up = true; lean = .9 * (R[i].fx < 0 ? -1 : 1) } }
+        if (R[i].lie > 0) { lean = 1.4 * (R[i].fx < 0 ? -1 : 1); jump = 0; up = false } }
+      const hd = fig(R[i], shirt, shorts, t, { up, sad, jump, lean })
             if (p.nm) label(hd[0], hd[1] - 4, p.n + ' ' + p.nm)
       let bx2 = hd[0] - ((p.cards ? 1 : 0) + (p.goals || 0)) * 4
       if (p.cards) { c.fillStyle = p.cards >= 2 || p.red ? '#e74c3c' : '#f4d03f'; c.fillRect(bx2, hd[1] - 22, 6, 9); bx2 += 8 }
       for (let q = 0; q < (p.goals || 0); q++) { c.fillStyle = '#fff'; c.strokeStyle = '#222'; c.lineWidth = 1; c.beginPath(); c.arc(bx2 + 3 + q * 7, hd[1] - 17, 3.2, 0, 7); c.fill(); c.stroke() }
     })
-    const v = c.createRadialGradient(Wc / 2, Hc * .55, Hc * .35, Wc / 2, Hc * .55, Hc * 1.05); v.addColorStop(0, '#0000'); v.addColorStop(1, '#0000009a'); c.fillStyle = v; c.fillRect(0, 0, Wc, Hc)
+    vig()
   }
   requestAnimationFrame(frame)
 }
