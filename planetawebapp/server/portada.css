@@ -551,3 +551,25 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 .lv2 .ar{display:none!important}
 .lv2 .vp{flex:1 1 100%}
 }
+
+/* tablas de Clasificaciones y Goleadores: siempre del ancho de su columna, sin barra de scroll horizontal */
+.inx .stp .lgx,.inx .sctb .lgx,.inx .stp,.inx .sctb{overflow:hidden!important}
+.inx .stp table.tb,.inx .sctb table.tb{display:table!important;overflow:visible!important;table-layout:fixed;width:100%}
+.inx .stp table.tb th:first-child,.inx .stp table.tb td:first-child{width:40px}
+.inx .stp table.tb td.tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inx .stp table.tb th:nth-child(n+3),.inx .stp table.tb td:nth-child(n+3){width:52px}
+.inx .stp table.tb th:last-child,.inx .stp table.tb td:last-child{width:92px}
+@media(max-width:900px){.inx .stp table.tb th:last-child,.inx .stp table.tb td:last-child{display:none}.inx .stp table.tb th:nth-child(n+3),.inx .stp table.tb td:nth-child(n+3){width:46px}}
+
+/* la tabla de Clasificaciones de la ventana derecha ocupa todo su ancho (en móvil quedaba a medias) */
+.cd.wt table.tb,.cd.wt .stw table.tb{display:table!important;width:100%!important;table-layout:fixed}
+.cd.wt table.tb th:first-child,.cd.wt table.tb td:first-child{width:30px}
+.cd.wt table.tb th:nth-child(n+3),.cd.wt table.tb td:nth-child(n+3){width:46px}
+.cd.wt table.tb td.tn,.cd.wt table.tb td:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* pestañas de las páginas de liga y pronósticos: cuadrícula pareja, sin scroll lateral */
+@media(max-width:700px){.tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible!important}.tabs label{text-align:center;padding:9px 4px!important;font-size:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.stw table{width:100%!important;table-layout:fixed;display:table!important}
+.stw table th:first-child,.stw table td:first-child{width:30px}
+.stw table th:nth-child(n+3),.stw table td:nth-child(n+3){width:46px}
+.stw table td:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
