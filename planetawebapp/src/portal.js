@@ -552,8 +552,9 @@ const escB = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 function fillBets() {
   const slots = $$('[data-bet]'), ods = $$('[data-od]'); if ((!slots.length && !ods.length) || window.__plus) return
   betsP ||= fetch('/api/bets?tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || '')).then(r => r.json()).catch(() => ({ on: false }))
-  const ids = [...new Set([...ods.map(x => x.dataset.od), ...slots.map(x => x.dataset.eid).filter(Boolean)])].slice(0, 40)
-  const oddsP = ids.length ? fetch('/api/odds?ids=' + ids.join(',')).then(r => r.json()).catch(() => ({})) : Promise.resolve({})
+  const ids = [...new Set([...ods.map(x => x.dataset.od), ...slots.map(x => x.dataset.eid).filter(Boolean)])].slice(0, 400), parts = []
+  for (let i = 0; i < ids.length; i += 40) parts.push(ids.slice(i, i + 40))
+  const oddsP = parts.length ? Promise.all(parts.map(c => fetch('/api/odds?ids=' + c.join(',')).then(r => r.json()).catch(() => ({})))).then(rs => ({ odds: Object.assign({}, ...rs.map(r => r.odds || {})) })) : Promise.resolve({})
   Promise.all([betsP, oddsP]).then(([b, o]) => { if (!b.on) return
     const od = o.odds || {}, hs = b.houses || []
     const btn = h => `<button type="button" class="bet-go" data-go="${escB(h.id)}" style="--bc:${escB(h.color)}">Apostar en ${escB(h.name)}</button>`
@@ -563,11 +564,11 @@ function fillBets() {
       const q = od[el.dataset.eid]
       if (!q) { if (!hs.length) return   // sin cuotas publicadas para este deporte: mismo panel, solo las casas
         el.classList.add('bpx'); { const bn = el.closest('.bn'); const hd = bn?.querySelector('.b2h'); if (hd) hd.after(el); else if (bn && bn.parentNode) bn.after(el) }
-        el.innerHTML = `<div class="bph"><span>💰 APUESTAS</span><small>+18 · Juega con responsabilidad</small></div><div class="bpg"><div class="bpk bpq"><span class="n">Apuesta en este partido con tu casa de confianza</span></div><div class="bpc">${hs.slice(0, 3).map(h => `<button type="button" class="bet-go" data-go="${escB(h.id)}">${escB(h.name)}</button>`).join('')}</div></div>`; return }
+        el.innerHTML = `<div class="bph"><span>💰 APUESTAS</span><small>+18 · Juega con responsabilidad</small></div><div class="bpg"><div class="bpk bpq"><span class="n">Apuesta en este partido con tu casa de confianza</span></div><div class="bpc">${hs.slice(0, 3).map(h => `<button type="button" class="bet-go" data-go="${escB(h.id)}">${escB(h.name)}</button>`).join('')}</div></div>${el.dataset.eid ? `<div class="box pred bpfree" id="pred" data-mid="${escB(el.dataset.bet)}" data-h="${escB($('#mm')?.dataset.h || '')}" data-a="${escB($('#mm')?.dataset.a || '')}" hidden></div>` : ''}`; if (el.dataset.eid) predInit(el.querySelector('#pred')); return }
       const ip = [1 / q.h, q.d ? 1 / q.d : 0, 1 / q.a], sm = ip[0] + ip[1] + ip[2], pc = ip.map(x => Math.round(x / sm * 100)), nm = $('#mm')?.dataset || {}
       const cell = (lab, v, p, c) => `<div class="bpk"><span class="n">${escB(lab)} · ${p}%</span><b>${v.toFixed(2)}</b><i><u style="width:${p}%;background:${c}"></u></i></div>`
       el.classList.add('bpx'); { const bn = el.closest('.bn'); const hd = bn?.querySelector('.b2h'); if (hd) hd.after(el); else if (bn && bn.parentNode) bn.after(el) }   // el panel va en su propio bloque, no dentro de la fila de pestañas
-      el.innerHTML = `<div class="bph"><span>💰 APUESTAS · CUOTAS ${escB((q.prov || '').toUpperCase())}</span><small>${q.ou ? 'Más/menos goles: ' + q.ou + ' · ' : ''}+18 · Juega con responsabilidad · cuotas de referencia</small></div><div class="bpg">${cell(nm.h || 'Local', q.h, pc[0], '#4f8cff')}${q.d ? cell('Empate', q.d, pc[1], '#8aa0c4') : ''}${cell(nm.a || 'Visitante', q.a, pc[2], '#2fb59a')}<div class="bpc">${hs.slice(0, 3).map(h => `<button type="button" class="bet-go" data-go="${escB(h.id)}">${escB(h.name)}</button>`).join('')}</div></div>` }) })
+      el.innerHTML = `<div class="bph"><span>💰 APUESTAS · CUOTAS ${escB((q.prov || '').toUpperCase())}</span><small>${q.ou ? 'Más/menos goles: ' + q.ou + ' · ' : ''}+18 · Juega con responsabilidad · cuotas de referencia</small></div><div class="bpg">${cell(nm.h || 'Local', q.h, pc[0], '#4f8cff')}${q.d ? cell('Empate', q.d, pc[1], '#8aa0c4') : ''}${cell(nm.a || 'Visitante', q.a, pc[2], '#2fb59a')}<div class="bpc">${hs.slice(0, 3).map(h => `<button type="button" class="bet-go" data-go="${escB(h.id)}">${escB(h.name)}</button>`).join('')}</div></div><div class="box pred bpfree" id="pred" data-mid="${escB(el.dataset.bet)}" data-h="${escB(nm.h || '')}" data-a="${escB(nm.a || '')}" hidden></div>`; predInit(el.querySelector('#pred')) }) })
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-go]'); if (!b) return; e.preventDefault(); e.stopPropagation()
   const mid = b.closest('[data-bet]')?.dataset.bet || ''; window.open('/ir/apuesta/' + encodeURIComponent(b.dataset.go) + (mid ? '?m=' + encodeURIComponent(mid) : ''), '_blank', 'noopener') }, true)
