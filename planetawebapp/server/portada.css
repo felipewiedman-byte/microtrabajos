@@ -679,3 +679,4 @@ table .lo.ini,.lgx .lo.ini{width:20px!important;height:20px!important;min-width:
 .bpx .bpc .bet-go,.bpx .bet-go{height:34px!important;padding:0 11px!important;font-size:11.5px!important}
 @media(max-width:900px){.bpx .bpg{flex-wrap:wrap}.bpx .bpk{flex:1 1 30%}.bpx .bpc{flex:1 1 100%;border-left:0;padding-left:0}.bpx .bpc .bet-go{flex:1}}
 @media(max-width:520px){.bpx .bpk{flex:1 1 100%}}
+.bpx .bpq{display:flex;align-items:center;grid-template-columns:none}.bpx .bpq .n{font-size:12.5px;white-space:normal}

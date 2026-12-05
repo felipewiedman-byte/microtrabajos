@@ -561,7 +561,9 @@ function fillBets() {
       el.innerHTML = `<span><i>1</i>${q.h.toFixed(2)}</span>${q.d ? `<span><i>X</i>${q.d.toFixed(2)}</span>` : ''}<span><i>2</i>${q.a.toFixed(2)}</span>` })
     slots.forEach(el => { if (el.childElementCount) return
       const q = od[el.dataset.eid]
-      if (!q) { if (hs.length) el.innerHTML = hs.slice(0, 2).map(btn).join('') + '<span class="bet-18">+18 · Juega con responsabilidad</span>'; return }
+      if (!q) { if (!hs.length) return   // sin cuotas publicadas para este deporte: mismo panel, solo las casas
+        el.classList.add('bpx'); { const bn = el.closest('.bn'); const hd = bn?.querySelector('.b2h'); if (hd) hd.after(el); else if (bn && bn.parentNode) bn.after(el) }
+        el.innerHTML = `<div class="bph"><span>💰 APUESTAS</span><small>+18 · Juega con responsabilidad</small></div><div class="bpg"><div class="bpk bpq"><span class="n">Apuesta en este partido con tu casa de confianza</span></div><div class="bpc">${hs.slice(0, 3).map(h => `<button type="button" class="bet-go" data-go="${escB(h.id)}">${escB(h.name)}</button>`).join('')}</div></div>`; return }
       const ip = [1 / q.h, q.d ? 1 / q.d : 0, 1 / q.a], sm = ip[0] + ip[1] + ip[2], pc = ip.map(x => Math.round(x / sm * 100)), nm = $('#mm')?.dataset || {}
       const cell = (lab, v, p, c) => `<div class="bpk"><span class="n">${escB(lab)} · ${p}%</span><b>${v.toFixed(2)}</b><i><u style="width:${p}%;background:${c}"></u></i></div>`
       el.classList.add('bpx'); { const bn = el.closest('.bn'); const hd = bn?.querySelector('.b2h'); if (hd) hd.after(el); else if (bn && bn.parentNode) bn.after(el) }   // el panel va en su propio bloque, no dentro de la fila de pestañas
