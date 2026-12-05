@@ -16,6 +16,7 @@ async function run() {
   console.log('ok - register.ejs renders');
 
   const stats = {
+    tasks: [{ id: 1 }, { id: 2 }],
     todaysTasks: [{ title: 'Llamar al banco', is_done: 0 }],
     overdueTasks: [],
     doneThisWeekCount: 3,
@@ -29,6 +30,10 @@ async function run() {
     upcomingEvents: [{ title: 'Dentista', category: 'Salud', event_date: '2026-12-10', event_time: '09:00:00' }],
     transactions: [{ type: 'gasto', amount: 200000, category: 'Comida', description: 'Mercado', tx_date: '2026-12-01' }],
     topCategories: [{ category: 'Comida', total: 200000 }],
+    habitsThisWeekCount: 4,
+    weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
+    habitsByWeekday: [1, 0, 2, 0, 1, 0, 0],
+    projectItems: [{ title: 'Proyecto Personal', category: 'Personal', item_date: '2026-12-02' }],
   };
   await render('dashboard.ejs', { user: fakeUser, stats });
   console.log('ok - dashboard.ejs renders with real-shaped data');
@@ -80,7 +85,7 @@ async function run() {
   // empty-state variants (no tasks/events/transactions) must not throw
   await render('dashboard.ejs', {
     user: fakeUser,
-    stats: { todaysTasks: [], overdueTasks: [], doneThisWeekCount: 0, pendingTasks: [], balance: 0, income: 0, expense: 0, balanceChangePct: null, incomeChangePct: null, expenseChangePct: null, upcomingEvents: [], transactions: [], topCategories: [] },
+    stats: { tasks: [], todaysTasks: [], overdueTasks: [], doneThisWeekCount: 0, pendingTasks: [], balance: 0, income: 0, expense: 0, balanceChangePct: null, incomeChangePct: null, expenseChangePct: null, upcomingEvents: [], transactions: [], topCategories: [], habitsThisWeekCount: 0, weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], habitsByWeekday: [0,0,0,0,0,0,0], projectItems: [] },
   });
   console.log('ok - dashboard.ejs renders with empty state');
 

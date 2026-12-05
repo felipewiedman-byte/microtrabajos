@@ -23,10 +23,12 @@ function pctChange(current, previous) {
 }
 
 async function computeDashboard(userId) {
-  const [tasks, events, transactions] = await Promise.all([
+  const [tasks, events, transactions, habitEntries, projectItems] = await Promise.all([
     db.query('SELECT * FROM tasks WHERE user_id = ? ORDER BY due_date IS NULL, due_date ASC, id DESC', [userId]),
     db.query('SELECT * FROM events WHERE user_id = ? ORDER BY event_date ASC, event_time ASC', [userId]),
     db.query('SELECT * FROM transactions WHERE user_id = ? ORDER BY tx_date DESC, id DESC', [userId]),
+    db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'habitos' ORDER BY item_date DESC", [userId]),
+    db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'trabajo' ORDER BY item_date IS NULL, item_date DESC, id DESC LIMIT 4", [userId]),
   ]);
 
   const today = todayKey();
@@ -65,6 +67,15 @@ async function computeDashboard(userId) {
     .slice(0, 5)
     .map(([category, total]) => ({ category, total }));
 
+  const weekdayNames7 = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  const habitsByWeekday = [0, 0, 0, 0, 0, 0, 0];
+  const habitsThisWeek = habitEntries.filter((h) => h.item_date && h.item_date >= weekStart);
+  habitsThisWeek.forEach((h) => {
+    const jsDay = new Date(h.item_date).getDay(); // 0=Sun..6=Sat
+    const idx = jsDay === 0 ? 6 : jsDay - 1; // Mon-first
+    habitsByWeekday[idx]++;
+  });
+
   return {
     tasks,
     todaysTasks,
@@ -80,6 +91,10 @@ async function computeDashboard(userId) {
     incomeChangePct,
     expenseChangePct,
     topCategories,
+    habitsThisWeekCount: habitsThisWeek.length,
+    weekdayNames7,
+    habitsByWeekday,
+    projectItems,
   };
 }
 
