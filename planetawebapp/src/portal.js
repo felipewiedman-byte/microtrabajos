@@ -1,5 +1,6 @@
 import { startStage, hasStage, SPORT_TITLES } from './sportStage'
 import { SCRIPT, whistle, crowd, speak, soundOn, unlock, locked } from './matchAudio'
+import { pitch3d } from './pitch3d'
 // Script de las páginas de resultados (/partidos, /liga, /partido): búsqueda, tema claro/oscuro, expandir/contraer y compartir la tarjeta del partido.
 // La tarjeta es la MISMA que se comparte desde el mapa (se dibuja en el navegador de quien la pide).
 
@@ -759,6 +760,7 @@ function livePitch() {
     else if (nga > ga) onReal({ type: 'goal', h: d.dataset.h, a: d.dataset.a, team: d.dataset.a, gh: ngh, ga: nga }) }
   window.__lpEvent = onReal
   draw(); small.textContent = minute(); setInterval(step, LITE ? 4000 : 2400)
+  pitch3d({ box, P, dots, ref, RF, W, H, getBall: () => [bx, by], visible: () => onScreen })
   if (live && st === '1H' && el <= 1) kickoff('el partido')
 }
 livePitch()
