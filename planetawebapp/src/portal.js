@@ -760,7 +760,7 @@ function livePitch() {
     else if (nga > ga) onReal({ type: 'goal', h: d.dataset.h, a: d.dataset.a, team: d.dataset.a, gh: ngh, ga: nga }) }
   window.__lpEvent = onReal
   draw(); small.textContent = minute(); setInterval(step, LITE ? 4000 : 2400)
-  pitch3d({ box, P, dots, ref, RF, W, H, getBall: () => [bx, by], visible: () => onScreen, live, pre: ['NS', 'TBD', ''].includes(d.dataset.st || '') })
+  pitch3d({ box, P, dots, ref, RF, W, H, getBall: () => [bx, by], visible: () => onScreen, live, pre: ['NS', 'TBD', ''].includes(d.dataset.st || ''), busy: () => busy || ['HT', 'INT', 'BT', 'FT'].includes(st) })
   if (live && st === '1H' && el <= 1) kickoff('el partido')
 }
 livePitch()

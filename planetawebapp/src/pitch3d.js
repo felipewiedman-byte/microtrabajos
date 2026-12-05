@@ -2,7 +2,7 @@
 // con perspectiva real: césped con franjas, vallas, público, jugadores de pie con carrera animada, sombras y balón con vuelo.
 // No cambia la lógica de la jugada: solo lee P (jugadores), el balón y el árbitro, y los pinta suavizados a 60 fps.
 export function pitch3d(o) {
-  const { box, P, dots, ref, RF, W, H, getBall, visible, live, pre } = o
+  const { box, P, dots, ref, RF, W, H, getBall, visible, live, pre, busy } = o
   const host = box.querySelector('.lp-f'); if (!host) return
   const cv = document.createElement('canvas'); cv.className = 'lp-3d'
   host.insertBefore(cv, host.firstChild); box.classList.add('l3d')
@@ -101,6 +101,65 @@ export function pitch3d(o) {
     if (tt < 17) { const a = 2 + Math.floor(tt / 1.4) % 4, k = Math.min(1, dt * 5); ball.x += (R[a].x + .6 - ball.x) * k; ball.y += (R[a].y - ball.y) * k } else { const k = Math.min(1, dt * 3); ball.x += (W / 2 - ball.x) * k; ball.y += (H / 2 - ball.y) * k }
     ball.z = .22; ball.from = null; ball.tx = ball.x; ball.ty = ball.y
   }
+  // ---- juego en vivo: balón pegado al pie de quien lo lleva, pases con vuelo, remates, atajadas, saques de banda y córners ----
+  const rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v)), dirOf = t => t ? -1 : 1
+  const sim = { on: false, mode: 'own', car: 0, fly: null, dead: null, decide: 1.2, poss: 0, up: -1 }
+  R.forEach(r => { r.vx = 0; r.vy = 0 })
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+  const mates = i => P.map((q, k) => k).filter(k => k !== i && P[k].t === P[i].t && !P[k].gone)
+  const nearestTo = (t, x, y, noGk) => { let b = -1, bd = 1e9; P.forEach((q, k) => { if ((t != null && q.t !== t) || q.gone || (noGk && q.gk)) return; const d = Math.hypot(R[k].x - x, R[k].y - y); if (d < bd) { bd = d; b = k } }); return b }
+  const oppNear = i => { const k = nearestTo(1 - P[i].t, R[i].x, R[i].y, false); return k < 0 ? [-1, 99] : [k, dist(R[k], R[i])] }
+  const setCar = i => { sim.car = i; sim.poss = P[i].t; sim.mode = 'own'; sim.fly = null; sim.dead = null; sim.up = -1; sim.decide = rnd(1.1, 2.3) }
+  const kick = (to, x1, y1, dur, h, kind, from) => { sim.mode = 'fly'; sim.fly = { x0: ball.x, y0: ball.y, x1, y1, t: 0, dur, h, kind, to, from }; sim.car = -1 }
+  const deadBall = (kind, x, y, tt) => { ball.x = x; ball.y = y; ball.z = .22; const tk = kind === 'arco' ? P.findIndex(q => q.t === tt && q.gk && !q.gone) : nearestTo(tt, x, y, true); sim.mode = 'dead'; sim.dead = { kind, x, y, tk: tk < 0 ? nearestTo(tt, x, y, false) : tk, wait: 0, tt }; sim.car = -1; sim.fly = null }
+  const doPass = () => {
+    const me = sim.car, dr = dirOf(P[me].t); let best = -1, bs = -1e9
+    mates(me).forEach(m => { const d = dist(R[m], R[me]); if (d < 6 || d > 34) return; const od = oppNear(m)[1]; const sc = (R[m].x - R[me].x) * dr * .7 + Math.min(od, 10) * 1.2 - Math.abs(d - 17) * .3 + rnd(-5, 5) - (P[m].gk ? 30 : 0); if (sc > bs) { bs = sc; best = m } })
+    if (best < 0) { const ms = mates(me); if (!ms.length) return; best = ms[Math.floor(rnd(0, ms.length))] }
+    const tx = cl(R[best].x + R[best].vx * .4, .5, W - .5); let ty = cl(R[best].y + R[best].vy * .4, .5, H - .5), d = Math.hypot(tx - ball.x, ty - ball.y)
+    if (Math.random() < .07) { ty = ty < H / 2 ? .3 : H - .3; d = Math.hypot(tx - ball.x, ty - ball.y); kick(-1, tx, ty, d / 16 + .3, Math.min(d * .07, 3), 'o', me) } else kick(best, tx, ty, d / 16 + .3, Math.min(d * .07, 3.4), 'p', me)
+  }
+  const doShot = () => { const me = sim.car, gx = P[me].t ? 0 : W, gy = H / 2 + rnd(-5, 5), d = Math.hypot(gx - ball.x, gy - ball.y); kick(-1, gx, gy, d / 20 + .3, rnd(.3, 2), 's', me) }
+  const land = f => {
+    if (f.kind === 'p') { const [o, d] = oppNear(f.to); setCar(d < 1.8 && Math.random() < .3 ? o : f.to) }
+    else if (f.kind === 'o') deadBall('banda', f.x1, f.y1, 1 - P[f.from].t)
+    else if (f.kind === 'c') { setCar(f.to); sim.decide = .5 }
+    else { const t = P[f.from].t, k = P.findIndex(q => q.t !== t && q.gk && !q.gone), r = Math.random()
+      if (r < .45 && k >= 0) { setCar(k); sim.decide = 1.4 } else if (r < .7) deadBall('corner', t ? 0 : W, f.y1 < H / 2 ? .6 : H - .6, t)
+      else if (k >= 0) deadBall('arco', t ? W - 5.5 : 5.5, H / 2, 1 - t); else setCar(nearestTo(1 - t, ball.x, ball.y, true)) }
+  }
+  const simStart = () => { const [gx0, gy0] = getBall(); ball.x = gx0; ball.y = gy0; ball.z = .22; ball.from = null; sim.on = true; const k = nearestTo(null, gx0, gy0, false); setCar(k < 0 ? 0 : k) }
+  const simStep = dt => {
+    if (sim.mode === 'own' && (sim.car < 0 || P[sim.car].gone)) setCar(Math.max(0, nearestTo(null, ball.x, ball.y, false)))
+    if (sim.mode === 'fly') { const f = sim.fly; f.t += dt; const k = Math.min(1, f.t / f.dur); ball.x = f.x0 + (f.x1 - f.x0) * k; ball.y = f.y0 + (f.y1 - f.y0) * k; ball.z = .22 + 4 * f.h * k * (1 - k); if (k >= 1) { sim.fly = null; sim.mode = 'x'; land(f); if (sim.mode === 'x') setCar(Math.max(0, nearestTo(null, ball.x, ball.y, false))) } }
+    else if (sim.mode === 'own') { const c = R[sim.car]; ball.x += ((c.x + c.fx * .8) - ball.x) * Math.min(1, dt * 14); ball.y += ((c.y + c.fy * .8) - ball.y) * Math.min(1, dt * 14); ball.z = .22 + Math.abs(Math.sin(c.ph * 1.2)) * .18
+      sim.decide -= dt; const gx = P[sim.car].t ? 0 : W
+      if (sim.decide <= 0) { if (Math.abs(gx - c.x) < 28 && Math.random() < .42 && !P[sim.car].gk) doShot(); else if (P[sim.car].gk && Math.abs(c.x - gx) > W / 2) sim.decide = 1; else doPass() }
+      else { const [o, d] = oppNear(sim.car); if (d < 1.5 && Math.random() < dt * .55 && !P[sim.car].gk) setCar(o) } }
+    else if (sim.mode === 'dead') { const d0 = sim.dead, tk = R[d0.tk]; ball.x = d0.x; ball.y = d0.y
+      if (dist(tk, ball) < 1.1) { d0.wait += dt; if (d0.kind === 'banda' && d0.wait > .5) sim.up = d0.tk
+        if (d0.wait > (d0.kind === 'corner' ? 1.5 : 1.1)) { const me = d0.tk, k = d0.kind; setCar(me)
+          if (k === 'corner') { const gxA = d0.tt ? 0 : W, ms = mates(me).sort((a, b) => Math.hypot(R[a].x - (gxA + (d0.tt ? 9 : -9)), R[a].y - H / 2) - Math.hypot(R[b].x - (gxA + (d0.tt ? 9 : -9)), R[b].y - H / 2)); if (ms.length) kick(ms[0], R[ms[0]].x, R[ms[0]].y, 1.3, 4.2, 'c', me); else sim.decide = .3 }
+          else sim.decide = k === 'banda' ? .15 : .4 } } }
+    // jugadores
+    const rk = P.map((q, i) => i)
+    P.forEach((p, i) => { const r = R[i]; if (p.gone) { r.vx = r.vy = 0; return }
+      let tx, ty, sp = 6.6; const dr = dirOf(p.t), has = p.t === sim.poss
+      tx = p.bx + (ball.x - W / 2) * (p.gk ? .04 : .5) + (has ? 7 : -4) * dr * (p.gk ? 0 : 1); ty = p.by + (ball.y - H / 2) * (p.gk ? .12 : .28)
+      if (p.gk) { tx = p.t ? W - 3 : 3; ty = H / 2 + (ball.y - H / 2) * .12 } else { tx = cl(tx, 3, W - 3); ty = cl(ty, 3, H - 3) }
+      if (sim.mode === 'own' && i === sim.car) { tx = r.x + dr * 20; ty = r.y + (H / 2 - r.y) * .6; sp = p.gk ? 2 : 5.4 }
+      else if (sim.mode === 'fly' && (sim.fly.kind === 'p' || sim.fly.kind === 'c') && sim.fly.to === i) { tx = sim.fly.x1; ty = sim.fly.y1; sp = 8 }
+      else if (sim.mode === 'dead' && i === sim.dead.tk) { tx = sim.dead.x; ty = sim.dead.y; sp = 7.5 }
+      else if (sim.mode === 'dead' && sim.dead.kind === 'corner' && !p.gk) { const gxA = sim.dead.tt ? 0 : W, inw = sim.dead.tt ? 1 : -1, n = rank[i] % 5; tx = gxA + inw * (p.t === sim.dead.tt ? 5 + n * 2.6 : 4 + n * 2.2); ty = H / 2 - 7 + ((rank[i] * 3) % 13); sp = 7 }
+      else if (!has && sim.mode === 'own' && !p.gk) { const dd = Math.hypot(ball.x - r.x, ball.y - r.y); if (dd < 14 && rk.filter(k => P[k].t === p.t && !P[k].gk && !P[k].gone && Math.hypot(ball.x - R[k].x, ball.y - R[k].y) < dd - .01).length < 2) { tx = ball.x; ty = ball.y; sp = 7.6 } }
+      const ex = tx - r.x, ey = ty - r.y, d = Math.hypot(ex, ey) || 1, v = Math.min(sp, d * 1.6)
+      r.vx += (ex / d * v - r.vx) * Math.min(1, dt * 3.2); r.vy += (ey / d * v - r.vy) * Math.min(1, dt * 3.2) })
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { if (P[i].gone || P[j].gone) continue; const a = R[i], b = R[j], dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy); if (d < 1.4 && d > .01) { const k = (1.4 - d) * .5; a.x += dx / d * k; a.y += dy / d * k; b.x -= dx / d * k; b.y -= dy / d * k } }
+    P.forEach((p, i) => { const r = R[i]; if (p.gone) return; r.x = cl(r.x + r.vx * dt, 0, W); r.y = cl(r.y + r.vy * dt, 0, H); const sp = Math.hypot(r.vx, r.vy); r.v = sp; r.ph += sp * dt * 1.45
+      if (sp > .6) { r.fx += (r.vx / sp - r.fx) * Math.min(1, dt * 7); r.fy += (r.vy / sp - r.fy) * Math.min(1, dt * 7) }
+      if (sim.mode === 'own' && i === sim.car && sp < .6) { r.fx = dirOf(p.t); r.fy = 0 } })
+    att(RR, cl(ball.x - 7 * dirOf(sim.poss), 4, W - 4), cl(ball.y + (ball.y < H / 2 ? 9 : -9), 3, H - 3), dt, 6)
+  }
   let last = 0
   const frame = t => {
     requestAnimationFrame(frame)
@@ -108,16 +167,18 @@ export function pitch3d(o) {
     if (!visible() || document.hidden) return
     size(); if (!cv.width) return
     const tt = (t / 1000) % TT; setCam(!follow)
-    if (follow) { const tx = live ? Math.max(26, Math.min(W - 26, ball.x)) : pre ? (tt < 13 ? W / 2 + 22 * Math.sin(t / 3500) : W / 2) : W / 2 + 26 * Math.sin(t / 7000); camX += (tx - camX) * Math.min(1, dt * 2.4); F = 1900 * Wc / 1280 * Math.max(1, Math.min(1.7, 820 / Wc)) * zk; OFF = 0; camY += ((live ? H / 2 + (ball.y - H / 2) * .9 : H / 2) - camY) * Math.min(1, dt * 2); const q = pr(camX, camY, 0); OFF = Hc * .54 - q[1]; K = 1 }
+    const useSim = live && !pre && !busy(); if (useSim && !sim.on) simStart(); else if (!useSim) sim.on = false
+    if (follow) { const tx = live ? Math.max(12, Math.min(W - 12, ball.x)) : pre ? (tt < 13 ? W / 2 + 22 * Math.sin(t / 3500) : W / 2) : W / 2 + 26 * Math.sin(t / 7000); camX += (tx - camX) * Math.min(1, dt * 2.4); F = 1900 * Wc / 1280 * Math.max(1, Math.min(1.7, 820 / Wc)) * zk; OFF = 0; camY += ((live ? H / 2 + (ball.y - H / 2) * .9 : H / 2) - camY) * Math.min(1, dt * 2); const q = pr(camX, camY, 0); OFF = Hc * .54 - q[1]; K = 1 }
     else { camX += (W / 2 - camX) * Math.min(1, dt * 4); F = FULLF; OFF = FULLOFF; K = Math.max(1.3, Math.min(3.2, 24 / (1.8 * pr(camX, H / 2, 0)[2]))) }
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, Hc)
     // objetivos
     const [bx, by] = pre ? [ball.x, ball.y] : getBall()
-    if (!pre && Math.abs(bx - ball.tx) > .01 || Math.abs(by - ball.ty) > .01) { ball.from = [ball.x, ball.y]; ball.tx = bx; ball.ty = by; ball.t = 0; const d = Math.hypot(bx - ball.from[0], by - ball.from[1]); ball.dur = Math.max(.35, Math.min(1.1, d / 26)); ball.h = Math.min(d * .09, 4.5) }
+    if (!pre && !sim.on && Math.abs(bx - ball.tx) > .01 || Math.abs(by - ball.ty) > .01) { ball.from = [ball.x, ball.y]; ball.tx = bx; ball.ty = by; ball.t = 0; const d = Math.hypot(bx - ball.from[0], by - ball.from[1]); ball.dur = Math.max(.35, Math.min(1.1, d / 26)); ball.h = Math.min(d * .09, 4.5) }
     if (pre) show(t, tt, dt)
+    else if (sim.on) simStep(dt)
     else if (ball.from) { ball.t += dt; const k = Math.min(1, ball.t / ball.dur), e = k * k * (3 - 2 * k); ball.x = ball.from[0] + (ball.tx - ball.from[0]) * e; ball.y = ball.from[1] + (ball.ty - ball.from[1]) * e; ball.z = .22 + 4 * ball.h * k * (1 - k); if (k >= 1) ball.from = null } else { ball.x = ball.tx; ball.y = ball.ty; ball.z = .22 }
-    if (!pre) P.forEach((p, i) => { if (live) att(R[i], p.x, p.y, dt, p.gk ? 5 : 8.2); else att(R[i], p.x + Math.sin(t / 1300 + i * 1.7) * 1.8, p.y + Math.cos(t / 1700 + i * 2.3) * 1.5, dt, 1.6) })
-    if (!pre) att(RR, RF.x, RF.y, dt, 6)
+    if (!pre && !sim.on) P.forEach((p, i) => { if (live) att(R[i], p.x, p.y, dt, p.gk ? 5 : 8.2); else att(R[i], p.x + Math.sin(t / 1300 + i * 1.7) * 1.8, p.y + Math.cos(t / 1700 + i * 2.3) * 1.5, dt, 1.6) })
+    if (!pre && !sim.on) att(RR, RF.x, RF.y, dt, 6)
     drawScene(t / 1000)
     // jugador con el balón / cercanos
     const list = []
@@ -130,7 +191,7 @@ export function pitch3d(o) {
         return }
       const p = P[i], g = dots[i], cl = g.classList, shirt = att0(g.querySelector('.jb')), shorts = att0(g.querySelector('.jo')), cel = cl.contains('cel'), sad = cl.contains('sad')
       const jump = cel ? Math.abs(Math.sin(t / 180 + i)) * .5 : 0
-      const hd = fig(R[i], shirt, shorts, t, { up: cel, sad, jump })
+      const hd = fig(R[i], shirt, shorts, t, { up: cel || (sim.on && sim.up === i), sad, jump })
             if (p.nm) label(hd[0], hd[1] - 4, p.n + ' ' + p.nm)
       let bx2 = hd[0] - ((p.cards ? 1 : 0) + (p.goals || 0)) * 4
       if (p.cards) { c.fillStyle = p.cards >= 2 || p.red ? '#e74c3c' : '#f4d03f'; c.fillRect(bx2, hd[1] - 22, 6, 9); bx2 += 8 }
