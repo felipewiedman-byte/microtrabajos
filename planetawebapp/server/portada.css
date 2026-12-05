@@ -631,3 +631,5 @@ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
 .rf-mm:has(.rf-sb){flex:none!important;height:auto!important;min-height:0!important}
 .bn:has(.rf-sb){flex:none!important}
 .rf-mm.nl>.rf-pc:has(.rf-sb),.rf-mm>.rf-pc:has(.rf-sb),.rf-pc:has(.rf-sb){aspect-ratio:auto!important;height:auto!important;min-height:0!important;border:0!important;border-radius:6px}
+/* sin desenfoque de fondo (vidrio): provocaba líneas atravesadas y tirones al recargar o cambiar de sección; el aspecto de vidrio se mantiene con el degradado translúcido */
+:root:root:root:root body *,:root:root:root:root body *::before,:root:root:root:root body *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
