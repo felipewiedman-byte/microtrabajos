@@ -290,7 +290,7 @@ app.use((err, req, res, next) => {
 db.ping()
   .then(() => {
     app.listen(PORT, () => {
-      console.log(`EVERYDAY OS escuchando en http://localhost:${PORT}`);
+      console.log(`NEXORA escuchando en http://localhost:${PORT}`);
     });
   })
   .catch((err) => {
