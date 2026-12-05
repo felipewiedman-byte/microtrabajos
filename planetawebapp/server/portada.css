@@ -791,3 +791,6 @@ body:not(#z)>.w>.sd{display:flex}
 body:not(#z)>.w>.mn{padding-right:2px}
 }
 @media(min-width:1181px){body:not(#z)>.w>.sd>*{flex:none!important}body:not(#z)>.w>.sdr>*{flex-shrink:0}}
+/* escudos y logos reales: nunca recortados en círculo (solo las iniciales de relleno son redondas) */
+.pbc img,.gp .pbc img,.tnn img,.lp-tm img,.cr img,.b2h img,.lv2 img,.pf-sd img,.inx .tn img,.inx .lo img,table img{border-radius:0!important;clip-path:none!important}
+.cr:has(>img),.pbc:has(>img){border-radius:0!important;background:none!important;box-shadow:none!important}
