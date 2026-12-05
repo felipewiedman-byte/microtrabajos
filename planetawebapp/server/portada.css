@@ -520,3 +520,6 @@ body:has(.rf-mm:not(.nl)) .sd{align-self:start}}
 
 /* Clasificaciones: con muchas ligas se elige en una lista (todas las ligas, una sola línea); sin recuadros extra */
 .cd.wt .pl:has(.stsel) b{display:none}.cd.wt .stsel{width:100%;font:600 12px Poppins,Inter,sans-serif;color:#14325f;background:#e6ecf6;border:1px solid #d3dcea;border-radius:4px;padding:5px 8px;cursor:pointer}
+
+@media(max-width:700px){.mn .ch,.mn .bar{flex-wrap:wrap!important;overflow:visible!important}.mn .bar .tb{display:flex!important;flex-wrap:wrap;gap:6px;width:100%}}
+@media(max-width:700px){.top{height:auto!important;flex-wrap:wrap!important;overflow:visible!important}.top>a{padding:8px 8px!important}}
