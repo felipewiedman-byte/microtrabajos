@@ -1,7 +1,7 @@
 // Cuotas de varias casas (The Odds API): mejor cuota 1X2 / ganador por partido y deporte.
 // La llave se pone en el admin (Integraciones → The Odds API). Gasta créditos: ver MINUTES y MAXKEYS.
 const BASE = 'https://api.the-odds-api.com/v4'
-const MINUTES = 180, MAXKEYS = 14   // se refresca cada 3 h y como máximo 14 competiciones por vez
+const MINUTES = 720, MAXKEYS = 8, DAILY = 15   // 1 región = 1 crédito: refresco cada 12 h, máx. 8 competiciones y 15 créditos al día (≈450 al mes)
 // liga de ESPN → clave de The Odds API
 const SOCCER = { 'eng.1': 'soccer_epl', 'eng.2': 'soccer_efl_champ', 'esp.1': 'soccer_spain_la_liga', 'esp.2': 'soccer_spain_segunda_division', 'ita.1': 'soccer_italy_serie_a', 'ita.2': 'soccer_italy_serie_b', 'ger.1': 'soccer_germany_bundesliga', 'ger.2': 'soccer_germany_bundesliga2', 'fra.1': 'soccer_france_ligue_one', 'fra.2': 'soccer_france_ligue_two', 'ned.1': 'soccer_netherlands_eredivisie', 'por.1': 'soccer_portugal_primeira_liga', 'bel.1': 'soccer_belgium_first_div', 'tur.1': 'soccer_turkey_super_league', 'sco.1': 'soccer_spl', 'mex.1': 'soccer_mexico_ligamx', 'usa.1': 'soccer_usa_mls', 'arg.1': 'soccer_argentina_primera_division', 'bra.1': 'soccer_brazil_campeonato', 'chi.1': 'soccer_chile_campeonato', 'uefa.champions': 'soccer_uefa_champs_league', 'uefa.europa': 'soccer_uefa_europa_league', 'uefa.europa.conf': 'soccer_uefa_europa_conference_league', 'conmebol.libertadores': 'soccer_conmebol_copa_libertadores', 'conmebol.sudamericana': 'soccer_conmebol_copa_sudamericana' }
 const OTHER = { baloncesto: ['basketball_nba', 'basketball_wnba', 'basketball_ncaab', 'basketball_euroleague'], hockey: ['icehockey_nhl'], beisbol: ['baseball_mlb'], 'futbol-americano': ['americanfootball_nfl', 'americanfootball_ncaaf'], nfl: ['americanfootball_nfl'], mma: ['mma_mixed_martial_arts'] }
@@ -22,14 +22,24 @@ module.exports = ({ db, secret }) => {
     }
     return [...ks]
   }
+  const pri = (rows, ks) => { const c = {}; for (const r of rows) for (const k of keysFor([r])) c[k] = (c[k] || 0) + 1; return ks.sort((a, b) => (c[b] || 0) - (c[a] || 0)) }
+  const today = () => new Date().toISOString().slice(0, 10)
+  function spend() {   // tope diario guardado en la base: no se pasa aunque se reinicie el servidor
+    let u = { d: today(), n: 0 }
+    try { const r = db.prepare("SELECT value FROM settings WHERE key = 'oddsUse'").get(); if (r) { const j = JSON.parse(r.value); if (j.d === u.d) u = j } } catch {}
+    if (u.n >= DAILY) return false
+    u.n++; try { db.prepare("INSERT INTO settings (key, value) VALUES ('oddsUse', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(u)) } catch {}
+    return true
+  }
   async function activeKeys() {   // la lista de deportes no gasta créditos
     if (active && Date.now() - activeT < 6 * 3600e3) return active
     const l = await get('/sports'); active = new Set(l.filter(x => x.active).map(x => x.key)); activeT = Date.now(); return active
   }
   async function load(k) {
     const c = cache.get(k); if (c && Date.now() - c.t < MINUTES * 60e3) return c.ev
+    if (!spend()) return c?.ev || []
     let ev = []
-    try { ev = await get(`/sports/${k}/odds?regions=eu,uk&markets=h2h&oddsFormat=decimal`) } catch { ev = c?.ev || [] }
+    try { ev = await get(`/sports/${k}/odds?regions=eu&markets=h2h&oddsFormat=decimal`) } catch { ev = c?.ev || [] }
     cache.set(k, { t: Date.now(), ev }); return ev
   }
   // devuelve { h, d, a, bk:{h,d,a}, n } con la mejor cuota de cada resultado entre las casas
@@ -41,11 +51,11 @@ module.exports = ({ db, secret }) => {
   }
   async function forRows(rows) {   // rows: filas de match_archive no terminadas
     if (!key()) return {}
-    let ks = keysFor(rows).slice(0, MAXKEYS), avail
+    let ks = pri(rows, keysFor(rows)).slice(0, MAXKEYS), avail
     try { avail = await activeKeys() } catch { return {} }
     const evs = []
     for (const k of ks) {
-      if (k === 'tennis') { for (const t of [...avail].filter(x => x.startsWith('tennis_')).slice(0, 6)) evs.push(...await load(t)); continue }
+      if (k === 'tennis') { for (const t of [...avail].filter(x => x.startsWith('tennis_')).slice(0, 2)) evs.push(...await load(t)); continue }
       if (avail.has(k)) evs.push(...await load(k))
     }
     const out = {}
