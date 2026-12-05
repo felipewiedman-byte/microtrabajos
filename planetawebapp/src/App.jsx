@@ -160,19 +160,6 @@ export default function App() {
     check()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- intencional: se ejecuta solo al montar o con los valores indicados
   useEffect(() => { const m = /^\/p\/(\d+)$/.exec(location.pathname); if (m) setOpen(+m[1]) }, [])
-  // cada sección tiene su propia dirección (se puede compartir, guardar o volver con «atrás»): /negocios, /lugares, /canales, /eventos, /servicios, /ligas, /radio
-  useEffect(() => {
-    const sec = location.pathname.replace(/\/+$/, '').slice(1)
-    if (['negocios', 'lugares', 'canales', 'eventos'].includes(sec)) { setTimeout(() => dispatchEvent(new Event('planeta:leaveglobe')), 300); setTimeout(() => { if (sec === 'negocios') setBizOpen(true); else if (sec === 'lugares') setSitesOpen(true); else if (sec === 'canales') setTvOpen(true); else setEventsOpen(true) }, 500) }
-    else if (sec === 'servicios') setTimeout(() => dispatchEvent(new CustomEvent('planeta:servicios')), 900)
-    else if (sec === 'ligas') setTimeout(() => dispatchEvent(new CustomEvent('planeta:ligas')), 900)
-    else if (sec === 'radio') setTimeout(() => dispatchEvent(new Event('planeta:radio-open')), 900)
-  }, [])
-  useEffect(() => {
-    const SEC = ['negocios', 'lugares', 'canales', 'eventos'], now = location.pathname.replace(/\/+$/, '').slice(1)
-    const want = bizOpen ? 'negocios' : sitesOpen ? 'lugares' : tvOpen ? 'canales' : eventsOpen ? 'eventos' : ''
-    if (want) { if (now !== want) history.replaceState(null, '', '/' + want) } else if (SEC.includes(now)) history.replaceState(null, '', '/')
-  }, [bizOpen, sitesOpen, tvOpen, eventsOpen])
   useEffect(() => { if (open) { if (location.pathname !== '/p/' + open) history.replaceState(null, '', '/p/' + open) } else if (location.pathname.startsWith('/p/')) history.replaceState(null, '', '/') }, [open])
   const [follows, setFollows] = useState([])
   useEffect(() => { if (user) api.follows().then(d => setFollows(d.follows)).catch(() => {}); else setFollows([]) }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps -- intencional: se ejecuta solo al montar o con los valores indicados
