@@ -70,7 +70,7 @@
         <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Nota (opcional)</label>
         <input type="text" name="notes" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
       </div>
-      <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Guardar</button>
+      <button class="mt-4 inline-flex items-center gap-1.5 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">Guardar</button>
     </form>
   </div>
 
@@ -105,7 +105,7 @@
     type: 'bar',
     data: {
       labels: <%- JSON.stringify(catEntries.map(c => c[0])) %>,
-      datasets: [{ data: <%- JSON.stringify(catEntries.map(c => c[1])) %>, backgroundColor: '#4f46e5', borderRadius: 8, maxBarThickness: 44 }]
+      datasets: [{ data: <%- JSON.stringify(catEntries.map(c => c[1])) %>, backgroundColor: '#246bfd', borderRadius: 8, maxBarThickness: 44 }]
     },
     options: {
       plugins: { legend: { display: false } },

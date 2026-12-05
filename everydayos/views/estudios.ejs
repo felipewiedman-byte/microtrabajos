@@ -58,7 +58,7 @@
             <% if (g.due_date) { %> · Meta: <%= new Date(g.due_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %>
           </p>
           <div class="w-full bg-slate-100 rounded-full h-2 mb-2">
-            <div class="bg-gradient-to-r from-indigo-500 to-violet-600 h-2 rounded-full" style="width:<%= g.progress_pct %>%"></div>
+            <div class="bg-[#246bfd] h-2 rounded-full transition-all duration-700" style="width:<%= g.progress_pct %>%"></div>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <form method="post" action="/estudios/objetivos/<%= g.id %>/progreso" class="flex items-center gap-1.5">
@@ -86,7 +86,7 @@
       </select>
       <input type="date" name="dueDate" class="rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
       <input type="text" name="description" placeholder="Descripción (opcional)" class="rounded-lg border border-slate-200 px-2.5 py-2 text-[12px] sm:col-span-2 lg:col-span-3">
-      <button class="bg-[#2457d6] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear objetivo</button>
+      <button class="bg-[#246bfd] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear objetivo</button>
     </form>
   </div>
 
@@ -107,7 +107,7 @@
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full <%= statusColor %>"><%= c.status %></span>
         </div>
         <div class="w-full bg-slate-100 rounded-full h-2 mb-1">
-          <div class="bg-gradient-to-r from-indigo-500 to-violet-600 h-2 rounded-full" style="width:<%= c.progress_pct %>%"></div>
+          <div class="bg-[#246bfd] h-2 rounded-full transition-all duration-700" style="width:<%= c.progress_pct %>%"></div>
         </div>
         <p class="text-[11px] text-slate-400 font-semibold mb-3"><%= c.progress_pct %>% completado</p>
 
@@ -146,7 +146,7 @@
       <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Nuevo curso</p>
       <input type="text" name="title" required placeholder="Nombre del curso" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
       <input type="text" name="category" placeholder="Categoría" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
-      <button class="bg-[#2457d6] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear</button>
+      <button class="bg-[#246bfd] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear</button>
     </form>
   </div>
 
@@ -161,7 +161,7 @@
         <input type="date" name="sessionDate" value="<%= new Date().toISOString().slice(0,10) %>" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px]">
         <input type="number" name="minutes" min="1" required placeholder="Minutos" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px]">
         <input type="text" name="notes" placeholder="Notas (opcional)" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2">
-        <button class="col-span-2 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[12px] px-3 py-2 rounded-lg" type="submit">Registrar</button>
+        <button class="col-span-2 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[12px] px-3 py-2 rounded-lg" type="submit">Registrar</button>
       </form>
       <% if (!sessions.length) { %><p class="text-slate-400 text-[12.5px]">Sin sesiones registradas todavía.</p><% } %>
       <div class="flex flex-col divide-y divide-slate-100">
@@ -182,7 +182,7 @@
         <h3 class="font-bold text-[15px] mb-3">Notas</h3>
         <form method="post" action="/estudios/notas" class="flex gap-2 mb-3">
           <input type="text" name="title" required placeholder="Título de la nota" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[12px]">
-          <button class="bg-[#2457d6] text-white font-semibold text-[11px] px-3 py-2 rounded-lg" type="submit">Añadir</button>
+          <button class="bg-[#246bfd] text-white font-semibold text-[11px] px-3 py-2 rounded-lg" type="submit">Añadir</button>
         </form>
         <% if (!notes.length) { %><p class="text-slate-400 text-[12px]">Sin notas todavía.</p><% } %>
         <div class="flex flex-col divide-y divide-slate-100">
@@ -199,7 +199,7 @@
         <form method="post" action="/estudios/materiales" class="flex gap-2 mb-3">
           <input type="text" name="title" required placeholder="Título" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[12px]">
           <input type="text" name="url" placeholder="Enlace" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[12px]">
-          <button class="bg-[#2457d6] text-white font-semibold text-[11px] px-3 py-2 rounded-lg" type="submit">Añadir</button>
+          <button class="bg-[#246bfd] text-white font-semibold text-[11px] px-3 py-2 rounded-lg" type="submit">Añadir</button>
         </form>
         <% if (!materials.length) { %><p class="text-slate-400 text-[12px]">Sin materiales todavía.</p><% } %>
         <div class="flex flex-col divide-y divide-slate-100">
@@ -220,7 +220,7 @@
     type: 'bar',
     data: {
       labels: <%- JSON.stringify(weekdayNames7) %>,
-      datasets: [{ data: <%- JSON.stringify(minutesByWeekday) %>, backgroundColor: '#4f46e5', borderRadius: 8, maxBarThickness: 44 }]
+      datasets: [{ data: <%- JSON.stringify(minutesByWeekday) %>, backgroundColor: '#246bfd', borderRadius: 8, maxBarThickness: 44 }]
     },
     options: {
       plugins: { legend: { display: false } },

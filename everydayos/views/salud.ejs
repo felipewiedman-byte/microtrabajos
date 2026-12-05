@@ -93,7 +93,7 @@
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Nota (opcional)</label>
           <input type="text" name="notes" placeholder="¿Algo que quieras recordar de hoy?" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
-        <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Guardar registro</button>
+        <button class="mt-4 inline-flex items-center gap-1.5 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">Guardar registro</button>
       </form>
 
       <h3 class="mt-6 mb-2.5 font-bold text-[14.5px]">Últimos registros</h3>
@@ -153,7 +153,7 @@
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Nota (opcional)</label>
           <input type="text" name="notes" placeholder="Algo que no quieras olvidar" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
-        <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Agendar</button>
+        <button class="mt-4 inline-flex items-center gap-1.5 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">Agendar</button>
       </form>
 
       <h3 class="mt-6 mb-2.5 font-bold text-[14.5px]">Próximas</h3>
@@ -186,7 +186,7 @@
     data: {
       labels: <%- JSON.stringify(logLabels) %>,
       datasets: [
-        { label: 'Peso (kg)', data: <%- JSON.stringify(weightSeries) %>, borderColor: '#2457d6', backgroundColor: 'rgba(36,87,214,0.08)', fill: true, tension: 0.4, pointRadius: 3, spanGaps: true, yAxisID: 'y' },
+        { label: 'Peso (kg)', data: <%- JSON.stringify(weightSeries) %>, borderColor: '#246bfd', backgroundColor: 'rgba(36,87,214,0.08)', fill: true, tension: 0.4, pointRadius: 3, spanGaps: true, yAxisID: 'y' },
         { label: 'Sueño (h)', data: <%- JSON.stringify(sleepSeries) %>, borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.08)', fill: true, tension: 0.4, pointRadius: 3, spanGaps: true, yAxisID: 'y1' },
       ]
     },

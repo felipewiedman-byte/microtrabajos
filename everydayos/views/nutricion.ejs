@@ -16,20 +16,20 @@
   %>
 
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
-      <p class="text-[18px] font-extrabold text-slate-900"><%= recipes.length %></p>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
+      <p class="text-[18px] font-extrabold text-slate-900 count-pop"><%= recipes.length %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Recetas</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
-      <p class="text-[18px] font-extrabold text-slate-900"><%= Object.keys(planByCell).length %></p>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
+      <p class="text-[18px] font-extrabold text-slate-900 count-pop"><%= Object.keys(planByCell).length %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Comidas planeadas</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
-      <p class="text-[18px] font-extrabold text-slate-900"><%= shoppingLists.length %></p>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
+      <p class="text-[18px] font-extrabold text-slate-900 count-pop"><%= shoppingLists.length %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Listas de compras</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
-      <p class="text-[18px] font-extrabold text-slate-900"><%= mealTypeCounts.reduce((a,b)=>a+b,0) %></p>
+    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
+      <p class="text-[18px] font-extrabold text-slate-900 count-pop"><%= mealTypeCounts.reduce((a,b)=>a+b,0) %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Comidas registradas</p>
     </div>
   </div>
@@ -107,7 +107,7 @@
       <input type="text" name="title" required placeholder="Nombre" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
       <input type="text" name="category" placeholder="Categoría" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
       <input type="number" name="prepMinutes" placeholder="Minutos" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
-      <button class="bg-[#2457d6] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear</button>
+      <button class="bg-[#246bfd] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear</button>
     </form>
   </div>
 
@@ -141,7 +141,7 @@
       </div>
       <form method="post" action="/nutricion/compras" class="flex gap-2">
         <input type="text" name="title" required placeholder="Nueva lista (ej: Mercado semanal)" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[12.5px]">
-        <button class="bg-[#2457d6] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear</button>
+        <button class="bg-[#246bfd] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear</button>
       </form>
     </div>
 
@@ -153,7 +153,7 @@
         </select>
         <input type="date" name="logDate" value="<%= new Date().toISOString().slice(0,10) %>" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px]">
         <input type="text" name="title" required placeholder="¿Qué comiste?" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2">
-        <button class="col-span-2 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[12px] px-3 py-2 rounded-lg" type="submit">Registrar</button>
+        <button class="col-span-2 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[12px] px-3 py-2 rounded-lg" type="submit">Registrar</button>
       </form>
       <% if (!recentLogs.length) { %><p class="text-slate-400 text-[12.5px]">Sin comidas registradas todavía.</p><% } %>
       <div class="flex flex-col divide-y divide-slate-100">
@@ -178,7 +178,7 @@
       <div class="flex items-center gap-5">
         <div class="w-[110px] h-[110px] relative shrink-0"><canvas id="mealTypeDonut"></canvas></div>
         <div class="flex-1 flex flex-col gap-1.5 text-[12px]">
-          <% const donutColors = ['#f59e0b', '#4f46e5', '#0ea5e9', '#16a34a']; %>
+          <% const donutColors = ['#f59e0b', '#246bfd', '#0ea5e9', '#10b981']; %>
           <% mealTypes.forEach(function(mt, i) { %>
             <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:<%= donutColors[i] %>"></span><%= MEAL_LABEL[mt] %>: <b><%= mealTypeCounts[i] %></b></div>
           <% }); %>
@@ -193,9 +193,9 @@
   new Chart(document.getElementById('mealTypeDonut'), {
     type: 'doughnut',
     data: {
-      datasets: [{ data: <%- JSON.stringify(mealTypeCounts) %>, backgroundColor: ['#f59e0b', '#4f46e5', '#0ea5e9', '#16a34a'], borderWidth: 0 }]
+      datasets: [{ data: <%- JSON.stringify(mealTypeCounts) %>, backgroundColor: ['#f59e0b', '#246bfd', '#0ea5e9', '#10b981'], borderWidth: 3, borderColor: '#fff', hoverOffset: 6 }]
     },
-    options: { cutout: '68%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    options: { cutout: '68%', responsive: true, maintainAspectRatio: false, animation: { duration: 1400, easing: 'easeOutBack', animateScale: true }, plugins: { legend: { display: false }, tooltip: { padding: 10, cornerRadius: 8 } } }
   });
 </script>
 <% } %>

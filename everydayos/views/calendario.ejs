@@ -106,7 +106,7 @@
           <input type="text" name="category" placeholder="Médico, Trabajo..." class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
       </div>
-      <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Añadir evento</button>
+      <button class="mt-4 inline-flex items-center gap-1.5 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">Añadir evento</button>
     </form>
   </div>
 
@@ -139,7 +139,7 @@
     const eventsByDate = {};
     events.forEach(e => { const k = String(e.date).slice(0,10); (eventsByDate[k] = eventsByDate[k] || []).push(e); });
     const catColor = (c) => {
-      const colors = { 'Médico':'#e11d48', 'Trabajo':'#2457d6', 'Personal':'#16a34a', 'General':'#f59e0b' };
+      const colors = { 'Médico':'#e11d48', 'Trabajo':'#246bfd', 'Personal':'#10b981', 'General':'#f59e0b' };
       return colors[c] || '#7c3aed';
     };
     const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -157,9 +157,9 @@
         const key = view.getFullYear() + '-' + String(view.getMonth()+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
         const dayEvents = eventsByDate[key] || [];
         const cell = document.createElement('div');
-        cell.className = 'rounded-lg p-1 min-h-[52px] border text-left ' + (key === todayKey ? 'border-[#2457d6] bg-indigo-50' : 'border-slate-100');
+        cell.className = 'rounded-lg p-1 min-h-[52px] border text-left ' + (key === todayKey ? 'border-[#246bfd] bg-indigo-50' : 'border-slate-100');
         const num = document.createElement('div');
-        num.className = 'text-[10.5px] font-bold ' + (key === todayKey ? 'text-[#2457d6]' : 'text-slate-600');
+        num.className = 'text-[10.5px] font-bold ' + (key === todayKey ? 'text-[#246bfd]' : 'text-slate-600');
         num.textContent = day;
         cell.appendChild(num);
         dayEvents.slice(0,2).forEach(ev => {
@@ -188,7 +188,7 @@
     type: 'bar',
     data: {
       labels: <%- JSON.stringify(weekdayNames) %>,
-      datasets: [{ data: <%- JSON.stringify(weekdayCounts) %>, backgroundColor: '#2457d6', borderRadius: 6, maxBarThickness: 30 }]
+      datasets: [{ data: <%- JSON.stringify(weekdayCounts) %>, backgroundColor: '#246bfd', borderRadius: 6, maxBarThickness: 30 }]
     },
     options: {
       plugins: { legend: { display: false } },

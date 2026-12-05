@@ -12,7 +12,7 @@
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
   <%
     const STATUS_LABEL = { pendiente: 'Pendiente', en_progreso: 'En progreso', completado: 'Completado' };
-    const STATUS_COLOR = { pendiente: '#94a3b8', en_progreso: '#f59e0b', completado: '#16a34a' };
+    const STATUS_COLOR = { pendiente: '#94a3b8', en_progreso: '#f59e0b', completado: '#10b981' };
   %>
 
   <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_0.8fr] gap-3 mb-4 fade-up">
@@ -66,7 +66,7 @@
           </select>
         </div>
       </div>
-      <button class="mt-4 inline-flex items-center gap-1.5 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm shadow-indigo-200" type="submit">Crear proyecto</button>
+      <button class="mt-4 inline-flex items-center gap-1.5 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">Crear proyecto</button>
     </form>
   </div>
 
@@ -113,7 +113,7 @@
 <script>
   new Chart(document.getElementById('progressDonut'), {
     type: 'doughnut',
-    data: { datasets: [{ data: [<%= completedPct %>, <%= 100 - completedPct %>], backgroundColor: ['#16a34a', '#eef1f7'], borderWidth: 0 }] },
+    data: { datasets: [{ data: [<%= completedPct %>, <%= 100 - completedPct %>], backgroundColor: ['#10b981', '#eef1f7'], borderWidth: 0 }] },
     options: { cutout: '72%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } } }
   });
 </script>

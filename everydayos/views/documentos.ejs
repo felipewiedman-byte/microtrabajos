@@ -137,7 +137,7 @@
       <input type="date" name="expiresAt" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]">
       <input type="text" name="fileUrl" placeholder="O enlace externo (opcional)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px] sm:col-span-2 lg:col-span-2">
       <input type="text" name="notes" placeholder="Notas (opcional)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px] sm:col-span-1">
-      <button class="sm:col-span-2 lg:col-span-3 bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg" type="submit">Guardar</button>
+      <button class="sm:col-span-2 lg:col-span-3 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg" type="submit">Guardar</button>
     </form>
     <p class="text-[10.5px] text-slate-400 mt-2">Puedes subir un archivo (PDF, Word, Excel, imagen o texto, máx. 15 MB) guardado de forma privada para tu usuario, o bien dejar solo un enlace externo si prefieres.</p>
   </div>
@@ -149,7 +149,7 @@
     type: 'bar',
     data: {
       labels: <%- JSON.stringify(categoryRows.map(r => r.category)) %>,
-      datasets: [{ data: <%- JSON.stringify(categoryRows.map(r => r.c)) %>, backgroundColor: '#4f46e5', borderRadius: 8, maxBarThickness: 44 }]
+      datasets: [{ data: <%- JSON.stringify(categoryRows.map(r => r.c)) %>, backgroundColor: '#246bfd', borderRadius: 8, maxBarThickness: 44 }]
     },
     options: {
       indexAxis: 'y',
