@@ -49,6 +49,7 @@ const INTEGRATIONS = {
   correo: { label: 'Correo (enviar «recuperar contraseña»): Brevo o Resend', fields: { provider: 'Servicio: brevo o resend', key: 'API Key*', from: 'Correo remitente (de tu dominio, ej. no-responder@worbita.com)', fromName: 'Nombre del remitente (ej. Worbita)', siteUrl: 'Dirección de tu web (ej. https://worbita.com)' } },
   twitch: { label: 'Twitch (canales de TV: nombre, logo y si está en vivo). Opcional, gratis en dev.twitch.tv', fields: { clientId: 'Client ID', clientSecret: 'Client Secret*' } },
   youtube: { label: 'YouTube Data API (canales de TV: detecta canal, logo y país de cualquier país). Llave gratis en Google Cloud', fields: { key: 'API Key*' } },
+  theoddsapi: { label: 'The Odds API (cuotas de varias casas en todos los deportes, la mejor cuota por partido)', fields: { key: 'API Key*' } },
   stripe: { label: 'Stripe', fields: { publishableKey: 'Publishable Key', secretKey: 'Secret Key*', webhookSecret: 'Webhook Secret*' } },
 }
 

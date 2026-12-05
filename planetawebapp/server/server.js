@@ -334,7 +334,7 @@ function startSession(res, userId, extra) {
   db.prepare('INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)').run(token, userId, now())
   return { 'Set-Cookie': `planeta_s=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 90}${res.req?.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`, ...extra }
 }
-let TV = null, tilesCount = null, stCache = null, camsCache = null, SPORTS = null, LIGAS = null, WDEV = null, EXTRAS = null, FEST = null, SITES = null
+let THEODDS = null, TV = null, tilesCount = null, stCache = null, camsCache = null, SPORTS = null, LIGAS = null, WDEV = null, EXTRAS = null, FEST = null, SITES = null
 // fecha del reto del día en la zona horaria elegida en el panel
 const dayKey = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: S().dailyTZ || 'America/Bogota' }) } catch { return new Date().toISOString().slice(0, 10) } }
 // YouTube: video en vivo (watch, live, youtu.be, embed, shorts) o canal (su transmisión en vivo actual)
@@ -742,10 +742,12 @@ async function api(req, res, url) {
   // cuotas 1X2 reales de los partidos (ids de ESPN, hasta 40): solo si las apuestas están activas
   if (p === '/api/odds' && method === 'GET') {
     if (!S().betsOn) return send(res, 200, { on: false }, { 'Cache-Control': 'public, max-age=300' })
-    const ids = [...new Set(String(url.searchParams.get('ids') || '').split(',').map(x => x.trim()).filter(x => /^\d{3,12}$/.test(x)))].slice(0, 40), out = {}
+    const ids = [...new Set(String(url.searchParams.get('ids') || '').split(',').map(x => x.trim()).filter(x => /^\d{3,12}$/.test(x)))].slice(0, 60), out = {}
     try {
-      const rows = ids.length ? db.prepare(`SELECT eid, slug, day FROM match_archive WHERE eid IN (${ids.map(() => '?').join(',')}) AND slug IS NOT NULL AND status IN ('NS','TBD','1H','2H','HT','LIVE','ET','P')`).all(...ids) : [], by = new Map()
-      for (const r of rows) { const k = r.slug + '|' + r.day; (by.get(k) || by.set(k, { slug: r.slug, day: r.day, e: [] }).get(k)).e.push(String(r.eid)) }
+      const rows = ids.length ? db.prepare(`SELECT id, eid, slug, day, sport, home, away, kickoff FROM match_archive WHERE eid IN (${ids.map(() => '?').join(',')}) AND slug IS NOT NULL AND status IN ('NS','TBD','1H','2H','HT','LIVE','ET','P')`).all(...ids) : []
+      try { Object.assign(out, await (THEODDS ||= require('./theodds')({ db, secret: ADMIN.secret })).forRows(rows)) } catch { /* sin The Odds API */ }
+      const by = new Map()   // lo que falte: cuotas de DraftKings vía ESPN (solo fútbol)
+      for (const r of rows) { if (out[r.eid] || (r.sport && r.sport !== 'futbol')) continue; const k = r.slug + '|' + r.day; (by.get(k) || by.set(k, { slug: r.slug, day: r.day, e: [] }).get(k)).e.push(String(r.eid)) }
       await Promise.all([...by.values()].slice(0, 40).map(async g => { try { const m = await require('./espn').odds(g.slug, g.day); for (const e of g.e) if (m[e]) out[e] = m[e] } catch { /* sin cuotas de esa liga */ } }))
     } catch { /* nada */ }
     return send(res, 200, { on: true, odds: out }, { 'Cache-Control': 'public, max-age=120' })
