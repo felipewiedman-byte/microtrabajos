@@ -315,6 +315,7 @@ const applyScore = ev => {
     const cv = $$('.cv-s', a); if (cv.length === 2) { put(cv[0], gh); put(cv[1], ga) }
     $$('*', a).forEach(n => { if (n.children.length) return; const m = /^(\d+)(\s*[-–]\s*)(\d+)$/.exec(n.textContent.trim()); if (m) put(n, gh + m[2] + ga); else if (/^(vs|VS|–)$/.test(n.textContent.trim()) && /^(1H|2H|HT|ET|P|BT|LIVE|FT|AET|PEN)$/.test(ev.st || '')) put(n, gh + ' - ' + ga) })
   })
+  try { window.__lpScore?.(ev.id, +gh, +ga) } catch { /* la celebración es un extra */ }   // si el aviso de gol no llegó, el marcador que subió dispara la celebración igual
   if (ev.ch) { clearTimeout(applyScore.t); applyScore.t = setTimeout(() => { window.__rfr?.(); window.__rfl?.() }, 1200 + Math.random() * 2500) }   // cambió el estado (empezó, entretiempo, final): se renueva el resto una sola vez
 }
 if (document.body.dataset.live) {
