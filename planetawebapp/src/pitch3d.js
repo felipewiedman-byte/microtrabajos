@@ -119,13 +119,15 @@ export function pitch3d(o) {
     const tx = cl(R[best].x + R[best].vx * .4, .5, W - .5); let ty = cl(R[best].y + R[best].vy * .4, .5, H - .5), d = Math.hypot(tx - ball.x, ty - ball.y)
     if (Math.random() < .07) { ty = ty < H / 2 ? .3 : H - .3; d = Math.hypot(tx - ball.x, ty - ball.y); kick(-1, tx, ty, d / 16 + .3, Math.min(d * .07, 3), 'o', me) } else kick(best, tx, ty, d / 16 + .3, Math.min(d * .07, 3.4), 'p', me)
   }
-  const doShot = () => { const me = sim.car, gx = P[me].t ? 0 : W, gy = H / 2 + rnd(-5, 5), d = Math.hypot(gx - ball.x, gy - ball.y); kick(-1, gx, gy, d / 20 + .3, rnd(.3, 2), 's', me) }
+  const doShot = () => { const me = sim.car, t = P[me].t, r = Math.random(), res = r < .5 ? 'save' : r < .85 ? 'wide' : 'block'
+    const gx = t ? 0 : W, ex = res === 'wide' ? gx : gx + (t ? 1.3 : -1.3), gy = res === 'wide' ? H / 2 + (Math.random() < .5 ? -1 : 1) * rnd(4.8, 9) : H / 2 + rnd(-2.6, 2.6), d = Math.hypot(ex - ball.x, gy - ball.y)
+    kick(-1, ex, gy, d / 20 + .3, res === 'wide' ? rnd(.5, 3) : rnd(.3, 1.4), 's', me); sim.fly.res = res }
   const land = f => {
     if (f.kind === 'p') { const [o, d] = oppNear(f.to); setCar(d < 1.8 && Math.random() < .3 ? o : f.to) }
     else if (f.kind === 'o') deadBall('banda', f.x1, f.y1, 1 - P[f.from].t)
     else if (f.kind === 'c') { setCar(f.to); sim.decide = .5 }
-    else { const t = P[f.from].t, k = P.findIndex(q => q.t !== t && q.gk && !q.gone), r = Math.random()
-      if (r < .45 && k >= 0) { setCar(k); sim.decide = 1.4 } else if (r < .6) deadBall('corner', t ? 0 : W, f.y1 < H / 2 ? .6 : H - .6, t)
+    else { const t = P[f.from].t, k = P.findIndex(q => q.t !== t && q.gk && !q.gone)
+      if (f.res === 'save' && k >= 0) { setCar(k); sim.decide = 1.2 } else if (f.res === 'block' || Math.random() < .25) deadBall('corner', t ? 0 : W, f.y1 < H / 2 ? .6 : H - .6, t)
       else if (k >= 0) deadBall('arco', t ? 5.5 : W - 5.5, H / 2, 1 - t); else setCar(nearestTo(1 - t, ball.x, ball.y, true)) }
   }
   const simStart = () => { const [gx0, gy0] = getBall(); ball.x = gx0; ball.y = gy0; ball.z = .22; ball.from = null; sim.on = true; const k = nearestTo(null, gx0, gy0, false); setCar(k < 0 ? 0 : k) }
@@ -134,7 +136,7 @@ export function pitch3d(o) {
     if (sim.mode === 'fly') { const f = sim.fly; f.t += dt; const k = Math.min(1, f.t / f.dur); ball.x = f.x0 + (f.x1 - f.x0) * k; ball.y = f.y0 + (f.y1 - f.y0) * k; ball.z = .22 + 4 * f.h * k * (1 - k); if (k >= 1) { sim.fly = null; sim.mode = 'x'; land(f); if (sim.mode === 'x') setCar(Math.max(0, nearestTo(null, ball.x, ball.y, false))) } }
     else if (sim.mode === 'own') { const c = R[sim.car]; ball.x += ((c.x + c.fx * .8) - ball.x) * Math.min(1, dt * 14); ball.y += ((c.y + c.fy * .8) - ball.y) * Math.min(1, dt * 14); ball.z = .22 + Math.abs(Math.sin(c.ph * 1.2)) * .18
       sim.decide -= dt; sim.pt += dt; const gx = P[sim.car].t ? 0 : W
-      if (sim.decide <= 0) { if (Math.abs(gx - c.x) < (sim.pt > 9 ? 48 : 34) && Math.random() < (sim.pt > 9 ? .8 : .5) && !P[sim.car].gk) doShot(); else if (P[sim.car].gk && Math.abs(c.x - gx) > W / 2) sim.decide = 1; else doPass() }
+      if (sim.decide <= 0) { if (Math.abs(gx - c.x) < (sim.pt > 9 ? 48 : 34) && Math.random() < (sim.pt > 9 ? .8 : .5) && !P[sim.car].gk) doShot(); else doPass() }
       else { const [o, d] = oppNear(sim.car); if (d < 1.5 && Math.random() < dt * .55 && !P[sim.car].gk) setCar(o) } }
     else if (sim.mode === 'dead') { const d0 = sim.dead, tk = R[d0.tk]; ball.x = d0.x; ball.y = d0.y
       if (dist(tk, ball) < 1.1) { d0.wait += dt; if (d0.kind === 'banda' && d0.wait > .5) sim.up = d0.tk
@@ -147,7 +149,8 @@ export function pitch3d(o) {
       let tx, ty, sp = 6.6; const dr = dirOf(p.t), has = p.t === sim.poss
       tx = p.bx + (ball.x - W / 2) * (p.gk ? .04 : .5) + (has ? 12 : -4) * dr * (p.gk ? 0 : 1); ty = p.by + (ball.y - H / 2) * (p.gk ? .12 : .28)
       if (p.gk) { tx = p.t ? W - 3 : 3; ty = H / 2 + (ball.y - H / 2) * .12 } else { tx = cl(tx, 3, W - 3); ty = cl(ty, 3, H - 3) }
-      if (sim.mode === 'own' && i === sim.car) { tx = r.x + dr * 20; ty = r.y + (H / 2 - r.y) * .6; sp = p.gk ? 2 : 5.4 }
+      if (sim.mode === 'own' && i === sim.car) { if (p.gk) { tx = r.x; ty = r.y; sp = 0 } else { tx = r.x + dr * 20; ty = r.y + (H / 2 - r.y) * .6; sp = 5.4 } }
+      else if (sim.mode === 'fly' && sim.fly.kind === 's' && p.gk && p.t !== P[sim.fly.from].t && sim.fly.res !== 'wide') { tx = sim.fly.x1; ty = sim.fly.y1; sp = 9 }
       else if (sim.mode === 'fly' && (sim.fly.kind === 'p' || sim.fly.kind === 'c') && sim.fly.to === i) { tx = sim.fly.x1; ty = sim.fly.y1; sp = 8 }
       else if (sim.mode === 'dead' && i === sim.dead.tk) { tx = sim.dead.x; ty = sim.dead.y; sp = 7.5 }
       else if (sim.mode === 'dead' && sim.dead.kind === 'corner' && !p.gk) { const gxA = sim.dead.tt ? 0 : W, inw = sim.dead.tt ? 1 : -1, n = rank[i] % 5; tx = gxA + inw * (p.t === sim.dead.tt ? 5 + n * 2.6 : 4 + n * 2.2); ty = H / 2 - 7 + ((rank[i] * 3) % 13); sp = 7 }
