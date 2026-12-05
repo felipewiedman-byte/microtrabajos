@@ -77,8 +77,8 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
     const a = fade(t, d, .7), dx = (1 - a) * 260 * side, cy = 262 + Math.sin(t * 1.3 + side) * 3
     c.save(); c.globalAlpha = a; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 18; c.shadowOffsetY = 8
     if (img) { const r = Math.min(150 / img.width, 150 / img.height), iw = img.width * r, ih = img.height * r; c.drawImage(img, cx - dx - iw / 2, cy - ih / 2, iw, ih); c.restore() }
-    else { c.beginPath(); c.arc(cx - dx, cy, 66, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.10)'; c.fill(); c.restore(); c.save(); c.globalAlpha = a; txt(c, String(name).split(/\s+/).map(x => x[0]).slice(0, 3).join('').toUpperCase(), cx - dx, cy + 12, { size: 34, weight: 300, align: 'center', color: '#e8efe9', sp: 3 }); c.restore() }
-    c.save(); c.globalAlpha = a; txt(c, name, cx - dx, 404, { size: 32, weight: 600, align: 'center', max: 400 }); c.restore()
+    else { c.beginPath(); c.arc(cx - dx, cy, 66, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.10)'; c.fill(); c.restore(); c.save(); c.globalAlpha = a; tx(c, String(name).split(/\s+/).map(x => x[0]).slice(0, 3).join('').toUpperCase(), cx - dx, cy + 12, { size: 34, weight: 300, align: 'center', color: '#e8efe9', sp: 3 }); c.restore() }
+    c.save(); c.globalAlpha = a; tx(c, name, cx - dx, 404, { size: 32, weight: 600, align: 'center', max: 400 }); c.restore()
   }
   const line = (x1, y1, x2, y2, a) => { c.fillStyle = W + a + ')'; c.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1)) }
   // paneles diagonales de transición (estilo cabecera de TV): p=1 cubre todo, p=0 está fuera
@@ -92,41 +92,42 @@ export async function preMatchLive(cv, { m, city, site = {}, pre = {} }, { still
     c.save(); c.fillStyle = 'rgba(63,174,122,.95)'; c.beginPath(); c.moveTo(ex, 0); c.lineTo(ex + 14, 0); c.lineTo(ex + 14 - sk, h); c.lineTo(ex - sk, h); c.closePath(); c.fill()
     c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(ex + 14, 0); c.lineTo(ex + 20, 0); c.lineTo(ex + 20 - sk, h); c.lineTo(ex + 14 - sk, h); c.closePath(); c.fill(); c.restore()
   }
+  const tx = (c2, s2, x, y, o) => txt(c2, s2, x, y, share && o.size <= 22 ? { ...o, size: Math.round(o.size * (o.size <= 13 ? 1.6 : o.size <= 16 ? 1.25 : 1.45)), max: o.max ? Math.round(o.max * 1.25) : 0, weight: Math.max(o.weight || 400, 600) } : o)   // en la imagen que se comparte las letras chicas van más grandes
   const frame = T => {
     const cyc = !still && !live && !done, t = cyc ? T % 9 : T
     upd(); c.clearRect(0, 0, w, h)
     const z = 1 + .03 * Math.min(1, T / 30), bx = (w - (w + 80) * z) / 2, by = (h - (h + 48) * z) / 2; c.drawImage(bg, bx, by, (w + 80) * z, (h + 48) * z)   // el césped se acerca muy despacio
     c.save(); c.globalAlpha = fade(t, 0, .6)
-    if (logo) { const lh = 30, lw = Math.min(logo.width * lh / logo.height, 220); c.drawImage(logo, 48, 34, lw, lw * logo.height / logo.width) } else txt(c, site.name || 'Worbita.com', 48, 58, { size: 24, weight: 600 })
-    txt(c, tag, w - 48, 58, { size: 14, weight: 600, align: 'right', sp: 5, color: live ? '#ff8a90' : '#d7dfd9' })
-    txt(c, String(m.league || '').toUpperCase(), 600, 112, { size: 19, weight: 600, color: '#eef3ef', align: 'center', sp: 8, max: 700 })
-    txt(c, fecha, 600, 146, { size: 20, weight: 400, color: '#cdd8d1', align: 'center' }); c.restore()
+    if (logo) { const lh = 30, lw = Math.min(logo.width * lh / logo.height, 220); c.drawImage(logo, 48, 34, lw, lw * logo.height / logo.width) } else tx(c, site.name || 'Worbita.com', 48, 58, { size: 24, weight: 600 })
+    tx(c, tag, w - 48, 58, { size: 14, weight: 600, align: 'right', sp: 5, color: live ? '#ff8a90' : '#d7dfd9' })
+    tx(c, String(m.league || '').toUpperCase(), 600, 112, { size: 19, weight: 600, color: '#eef3ef', align: 'center', sp: 8, max: 700 })
+    tx(c, fecha, 600, 146, { size: 20, weight: 400, color: '#cdd8d1', align: 'center' }); c.restore()
     if (nf) { c.save(); c.translate(0, 56) }
     crestAt(ihome, m.h, 235, t, .15, -1); crestAt(iaway, m.a, 965, t, .15, 1)
     c.save(); c.globalAlpha = fade(t, .3)
     if (live || done) {
-      txt(c, `${m.gh ?? 0}   ${m.ga ?? 0}`, 600, 282, { size: 76, weight: 300, align: 'center' }); line(588, 252, 612, 254, .5)
-      txt(c, done ? 'FINAL' : (m.st === 'HT' ? 'ENTRETIEMPO' : m.info ? 'EN VIVO · ' + String(m.info).toUpperCase() : 'EN VIVO' + (m.el ? ` · ${m.el}'` : '')), 600, 326, { size: 14, weight: 600, color: done ? '#cfd8d1' : '#ff8a90', align: 'center', sp: 5 })
+      tx(c, `${m.gh ?? 0}   ${m.ga ?? 0}`, 600, 282, { size: 76, weight: 300, align: 'center' }); line(588, 252, 612, 254, .5)
+      tx(c, done ? 'FINAL' : (m.st === 'HT' ? 'ENTRETIEMPO' : m.info ? 'EN VIVO · ' + String(m.info).toUpperCase() : 'EN VIVO' + (m.el ? ` · ${m.el}'` : '')), 600, 326, { size: 14, weight: 600, color: done ? '#cfd8d1' : '#ff8a90', align: 'center', sp: 5 })
     } else {
-      { const q = Math.max(0, Math.min(1, (t - 1.1) / .35)), k = 1 + 1.6 * (1 - eOut(q)); c.save(); c.globalAlpha = q; c.translate(600, 250); c.scale(k, k); txt(c, 'VS', 0, 12, { size: 40, weight: 300, color: '#e8efe9', align: 'center', sp: 10 }); c.restore(); if (t > 1.4 && t < 1.8) { c.save(); c.globalAlpha = (1.8 - t) / .4 * .35; c.fillStyle = '#fff'; c.beginPath(); c.arc(600, 250, 40 + (t - 1.4) * 260, 0, 7); c.fill(); c.restore() } } txt(c, hora, 600, 312, { size: 34, weight: 600, color: '#fff', align: 'center' })
-      if (!share) txt(c, cd(), 600, 346, { size: 16, weight: 700, color: '#9fe8cc', align: 'center', sp: 4 })   // la cuenta atrás no va en la imagen que se comparte (quedaría desfasada)
+      { const q = Math.max(0, Math.min(1, (t - 1.1) / .35)), k = 1 + 1.6 * (1 - eOut(q)); c.save(); c.globalAlpha = q; c.translate(600, 250); c.scale(k, k); tx(c, 'VS', 0, 12, { size: 40, weight: 300, color: '#e8efe9', align: 'center', sp: 10 }); c.restore(); if (t > 1.4 && t < 1.8) { c.save(); c.globalAlpha = (1.8 - t) / .4 * .35; c.fillStyle = '#fff'; c.beginPath(); c.arc(600, 250, 40 + (t - 1.4) * 260, 0, 7); c.fill(); c.restore() } } tx(c, hora, 600, 312, { size: 34, weight: 600, color: '#fff', align: 'center' })
+      if (!share) tx(c, cd(), 600, 346, { size: 16, weight: 700, color: '#9fe8cc', align: 'center', sp: 4 })   // la cuenta atrás no va en la imagen que se comparte (quedaría desfasada)
     }
     c.restore()
-    if (venue) { c.save(); c.globalAlpha = fade(t, .7); c.font = `400 19px ${FONT}`; const vw = Math.min(textWidth(c, venue, 0), 560); c.beginPath(); c.arc(600 - vw / 2 - 14, 449, 3, 0, Math.PI * 2); c.fillStyle = '#8fd9bf'; c.fill(); txt(c, venue, 600, 455, { size: 16, weight: 400, color: '#b9c5bd', align: 'center', max: 560 }); c.restore() }
+    if (venue) { c.save(); c.globalAlpha = fade(t, .7); c.font = `400 ${share ? 20 : 16}px ${FONT}`; const vw = Math.min(textWidth(c, venue, 0), share ? 700 : 560); c.beginPath(); c.arc(600 - vw / 2 - 14, 449, 3, 0, Math.PI * 2); c.fillStyle = '#8fd9bf'; c.fill(); tx(c, venue, 600, 455, { size: 16, weight: 400, color: '#b9c5bd', align: 'center', max: 560 }); c.restore() }
     if (nf) c.restore()
     // información inferior: sin recuadros, separada por líneas finas y en simetría
     const a0 = fade(t, .6, .7), yo = (1 - a0) * 16; c.save(); c.globalAlpha = a0
-    if (nf) { line(48, 590 + yo, 1152, 591 + yo, .16); txt(c, `${String(pre.sp || '').toUpperCase()}   ·   ${String(m.league || '').toUpperCase()}`, 600, 640 + yo, { size: 14, weight: 600, color: '#aab6ae', align: 'center', sp: 6, max: 1000 }); c.restore(); return }
+    if (nf) { line(48, 590 + yo, 1152, 591 + yo, .16); tx(c, `${String(pre.sp || '').toUpperCase()}   ·   ${String(m.league || '').toUpperCase()}`, 600, 640 + yo, { size: 14, weight: 600, color: '#aab6ae', align: 'center', sp: 6, max: 1000 }); c.restore(); return }
     line(48, 508 + yo, 1152, 509 + yo, .16); line(396, 534 + yo, 397, 668 + yo, .12); line(803, 534 + yo, 804, 668 + yo, .12)
     ;[[0, 222], [2, 978]].forEach(([i, cx]) => {
       const f = (pre.f?.[i === 0 ? 0 : 1] || []).slice(0, 5), d = .75 + i * .08
-      txt(c, i === 0 ? m.h : m.a, cx, 556 + yo, { size: 21, weight: 600, align: 'center', max: 330 }); txt(c, 'ÚLTIMOS 5 PARTIDOS', cx, 584 + yo, { size: 12, weight: 600, color: '#c3cfc7', align: 'center', sp: 3 })
-      if (!f.length) txt(c, 'Sin partidos guardados', cx, 630 + yo, { size: 16, weight: 400, color: '#c3cfc7', align: 'center' })
-      f.forEach((k, n) => { const sc = eOut((t - d - n * .09) / .45), x = cx + (n - (f.length - 1) / 2) * 38; c.save(); c.translate(x, 626 + yo); c.scale(sc, sc); c.beginPath(); c.arc(0, 0, 13, 0, Math.PI * 2); c.fillStyle = cols[k] || '#556'; c.fill(); txt(c, lab[k] || '', 0, 4.5, { size: 12, weight: 700, align: 'center' }); c.restore() })
+      tx(c, i === 0 ? m.h : m.a, cx, 556 + yo, { size: 21, weight: 600, align: 'center', max: 330 }); tx(c, 'ÚLTIMOS 5 PARTIDOS', cx, 584 + yo, { size: 12, weight: 600, color: '#c3cfc7', align: 'center', sp: 3 })
+      if (!f.length) tx(c, 'Sin partidos guardados', cx, 630 + yo, { size: 16, weight: 400, color: '#c3cfc7', align: 'center' })
+      f.forEach((k, n) => { const sc = eOut((t - d - n * .09) / .45), x = cx + (n - (f.length - 1) / 2) * 38; c.save(); c.translate(x, 626 + yo); c.scale(sc, sc); c.beginPath(); c.arc(0, 0, 13, 0, Math.PI * 2); c.fillStyle = cols[k] || '#556'; c.fill(); tx(c, lab[k] || '', 0, 4.5, { size: 12, weight: 700, align: 'center' }); c.restore() })
     })
-    txt(c, 'CARA A CARA', 600, 556 + yo, { size: 12, weight: 600, color: '#c3cfc7', align: 'center', sp: 4 })
-    if (!hh.length) txt(c, 'Sin enfrentamientos guardados', 600, 618 + yo, { size: 16, weight: 400, color: '#c3cfc7', align: 'center' })
-    hh.forEach((x, n) => { const yy = 588 + n * 28 + yo; txt(c, x[0], 600 - 34, yy, { size: 15, weight: 500, align: 'right', max: 165, color: '#f1f5f2' }); txt(c, `${x[1] ?? '–'} - ${x[2] ?? '–'}`, 600, yy, { size: 16, weight: 700, align: 'center' }); txt(c, x[3], 600 + 34, yy, { size: 15, weight: 500, align: 'left', max: 165, color: '#f1f5f2' }) })
+    tx(c, 'CARA A CARA', 600, 556 + yo, { size: 12, weight: 600, color: '#c3cfc7', align: 'center', sp: 4 })
+    if (!hh.length) tx(c, 'Sin enfrentamientos guardados', 600, 618 + yo, { size: 16, weight: 400, color: '#c3cfc7', align: 'center' })
+    hh.forEach((x, n) => { const yy = 588 + n * 28 + yo; tx(c, x[0], 600 - 34, yy, { size: 15, weight: 500, align: 'right', max: 165, color: '#f1f5f2' }); tx(c, `${x[1] ?? '–'} - ${x[2] ?? '–'}`, 600, yy, { size: 16, weight: 700, align: 'center' }); tx(c, x[3], 600 + 34, yy, { size: 15, weight: 500, align: 'left', max: 165, color: '#f1f5f2' }) })
     c.restore()
     if (cyc && t > 3.4 && t < 4.6) { const q = (t - 3.4) / 1.2, x = -300 + q * (w + 600); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(x, 0, x + 220, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.transform(1, 0, -.3, 1, 0, 0); c.fillRect(x, 0, 220, h); c.restore() }
     if (!still) { if (t < .9) wipe(1 - t / .9, 1); if (cyc && t > 8.2) wipe((t - 8.2) / .8, -1) }
