@@ -63,16 +63,24 @@ export function pitch3d(o) {
     let [gx, gy, s0] = pr(r.x, r.y, 0); if (o2.lean) { c.save(); c.translate(gx, gy); c.rotate(o2.lean); c.translate(-gx, -gy) } const s = s0 * K, sw = Math.sin(r.ph), cw = Math.cos(r.ph), run = Math.min(1, r.v / 4), jump = o2.jump || 0
     gy -= 0
     c.fillStyle = '#0006'; c.beginPath(); c.ellipse(gx + s * .12, gy + s * .03, s * .5, s * .16, 0, 0, 7); c.fill()
-    const Z = z => { const q = pr(r.x, r.y, z + jump); return [q[0], gy - (gy - q[1]) * K] }
+    const ap = r.ap || AP0, Z = z => { const q = pr(r.x, r.y, z * ap.h + jump); return [q[0], gy - (gy - q[1]) * K] }
     const hip = Z(.95), sh0 = Z(1.5), hd = Z(1.74 - (o2.sad ? .12 : 0))
     const foot = k => { const w = sw * k * .42 * run, lift = Math.max(0, cw * k) * .22 * run, q = pr(r.x + r.fx * w, r.y + r.fy * w, lift + jump); return [q[0], gy - (gy - q[1]) * K] }
     c.lineCap = 'round'
     ;[-1, 1].forEach(k => { const f = foot(k); c.strokeStyle = shorts; c.lineWidth = s * .2; c.beginPath(); c.moveTo(hip[0], hip[1]); c.lineTo((hip[0] + f[0]) / 2, (hip[1] + f[1]) / 2); c.stroke(); c.strokeStyle = '#f3e6c8'; c.lineWidth = s * .15; c.beginPath(); c.moveTo((hip[0] + f[0]) / 2, (hip[1] + f[1]) / 2); c.lineTo(f[0], f[1]); c.stroke(); c.strokeStyle = '#111'; c.lineWidth = s * .17; c.beginPath(); c.moveTo(f[0], f[1]); c.lineTo(f[0] + s * .12 * r.fx, f[1] + s * .04); c.stroke() })
     ;[-1, 1].forEach(k => { let h; if (o2.up) h = [sh0[0] + k * s * .3, sh0[1] - s * .5]; else { const w = -sw * k * .38 * run, q = pr(r.x + r.fx * w - r.fy * .15 * k, r.y + r.fy * w + r.fx * .15 * k, 1.0 + Math.max(0, cw * k) * .15 * run + jump); h = [q[0], gy - (gy - q[1]) * K] }
       c.strokeStyle = col; c.lineWidth = s * .14; c.beginPath(); c.moveTo(sh0[0] + k * s * .17, sh0[1]); c.lineTo(h[0], h[1]); c.stroke() })
-    c.fillStyle = col; c.beginPath(); c.moveTo(hip[0] - s * .2, hip[1]); c.lineTo(hip[0] + s * .2, hip[1]); c.lineTo(sh0[0] + s * .27, sh0[1]); c.lineTo(sh0[0] - s * .27, sh0[1]); c.closePath(); c.fill()
+    c.fillStyle = col; c.beginPath(); c.moveTo(hip[0] - s * .2 * ap.w, hip[1]); c.lineTo(hip[0] + s * .2 * ap.w, hip[1]); c.lineTo(sh0[0] + s * .27 * ap.w, sh0[1]); c.lineTo(sh0[0] - s * .27 * ap.w, sh0[1]); c.closePath(); c.fill()
     c.fillStyle = '#ffffff30'; c.fillRect(sh0[0] - s * .27, sh0[1], s * .54, s * .07)
-    c.fillStyle = '#e8b896'; c.beginPath(); c.arc(hd[0], hd[1], s * .14, 0, 7); c.fill(); c.fillStyle = '#2b1a10'; c.beginPath(); c.arc(hd[0], hd[1] - s * .02, s * .145, Math.PI, 0); c.closePath(); c.fill()
+    { const hr = s * .14 * ap.hr, hc = ap.hc, sk = ap.sk
+      if (ap.st === 'long') { c.fillStyle = hc; c.beginPath(); c.ellipse(hd[0], hd[1] + hr * .75, hr * 1.08, hr * 1.35, 0, 0, 7); c.fill() }
+      if (ap.st === 'afro') { c.fillStyle = hc; c.beginPath(); c.arc(hd[0], hd[1] - hr * .25, hr * 1.4, 0, 7); c.fill() }
+      c.fillStyle = sk; c.beginPath(); c.arc(hd[0], hd[1], hr, 0, 7); c.fill()
+      if (ap.st !== 'bald' && ap.st !== 'afro') { c.fillStyle = hc; c.beginPath(); c.arc(hd[0], hd[1] - hr * .14, hr * 1.04, Math.PI, 0); c.closePath(); c.fill(); if (ap.st === 'curly') { for (let q = -2; q <= 2; q++) { c.beginPath(); c.arc(hd[0] + q * hr * .42, hd[1] - hr * (1 - Math.abs(q) * .09), hr * .32, 0, 7); c.fill() } } }
+      if (ap.st === 'afro') { c.fillStyle = hc; c.beginPath(); c.arc(hd[0], hd[1] - hr * .3, hr * 1.05, Math.PI * 1.02, Math.PI * 1.98); c.closePath(); c.fill() }
+      if (ap.st === 'band') { c.fillStyle = col; c.fillRect(hd[0] - hr, hd[1] - hr * .5, hr * 2, hr * .3) }
+      if (ap.bd) { c.fillStyle = hc; c.beginPath(); c.arc(hd[0], hd[1] + hr * .1, hr * .98, .15, Math.PI - .15); c.closePath(); c.fill() }
+      if (ap.st === 'bald') { c.fillStyle = '#ffffff22'; c.beginPath(); c.ellipse(hd[0] - hr * .3, hd[1] - hr * .55, hr * .3, hr * .16, -.4, 0, 7); c.fill() } }
     if (o2.lean) c.restore()
     return [hd[0], hd[1] - s * .22, s]
   }
@@ -244,6 +252,11 @@ export function pitch3d(o) {
       else if (k >= 0) deadBall('arco', t ? 5.5 : W - 5.5, H / 2, 1 - t); else setCar(nearestTo(1 - t, ball.x, ball.y, true)) }
   }
   const simStart = () => { const [gx0, gy0] = getBall(); ball.x = gx0; ball.y = gy0; ball.z = .22; ball.from = null; sim.on = true; const k = nearestTo(null, gx0, gy0, false); setCar(k < 0 ? 0 : k) }
+  const AP0 = { h: 1, w: 1, hr: 1, sk: '#e8b896', hc: '#2b1a10', st: 'short', bd: false }
+  { const pick = (a, w) => { let x = Math.random() * w.reduce((u, v) => u + v, 0), i = 0; while (x > w[i] && i < a.length - 1) { x -= w[i]; i++ } return a[i] }
+    R.forEach((r, i) => { const gk = P[i].gk; r.ap = { h: gk ? rnd(1, 1.1) : Math.random() < .12 ? rnd(1.08, 1.14) : Math.random() < .12 ? rnd(.9, .94) : rnd(.95, 1.06), w: rnd(.9, 1.12), hr: rnd(.94, 1.08),
+      sk: pick(['#f4d3b5', '#e8b896', '#d79e72', '#b9784f', '#8a5535', '#5e3a24'], [14, 24, 20, 16, 14, 12]), hc: pick(['#15100a', '#2b1a10', '#4a2e17', '#7a5a2a', '#c9a24a', '#9a9a9a', '#a8431f'], [26, 30, 18, 10, 8, 3, 5]),
+      st: pick(['short', 'long', 'curly', 'bald', 'band', 'afro'], [46, 14, 12, 8, 10, 10]), bd: Math.random() < .24 } }) } 
   const T = P.map(() => ({ g: rnd(.78, 1.25), sp: rnd(5.5, 7.1), ph: rnd(0, 6.28), f1: rnd(.22, .55), f2: rnd(.18, .45), a1: rnd(1, 3.2), a2: rnd(1, 3.6), lg: rnd(.9, 2.4), bx: W / 2, by: H / 2, run: null, rt: rnd(1, 6), off: rnd(-3, 3) }))
   const ROLE = P.map(p => p.gk ? 'g' : (() => { const d = Math.abs(p.bx - (p.t ? W : 0)); return d < 28 ? 'd' : d < 54 ? 'm' : 'f' })())
   const simStep = dt => {
