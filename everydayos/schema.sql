@@ -99,3 +99,24 @@ CREATE TABLE IF NOT EXISTS medical_appointments (
   INDEX idx_medical_appointments_user (user_id),
   INDEX idx_medical_appointments_date (appt_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 03-18. Módulos genéricos (Fitness, Nutrición, Hábitos, Estudios, Trabajo,
+-- Hogar, Relaciones, Viajes, Vehículos, Mascotas, Entretenimiento, Objetivos,
+-- Documentos): una tabla compartida, una fila por registro, filtrada por
+-- `module`. Mantiene el esquema simple mientras cada módulo tiene su propia
+-- página y rutas reales.
+CREATE TABLE IF NOT EXISTS module_items (
+  id           INT AUTO_INCREMENT PRIMARY KEY,
+  user_id      INT NOT NULL,
+  module       VARCHAR(30) NOT NULL,
+  title        VARCHAR(255) NOT NULL,
+  category     VARCHAR(120) NULL,
+  item_date    DATE NULL,
+  number_value DECIMAL(12,2) NULL,
+  status       VARCHAR(40) NULL,
+  notes        VARCHAR(500) NULL,
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_module_items_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_module_items_user_module (user_id, module),
+  INDEX idx_module_items_date (item_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

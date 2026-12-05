@@ -232,6 +232,56 @@ app.post('/salud/citas/:id/delete', requireAuth, async (req, res) => {
   res.redirect('/salud');
 });
 
+const MODULES = {
+  fitness: { title: 'Fitness', subtitle: 'Tus entrenamientos y actividad física', icon: '🏋️', titleLabel: 'Actividad', categoryLabel: 'Tipo', categoryPlaceholder: 'Cardio, Fuerza, Yoga...', dateLabel: 'Fecha', numberLabel: 'Duración (min)', numberStep: '1' },
+  nutricion: { title: 'Nutrición', subtitle: 'Comidas y calorías del día', icon: '🍽️', titleLabel: 'Comida', categoryLabel: 'Tipo de comida', categoryPlaceholder: 'Desayuno, Almuerzo...', dateLabel: 'Fecha', numberLabel: 'Calorías', numberStep: '1' },
+  habitos: { title: 'Agua y hábitos', subtitle: 'Hidratación y hábitos diarios', icon: '💧', titleLabel: 'Hábito', categoryLabel: 'Categoría', categoryPlaceholder: 'Agua, Meditar, Leer...', dateLabel: 'Fecha', numberLabel: 'Cantidad (ml / veces)', numberStep: '1' },
+  estudios: { title: 'Estudios', subtitle: 'Cursos, materias y pendientes académicos', icon: '📚', titleLabel: 'Título', categoryLabel: 'Materia', categoryPlaceholder: 'Matemáticas, Inglés...', dateLabel: 'Fecha límite', numberLabel: 'Progreso (%)', numberStep: '1' },
+  trabajo: { title: 'Trabajo', subtitle: 'Proyectos y pendientes laborales', icon: '💼', titleLabel: 'Título', categoryLabel: 'Proyecto / Cliente', categoryPlaceholder: 'Proyecto X...', dateLabel: 'Fecha límite', numberLabel: 'Horas estimadas', numberStep: '0.5' },
+  hogar: { title: 'Familia y hogar', subtitle: 'Tareas y pendientes del hogar', icon: '🏠', titleLabel: 'Tarea', categoryLabel: 'Área', categoryPlaceholder: 'Limpieza, Mantenimiento...', dateLabel: 'Fecha', numberLabel: 'Costo estimado', numberStep: '0.01' },
+  relaciones: { title: 'Relaciones', subtitle: 'Contactos importantes y seguimiento', icon: '❤️', titleLabel: 'Nombre', categoryLabel: 'Relación', categoryPlaceholder: 'Familia, Amigo, Pareja...', dateLabel: 'Último contacto', numberLabel: null, numberStep: null },
+  viajes: { title: 'Viajes', subtitle: 'Viajes planeados y presupuesto', icon: '✈️', titleLabel: 'Destino', categoryLabel: 'Tipo', categoryPlaceholder: 'Vacaciones, Trabajo...', dateLabel: 'Fecha de salida', numberLabel: 'Presupuesto', numberStep: '0.01' },
+  vehiculos: { title: 'Vehículos', subtitle: 'Mantenimiento y gastos de tus vehículos', icon: '🚗', titleLabel: 'Vehículo', categoryLabel: 'Tipo de mantenimiento', categoryPlaceholder: 'Aceite, Llantas...', dateLabel: 'Fecha', numberLabel: 'Costo', numberStep: '0.01' },
+  mascotas: { title: 'Mascotas', subtitle: 'Cuidado y citas veterinarias', icon: '🐾', titleLabel: 'Mascota', categoryLabel: 'Tipo de cuidado', categoryPlaceholder: 'Vacuna, Baño, Veterinario...', dateLabel: 'Fecha', numberLabel: 'Costo', numberStep: '0.01' },
+  entretenimiento: { title: 'Entretenimiento', subtitle: 'Series, películas y pendientes de ocio', icon: '🎬', titleLabel: 'Título', categoryLabel: 'Tipo', categoryPlaceholder: 'Película, Serie, Libro...', dateLabel: 'Fecha', numberLabel: 'Calificación (1-10)', numberStep: '1' },
+  objetivos: { title: 'Objetivos', subtitle: 'Metas personales y su progreso', icon: '🎯', titleLabel: 'Meta', categoryLabel: 'Área', categoryPlaceholder: 'Personal, Profesional...', dateLabel: 'Fecha objetivo', numberLabel: 'Progreso (%)', numberStep: '1' },
+  documentos: { title: 'Documentos', subtitle: 'Documentos importantes y vencimientos', icon: '📄', titleLabel: 'Documento', categoryLabel: 'Categoría', categoryPlaceholder: 'Identificación, Seguro...', dateLabel: 'Vence', numberLabel: null, numberStep: null },
+};
+
+app.get('/modulos', requireAuth, (req, res) => {
+  res.render('modulos', { user: res.locals.user, modules: MODULES });
+});
+
+app.get('/:mod', requireAuth, async (req, res, next) => {
+  const cfg = MODULES[req.params.mod];
+  if (!cfg) return next();
+  try {
+    const items = await db.query(
+      'SELECT * FROM module_items WHERE user_id = ? AND module = ? ORDER BY item_date IS NULL, item_date DESC, id DESC',
+      [req.session.userId, req.params.mod]
+    );
+    res.render('module', { user: res.locals.user, mod: req.params.mod, cfg, items, flash: req.query.flash || null });
+  } catch (err) { next(err); }
+});
+
+app.post('/:mod', requireAuth, async (req, res, next) => {
+  const cfg = MODULES[req.params.mod];
+  if (!cfg) return next();
+  const { title, category, itemDate, numberValue, notes } = req.body;
+  if (!title || !title.trim()) return res.redirect('/' + req.params.mod);
+  await db.query(
+    'INSERT INTO module_items (user_id, module, title, category, item_date, number_value, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [req.session.userId, req.params.mod, title.trim(), (category || '').trim() || null, itemDate || null, numberValue === '' ? null : numberValue, (notes || '').trim() || null]
+  );
+  res.redirect('/' + req.params.mod + '?flash=' + encodeURIComponent('Registro añadido'));
+});
+
+app.post('/:mod/:id/delete', requireAuth, async (req, res, next) => {
+  if (!MODULES[req.params.mod]) return next();
+  await db.query('DELETE FROM module_items WHERE id = ? AND user_id = ? AND module = ?', [req.params.id, req.session.userId, req.params.mod]);
+  res.redirect('/' + req.params.mod);
+});
+
 app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).send('Error interno: ' + err.message);

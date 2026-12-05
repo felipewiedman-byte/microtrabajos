@@ -84,6 +84,25 @@ async function run() {
   });
   console.log('ok - dashboard.ejs renders with empty state');
 
+  const moduleCfg = { title: 'Fitness', subtitle: 'Tus entrenamientos', icon: '🏋️', titleLabel: 'Actividad', categoryLabel: 'Tipo', categoryPlaceholder: 'Cardio...', dateLabel: 'Fecha', numberLabel: 'Duración (min)', numberStep: '1' };
+  await render('module.ejs', {
+    user: fakeUser,
+    mod: 'fitness',
+    cfg: moduleCfg,
+    flash: null,
+    items: [{ id: 1, title: 'Trote', category: 'Cardio', item_date: '2026-12-01', number_value: 30, notes: null }],
+  });
+  console.log('ok - module.ejs renders');
+
+  await render('module.ejs', { user: fakeUser, mod: 'fitness', cfg: moduleCfg, flash: null, items: [] });
+  console.log('ok - module.ejs renders with empty state');
+
+  await render('modulos.ejs', {
+    user: fakeUser,
+    modules: { fitness: { title: 'Fitness', subtitle: 'Entrenamientos', icon: '🏋️' } },
+  });
+  console.log('ok - modulos.ejs renders');
+
   console.log('Todos los tests pasaron.');
 }
 
