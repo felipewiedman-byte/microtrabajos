@@ -102,6 +102,19 @@ async function computeDashboard(userId) {
 
   const objectiveItem = objectiveItems[0] || null;
 
+  const recentActivity = [
+    ...tasks.filter((t) => t.is_done).map((t) => ({ kind: 'task', label: 'Tarea completada: ' + t.title, at: t.created_at })),
+    ...events.map((e) => ({ kind: 'event', label: 'Evento: ' + e.title, at: e.created_at })),
+    ...transactions.slice(0, 20).map((t) => ({ kind: 'tx', label: (t.type === 'ingreso' ? 'Ingreso: ' : 'Gasto: ') + t.category, at: t.created_at })),
+  ]
+    .filter((a) => a.at)
+    .sort((a, b) => new Date(b.at) - new Date(a.at))
+    .slice(0, 5);
+
+  const todayEventsCount = events.filter((e) => e.event_date === today).length;
+  const todayExpense = monthTx.filter((t) => t.type === 'gasto' && t.tx_date === today).reduce((s, t) => s + Number(t.amount), 0);
+  const todayHabitsCount = habitEntries.filter((h) => h.item_date === today).length;
+
   return {
     tasks,
     todaysTasks,
@@ -124,6 +137,10 @@ async function computeDashboard(userId) {
     habitStreak,
     activityChangePct,
     objectiveItem,
+    recentActivity,
+    todayEventsCount,
+    todayExpense,
+    todayHabitsCount,
   };
 }
 
