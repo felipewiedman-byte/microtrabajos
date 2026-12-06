@@ -990,7 +990,7 @@ app.post('/:mod', requireAuth, async (req, res, next) => {
   if (!title || !title.trim()) return res.redirect('/' + req.params.mod);
   await db.query(
     'INSERT INTO module_items (user_id, module, title, category, item_date, number_value, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [req.session.userId, req.params.mod, title.trim(), (category || '').trim() || null, itemDate || null, numberValue === '' ? null : numberValue, (notes || '').trim() || null]
+    [req.session.userId, req.params.mod, title.trim(), (category || '').trim() || null, itemDate || null, (numberValue === '' || numberValue === undefined) ? null : numberValue, (notes || '').trim() || null]
   );
   res.redirect('/' + req.params.mod + '?flash=' + encodeURIComponent('Registro añadido'));
 });

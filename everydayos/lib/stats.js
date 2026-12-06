@@ -115,6 +115,29 @@ async function computeDashboard(userId) {
   const todayExpense = monthTx.filter((t) => t.type === 'gasto' && t.tx_date === today).reduce((s, t) => s + Number(t.amount), 0);
   const todayHabitsCount = habitEntries.filter((h) => h.item_date === today).length;
 
+  const monthShortNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const monthlyTrend = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() - i);
+    const key = d.toISOString().slice(0, 7);
+    const tx = transactions.filter((t) => t.tx_date.slice(0, 7) === key);
+    const inc = tx.filter((t) => t.type === 'ingreso').reduce((s, t) => s + Number(t.amount), 0);
+    const exp = tx.filter((t) => t.type === 'gasto').reduce((s, t) => s + Number(t.amount), 0);
+    monthlyTrend.push({ label: monthShortNames[d.getMonth()], balance: inc - exp });
+  }
+
+  const todayAgenda = [
+    ...todaysTasks.map((t) => ({ kind: 'task', time: null, label: t.title, done: !!t.is_done, href: '/tareas' })),
+    ...events.filter((e) => e.event_date === today).map((e) => ({ kind: 'event', time: e.event_time ? e.event_time.slice(0, 5) : null, label: e.title, done: false, href: '/calendario' })),
+  ].sort((a, b) => {
+    if (!a.time && !b.time) return 0;
+    if (!a.time) return 1;
+    if (!b.time) return -1;
+    return a.time.localeCompare(b.time);
+  });
+
   return {
     tasks,
     todaysTasks,
@@ -141,6 +164,8 @@ async function computeDashboard(userId) {
     todayEventsCount,
     todayExpense,
     todayHabitsCount,
+    monthlyTrend,
+    todayAgenda,
   };
 }
 

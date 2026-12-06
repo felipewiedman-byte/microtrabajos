@@ -45,6 +45,14 @@ async function run() {
     todayEventsCount: 1,
     todayExpense: 20000,
     todayHabitsCount: 2,
+    monthlyTrend: [
+      { label: 'Jul', balance: 100000 }, { label: 'Ago', balance: 120000 }, { label: 'Sep', balance: 90000 },
+      { label: 'Oct', balance: 140000 }, { label: 'Nov', balance: 160000 }, { label: 'Dic', balance: 150000 },
+    ],
+    todayAgenda: [
+      { kind: 'task', time: null, label: 'Llamar al banco', done: false, href: '/tareas' },
+      { kind: 'event', time: '09:00', label: 'Dentista', done: false, href: '/calendario' },
+    ],
   };
   await render('dashboard.ejs', { user: fakeUser, stats });
   console.log('ok - dashboard.ejs renders with real-shaped data');
@@ -188,7 +196,7 @@ async function run() {
   // empty-state variants (no tasks/events/transactions) must not throw
   await render('dashboard.ejs', {
     user: fakeUser,
-    stats: { tasks: [], todaysTasks: [], overdueTasks: [], doneThisWeekCount: 0, pendingTasks: [], balance: 0, income: 0, expense: 0, balanceChangePct: null, incomeChangePct: null, expenseChangePct: null, upcomingEvents: [], transactions: [], topCategories: [], habitsThisWeekCount: 0, weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], habitsByWeekday: [0,0,0,0,0,0,0], projectItems: [], habitStreak: 0, activityChangePct: null, objectiveItem: null, recentActivity: [], todayEventsCount: 0, todayExpense: 0, todayHabitsCount: 0 },
+    stats: { tasks: [], todaysTasks: [], overdueTasks: [], doneThisWeekCount: 0, pendingTasks: [], balance: 0, income: 0, expense: 0, balanceChangePct: null, incomeChangePct: null, expenseChangePct: null, upcomingEvents: [], transactions: [], topCategories: [], habitsThisWeekCount: 0, weekdayNames7: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], habitsByWeekday: [0,0,0,0,0,0,0], projectItems: [], habitStreak: 0, activityChangePct: null, objectiveItem: null, recentActivity: [], todayEventsCount: 0, todayExpense: 0, todayHabitsCount: 0, monthlyTrend: [], todayAgenda: [] },
   });
   console.log('ok - dashboard.ejs renders with empty state');
 
