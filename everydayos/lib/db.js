@@ -310,6 +310,7 @@ const USER_COLUMNS = [
 // rutina comprable estructurada (en vez de un solo bloque de texto).
 const PRODUCT_COLUMNS = [
   { name: 'schedule_json', ddl: 'ADD COLUMN schedule_json TEXT NULL' },
+  { name: 'finance_amount_cents', ddl: 'ADD COLUMN finance_amount_cents INT NULL' },
 ];
 
 async function migrate() {

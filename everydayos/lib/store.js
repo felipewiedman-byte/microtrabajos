@@ -8,9 +8,10 @@ const schedule = require('./schedule');
 // si el usuario lo hubiera creado él mismo a mano. Así "cumple lo que hace
 // la web" en vez de quedar aislado en una lista aparte.
 //
-// Finanzas y "Otro" no tienen un contenedor de texto natural en sus tablas
-// (transacciones son movimientos de dinero reales, no una guía), así que
-// para esos dos el contenido se queda únicamente en "Mis compras".
+// Finanzas crea una meta real en Presupuestos (no una transacción falsa,
+// porque el usuario registra sus propios ingresos/gastos a mano). "Otro"
+// no tiene un contenedor natural, así que su contenido se queda
+// únicamente en "Mis compras".
 
 const MODULE_ITEM_TYPES = new Set([
   'fitness', 'habitos', 'trabajo', 'hogar', 'relaciones',
@@ -49,10 +50,30 @@ async function unlockProductContent(userId, product) {
   }
 
   if (product.type === 'salud') {
+    // Si trae horario (ej. citas/medicamentos con hora), se crean eventos
+    // reales y recurrentes en el Calendario, igual que Fitness/Hábitos.
+    const created = await schedule.createRoutineEvents(userId, product);
+    if (created > 0) return;
+
     await db.query(
       'INSERT INTO health_logs (user_id, log_date, notes) VALUES (?, CURDATE(), ?)',
       [userId, truncate(`${title}: ${body}`, 500)]
     );
+    return;
+  }
+
+  if (product.type === 'finanzas') {
+    // Un plan/estrategia de ahorro comprado crea una meta real en
+    // Presupuestos (el módulo donde el usuario ya administra sus propios
+    // ingresos y gastos), con el monto sugerido del producto. El contenido
+    // del plan (la guía/estrategia en sí) sigue disponible en "Mis compras".
+    if (product.finance_amount_cents != null) {
+      const monthlyLimit = (product.finance_amount_cents / 100).toFixed(2);
+      await db.query(
+        'INSERT INTO budgets (user_id, category, monthly_limit) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE monthly_limit = VALUES(monthly_limit)',
+        [userId, truncate(title, 80), monthlyLimit]
+      );
+    }
     return;
   }
 
@@ -70,7 +91,7 @@ async function unlockProductContent(userId, product) {
     return;
   }
 
-  // finanzas y otro: sin contenedor natural, se queda solo en "Mis compras".
+  // "otro": sin contenedor natural, se queda solo en "Mis compras".
 }
 
 // Registra la compra (una vez, aunque se llame varias veces: por el retorno

@@ -59,8 +59,8 @@
     </div>
 
     <div id="schedule-block" class="border border-indigo-100 bg-indigo-50/40 rounded-xl p-4" style="display:none">
-      <p class="text-[12.5px] font-bold text-slate-700 mb-1">Horario de la rutina (opcional)</p>
-      <p class="text-[11px] text-slate-500 mb-3">Marca los días, pon la hora y los ejercicios de cada día. Al comprarse, se crean eventos reales y recurrentes en el Calendario del usuario con recordatorios — en vez de un solo texto.</p>
+      <p class="text-[12.5px] font-bold text-slate-700 mb-1">Horario (opcional)</p>
+      <p class="text-[11px] text-slate-500 mb-3">Marca los días, pon la hora y el contenido de cada día (ejercicios, citas, medicamentos, etc). Al comprarse, se crean eventos reales y recurrentes en el Calendario del usuario con recordatorios — en vez de un solo texto.</p>
       <% const sched = {}; (schedule || []).forEach(function(s){ sched[s.weekday] = s; }); %>
       <div class="flex flex-col gap-2.5">
         <% weekdayLabels.forEach(function(label, w) { const s = sched[w]; %>
@@ -75,11 +75,18 @@
       </div>
     </div>
 
+    <div id="finance-block" class="border border-emerald-100 bg-emerald-50/40 rounded-xl p-4" style="display:none">
+      <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Meta de ahorro mensual sugerida (opcional)</label>
+      <p class="text-[11px] text-slate-500 mb-2">Al comprarse, crea una meta real en Presupuestos (módulo Finanzas) con este monto — el usuario sigue registrando sus propios ingresos/gastos a mano.</p>
+      <input type="number" step="0.01" min="0" name="finance_amount" value="<%= product && product.finance_amount_cents != null ? (product.finance_amount_cents/100) : '' %>" placeholder="Ej: 200000" class="w-48 rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+    </div>
+
     <script>
       const SCHEDULE_TYPES = <%- JSON.stringify(scheduleTypes || []) %>;
       function toggleSchedule() {
         const type = document.getElementById('type-select').value;
         document.getElementById('schedule-block').style.display = SCHEDULE_TYPES.includes(type) ? 'block' : 'none';
+        document.getElementById('finance-block').style.display = type === 'finanzas' ? 'block' : 'none';
       }
       toggleSchedule();
     </script>

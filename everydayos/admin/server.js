@@ -177,7 +177,7 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
 // los ejercicios de ese día. Esto se guarda como schedule_json y, al
 // comprarse, crea eventos reales y recurrentes en el Calendario del
 // usuario con recordatorios, en vez de un solo bloque de texto.
-const SCHEDULE_TYPES = new Set(['fitness', 'habitos']);
+const SCHEDULE_TYPES = new Set(['fitness', 'habitos', 'salud']);
 const WEEKDAY_LABELS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
 function buildScheduleJson(body) {
@@ -205,14 +205,15 @@ app.get('/productos/nuevo', requireAdminAuth, (req, res) => {
 
 app.post('/productos', requireAdminAuth, upload.single('image_file'), async (req, res, next) => {
   try {
-    const { type, title, description, content_body, image_url, price, currency, is_free, status } = req.body;
+    const { type, title, description, content_body, image_url, price, currency, is_free, status, finance_amount } = req.body;
     if (!title || !title.trim()) return res.render('producto-form', { product: req.body, error: 'El título es obligatorio', scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
     const priceCents = Math.round(Number(price || 0) * 100);
     const scheduleJson = SCHEDULE_TYPES.has(type) ? buildScheduleJson(req.body) : null;
+    const financeAmountCents = type === 'finanzas' && finance_amount ? Math.round(Number(finance_amount) * 100) : null;
     const finalImageUrl = await resolveUploadedUrl(req.file, image_url);
     await db.query(
-      'INSERT INTO products (type, title, description, content_body, image_url, price_cents, currency, is_free, status, schedule_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, finalImageUrl, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson]
+      'INSERT INTO products (type, title, description, content_body, image_url, price_cents, currency, is_free, status, schedule_json, finance_amount_cents) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, finalImageUrl, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson, financeAmountCents]
     );
     res.redirect('/productos?flash=' + encodeURIComponent('Producto creado'));
   } catch (err) {
@@ -235,14 +236,15 @@ app.post('/productos/:id', requireAdminAuth, upload.single('image_file'), async 
   try {
     [product] = await db.query('SELECT * FROM products WHERE id = ?', [req.params.id]);
     if (!product) return next();
-    const { type, title, description, content_body, image_url, price, currency, is_free, status } = req.body;
+    const { type, title, description, content_body, image_url, price, currency, is_free, status, finance_amount } = req.body;
     if (!title || !title.trim()) return res.render('producto-form', { product: { ...product, ...req.body, id: product.id }, error: 'El título es obligatorio', scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
     const priceCents = Math.round(Number(price || 0) * 100);
     const scheduleJson = SCHEDULE_TYPES.has(type) ? buildScheduleJson(req.body) : null;
+    const financeAmountCents = type === 'finanzas' && finance_amount ? Math.round(Number(finance_amount) * 100) : null;
     const finalImageUrl = await resolveUploadedUrl(req.file, image_url ?? product.image_url);
     await db.query(
-      'UPDATE products SET type=?, title=?, description=?, content_body=?, image_url=?, price_cents=?, currency=?, is_free=?, status=?, schedule_json=? WHERE id=?',
-      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, finalImageUrl, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson, product.id]
+      'UPDATE products SET type=?, title=?, description=?, content_body=?, image_url=?, price_cents=?, currency=?, is_free=?, status=?, schedule_json=?, finance_amount_cents=? WHERE id=?',
+      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, finalImageUrl, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson, financeAmountCents, product.id]
     );
     res.redirect('/productos?flash=' + encodeURIComponent('Producto actualizado'));
   } catch (err) {
