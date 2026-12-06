@@ -1,5 +1,5 @@
-// Sube un backup a Cloudflare R2 (bucket PRIVADO de backups) y borra de R2 los
-// que pasen de KEEP_DAYS. Usa las mismas credenciales R2 de Ajustes
+// Sube un backup a Cloudflare R2 (bucket PRIVADO de backups) y deja en R2 solo
+// el último (KEEP_COUNT, por defecto 1). Usa las mismas credenciales R2 de Ajustes
 // (site_settings) y el bucket indicado en `r2_backup_bucket` (o la variable
 // R2_BACKUP_BUCKET).
 //
@@ -18,18 +18,20 @@ const PREFIX = 'backups/nexora/';
 // nombre que genera backup-mysql.sh; nunca se toca nada más del bucket.
 const OWN_BACKUP = /^backups\/nexora\/[A-Za-z0-9_]+_\d{8}_\d{6}_[0-9a-f]{16}\.sql\.gz\.enc$/;
 
-// Claves de R2 que ya superaron la retención (función pura, con prueba).
-function expiredKeys(objects, keepDays, now = Date.now()) {
-  const limit = now - keepDays * 24 * 3600 * 1000;
+// Claves de R2 de NUESTROS backups que sobran: se conservan solo los `keep`
+// más recientes (por defecto 1: siempre queda el último, el resto se borra).
+function staleKeys(objects, keep = 1) {
   return objects
-    .filter((o) => o.Key && OWN_BACKUP.test(o.Key) && o.LastModified && new Date(o.LastModified).getTime() < limit)
+    .filter((o) => o.Key && OWN_BACKUP.test(o.Key) && o.LastModified)
+    .sort((a, b) => new Date(b.LastModified) - new Date(a.LastModified))
+    .slice(Math.max(keep, 1))
     .map((o) => o.Key);
 }
 
 async function main() {
   const file = process.argv[2];
   if (!file || !fs.existsSync(file)) throw new Error('Uso: node scripts/upload-backup.js /ruta/al/backup.sql.gz');
-  const keepDays = Number(process.env.KEEP_DAYS_R2 || process.env.KEEP_DAYS || 14);
+  const keep = Number(process.env.KEEP_COUNT || 1);
 
   const { PutObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } = require('@aws-sdk/client-s3');
   const settings = require('../lib/settings');
@@ -62,14 +64,14 @@ async function main() {
   console.log(`R2 OK s3://${bucket}/${key}`);
 
   const listed = await step('Listado', new ListObjectsV2Command({ Bucket: bucket, Prefix: PREFIX }));
-  const old = expiredKeys(listed.Contents || [], keepDays);
+  const old = staleKeys(listed.Contents || [], keep);
   if (old.length) {
     await step('Limpieza', new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: old.map((Key) => ({ Key })) } }));
-    console.log(`R2: eliminados ${old.length} backups con más de ${keepDays} días`);
+    console.log(`R2: eliminados ${old.length} backups anteriores (se conservan los ${keep} más recientes)`);
   }
 }
 
-module.exports = { expiredKeys };
+module.exports = { staleKeys };
 
 if (require.main === module) {
   main().then(() => process.exit(0)).catch((e) => { console.error('Error R2:', e.message); process.exit(1); });

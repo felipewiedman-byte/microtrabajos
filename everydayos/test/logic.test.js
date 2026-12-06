@@ -160,18 +160,22 @@ const SCHEDULE = JSON.stringify([
     assert.strictEqual(into('events').length, 0);
   });
 
-  await t('backups R2: solo expiran los de backups/ con más de N días', () => {
-    const { expiredKeys } = require('../scripts/upload-backup');
-    const now = Date.parse('2026-12-20T00:00:00Z');
-    const day = (d) => new Date(now - d * 86400000).toISOString();
-    const r = expiredKeys([
-      { Key: 'backups/nexora/everydayos_20261101_030000_0123456789abcdef.sql.gz.enc', LastModified: day(20) },
-      { Key: 'backups/nexora/everydayos_20261217_030000_0123456789abcdef.sql.gz.enc', LastModified: day(3) },
-      { Key: 'backups/otro-sistema.sql.gz', LastModified: day(90) },
-      { Key: 'backups/nexora/notas-mias.txt', LastModified: day(90) },
-      { Key: 'otra-carpeta/viejo.png', LastModified: day(90) },
-    ], 14, now);
-    assert.deepStrictEqual(r, ['backups/nexora/everydayos_20261101_030000_0123456789abcdef.sql.gz.enc']);
+  await t('backups R2: solo queda el último de los NUESTROS; lo demás no se toca', () => {
+    const { staleKeys } = require('../scripts/upload-backup');
+    const objs = [
+      { Key: 'backups/nexora/everydayos_20261204_030000_0123456789abcdef.sql.gz.enc', LastModified: '2026-12-04T03:00:00Z' },
+      { Key: 'backups/nexora/everydayos_20261206_030000_fedcba9876543210.sql.gz.enc', LastModified: '2026-12-06T03:00:00Z' },
+      { Key: 'backups/nexora/everydayos_20261205_030000_aaaaaaaaaaaaaaaa.sql.gz.enc', LastModified: '2026-12-05T03:00:00Z' },
+      { Key: 'backups/vitrina-2026-11-22.db', LastModified: '2026-11-22T04:30:00Z' },
+      { Key: 'backups/nexora/notas-mias.txt', LastModified: '2026-01-01T00:00:00Z' },
+      { Key: 'nexora/logo.png', LastModified: '2026-01-01T00:00:00Z' },
+    ];
+    assert.deepStrictEqual(staleKeys(objs, 1).sort(), [
+      'backups/nexora/everydayos_20261204_030000_0123456789abcdef.sql.gz.enc',
+      'backups/nexora/everydayos_20261205_030000_aaaaaaaaaaaaaaaa.sql.gz.enc',
+    ]);
+    assert.deepStrictEqual(staleKeys(objs.slice(1, 2), 1), []); // con uno solo, nunca lo borra
+    assert.strictEqual(staleKeys(objs, 2).length, 1);
   });
 
   console.log(`Pruebas de lógica: ${passed} ok.`);

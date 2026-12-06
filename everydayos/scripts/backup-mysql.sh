@@ -18,7 +18,7 @@ set -euo pipefail
 DB_NAME="${DB_NAME:-everydayos}"
 BACKUP_DIR="${BACKUP_DIR:-/root/backups_nexora}"
 DEFAULTS_FILE="${DEFAULTS_FILE:-/root/.nexora-backup.cnf}"
-KEEP_DAYS="${KEEP_DAYS:-14}"
+KEEP_COUNT="${KEEP_COUNT:-1}"   # cuántos backups locales conservar (el más reciente)
 
 [ -f "$DEFAULTS_FILE" ] || { echo "Falta $DEFAULTS_FILE (ver cabecera del script)" >&2; exit 1; }
 perm=$(stat -c '%a' "$DEFAULTS_FILE")
@@ -35,7 +35,8 @@ gzip -t "$tmp" && [ "$(stat -c '%s' "$tmp")" -gt 200 ] || { rm -f "$tmp"; echo "
 mv "$tmp" "$out"
 chmod 600 "$out"
 
-find "$BACKUP_DIR" -maxdepth 1 -name "${DB_NAME}_*.sql.gz" -mtime +"$KEEP_DAYS" -delete
+# Retención local: solo los KEEP_COUNT más recientes de este script; no toca otros archivos.
+ls -1t "$BACKUP_DIR"/${DB_NAME}_[0-9]*_[0-9]*.sql.gz 2>/dev/null | tail -n +$((KEEP_COUNT + 1)) | xargs -r rm -f --
 echo "$(date '+%F %T') OK local $out ($(du -h "$out" | cut -f1))"
 
 # Copia fuera del servidor: Cloudflare R2. Se CIFRA con AES-256 antes de subir
