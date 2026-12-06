@@ -177,6 +177,15 @@ const PAGES = {
     faq: [{ q: '¿Mis datos personales se comparten?', a: 'No. Solo lo que anotas dentro de Hogar lo ven los miembros.' }, { q: '¿Cómo se calcula quién debe?', a: 'Se suma lo que cada persona puso este mes en gastos del hogar y se reparte en partes iguales.' }],
     keywords: ['familia', 'pareja', 'compartir', 'casa', 'compras', 'mercado', 'deudas'],
   },
+  avisos: {
+    label: 'Avisos', icon: 'bot', path: '/avisos',
+    intro: 'Elige qué te llega a tu correo: facturas por vencer, novedades de tu familia y tu resumen semanal.',
+    does: ['Activar o apagar cada tipo de aviso.', 'Ver a qué correo te escribimos.'],
+    steps: [{ sel: '@form', title: 'Elige tus avisos', text: 'Marca los que quieras y pulsa Guardar.' }],
+    tips: ['Los avisos de facturas llegan el día que empieza tu aviso previo y no se repiten.', 'Las novedades de Familia se agrupan en un solo correo.'],
+    faq: [{ q: '¿A qué correo llegan?', a: 'Al correo con el que te registraste.' }],
+    keywords: ['avisos', 'correo', 'email', 'notificaciones', 'alertas'],
+  },
   telegram: {
     label: 'Telegram', icon: 'bot', path: '/telegram',
     intro: 'Anota gastos, ingresos y tareas desde Telegram escribiendo un mensaje corto, sin abrir NEXORA.',

@@ -314,6 +314,8 @@ const MIGRATIONS = [
     user_id INT NOT NULL PRIMARY KEY,
     weekly_email TINYINT(1) NOT NULL DEFAULT 0,
     last_digest DATE NULL,
+    email_dues TINYINT(1) NOT NULL DEFAULT 1,
+    email_family TINYINT(1) NOT NULL DEFAULT 1,
     CONSTRAINT fk_user_prefs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
@@ -360,6 +362,8 @@ const MIGRATIONS = [
     due_date DATE NULL,
     item_date DATE NOT NULL,
     is_done TINYINT(1) NOT NULL DEFAULT 0,
+    notified TINYINT(1) NOT NULL DEFAULT 0,
+    reminded_for DATE NULL,
     created_by INT NOT NULL,
     done_by INT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

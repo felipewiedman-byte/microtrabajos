@@ -116,10 +116,10 @@ async function processDueDues() {
   const hour = new Date().getHours();
   if (hour < 7 || hour >= 21) return;
   const rows = await db.query(
-    `SELECT id, user_id, title, amount, due_date, notify_email, DATEDIFF(due_date, CURDATE()) AS days
-       FROM dues
-      WHERE is_paid = 0 AND (reminded_for IS NULL OR reminded_for <> due_date)
-        AND DATE_SUB(due_date, INTERVAL remind_days DAY) <= CURDATE()
+    `SELECT d.id, d.user_id, d.title, d.amount, d.due_date, d.notify_email, COALESCE(p.email_dues, 1) AS email_ok, DATEDIFF(d.due_date, CURDATE()) AS days
+       FROM dues d LEFT JOIN user_prefs p ON p.user_id = d.user_id
+      WHERE d.is_paid = 0 AND (d.reminded_for IS NULL OR d.reminded_for <> d.due_date)
+        AND DATE_SUB(d.due_date, INTERVAL d.remind_days DAY) <= CURDATE()
       LIMIT 200`
   );
   for (const d of rows) {
@@ -128,11 +128,51 @@ async function processDueDues() {
     const msg = `${d.title}${money} ${when}`;
     try {
       await sendPush(d.user_id, msg);
-      if (d.notify_email) await sendEmailReminder(d.user_id, msg);
+      if (d.notify_email && Number(d.email_ok)) await sendEmailReminder(d.user_id, msg);
     } catch (err) {
       console.error('[notify] error aviso de vencimiento', d.id, err.message);
     }
     await db.query('UPDATE dues SET reminded_for = due_date WHERE id = ?', [d.id]);
+  }
+}
+
+// Hogar compartido: (1) un solo correo por persona con lo nuevo que agregaron los demás
+// (se espera 2 minutos para agrupar), y (2) aviso de facturas del hogar 3 días antes.
+async function houseMembers(houseId) {
+  return db.query('SELECT u.id, u.name, u.email, COALESCE(p.email_family, 1) AS ok FROM household_members m JOIN users u ON u.id = m.user_id LEFT JOIN user_prefs p ON p.user_id = u.id WHERE m.household_id = ?', [houseId]);
+}
+const KIND = { tarea: 'Tarea', compra: 'Compra', factura: 'Factura', gasto: 'Gasto' };
+async function processFamily() {
+  const host = await settings.getSetting('smtp_host');
+  if (!host) return;
+  const fresh = await db.query("SELECT i.id, i.household_id, i.kind, i.title, i.amount, i.created_by, h.name AS house FROM household_items i JOIN households h ON h.id = i.household_id WHERE i.notified = 0 AND i.created_at <= DATE_SUB(NOW(), INTERVAL 2 MINUTE) ORDER BY i.id LIMIT 200");
+  const byHouse = new Map();
+  fresh.forEach((i) => { if (!byHouse.has(i.household_id)) byHouse.set(i.household_id, []); byHouse.get(i.household_id).push(i); });
+  for (const [houseId, items] of byHouse) {
+    try {
+      const members = await houseMembers(houseId);
+      const nameOf = (id) => ((members.find((m) => m.id === id) || {}).name || 'Alguien').split(' ')[0];
+      for (const m of members) {
+        const mine = items.filter((i) => i.created_by !== m.id);
+        if (!mine.length || !Number(m.ok)) continue;
+        const lines = mine.map((i) => `• ${nameOf(i.created_by)} agregó ${KIND[i.kind] || 'algo'}: ${i.title}${i.amount ? ' ($' + Number(i.amount).toLocaleString('es-CO') + ')' : ''}`);
+        await sendEmail(m.id, `Novedades en ${items[0].house}`, (row) => `Hola ${row.name || ''},\n\nLo nuevo en tu hogar “${items[0].house}”:\n\n${lines.join('\n')}\n\nRevísalo en NEXORA, menú «Familia». Puedes cambiar estos avisos en el menú «Avisos».\n\n— NEXORA`);
+      }
+    } catch (err) { console.error('[notify] error aviso de hogar', houseId, err.message); }
+    await db.query(`UPDATE household_items SET notified = 1 WHERE id IN (${items.map(() => '?').join(',')})`, items.map((i) => i.id));
+  }
+  const hour = new Date().getHours();
+  if (hour < 7 || hour >= 21) return;
+  const dues = await db.query("SELECT id, household_id, title, amount, due_date, DATEDIFF(due_date, CURDATE()) AS days FROM household_items WHERE kind = 'factura' AND is_done = 0 AND due_date IS NOT NULL AND (reminded_for IS NULL OR reminded_for <> due_date) AND DATE_SUB(due_date, INTERVAL 3 DAY) <= CURDATE() LIMIT 100");
+  for (const d of dues) {
+    try {
+      const when = d.days < 0 ? `venció hace ${-d.days} día(s)` : d.days === 0 ? 'vence hoy' : d.days === 1 ? 'vence mañana' : `vence en ${d.days} días`;
+      for (const m of await houseMembers(d.household_id)) {
+        if (!Number(m.ok)) continue;
+        await sendEmail(m.id, `Factura del hogar: ${d.title}`, (row) => `Hola ${row.name || ''},\n\nLa factura del hogar “${d.title}”${d.amount ? ' ($' + Number(d.amount).toLocaleString('es-CO') + ')' : ''} ${when}.\n\nRevísala en NEXORA, menú «Familia».\n\n— NEXORA`);
+      }
+    } catch (err) { console.error('[notify] error factura del hogar', d.id, err.message); }
+    await db.query('UPDATE household_items SET reminded_for = due_date WHERE id = ?', [d.id]);
   }
 }
 
@@ -142,7 +182,8 @@ function startScheduler() {
     processDueReminders().catch((err) => console.error('[notify] scheduler error', err.message));
     processDueDues().catch((err) => console.error('[notify] facturas error', err.message));
     processWeeklyDigest().catch((err) => console.error('[notify] resumen semanal error', err.message));
+    processFamily().catch((err) => console.error('[notify] hogar error', err.message));
   }, 60 * 1000);
 }
 
-module.exports = { startScheduler, processDueReminders, processDueDues, processWeeklyDigest, sendEmail, configureWebPush };
+module.exports = { startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, sendEmail, configureWebPush };

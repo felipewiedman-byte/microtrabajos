@@ -64,10 +64,8 @@
       <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="r-mail">
         <h3 id="r-mail" class="font-bold text-[14px] mb-1">Recíbelo por correo</h3>
         <p class="text-[12.5px] text-slate-500 leading-relaxed mb-3">Cada domingo por la tarde te enviamos este resumen, sin que abras la app.</p>
-        <form method="post" action="/resumen/correo" class="flex items-center gap-3">
-          <label class="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" name="weeklyEmail" value="1" <%= weeklyEmail ? 'checked' : '' %>> Enviarme el resumen semanal</label>
-          <button class="ml-auto text-[12px] font-bold text-white bg-[#246bfd] hover:bg-[#1455d9] rounded-lg px-3.5 py-2" type="submit">Guardar</button>
-        </form>
+        <p class="text-[12.5px] mb-2"><%= weeklyEmail ? '✓ Activado' : 'Desactivado' %></p>
+        <a href="/avisos" class="inline-block text-[12px] font-bold text-white bg-[#246bfd] hover:bg-[#1455d9] rounded-lg px-3.5 py-2">Gestionar mis avisos</a>
         <% if (!smtpOk) { %><p class="mt-2 text-[11.5px] text-amber-700 bg-amber-50 rounded-lg px-3 py-2">El envío de correos aún no está configurado en este sitio. Tu preferencia queda guardada y se enviará cuando se active.</p><% } %>
       </section>
     </aside>
