@@ -85,7 +85,7 @@ async function check(userId, planId, n, today) {
       const gid = await ensureGoal(userId, pl, pack, q);
       if (gid) { const r = await db.query('INSERT INTO savings_deposits (goal_id, user_id, amount, note, dep_date) VALUES (?, ?, ?, ?, ?)', [gid, userId, d.amount, clip('Plan · día ' + n, 120), today]); kind = 'dep'; ref = r.insertId; }
     } else if (pack.effect === 'workout' || pack.effect === 'habit') {
-      const r = await db.query('INSERT INTO module_items (user_id, module, title, category, item_date, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?)', [userId, pack.effect === 'workout' ? 'fitness' : 'habitos', clip(`${pack.title} · día ${n}`, 255), 'Plan guiado', today, 'hecho', clip(d.title, 500)]);
+      const r = await db.query('INSERT INTO module_items (user_id, module, title, category, item_date, status, notes, number_value) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [userId, pack.effect === 'workout' ? 'fitness' : 'habitos', clip(`${d.activity ? d.activity + ' · ' : ''}${pack.title} · día ${n}`, 255), 'Plan guiado', today, 'hecho', clip(d.title, 500), d.minutes || null]);
       kind = 'item'; ref = r.insertId;
     } else if (pack.effect === 'study') {
       const r = await db.query('INSERT INTO study_sessions (user_id, session_date, minutes, notes) VALUES (?, ?, ?, ?)', [userId, today, q.minutes || 30, clip(`${pack.title} · día ${n}: ${d.title}`, 500)]);
@@ -130,11 +130,11 @@ async function abandon(userId, planId) {
 }
 
 // Productos del catálogo (borrador) que aún no existen en la tienda. Lo usa el admin.
-async function loadCatalog(status) {
+async function loadCatalog(status, onlyKeys) {
   const have = new Set((await db.query('SELECT pack_key FROM products WHERE pack_key IS NOT NULL')).map((r) => r.pack_key));
   let n = 0;
   for (const pk of packs.PACKS) {
-    if (have.has(pk.key)) continue;
+    if (have.has(pk.key) || (onlyKeys && !onlyKeys.includes(pk.key))) continue;
     await db.query("INSERT INTO products (type, title, description, content_body, price_cents, currency, is_free, status, pack_key) VALUES (?, ?, ?, ?, ?, 'COP', ?, ?, ?)", [pk.type, pk.title, clip(pk.tagline + ' ' + pk.description, 2000), packs.syllabus(pk), pk.priceCop * 100, pk.priceCop === 0 ? 1 : 0, status === 'activo' ? 'activo' : 'borrador', pk.key]);
     n++;
   }
@@ -144,9 +144,15 @@ async function loadCatalog(status) {
 // Primera vez: deja los planes ya publicados en la Tienda (una sola vez; si el admin borra uno, no se recrea).
 async function seedOnce() {
   const st = require('./settings');
-  if (await st.getSetting('packs_seeded')) return 0;
+  if (await st.getSetting('packs_seeded')) {
+    // Tiendas ya sembradas: añade una sola vez los planes de calorías nuevos.
+    if (await st.getSetting('packs_seeded_cal')) return 0;
+    await st.setSetting('packs_seeded_cal', '1');
+    return loadCatalog('activo', ['quema-calorias-14', 'control-calorias-30', 'hiit-quema-grasa-4-semanas']);
+  }
   const n = await loadCatalog('activo');
   await st.setSetting('packs_seeded', '1');
+  await st.setSetting('packs_seeded_cal', '1');
   return n;
 }
 

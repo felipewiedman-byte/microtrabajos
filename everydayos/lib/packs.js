@@ -311,7 +311,65 @@ function menu14() {
   };
 }
 
-const PACKS = [reto30(), reto52(), alcancia90(), fondoEmergencia(), ahorro503020(), hormiga21(), deudas90(), plancha30(), casa4(), caminar21(), correr8(), habitos21(), estudio30(), menu14()];
+// ---------------------------------------------------------------- CALORÍAS (usan lib/health.js: cada día queda con minutos y NEXORA calcula las kcal)
+const minutesFor = (met, kcal, kg) => Math.max(10, Math.round(kcal / (met * kg / 60) / 5) * 5);
+const BURN = [['Caminata rápida', 4.3], ['Bicicleta', 7.5], ['Baile', 5.5], ['Trote suave', 7], ['Pesas', 5], ['HIIT en casa', 8]];
+function quema14() {
+  return {
+    key: 'quema-calorias-14', type: 'fitness', title: 'Quema tus calorías: 14 días a tu meta', emoji: '🔥',
+    tagline: 'Dime cuántas calorías quieres quemar al día y NEXORA arma la actividad y los minutos exactos.',
+    description: 'Eliges tu meta diaria de calorías y tu peso. Cada día el plan te propone una actividad distinta (caminata, bicicleta, baile, trote, pesas, HIIT) con los minutos necesarios para llegar a tu meta. Al marcarlo queda en Fitness con sus calorías calculadas, y un día a la semana descansas.',
+    priceCop: 8900, days: 14, effect: 'workout', section: 'Fitness',
+    params: [{ key: 'kcal', label: 'Calorías a quemar por día', def: 300, min: 100, max: 900 }, { key: 'kg', label: 'Tu peso en kg', def: 70, min: 35, max: 200 }], goal: null,
+    day(n, q) {
+      if (n % 7 === 0) return { title: 'Descanso activo', detail: 'Hoy descansa: camina suave 15 minutos y estira. Tu cuerpo también quema calorías recuperándose.', rest: true };
+      const [name, met] = BURN[(n - 1) % BURN.length], min = minutesFor(met, q.kcal, q.kg);
+      return { title: `${name}: ${min} minutos`, detail: `Día ${n} de 14. ${min} minutos de ${name.toLowerCase()} queman cerca de ${q.kcal} kcal con ${q.kg} kg. Al marcarlo, NEXORA lo suma a tus calorías quemadas de Fitness. ${SAFE}`, activity: name, minutes: min };
+    },
+  };
+}
+
+const SPLIT = [['Desayuno', 0.25], ['Almuerzo', 0.35], ['Merienda', 0.15], ['Cena', 0.25]];
+const KTIPS = [
+  'Llena la mitad del plato con verduras: ocupa espacio y casi no suma calorías.',
+  'Las bebidas azucaradas suman calorías que no sacian. Cambia una por agua hoy.',
+  'Come despacio: la saciedad tarda unos 20 minutos en llegar.',
+  'Incluye proteína en cada comida (huevo, pollo, legumbres): te mantiene lleno más tiempo.',
+  'Planea la merienda para no llegar con hambre extrema a la cena.',
+  'Los fritos y las salsas esconden muchas calorías: pide o cocina al horno cuando puedas.',
+  'Un día no define el plan. Si te pasaste, vuelve a tu meta en la siguiente comida.',
+];
+function calorias30() {
+  return {
+    key: 'control-calorias-30', type: 'nutricion', title: 'Control de calorías: 30 días', emoji: '🥗',
+    tagline: 'Tu meta diaria de calorías repartida por comida, con registro automático en Alimentación.',
+    description: 'Fijas tu meta diaria y el plan te dice cuántas calorías te tocan en desayuno, almuerzo, merienda y cena. Registras lo que comes escribiéndolo normal ("2 huevos y arepa") y NEXORA calcula las calorías solo y te muestra cuánto llevas hoy. Marca cada día cuando lo cumplas.',
+    priceCop: 9900, days: 30, effect: 'none', section: 'Alimentación',
+    params: [{ key: 'kcal', label: 'Meta de calorías por día', def: 2000, min: 1200, max: 4000 }], goal: null,
+    day(n, q) {
+      const split = SPLIT.map(([m, f]) => `${m} ≈ ${Math.round(q.kcal * f / 10) * 10}`).join(' · ');
+      const hito = n % 7 === 0 ? ' Semana completada: mira tu promedio y ajusta si hace falta.' : '';
+      return { title: `Hoy: hasta ${q.kcal.toLocaleString('es-CO')} kcal`, detail: `Día ${n} de 30. Reparte así (kcal): ${split}. Registra cada comida en Alimentación y mira el total del día.${hito} Consejo: ${KTIPS[(n - 1) % KTIPS.length]}` };
+    },
+  };
+}
+
+function hiit4() {
+  return {
+    key: 'hiit-quema-grasa-4-semanas', type: 'fitness', title: 'HIIT en casa: 4 semanas', emoji: '⚡',
+    tagline: 'Sesiones cortas e intensas que suben de 10 a 25 minutos, con las calorías calculadas.',
+    description: 'Cuatro semanas de intervalos de alta intensidad sin equipo: cada sesión alterna esfuerzo y pausa y dura un poco más que la anterior. Tres sesiones por semana y caminata en los demás días. Cada sesión queda en Fitness con sus calorías estimadas según tu peso.',
+    priceCop: 11900, days: 28, effect: 'workout', section: 'Fitness', params: [], goal: null,
+    day(n) {
+      const w = weekOf(n), d = dow(n), min = 10 + (w - 1) * 5;
+      if (d === 0 || d === 2 || d === 4) return { title: `HIIT de ${min} minutos`, detail: `Calienta 3 minutos. Luego alterna ${30 + w * 5} segundos fuerte (saltos, sentadillas con salto, escaladores, burpees suaves) y ${40 - w * 5} segundos de pausa hasta completar ${min} minutos. Estira 3 minutos al final. ${SAFE}`, activity: 'HIIT', minutes: min };
+      if (d === 6) return { title: 'Descanso', detail: 'Hoy descansa, toma agua y duerme bien: es cuando el cuerpo se adapta.', rest: true };
+      return { title: 'Caminata de 20 minutos', detail: 'Camina a paso ligero 20 minutos. Recuperas sin parar del todo.', rest: true };
+    },
+  };
+}
+
+const PACKS = [reto30(), reto52(), alcancia90(), fondoEmergencia(), ahorro503020(), hormiga21(), deudas90(), plancha30(), casa4(), caminar21(), correr8(), habitos21(), estudio30(), menu14(), quema14(), calorias30(), hiit4()];
 const BY_KEY = Object.fromEntries(PACKS.map((p) => [p.key, p]));
 
 const get = (key) => BY_KEY[key] || null;
