@@ -14,6 +14,14 @@ const DEFAULTS = {
   paypal_client_id: '',
   paypal_secret: '',
   paypal_mode: 'sandbox',
+  reminder_minutes_before: '30',
+  vapid_public_key: '',
+  vapid_private_key: '',
+  smtp_host: '',
+  smtp_port: '587',
+  smtp_user: '',
+  smtp_pass: '',
+  smtp_from: '',
 };
 
 async function getAllSettings() {

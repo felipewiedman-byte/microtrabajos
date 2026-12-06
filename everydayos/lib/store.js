@@ -1,4 +1,5 @@
 const db = require('./db');
+const schedule = require('./schedule');
 
 // Al comprar/agregar un producto de la tienda, además de quedar listado en
 // "Mis compras", su contenido se crea de verdad dentro de la sección de
@@ -56,6 +57,12 @@ async function unlockProductContent(userId, product) {
   }
 
   if (MODULE_ITEM_TYPES.has(product.type)) {
+    // Si el producto trae un horario estructurado (días + hora + ejercicios),
+    // se crean eventos reales y recurrentes en el Calendario, con sus
+    // recordatorios, en vez de una sola nota de texto.
+    const created = await schedule.createRoutineEvents(userId, product);
+    if (created > 0) return;
+
     await db.query(
       "INSERT INTO module_items (user_id, module, title, item_date, notes) VALUES (?, ?, ?, CURDATE(), ?)",
       [userId, product.type, title, truncate(body, 500)]

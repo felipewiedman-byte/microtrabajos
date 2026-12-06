@@ -3,8 +3,10 @@ const express = require('express');
 const session = require('express-session');
 const path = require('path');
 
+const webpush = require('web-push');
 const db = require('../lib/db');
 const settings = require('../lib/settings');
+const notify = require('../lib/notify');
 const { requireAdminAuth, redirectIfAdminAuthed, anyAdminExists, createAdmin, verifyAdminLogin, getAdminById } = require('./lib/admin-auth');
 
 const app = express();
@@ -91,6 +93,15 @@ app.get('/dashboard', requireAdminAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+app.post('/ajustes/generar-vapid', requireAdminAuth, async (req, res, next) => {
+  try {
+    const keys = webpush.generateVAPIDKeys();
+    await settings.setSettings({ vapid_public_key: keys.publicKey, vapid_private_key: keys.privateKey });
+    await notify.configureWebPush();
+    res.redirect('/ajustes?saved=1');
+  } catch (err) { next(err); }
+});
+
 app.get('/ajustes', requireAdminAuth, async (req, res, next) => {
   try {
     const all = await settings.getAllSettings();
@@ -113,10 +124,38 @@ app.post('/ajustes', requireAdminAuth, async (req, res, next) => {
       paypal_client_id: req.body.paypal_client_id || '',
       paypal_secret: req.body.paypal_secret || '',
       paypal_mode: req.body.paypal_mode === 'live' ? 'live' : 'sandbox',
+      reminder_minutes_before: String(Number(req.body.reminder_minutes_before || 30) || 30),
+      vapid_public_key: req.body.vapid_public_key || '',
+      vapid_private_key: req.body.vapid_private_key || '',
+      smtp_host: req.body.smtp_host || '',
+      smtp_port: req.body.smtp_port || '587',
+      smtp_user: req.body.smtp_user || '',
+      smtp_pass: req.body.smtp_pass || '',
+      smtp_from: req.body.smtp_from || '',
     });
+    await notify.configureWebPush();
     res.redirect('/ajustes?saved=1');
   } catch (err) { next(err); }
 });
+
+// Para Fitness/Hábitos: el admin define por día de la semana una hora y
+// los ejercicios de ese día. Esto se guarda como schedule_json y, al
+// comprarse, crea eventos reales y recurrentes en el Calendario del
+// usuario con recordatorios, en vez de un solo bloque de texto.
+const SCHEDULE_TYPES = new Set(['fitness', 'habitos']);
+const WEEKDAY_LABELS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+function buildScheduleJson(body) {
+  const days = [];
+  for (let w = 0; w < 7; w++) {
+    if (!body[`sch_on_${w}`]) continue;
+    const time = (body[`sch_time_${w}`] || '').trim();
+    const exercises = (body[`sch_exercises_${w}`] || '').trim();
+    if (!time) continue;
+    days.push({ weekday: w, time, exercises: exercises || null });
+  }
+  return days.length ? JSON.stringify(days) : null;
+}
 
 app.get('/productos', requireAdminAuth, async (req, res, next) => {
   try {
@@ -126,17 +165,18 @@ app.get('/productos', requireAdminAuth, async (req, res, next) => {
 });
 
 app.get('/productos/nuevo', requireAdminAuth, (req, res) => {
-  res.render('producto-form', { product: null, error: null });
+  res.render('producto-form', { product: null, error: null, scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
 });
 
 app.post('/productos', requireAdminAuth, async (req, res, next) => {
   try {
     const { type, title, description, content_body, image_url, price, currency, is_free, status } = req.body;
-    if (!title || !title.trim()) return res.render('producto-form', { product: req.body, error: 'El título es obligatorio' });
+    if (!title || !title.trim()) return res.render('producto-form', { product: req.body, error: 'El título es obligatorio', scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
     const priceCents = Math.round(Number(price || 0) * 100);
+    const scheduleJson = SCHEDULE_TYPES.has(type) ? buildScheduleJson(req.body) : null;
     await db.query(
-      'INSERT INTO products (type, title, description, content_body, image_url, price_cents, currency, is_free, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, (image_url || '').trim() || null, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo']
+      'INSERT INTO products (type, title, description, content_body, image_url, price_cents, currency, is_free, status, schedule_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, (image_url || '').trim() || null, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson]
     );
     res.redirect('/productos?flash=' + encodeURIComponent('Producto creado'));
   } catch (err) { next(err); }
@@ -146,7 +186,9 @@ app.get('/productos/:id/editar', requireAdminAuth, async (req, res, next) => {
   try {
     const [product] = await db.query('SELECT * FROM products WHERE id = ?', [req.params.id]);
     if (!product) return next();
-    res.render('producto-form', { product, error: null });
+    let schedule = [];
+    try { schedule = product.schedule_json ? JSON.parse(product.schedule_json) : []; } catch { schedule = []; }
+    res.render('producto-form', { product, error: null, scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule });
   } catch (err) { next(err); }
 });
 
@@ -155,11 +197,12 @@ app.post('/productos/:id', requireAdminAuth, async (req, res, next) => {
     const [product] = await db.query('SELECT * FROM products WHERE id = ?', [req.params.id]);
     if (!product) return next();
     const { type, title, description, content_body, image_url, price, currency, is_free, status } = req.body;
-    if (!title || !title.trim()) return res.render('producto-form', { product: { ...product, ...req.body, id: product.id }, error: 'El título es obligatorio' });
+    if (!title || !title.trim()) return res.render('producto-form', { product: { ...product, ...req.body, id: product.id }, error: 'El título es obligatorio', scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
     const priceCents = Math.round(Number(price || 0) * 100);
+    const scheduleJson = SCHEDULE_TYPES.has(type) ? buildScheduleJson(req.body) : null;
     await db.query(
-      'UPDATE products SET type=?, title=?, description=?, content_body=?, image_url=?, price_cents=?, currency=?, is_free=?, status=? WHERE id=?',
-      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, (image_url || '').trim() || null, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', product.id]
+      'UPDATE products SET type=?, title=?, description=?, content_body=?, image_url=?, price_cents=?, currency=?, is_free=?, status=?, schedule_json=? WHERE id=?',
+      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, (image_url || '').trim() || null, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson, product.id]
     );
     res.redirect('/productos?flash=' + encodeURIComponent('Producto actualizado'));
   } catch (err) { next(err); }

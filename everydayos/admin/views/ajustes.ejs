@@ -94,8 +94,60 @@
       </div>
     </div>
 
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <h3 class="font-bold text-[14.5px] mb-1">Avisos de rutinas (horarios)</h3>
+      <p class="text-[11.5px] text-slate-400 mb-3">Cuántos minutos antes de la hora programada se envía el aviso (dentro de la app, push y correo).</p>
+      <div class="w-40">
+        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Minutos antes</label>
+        <input type="number" min="0" name="reminder_minutes_before" value="<%= settings.reminder_minutes_before %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <h3 class="font-bold text-[14.5px] mb-1">Notificaciones push del navegador</h3>
+      <p class="text-[11.5px] text-slate-400 mb-3">Claves VAPID para enviar avisos aunque el usuario no tenga la web abierta. Si no tienes, pulsa "Generar claves".</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Clave pública</label>
+          <input type="text" name="vapid_public_key" value="<%= settings.vapid_public_key %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[11.5px] font-mono">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Clave privada</label>
+          <input type="password" name="vapid_private_key" value="<%= settings.vapid_private_key %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[11.5px] font-mono">
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <h3 class="font-bold text-[14.5px] mb-1">Correo (SMTP)</h3>
+      <p class="text-[11.5px] text-slate-400 mb-3">Servidor para enviar los recordatorios por email (ej. Gmail SMTP, SendGrid, Resend SMTP).</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Host</label>
+          <input type="text" name="smtp_host" value="<%= settings.smtp_host %>" placeholder="smtp.resend.com" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Puerto</label>
+          <input type="text" name="smtp_port" value="<%= settings.smtp_port %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Usuario</label>
+          <input type="text" name="smtp_user" value="<%= settings.smtp_user %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Contraseña / API key</label>
+          <input type="password" name="smtp_pass" value="<%= settings.smtp_pass %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Remitente</label>
+          <input type="text" name="smtp_from" value="<%= settings.smtp_from %>" placeholder="avisos@tusitio.com" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+      </div>
+    </div>
+
     <button class="self-start bg-[#246bfd] text-white font-bold text-[13.5px] px-5 py-2.5 rounded-lg shadow-sm" type="submit">Guardar ajustes</button>
   </form>
+  <form method="post" action="/ajustes/generar-vapid" class="mt-3"><button class="text-[12.5px] font-bold text-indigo-600" type="submit">Generar claves VAPID automáticamente →</button></form>
   </div>
 </div>
 </body>

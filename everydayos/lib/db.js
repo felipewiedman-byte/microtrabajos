@@ -263,6 +263,30 @@ const MIGRATIONS = [
     CONSTRAINT fk_purchases_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
     UNIQUE KEY uq_user_product (user_id, product_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    endpoint VARCHAR(500) NOT NULL,
+    p256dh VARCHAR(255) NOT NULL,
+    auth VARCHAR(255) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_push_subs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_push_endpoint (endpoint)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS reminders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    event_id INT NULL,
+    title VARCHAR(255) NOT NULL,
+    remind_at DATETIME NOT NULL,
+    channel VARCHAR(20) NOT NULL DEFAULT 'push',
+    sent TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_reminders_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_reminders_due (sent, remind_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 
 // Columnas nuevas sobre `documents` para carga real de archivos. Son
@@ -280,6 +304,12 @@ const DOCUMENT_UPLOAD_COLUMNS = [
 // acceso de un usuario sin borrar su cuenta ni sus datos.
 const USER_COLUMNS = [
   { name: 'is_suspended', ddl: "ADD COLUMN is_suspended TINYINT(1) NOT NULL DEFAULT 0" },
+];
+
+// Columna aditiva: define por día de la semana + hora + ejercicios una
+// rutina comprable estructurada (en vez de un solo bloque de texto).
+const PRODUCT_COLUMNS = [
+  { name: 'schedule_json', ddl: 'ADD COLUMN schedule_json TEXT NULL' },
 ];
 
 async function migrate() {
@@ -304,6 +334,15 @@ async function migrate() {
       );
       if (rows[0].c === 0) {
         await conn.query(`ALTER TABLE documents ${col.ddl}`);
+      }
+    }
+    for (const col of PRODUCT_COLUMNS) {
+      const [rows] = await conn.query(
+        'SELECT COUNT(*) AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
+        ['products', col.name]
+      );
+      if (rows[0].c === 0) {
+        await conn.query(`ALTER TABLE products ${col.ddl}`);
       }
     }
   } finally {

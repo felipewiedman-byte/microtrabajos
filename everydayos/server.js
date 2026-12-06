@@ -12,6 +12,7 @@ const { computeDashboard } = require('./lib/stats');
 const settings = require('./lib/settings');
 const payments = require('./lib/payments');
 const store = require('./lib/store');
+const notify = require('./lib/notify');
 
 const app = express();
 const PORT = process.env.PORT || 3100;
@@ -1160,6 +1161,20 @@ app.get('/mis-compras', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+app.post('/push/suscribir', requireAuth, async (req, res) => {
+  const { endpoint, keys } = req.body || {};
+  if (!endpoint || !keys || !keys.p256dh || !keys.auth) return res.status(400).json({ ok: false });
+  try {
+    await db.query(
+      'INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), p256dh = VALUES(p256dh), auth = VALUES(auth)',
+      [req.session.userId, endpoint, keys.p256dh, keys.auth]
+    );
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ ok: false });
+  }
+});
+
 app.get('/modulos', requireAuth, (req, res) => {
   res.render('modulos', { user: res.locals.user, modules: MODULES });
 });
@@ -1204,6 +1219,7 @@ db.ping()
   .then(() => {
     app.listen(PORT, () => {
       console.log(`NEXORA escuchando en http://localhost:${PORT}`);
+      notify.startScheduler();
     });
   })
   .catch((err) => {
