@@ -153,9 +153,18 @@
         <div><div class="flex justify-between text-[11px] font-semibold text-slate-500 mb-1"><span>Ingresos</span><span class="text-emerald-600">$<%= stats.income.toLocaleString('es-CO') %></span></div><div class="h-2 rounded-full bg-slate-100 overflow-hidden" data-bar="<%= Math.round(stats.income / finMax * 100) %>"><i class="block h-full rounded-full bg-emerald-500" style="width:0"></i></div></div>
         <div><div class="flex justify-between text-[11px] font-semibold text-slate-500 mb-1"><span>Gastos</span><span class="text-rose-600">$<%= stats.expense.toLocaleString('es-CO') %></span></div><div class="h-2 rounded-full bg-slate-100 overflow-hidden" data-bar="<%= Math.round(stats.expense / finMax * 100) %>"><i class="block h-full rounded-full bg-rose-500" style="width:0"></i></div></div>
       </div>
-      <div class="flex-1 min-h-[70px]"><canvas id="miniTrendChart" role="img" aria-label="Evolución de tu balance en los últimos meses"></canvas></div>
+      <p class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wide mb-1">Balance por mes</p>
+      <div class="h-[110px] shrink-0"><canvas id="miniTrendChart" role="img" aria-label="Evolución de tu balance en los últimos meses"></canvas></div>
       <div class="hidden"><canvas id="miniDonutChart" aria-hidden="true"></canvas></div>
-      <% if (!stats.transactions.length) { %><a href="/finanzas" class="mt-2 text-[11.5px] font-bold text-[#246bfd]">Registra tu primer movimiento →</a><% } %>
+      <% if (!stats.transactions.length) { %><a href="/finanzas" class="mt-auto pt-2 text-[11.5px] font-bold text-[#246bfd]">Registra tu primer movimiento →</a><% } else { %>
+      <div class="mt-3 pt-3 border-t border-slate-100 flex-1">
+        <p class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Últimos movimientos</p>
+        <ul class="flex flex-col gap-1.5">
+          <% stats.transactions.slice(0, 4).forEach(function (t) { %>
+            <li class="flex items-center gap-2 text-[12px]"><span class="w-1.5 h-1.5 rounded-full shrink-0 <%= t.type === 'ingreso' ? 'bg-emerald-500' : 'bg-rose-500' %>"></span><span class="flex-1 min-w-0 truncate font-semibold text-slate-700"><%= t.description || t.category %></span><span class="font-bold <%= t.type === 'ingreso' ? 'text-emerald-600' : 'text-rose-600' %>"><%= t.type === 'ingreso' ? '+' : '-' %>$<%= Number(t.amount).toLocaleString('es-CO') %></span></li>
+          <% }); %>
+        </ul>
+      </div><% } %>
     </section>
   </div>
 
@@ -317,9 +326,9 @@
     var list = (by[sel] || []).slice().sort(function (a, b) { return (a.t || '99').localeCompare(b.t || '99'); });
     dayList.classList.remove('nx-swap'); void dayList.offsetWidth; dayList.classList.add('nx-swap');
     if (!list.length) { dayList.innerHTML = '<li class="text-[12px] text-slate-500">Nada agendado este día. <a class="font-bold text-[#246bfd]" href="/calendario">Añadir un evento →</a></li>'; return; }
-    dayList.innerHTML = list.slice(0, 5).map(function (i) {
+    dayList.innerHTML = list.slice(0, 3).map(function (i) {
       return '<li><a href="' + (i.k === 'task' ? '/tareas' : '/calendario') + '" class="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-slate-50"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:' + (i.k === 'task' ? '#246bfd' : '#8b5cf6') + '"></span><span class="text-[11px] font-bold text-slate-400 w-10 shrink-0">' + (i.t || '') + '</span><span class="flex-1 min-w-0 truncate text-[12.5px] font-semibold ' + (i.x ? 'line-through text-slate-400' : 'text-slate-700') + '">' + esc(i.l) + '</span></a></li>';
-    }).join('') + (list.length > 5 ? '<li class="text-[11.5px] text-slate-500">y ' + (list.length - 5) + ' más…</li>' : '');
+    }).join('') + (list.length > 3 ? '<li class="text-[11.5px] text-slate-500">y ' + (list.length - 3) + ' más…</li>' : '');
   }
   function renderGrid() {
     var y = view.getFullYear(), m = view.getMonth();
@@ -365,20 +374,19 @@
 </script>
 <script>
   new Chart(document.getElementById('miniTrendChart'), {
-    type: 'line',
+    type: 'bar',
     data: {
       labels: <%- safeJson(stats.monthlyTrend.map(m => m.label)) %>,
       datasets: [{
         data: <%- safeJson(stats.monthlyTrend.map(m => m.balance)) %>,
-        borderColor: '#246bfd', borderWidth: 2.5, tension: 0.4, pointRadius: 0,
-        fill: true, backgroundColor: (ctx) => { const g = ctx.chart.ctx.createLinearGradient(0,0,0,100); g.addColorStop(0,'rgba(36,107,253,.22)'); g.addColorStop(1,'rgba(36,107,253,0)'); return g; }
+        backgroundColor: (c) => (c.raw < 0 ? '#fb7185' : '#246bfd'), borderRadius: 6, maxBarThickness: 22
       }]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      animation: { duration: 1200, easing: 'easeOutQuart' },
-      plugins: { legend: { display: false }, tooltip: { padding: 8, cornerRadius: 8, backgroundColor: '#071a43' } },
-      scales: { x: { display: false }, y: { display: false } }
+      animation: { duration: 900, easing: 'easeOutQuart', delay: (c) => c.dataIndex * 80 },
+      plugins: { legend: { display: false }, tooltip: { padding: 8, cornerRadius: 8, backgroundColor: '#071a43', callbacks: { label: (c) => ' Balance: $' + Number(c.raw).toLocaleString('es-CO') } } },
+      scales: { x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 9 }, color: '#94a3b8' } }, y: { display: false, beginAtZero: true } }
     }
   });
 

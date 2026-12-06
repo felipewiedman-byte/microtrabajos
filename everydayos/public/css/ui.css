@@ -26,7 +26,7 @@ button:not(:disabled):active, a.nx-press:active { transform:scale(.96); }
 /* Calendario compacto de Mi espacio */
 .nx-cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; text-align:center; }
 .nx-cal-grid .h { font-size:10px; font-weight:700; color:#94a3b8; padding:4px 0; }
-.nx-day { position:relative; aspect-ratio:1/1; max-height:34px; border-radius:10px; font-size:12px; font-weight:600; color:#334155; background:transparent; border:0; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.nx-day { position:relative; aspect-ratio:1/1; max-height:28px; border-radius:10px; font-size:12px; font-weight:600; color:#334155; background:transparent; border:0; cursor:pointer; display:flex; align-items:center; justify-content:center; }
 .nx-day:hover { background:#eef3ff; }
 .nx-day.out { color:#cbd5e1; }
 .nx-day.today { background:#246bfd; color:#fff; box-shadow:0 6px 14px -6px rgba(36,107,253,.7); }
