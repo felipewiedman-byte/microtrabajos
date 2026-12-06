@@ -90,6 +90,8 @@
       if (getComputedStyle(b).position === 'static') b.style.position = 'relative'; b.style.overflow = 'hidden'; b.appendChild(w); setTimeout(function () { w.remove(); }, 650);
     });
   }
-  function boot() { ripples(); reveal(); countUp(); bars(); lifts(); transitions(); organize(); }
+  function navActive() { var a = document.querySelector('nav a.bg-\\[\\#2457d6\\]'), n = a && a.closest('nav'); if (!n) return; var d = a.getBoundingClientRect().bottom - n.getBoundingClientRect().bottom; if (d > 0) n.scrollTop += d + 8; }
+  function boot() { navActive(); ripples(); reveal(); countUp(); bars(); lifts(); transitions(); organize(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.addEventListener('load', navActive); setTimeout(navActive, 400);
 })();

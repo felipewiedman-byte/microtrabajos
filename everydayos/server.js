@@ -630,7 +630,14 @@ app.post('/estudios/lecciones/:id/toggle', requireAuth, async (req, res) => {
     'SELECT l.id FROM lessons l JOIN courses c ON c.id = l.course_id WHERE l.id = ? AND c.user_id = ?',
     [req.params.id, req.session.userId]
   );
-  if (row) await db.query('UPDATE lessons SET is_done = NOT is_done WHERE id = ?', [row.id]);
+  if (row) {
+    await db.query('UPDATE lessons SET is_done = NOT is_done WHERE id = ?', [row.id]);
+    // El avance del curso sigue a sus lecciones (se puede ajustar a mano después).
+    await db.query(
+      'UPDATE courses c SET c.progress_pct = (SELECT ROUND(100 * SUM(l.is_done) / COUNT(*)) FROM lessons l WHERE l.course_id = c.id) WHERE c.id = (SELECT course_id FROM lessons WHERE id = ?) AND c.user_id = ?',
+      [row.id, req.session.userId]
+    );
+  }
   res.redirect('/estudios');
 });
 

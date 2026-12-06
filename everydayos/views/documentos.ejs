@@ -33,7 +33,7 @@
   <% if (categoryRows.length) { %>
   <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
     <h3 class="font-bold text-[15px] mb-3">Documentos por categoría</h3>
-    <canvas id="docsCategoryChart" height="70"></canvas>
+    <div class="h-[150px]"><canvas id="docsCategoryChart" role="img" aria-label="Cantidad de documentos por categoría"></canvas></div>
   </div>
   <% } %>
 
@@ -150,10 +150,10 @@
     type: 'bar',
     data: {
       labels: <%- safeJson(categoryRows.map(r => r.category)) %>,
-      datasets: [{ data: <%- safeJson(categoryRows.map(r => r.c)) %>, backgroundColor: '#246bfd', borderRadius: 8, maxBarThickness: 44 }]
+      datasets: [{ data: <%- safeJson(categoryRows.map(r => r.c)) %>, backgroundColor: '#246bfd', borderRadius: 6, maxBarThickness: 18 }]
     },
     options: {
-      indexAxis: 'y',
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
         x: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
