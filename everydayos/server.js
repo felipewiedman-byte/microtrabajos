@@ -35,6 +35,9 @@ const PORT = process.env.PORT || 3100;
 });
 
 
+// Compresión gzip si el paquete está instalado (npm install). Sin él la app funciona igual.
+try { app.use(require('compression')()); } catch { /* opcional */ }
+
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(securityHeaders);
@@ -43,13 +46,15 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 const brand = require('./lib/brand');
 // guide.js lleva un texto con el nombre de la marca: se sirve ya reemplazado.
+let guideSrc = null; // guide.js se lee del disco una sola vez (antes: en cada petición)
 app.get('/js/guide.js', async (req, res, next) => {
   try {
-    const src = await fs.promises.readFile(path.join(__dirname, 'public', 'js', 'guide.js'), 'utf8');
-    res.type('application/javascript').set('Cache-Control', 'public, max-age=300').send(brand.apply(src, await brand.getName()));
+    if (guideSrc === null) guideSrc = await fs.promises.readFile(path.join(__dirname, 'public', 'js', 'guide.js'), 'utf8');
+    res.type('application/javascript').set('Cache-Control', 'public, max-age=300').send(brand.apply(guideSrc, await brand.getName()));
   } catch (err) { next(err); }
 });
-app.use(express.static(path.join(__dirname, 'public')));
+app.locals.assetV = Date.now().toString(36);
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '30d' }));
 
 warnIfDefaultSecret('SESSION_SECRET', process.env.SESSION_SECRET);
 if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
@@ -107,9 +112,9 @@ app.use(async (req, res, next) => {
     }
   }
   try {
-    res.locals.siteSettings = await settings.getAllSettings();
+    res.locals.siteSettings = await settings.getPublicSettings();
   } catch {
-    res.locals.siteSettings = settings.DEFAULTS;
+    res.locals.siteSettings = await settings.getPublicSettings().catch(() => ({}));
   }
   next();
 });
@@ -117,13 +122,22 @@ app.use(brand.middleware());
 
 app.get('/', (req, res) => (req.session.userId ? res.redirect('/dashboard') : res.render('landing')));
 
+// Inicia sesión con un identificador NUEVO (evita la fijación de sesión) conservando el aviso pendiente.
+function signIn(req, userId) {
+  return new Promise((resolve, reject) => req.session.regenerate((err) => {
+    if (err) return reject(err);
+    req.session.userId = userId;
+    req.session.save((e) => (e ? reject(e) : resolve()));
+  }));
+}
+
 app.get('/login', redirectIfAuthed, (req, res) => res.render('login', { error: req.query.suspended ? 'Esta cuenta está suspendida. Contacta a soporte.' : null }));
 app.post('/login', authLimiter, redirectIfAuthed, async (req, res) => {
   try {
     const user = await verifyLogin(req.body.email, req.body.password);
     if (!user) return res.render('login', { error: 'Correo o contraseña incorrectos' });
     if (user.is_suspended) return res.render('login', { error: 'Esta cuenta está suspendida. Contacta a soporte.' });
-    req.session.userId = user.id;
+    await signIn(req, user.id);
     res.redirect('/dashboard');
   } catch (err) {
     res.render('login', { error: err.message });
@@ -134,7 +148,7 @@ app.get('/register', redirectIfAuthed, (req, res) => res.render('register', { er
 app.post('/register', authLimiter, redirectIfAuthed, async (req, res) => {
   try {
     const user = await registerUser(req.body);
-    req.session.userId = user.id;
+    await signIn(req, user.id);
     res.redirect('/dashboard');
   } catch (err) {
     res.render('register', { error: err.message });
@@ -156,6 +170,12 @@ function addPackInfo(products) {
     p.pk = { span, section: pk.section, figure: g ? packsLibShared.money(g.target) : span, label: g ? 'Meta en ' + span : 'Duración del plan' };
   });
   return products;
+}
+
+// Primer día del mes siguiente a 'YYYY-MM' (para filtrar por rango y poder usar el índice de fecha).
+function nextMonthStart(month) {
+  const [y, m] = month.split('-').map(Number);
+  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
 }
 
 app.get('/dashboard', requireAuth, async (req, res, next) => {
@@ -267,7 +287,7 @@ app.get('/api/notifications', requireAuth, async (req, res, next) => {
       db.query('SELECT id, title, due_date FROM tasks WHERE user_id = ? AND is_done = 0 AND due_date IS NOT NULL AND due_date < ? ORDER BY due_date ASC LIMIT 5', [userId, today]),
       db.query('SELECT id, title, event_time FROM events WHERE user_id = ? AND event_date = ? ORDER BY event_time ASC LIMIT 5', [userId, today]),
       db.query('SELECT category, monthly_limit FROM budgets WHERE user_id = ?', [userId]),
-      db.query("SELECT category, amount FROM transactions WHERE user_id = ? AND type = 'gasto' AND tx_date LIKE ?", [userId, month + '%']),
+      db.query("SELECT category, amount FROM transactions WHERE user_id = ? AND type = 'gasto' AND tx_date >= ? AND tx_date < ?", [userId, month + '-01', nextMonthStart(month)]),
       db.query('SELECT id, title, due_date FROM dues WHERE user_id = ? AND is_paid = 0 AND due_date <= DATE_ADD(CURDATE(), INTERVAL 3 DAY) ORDER BY due_date ASC LIMIT 5', [userId]),
     ]);
     const spentByCategory = {};
@@ -1541,7 +1561,7 @@ app.get('/tienda/:id', requireAuth, async (req, res, next) => {
       [req.session.userId, req.params.id]
     );
     if (!product) return next();
-    const ss = res.locals.siteSettings;
+    const ss = await settings.getAllSettings();
     const pkLib = require('./lib/packs');
     const pack = product.pack_key ? pkLib.get(product.pack_key) : null;
     let preview = [], goal = null;
@@ -1573,7 +1593,7 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
     }
 
     const provider = req.body.provider;
-    const ss = res.locals.siteSettings;
+    const ss = await settings.getAllSettings();
     const amount = product.price_cents / 100;
     const orderResult = await db.query(
       'INSERT INTO orders (user_id, product_id, provider, amount_cents, currency, status) VALUES (?, ?, ?, ?, ?, ?)',
@@ -1630,7 +1650,7 @@ app.get('/checkout/retorno/mercadopago', requireAuth, async (req, res, next) => 
     if (!order) return res.redirect('/tienda?error=' + encodeURIComponent('Orden no encontrada'));
     if (order.status === 'pagado') return res.redirect('/mis-compras?flash=' + encodeURIComponent('Compra confirmada'));
 
-    const ss = res.locals.siteSettings;
+    const ss = await settings.getAllSettings();
     if (payment_id && ss.mercadopago_access_token) {
       const payment = await payments.getMercadoPagoPayment({ accessToken: ss.mercadopago_access_token, paymentId: payment_id });
       if (payment.status === 'approved') {
@@ -1651,7 +1671,7 @@ app.get('/checkout/retorno/paypal', requireAuth, async (req, res, next) => {
     if (!order) return res.redirect('/tienda?error=' + encodeURIComponent('Orden no encontrada'));
     if (order.status === 'pagado') return res.redirect('/mis-compras?flash=' + encodeURIComponent('Compra confirmada'));
 
-    const ss = res.locals.siteSettings;
+    const ss = await settings.getAllSettings();
     const capture = await payments.capturePaypalOrder({
       clientId: ss.paypal_client_id,
       secret: ss.paypal_secret,

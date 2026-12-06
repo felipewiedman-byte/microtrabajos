@@ -48,9 +48,9 @@ function mount(app, { requireAuth, db }) {
     try {
       const rows = await db.query('SELECT password_hash FROM users WHERE id = ?', [req.session.userId]);
       const { actual, nueva } = req.body;
-      if (!rows[0] || !bcrypt.compareSync(String(actual || ''), rows[0].password_hash)) return res.redirect('/perfil?error=' + encodeURIComponent('La contraseña actual no es correcta.'));
+      if (!rows[0] || !(await bcrypt.compare(String(actual || ''), rows[0].password_hash))) return res.redirect('/perfil?error=' + encodeURIComponent('La contraseña actual no es correcta.'));
       if (String(nueva || '').length < 8) return res.redirect('/perfil?error=' + encodeURIComponent('La nueva contraseña debe tener al menos 8 caracteres.'));
-      await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [bcrypt.hashSync(String(nueva), 10), req.session.userId]);
+      await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [await bcrypt.hash(String(nueva), 10), req.session.userId]);
       back(res, 'Contraseña actualizada.');
     } catch (e) { next(e); }
   });

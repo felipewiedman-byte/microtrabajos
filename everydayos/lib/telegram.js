@@ -93,7 +93,9 @@ async function handleText(chatId, text) {
 
 const hits = new Map(); // límite simple por chat: 30 mensajes por minuto
 function allowed(chatId) {
-  const now = Date.now(); const arr = (hits.get(chatId) || []).filter((t) => now - t < 60000);
+  const now = Date.now();
+  if (hits.size > 5000) for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] > 60000) hits.delete(k); // sin esto el mapa crecía sin límite
+  const arr = (hits.get(chatId) || []).filter((t) => now - t < 60000);
   if (arr.length >= 30) { hits.set(chatId, arr); return false; }
   arr.push(now); hits.set(chatId, arr); return true;
 }

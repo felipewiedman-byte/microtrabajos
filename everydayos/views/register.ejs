@@ -12,7 +12,7 @@
 <meta property="og:title" content="<%= _t %>">
 <meta name="theme-color" content="#0b1f4d">
 <% if (_ss.favicon_url) { %><link rel="icon" href="<%= _ss.favicon_url %>"><% } %>
-<link rel="stylesheet" href="/css/landing.css?v=2">
+<link rel="stylesheet" href="/css/landing.css?v=<%= typeof assetV !== 'undefined' ? assetV : 2 %>">
 </head>
 <body>
 <div class="auth">

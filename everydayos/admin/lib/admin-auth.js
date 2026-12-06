@@ -23,17 +23,19 @@ async function createAdmin({ name, email, password }) {
   if (password.length < 6) throw new Error('La contraseña debe tener al menos 6 caracteres');
   const existing = await db.query('SELECT id FROM admins WHERE email = ?', [email]);
   if (existing.length) throw new Error('Ya existe un administrador con ese correo');
-  const passwordHash = bcrypt.hashSync(password, 10);
+  const passwordHash = await bcrypt.hash(password, 10);
   const result = await db.query('INSERT INTO admins (name, email, password_hash) VALUES (?, ?, ?)', [name, email, passwordHash]);
   return { id: result.insertId, name, email };
 }
 
+const DUMMY_HASH = bcrypt.hashSync('nx-dummy-' + Math.random(), 10);
+
 async function verifyAdminLogin(email, password) {
   const rows = await db.query('SELECT * FROM admins WHERE email = ?', [String(email || '').trim().toLowerCase()]);
   const admin = rows[0];
-  if (!admin) return null;
-  const ok = bcrypt.compareSync(password || '', admin.password_hash);
-  return ok ? admin : null;
+  // Asíncrono (no bloquea el servidor) y con tiempo parejo si el correo no existe.
+  const ok = await bcrypt.compare(String(password || ''), admin ? admin.password_hash : DUMMY_HASH);
+  return admin && ok ? admin : null;
 }
 
 async function getAdminById(id) {

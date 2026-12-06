@@ -8,8 +8,13 @@ class MysqlSessionStore extends session.Store {
   constructor({ ttlMs = 1000 * 60 * 60 * 24 * 30, cleanupMs = 1000 * 60 * 15 } = {}) {
     super();
     this.ttlMs = ttlMs;
+    // express-session llama a touch() en CADA petición: sin esto era un UPDATE por petición.
+    // Se renueva como máximo una vez cada 10 minutos por sesión (la cookie dura 30 días).
+    this.lastTouch = new Map();
     const timer = setInterval(() => {
       db.query('DELETE FROM sessions WHERE expires_at < NOW()').catch(() => {});
+      const limit = Date.now() - 60 * 60 * 1000;
+      for (const [k, t] of this.lastTouch) if (t < limit) this.lastTouch.delete(k);
     }, cleanupMs);
     timer.unref();
   }
@@ -33,11 +38,15 @@ class MysqlSessionStore extends session.Store {
   }
 
   touch(sid, sess, cb) {
+    const now = Date.now();
+    if (now - (this.lastTouch.get(sid) || 0) < 10 * 60 * 1000) return cb && cb(null);
+    this.lastTouch.set(sid, now);
     db.query('UPDATE sessions SET expires_at = ? WHERE sid = ?', [this.expiry(sess), sid])
       .then(() => cb && cb(null)).catch((err) => cb && cb(err));
   }
 
   destroy(sid, cb) {
+    this.lastTouch.delete(sid);
     db.query('DELETE FROM sessions WHERE sid = ?', [sid])
       .then(() => cb && cb(null)).catch((err) => cb && cb(err));
   }

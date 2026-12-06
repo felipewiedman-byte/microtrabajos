@@ -1,6 +1,9 @@
 const bcrypt = require('bcryptjs');
 const db = require('./db');
 
+// Hash válido de una contraseña al azar, para igualar tiempos cuando el usuario no existe.
+const DUMMY_HASH = bcrypt.hashSync('nx-dummy-' + Math.random(), 10);
+
 function requireAuth(req, res, next) {
   if (req.session && req.session.userId) return next();
   return res.redirect('/login');
@@ -20,7 +23,7 @@ async function registerUser({ name, email, password }) {
   const existing = await db.query('SELECT id FROM users WHERE email = ?', [email]);
   if (existing.length) throw new Error('Ya existe una cuenta con ese correo');
 
-  const passwordHash = bcrypt.hashSync(password, 10);
+  const passwordHash = await bcrypt.hash(password, 10);
   const result = await db.query(
     'INSERT INTO users (name, email, password_hash, plan) VALUES (?, ?, ?, ?)',
     [name, email, passwordHash, 'free']
@@ -33,9 +36,11 @@ async function verifyLogin(email, password) {
     String(email || '').trim().toLowerCase(),
   ]);
   const user = rows[0];
-  if (!user) return null;
-  const ok = bcrypt.compareSync(password || '', user.password_hash);
-  return ok ? user : null;
+  // bcrypt asíncrono: la versión Sync bloqueaba TODO el servidor ~100 ms por intento.
+  // Con correo inexistente se compara contra un hash falso para que el tiempo de
+  // respuesta no revele si la cuenta existe.
+  const ok = await bcrypt.compare(String(password || ''), user ? user.password_hash : DUMMY_HASH);
+  return user && ok ? user : null;
 }
 
 async function getUserById(id) {

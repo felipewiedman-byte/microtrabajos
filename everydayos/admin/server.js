@@ -34,6 +34,8 @@ app.locals.safeJson = safeJson;
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+// CSS de Tailwind y Chart.js compilados, compartidos con la app de usuarios (antes: CDN externos en cada página).
+app.use('/shared', express.static(path.join(__dirname, '..', 'public'), { maxAge: '1d' }));
 app.use(require('../lib/brand').middleware());
 
 warnIfDefaultSecret('ADMIN_SESSION_SECRET', process.env.ADMIN_SESSION_SECRET);
@@ -84,6 +86,7 @@ app.get('/login', redirectIfAdminAuthed, async (req, res) => {
 app.post('/login', authLimiter, redirectIfAdminAuthed, async (req, res) => {
   const admin = await verifyAdminLogin(req.body.email, req.body.password);
   if (!admin) return res.render('login', { error: 'Correo o contraseña incorrectos' });
+  await new Promise((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve()))); // anti fijación de sesión
   req.session.adminId = admin.id;
   res.redirect('/dashboard');
 });

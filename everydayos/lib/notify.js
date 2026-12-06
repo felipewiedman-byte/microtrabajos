@@ -312,20 +312,31 @@ async function processPlanDigest() {
   }
 }
 
+// Cada trabajo corre de a uno: si el anterior sigue en curso cuando llega el siguiente minuto
+// (SMTP lento, muchos usuarios) se omite el turno en vez de solaparse y duplicar correos/avisos.
+const running = new Set();
+function runJob(name, fn) {
+  if (running.has(name)) return;
+  running.add(name);
+  Promise.resolve().then(fn)
+    .catch((err) => console.error(`[notify] ${name} error`, err.message))
+    .finally(() => running.delete(name));
+}
+
 function startScheduler() {
   configureWebPush().catch(() => {});
   let tick = 0;
   setInterval(() => {
     if (tick++ % 10 === 0) {
-      processBudgetAlerts().catch((err) => console.error('[notify] presupuestos error', err.message));
-      processSavingsAlerts().catch((err) => console.error('[notify] metas error', err.message));
-      processDebtDues().catch((err) => console.error('[notify] cuotas error', err.message));
-      processPlanDigest().catch((err) => console.error('[notify] planes error', err.message));
+      runJob('presupuestos', processBudgetAlerts);
+      runJob('metas', processSavingsAlerts);
+      runJob('cuotas', processDebtDues);
+      runJob('planes', processPlanDigest);
     }
-    processDueReminders().catch((err) => console.error('[notify] scheduler error', err.message));
-    processDueDues().catch((err) => console.error('[notify] facturas error', err.message));
-    processWeeklyDigest().catch((err) => console.error('[notify] resumen semanal error', err.message));
-    processFamily().catch((err) => console.error('[notify] hogar error', err.message));
+    runJob('recordatorios', processDueReminders);
+    runJob('facturas', processDueDues);
+    runJob('resumen semanal', processWeeklyDigest);
+    runJob('hogar', processFamily);
   }, 60 * 1000);
 }
 

@@ -22,11 +22,26 @@ function pctChange(current, previous) {
   return Math.round(((current - previous) / previous) * 100);
 }
 
+// El Dashboard solo usa los últimos 6 meses (gráfica), el mes actual y el anterior, y los
+// movimientos más recientes: no hace falta traer TODO el historial en cada visita.
+// Ventana de 13 meses; si hay pocos movimientos recientes se completa con los últimos 20.
+async function recentTransactions(userId) {
+  const from = new Date();
+  from.setDate(1);
+  from.setMonth(from.getMonth() - 13);
+  const rows = await db.query(
+    'SELECT * FROM transactions WHERE user_id = ? AND tx_date >= ? ORDER BY tx_date DESC, id DESC',
+    [userId, from.toISOString().slice(0, 10)]
+  );
+  if (rows.length >= 20) return rows;
+  return db.query('SELECT * FROM transactions WHERE user_id = ? ORDER BY tx_date DESC, id DESC LIMIT 20', [userId]);
+}
+
 async function computeDashboard(userId) {
   const [tasks, events, transactions, habitEntries, projectItems, objectiveItems] = await Promise.all([
     db.query('SELECT * FROM tasks WHERE user_id = ? ORDER BY due_date IS NULL, due_date ASC, id DESC', [userId]),
     db.query('SELECT * FROM events WHERE user_id = ? ORDER BY event_date ASC, event_time ASC', [userId]),
-    db.query('SELECT * FROM transactions WHERE user_id = ? ORDER BY tx_date DESC, id DESC', [userId]),
+    recentTransactions(userId),
     db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'habitos' ORDER BY item_date DESC", [userId]),
     db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'trabajo' ORDER BY item_date IS NULL, item_date DESC, id DESC LIMIT 4", [userId]),
     db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'objetivos' ORDER BY id DESC LIMIT 1", [userId]),

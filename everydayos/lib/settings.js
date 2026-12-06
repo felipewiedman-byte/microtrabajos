@@ -34,20 +34,38 @@ const DEFAULTS = {
   r2_backup_bucket: '',
 };
 
+// Caché en memoria (15 s): getAllSettings se pedía en CADA petición. Se invalida al guardar.
+// El panel admin corre en otro proceso: ve el cambio como máximo 15 s después.
+let cache = { at: 0, map: null };
+const TTL_MS = 15000;
+
 async function getAllSettings() {
+  if (cache.map && Date.now() - cache.at < TTL_MS) return cache.map;
   const rows = await db.query('SELECT setting_key, setting_value FROM site_settings');
   const map = { ...DEFAULTS };
   rows.forEach((r) => { map[r.setting_key] = r.setting_value ?? ''; });
+  cache = { at: Date.now(), map };
   return map;
 }
 
+// Lista blanca de lo que una vista puede ver (marca, SEO, logos y la llave pública de avisos push).
+// Contraseñas, tokens y llaves privadas NUNCA llegan a las vistas: las rutas que las necesitan
+// (pagos, correo) llaman a getAllSettings() directamente.
+const PUBLIC_KEYS = ['site_name', 'logo_url', 'favicon_url', 'seo_title', 'seo_description', 'seo_keywords', 'seo_image', 'brand_color', 'vapid_public_key'];
+async function getPublicSettings() {
+  const all = await getAllSettings();
+  const out = {};
+  for (const k of PUBLIC_KEYS) out[k] = all[k] ?? '';
+  return out;
+}
+
 async function getSetting(key) {
-  const rows = await db.query('SELECT setting_value FROM site_settings WHERE setting_key = ?', [key]);
-  if (!rows.length) return DEFAULTS[key] ?? '';
-  return rows[0].setting_value ?? '';
+  const all = await getAllSettings();
+  return all[key] ?? DEFAULTS[key] ?? '';
 }
 
 async function setSetting(key, value) {
+  cache = { at: 0, map: null };
   await db.query(
     'INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)',
     [key, value == null ? '' : String(value)]
@@ -60,4 +78,4 @@ async function setSettings(obj) {
   }
 }
 
-module.exports = { DEFAULTS, getAllSettings, getSetting, setSetting, setSettings };
+module.exports = { DEFAULTS, getAllSettings, getPublicSettings, getSetting, setSetting, setSettings };

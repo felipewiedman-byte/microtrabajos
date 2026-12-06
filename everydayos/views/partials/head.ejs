@@ -10,12 +10,12 @@
 <% if (_ss.seo_image) { %><meta property="og:image" content="<%= _ss.seo_image %>"><% } %>
 <meta property="og:title" content="<%= _pageTitle %>">
 <% if (_ss.favicon_url) { %><link rel="icon" href="<%= _ss.favicon_url %>"><% } %>
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="/css/guide.css">
-<link rel="stylesheet" href="/css/ui.css">
-<script src="/js/guide.js" defer></script>
-<script src="/js/ui.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<% const _v = (typeof assetV !== 'undefined') ? assetV : 1; %><link rel="stylesheet" href="/css/tw.css?v=<%= _v %>">
+<link rel="stylesheet" href="/css/guide.css?v=<%= _v %>">
+<link rel="stylesheet" href="/css/ui.css?v=<%= _v %>">
+<script src="/js/guide.js?v=<%= _v %>" defer></script>
+<script src="/js/ui.js?v=<%= _v %>" defer></script>
+<script src="/vendor/chart.umd.js?v=<%= _v %>"></script>
 <script>
   // Dona vacía: si todos los valores son 0 (o no hay datos), Chart.js no dibuja
   // nada. Este plugin global dibuja un anillo gris claro como base; en cuanto
@@ -72,15 +72,6 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script>
-  tailwind.config = {
-    theme: {
-      extend: {
-        fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
-      }
-    }
-  }
-</script>
 <style>
   body{background:#f4f7fc;}
   input[type="date"]::-webkit-calendar-picker-indicator,

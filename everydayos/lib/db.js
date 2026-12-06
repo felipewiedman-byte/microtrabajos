@@ -520,46 +520,59 @@ const EXTRA_COLUMNS = [
   { table: 'household_items', name: 'reminded_for', ddl: 'ADD COLUMN reminded_for DATE NULL' },
 ];
 
+// Índices compuestos (user_id + fecha/estado): las consultas filtran por usuario
+// y ordenan o filtran por fecha, así MySQL no recorre ni ordena todas las filas.
+const INDEXES = [
+  { table: 'tasks', name: 'idx_tasks_user_done_due', cols: 'user_id, is_done, due_date' },
+  { table: 'events', name: 'idx_events_user_date', cols: 'user_id, event_date' },
+  { table: 'transactions', name: 'idx_tx_user_date', cols: 'user_id, tx_date' },
+  { table: 'transactions', name: 'idx_tx_user_type_date', cols: 'user_id, type, tx_date' },
+  { table: 'health_logs', name: 'idx_health_user_date', cols: 'user_id, log_date' },
+  { table: 'medical_appointments', name: 'idx_appt_user_date', cols: 'user_id, appt_date' },
+  { table: 'module_items', name: 'idx_mi_user_module_date', cols: 'user_id, module, item_date' },
+  { table: 'documents', name: 'idx_documents_user_folder', cols: 'user_id, folder_id' },
+  { table: 'courses', name: 'idx_courses_user_created', cols: 'user_id, created_at' },
+  { table: 'recipes', name: 'idx_recipes_user_created', cols: 'user_id, created_at' },
+  { table: 'orders', name: 'idx_orders_user_status', cols: 'user_id, status' },
+];
+
+// Añade las columnas que falten en `table` (migración aditiva, idempotente).
+async function addMissingColumns(conn, table, cols) {
+  for (const col of cols) {
+    const [rows] = await conn.query(
+      'SELECT COUNT(*) AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
+      [table, col.name]
+    );
+    if (rows[0].c === 0) await conn.query(`ALTER TABLE ${table} ${col.ddl}`);
+  }
+}
+
+async function addMissingIndexes(conn) {
+  for (const ix of INDEXES) {
+    try {
+      const [rows] = await conn.query(
+        'SELECT COUNT(*) AS c FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = ? AND index_name = ?',
+        [ix.table, ix.name]
+      );
+      if (rows[0].c === 0) await conn.query(`ALTER TABLE ${ix.table} ADD INDEX ${ix.name} (${ix.cols})`);
+    } catch (err) {
+      // Un índice que no se puede crear (tabla o columna ausente) no debe impedir el arranque.
+      console.warn(`[db] índice ${ix.name} omitido: ${err.message}`);
+    }
+  }
+}
+
 async function migrate() {
   const conn = await getPool().getConnection();
   try {
-    for (const sql of MIGRATIONS) {
-      await conn.query(sql);
+    for (const sql of MIGRATIONS) await conn.query(sql);
+    await addMissingColumns(conn, 'users', USER_COLUMNS);
+    await addMissingColumns(conn, 'documents', DOCUMENT_UPLOAD_COLUMNS);
+    for (const [table, cols] of Object.entries(EXTRA_COLUMNS.reduce((m, c) => ((m[c.table] = m[c.table] || []).push(c), m), {}))) {
+      await addMissingColumns(conn, table, cols);
     }
-    for (const col of USER_COLUMNS) {
-      const [rows] = await conn.query(
-        'SELECT COUNT(*) AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
-        ['users', col.name]
-      );
-      if (rows[0].c === 0) {
-        await conn.query(`ALTER TABLE users ${col.ddl}`);
-      }
-    }
-    for (const col of DOCUMENT_UPLOAD_COLUMNS) {
-      const [rows] = await conn.query(
-        'SELECT COUNT(*) AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
-        ['documents', col.name]
-      );
-      if (rows[0].c === 0) {
-        await conn.query(`ALTER TABLE documents ${col.ddl}`);
-      }
-    }
-    for (const col of EXTRA_COLUMNS) {
-      const [rows] = await conn.query(
-        'SELECT COUNT(*) AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
-        [col.table, col.name]
-      );
-      if (rows[0].c === 0) await conn.query(`ALTER TABLE ${col.table} ${col.ddl}`);
-    }
-    for (const col of PRODUCT_COLUMNS) {
-      const [rows] = await conn.query(
-        'SELECT COUNT(*) AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
-        ['products', col.name]
-      );
-      if (rows[0].c === 0) {
-        await conn.query(`ALTER TABLE products ${col.ddl}`);
-      }
-    }
+    await addMissingColumns(conn, 'products', PRODUCT_COLUMNS);
+    await addMissingIndexes(conn);
   } finally {
     conn.release();
   }
