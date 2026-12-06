@@ -21,7 +21,7 @@
   <div class="nx-hero-live relative rounded-xl overflow-hidden mb-3 fade-up" style="min-height:210px;background:linear-gradient(90deg,#071a43 0%,rgba(7,26,67,.6) 42%,rgba(7,26,67,.1) 72%),url('<%= user.banner_path ? '/perfil/img/banner/' + user.banner_path : 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1400&q=70' %>') center/cover;">
     <div class="sm:hidden absolute inset-0" style="background:rgba(7,26,67,.72)"></div>
     <div class="relative z-10 h-full flex flex-col sm:flex-row items-center text-center sm:text-left gap-3 sm:gap-6 px-4 sm:px-7 py-5 max-w-[720px] mx-auto sm:mx-0">
-      <a href="/perfil" title="Cambiar foto de perfil" class="shrink-0 rounded-full nx-avatar-live" style="box-shadow:0 0 0 4px rgba(255,255,255,.85),0 8px 24px rgba(0,0,0,.4)"><%- include('partials/avatar', { user, avCls: 'w-20 h-20 sm:w-28 sm:h-28', avFs: 26 }) %></a>
+      <a href="/perfil" title="Cambiar foto de perfil" class="shrink-0 rounded-full nx-avatar-live" style="border-radius:9999px !important;box-shadow:0 0 0 4px rgba(255,255,255,.85),0 8px 24px rgba(0,0,0,.4)"><%- include('partials/avatar', { user, avCls: 'w-20 h-20 sm:w-28 sm:h-28', avFs: 26 }) %></a>
       <div class="min-w-0">
       <h2 class="text-white text-[26px] sm:text-[30px] font-extrabold tracking-tight">¡Hola, <%= firstName %>!</h2>
       <p class="mt-1.5 text-[#c7d2f0] text-[14px]">Organiza tu día, cumple tus metas y disfruta la vida</p>
