@@ -94,20 +94,28 @@
   (function () {
     var tr = document.getElementById('stTrack'), box = document.getElementById('storeStrip');
     if (!tr) return;
-    var anim = 0;
-    // Desplazamiento suave propio: no depende de scroll-behavior ni de la preferencia de movimiento del sistema
+    var anim = 0, snapT = 0;
+    // Desplazamiento nativo del navegador (smooth). Si el navegador lo ignora y no se movió, se anima a mano.
     function glide(to, ms) {
-      cancelAnimationFrame(anim);
-      var from = tr.scrollLeft, dist = to - from, t0 = null;
-      tr.style.scrollSnapType = 'none'; tr.style.scrollBehavior = 'auto';
-      function ease(p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
-      function frame(ts) {
-        if (t0 === null) t0 = ts;
-        var p = Math.min(1, (ts - t0) / ms);
-        tr.scrollLeft = from + dist * ease(p);
-        if (p < 1) anim = requestAnimationFrame(frame); else tr.style.scrollSnapType = 'x mandatory';
-      }
-      anim = requestAnimationFrame(frame);
+      cancelAnimationFrame(anim); clearTimeout(snapT);
+      var from = tr.scrollLeft, dist = to - from;
+      if (Math.abs(dist) < 2) return;
+      tr.style.scrollSnapType = 'none';
+      var restore = function () { tr.style.scrollSnapType = 'x mandatory'; };
+      try { tr.scrollTo({ left: to, behavior: 'smooth' }); } catch (e) { tr.scrollLeft = to; }
+      snapT = setTimeout(function () {
+        if (Math.abs(tr.scrollLeft - from) > 2) return restore();
+        var t0 = null;
+        function ease(p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+        function frame(ts) {
+          if (t0 === null) t0 = ts;
+          var p = Math.min(1, (ts - t0) / ms);
+          tr.scrollLeft = from + dist * ease(p);
+          if (p < 1) anim = requestAnimationFrame(frame); else { tr.scrollLeft = to; restore(); }
+        }
+        anim = requestAnimationFrame(frame);
+      }, 160);
+      setTimeout(function () { if (!anim) restore(); }, ms + 300);
     }
     var step = function () { var c = tr.querySelector('.st-card'); return c ? c.getBoundingClientRect().width + 12 : 300; };
     var go = function (dir) {
@@ -120,7 +128,7 @@
     if (nx) nx.addEventListener('click', function () { go(1); });
     if (pv) pv.addEventListener('click', function () { go(-1); });
     var hold = 0;
-    var stop = function () { hold = Date.now() + 8000; cancelAnimationFrame(anim); tr.style.scrollSnapType = 'x mandatory'; };
+    var stop = function () { hold = Date.now() + 8000; };
     ['mouseenter', 'focusin', 'touchstart', 'wheel', 'pointerdown'].forEach(function (e) { box.addEventListener(e, stop, { passive: true }); });
     box.addEventListener('mouseleave', function () { hold = Date.now() + 1500; });
     setInterval(function () { if (Date.now() > hold && !document.hidden) go(1); }, 3800);
