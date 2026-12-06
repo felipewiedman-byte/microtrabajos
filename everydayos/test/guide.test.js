@@ -61,7 +61,7 @@ async function views() {
   assert.ok((ayuda.match(/class="help-card/g) || []).length === Object.keys(help.PAGES).length, 'una tarjeta por sección');
   console.log('ok - ayuda.ejs renderiza una tarjeta por sección'); n++;
   const asis = await ejs.renderFile(path.join(__dirname, '..', 'views', 'asistente.ejs'), base, opts);
-  assert.ok(asis.includes('chat-form') && !asis.includes('disabled'));
+  assert.ok(asis.includes('chat-form') && !asis.replace(/<style[\s\S]*?<\/style>/g, '').includes('disabled'));
   console.log('ok - asistente.ejs renderiza y ya no está deshabilitado'); n++;
   const empty = await ejs.renderFile(path.join(__dirname, '..', 'views', 'partials', 'empty.ejs'), { icon: 'money', title: 'T', text: 'X', example: 'E', action: 'Ir', href: '/finanzas' }, opts);
   assert.ok(empty.includes('nx-empty') && empty.includes('href="/finanzas"') && empty.includes('Ejemplo: E'));

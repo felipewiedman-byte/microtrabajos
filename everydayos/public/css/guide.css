@@ -3,7 +3,7 @@
 
 /* ---------- Botón "¿Cómo funciona?" ---------- */
 #nx-help-btn { position:fixed; right:18px; bottom:18px; z-index:8000; display:inline-flex; align-items:center; gap:8px;
-  background:var(--nx-navy); color:#fff; border:0; border-radius:999px; padding:11px 16px 11px 12px; font:600 13px/1 inherit;
+  background:var(--nx-navy); color:#fff; border:0; border-radius:6px; padding:11px 16px 11px 12px; font:600 13px/1 inherit;
   box-shadow:0 10px 28px -8px rgba(11,31,77,.55); cursor:pointer; transition:transform .18s ease, box-shadow .18s ease, background .18s; }
 #nx-help-btn:hover { transform:translateY(-2px); box-shadow:0 14px 32px -8px rgba(11,31,77,.6); }
 #nx-help-btn:focus-visible, .nx-btn:focus-visible, .nx-x:focus-visible { outline:3px solid #93b4ff; outline-offset:2px; }
@@ -12,22 +12,22 @@
 
 /* ---------- Capa del recorrido ---------- */
 .nx-shield { position:fixed; inset:0; z-index:9000; }
-.nx-spot { position:fixed; z-index:9001; border-radius:14px; pointer-events:none;
+.nx-spot { position:fixed; z-index:9001; border-radius:8px; pointer-events:none;
   box-shadow:0 0 0 9999px rgba(11,31,77,.68), 0 0 0 3px var(--nx-blue), 0 0 24px 4px rgba(36,107,253,.55);
   transition:top .35s cubic-bezier(.2,.8,.2,1), left .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1); }
 .nx-spot.nx-none { box-shadow:0 0 0 9999px rgba(11,31,77,.68); width:0 !important; height:0 !important; }
-.nx-bubble { position:fixed; z-index:9002; width:min(380px, calc(100vw - 28px)); background:#fff; color:var(--nx-ink); border-radius:18px;
+.nx-bubble { position:fixed; z-index:9002; width:min(380px, calc(100vw - 28px)); background:#fff; color:var(--nx-ink); border-radius:8px;
   padding:20px 20px 16px; box-shadow:0 24px 60px -12px rgba(11,31,77,.55); animation:nxPop .28s cubic-bezier(.2,.9,.3,1.2); }
 .nx-bubble.nx-center { top:50% !important; left:50% !important; transform:translate(-50%,-50%); }
 .nx-step { font-size:11.5px; font-weight:700; color:var(--nx-blue); letter-spacing:.04em; text-transform:uppercase; }
 .nx-title { font-size:18px; font-weight:800; margin:4px 0 6px; padding-right:28px; line-height:1.25; }
 .nx-text { font-size:14.5px; line-height:1.55; color:#475569; }
 .nx-dots { display:flex; gap:6px; margin:14px 0 4px; }
-.nx-dots i { width:7px; height:7px; border-radius:99px; background:#d5dcec; transition:all .25s; }
+.nx-dots i { width:7px; height:7px; border-radius:6px; background:#d5dcec; transition:all .25s; }
 .nx-dots i.on { width:22px; background:var(--nx-blue); } .nx-dots i.past { background:#9db8f5; }
 .nx-actions { display:flex; align-items:center; gap:8px; margin-top:14px; flex-wrap:wrap; }
 .nx-actions .nx-grow { flex:1; }
-.nx-btn { border:0; border-radius:12px; padding:11px 16px; font:700 13.5px/1 inherit; cursor:pointer; transition:transform .12s, background .15s; min-height:42px; }
+.nx-btn { border:0; border-radius:6px; padding:11px 16px; font:700 13.5px/1 inherit; cursor:pointer; transition:transform .12s, background .15s; min-height:42px; }
 .nx-btn:active { transform:scale(.97); }
 .nx-primary { background:var(--nx-blue); color:#fff; } .nx-primary:hover { background:color-mix(in srgb, var(--nx-blue) 85%, black); }
 .nx-ghost { background:var(--nx-soft); color:#1e3a8a; } .nx-ghost:hover { background:#dfe8ff; }
@@ -43,7 +43,7 @@
 .nx-welcome .nx-actions { justify-content:center; }
 
 /* ---------- Invitación a recorrido de la sección ---------- */
-.nx-offer { position:fixed; right:18px; bottom:76px; z-index:8001; width:min(330px, calc(100vw - 28px)); background:#fff; border-radius:16px; padding:16px; box-shadow:0 18px 44px -12px rgba(11,31,77,.45); border:1px solid #e2e8f0; animation:nxPop .3s ease; }
+.nx-offer { position:fixed; right:18px; bottom:76px; z-index:8001; width:min(330px, calc(100vw - 28px)); background:#fff; border-radius:8px; padding:16px; box-shadow:0 18px 44px -12px rgba(11,31,77,.45); border:1px solid #e2e8f0; animation:nxPop .3s ease; }
 @media (max-width:1023px) { .nx-offer { bottom:142px; right:14px; } }
 
 /* ---------- Panel de ayuda ---------- */
@@ -60,31 +60,31 @@
 .nx-body ul { list-style:none; padding:0; margin:0; display:grid; gap:8px; }
 .nx-body li { font-size:14px; color:#334155; line-height:1.5; padding-left:24px; position:relative; }
 .nx-body li::before { content:''; position:absolute; left:2px; top:6px; width:12px; height:12px; border-radius:50%; background:var(--nx-soft); border:3px solid var(--nx-blue); box-sizing:border-box; }
-.nx-body details { background:#f8fafc; border-radius:12px; padding:12px 14px; margin-bottom:8px; }
+.nx-body details { background:#f8fafc; border-radius:6px; padding:12px 14px; margin-bottom:8px; }
 .nx-body summary { font-weight:700; font-size:14px; cursor:pointer; color:var(--nx-ink); }
 .nx-body details p { margin-top:8px; font-size:13.5px; color:#475569; line-height:1.55; }
-.nx-tipbox { background:var(--nx-soft); border-radius:14px; padding:14px 16px; font-size:13.5px; color:#1e3a8a; line-height:1.5; }
+.nx-tipbox { background:var(--nx-soft); border-radius:8px; padding:14px 16px; font-size:13.5px; color:#1e3a8a; line-height:1.5; }
 .nx-tipbox b { display:block; font-size:11.5px; letter-spacing:.05em; text-transform:uppercase; margin-bottom:4px; }
 
 /* ---------- Notificaciones (toast) ---------- */
 #nx-toasts { position:fixed; top:16px; right:16px; z-index:9500; display:grid; gap:10px; width:min(360px, calc(100vw - 32px)); }
-.nx-toast { background:#fff; border-radius:14px; padding:13px 16px; box-shadow:0 14px 36px -10px rgba(11,31,77,.4); border-left:5px solid var(--nx-blue); font-size:14px; color:#1e293b; animation:nxSlide .3s ease; }
+.nx-toast { background:#fff; border-radius:8px; padding:13px 16px; box-shadow:0 14px 36px -10px rgba(11,31,77,.4); border-left:5px solid var(--nx-blue); font-size:14px; color:#1e293b; animation:nxSlide .3s ease; }
 .nx-toast.ok { border-left-color:#10b981; } .nx-toast.err { border-left-color:#f43f5e; }
 
 /* ---------- Estados vacíos ---------- */
-.nx-empty { display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; padding:34px 20px; background:linear-gradient(180deg,#f8faff,#fff); border:1.5px dashed #cdd9f5; border-radius:18px; }
+.nx-empty { display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; padding:34px 20px; background:linear-gradient(180deg,#f8faff,#fff); border:1.5px dashed #cdd9f5; border-radius:8px; }
 .nx-empty .nx-ico { width:62px; height:62px; border-radius:50%; background:var(--nx-soft); display:grid; place-items:center; color:var(--nx-blue); animation:nxFloat 4s ease-in-out infinite; }
 .nx-empty h4 { font-size:16px; font-weight:800; color:var(--nx-ink); margin:0; }
 .nx-empty p { font-size:13.5px; color:#64748b; max-width:380px; line-height:1.55; margin:0; }
-.nx-empty .nx-example { font-size:12.5px; color:#1e3a8a; background:var(--nx-soft); padding:6px 12px; border-radius:99px; }
+.nx-empty .nx-example { font-size:12.5px; color:#1e3a8a; background:var(--nx-soft); padding:6px 12px; border-radius:6px; }
 .nx-empty .nx-btn { margin-top:4px; }
-.nx-pulse { animation:nxPulse 1.4s ease 2; border-radius:14px; }
+.nx-pulse { animation:nxPulse 1.4s ease 2; border-radius:8px; }
 
 /* ---------- Ayudas en formularios ---------- */
 .nx-formintro { font-size:13px; color:#64748b; margin:-2px 0 14px; line-height:1.5; }
 .nx-hint { display:block; font-size:12px; color:#94a3b8; margin-top:4px; line-height:1.4; }
 [data-tip] { position:relative; cursor:help; }
-[data-tip]::after { content:attr(data-tip); position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%) translateY(4px); width:max-content; max-width:230px; background:var(--nx-navy); color:#fff; font:500 12px/1.4 inherit; padding:8px 11px; border-radius:10px; opacity:0; pointer-events:none; transition:opacity .15s, transform .15s; z-index:7000; text-align:left; white-space:normal; }
+[data-tip]::after { content:attr(data-tip); position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%) translateY(4px); width:max-content; max-width:230px; background:var(--nx-navy); color:#fff; font:500 12px/1.4 inherit; padding:8px 11px; border-radius:6px; opacity:0; pointer-events:none; transition:opacity .15s, transform .15s; z-index:7000; text-align:left; white-space:normal; }
 [data-tip]:hover::after, [data-tip]:focus-visible::after { opacity:1; transform:translateX(-50%); }
 .nx-info { display:inline-grid; place-items:center; width:16px; height:16px; margin-left:5px; border-radius:50%; background:#dbe6ff; color:#1e40af; font:700 10px/1 inherit; vertical-align:middle; }
 
@@ -92,9 +92,6 @@
 @keyframes nxSlide { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:none; } }
 @keyframes nxFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
 @keyframes nxPulse { 0%,100% { box-shadow:0 0 0 0 rgba(36,107,253,0); } 50% { box-shadow:0 0 0 8px rgba(36,107,253,.25); } }
-@media (prefers-reduced-motion: reduce) {
-  .nx-spot, .nx-panel, .nx-back, .nx-bubble, .nx-toast, .nx-offer, .nx-welcome .nx-hero, .nx-empty .nx-ico, .nx-pulse { animation:none !important; transition:none !important; }
-}
 
 /* ---------- Correcciones globales de maquetación ---------- */
 /* Los hijos de una grilla pueden encogerse: evita que una gráfica (canvas) ensanche la columna y cause desborde horizontal. */
@@ -104,9 +101,12 @@ canvas { max-width: 100%; }
 /* ---------- Transición suave al entrar a una página ---------- */
 @keyframes nxPageIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
 body { animation: nxPageIn .28s ease both; }
-@media (prefers-reduced-motion: reduce) { body { animation:none !important; } }
 /* Foco visible en todo elemento interactivo (teclado) */
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid #93b4ff; outline-offset:2px; }
 /* Tooltips dentro de tarjetas con overflow oculto: se muestran debajo y alineados a la izquierda. */
 .vivid-card [data-tip]::after { top:calc(100% + 8px); bottom:auto; left:0; transform:none; }
 .vivid-card [data-tip]:hover::after, .vivid-card [data-tip]:focus-visible::after { transform:none; }
+
+/* El globo de ayuda oculto no debe ensanchar la página en móvil */
+html [data-tip]::after { display:none; }
+html [data-tip]:hover::after, html [data-tip]:focus-visible::after { display:block; }

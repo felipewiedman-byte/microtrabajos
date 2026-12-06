@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = false;
   // Entrada progresiva
   var rv = document.querySelectorAll('.rv');
   if ('IntersectionObserver' in window && !reduce) {

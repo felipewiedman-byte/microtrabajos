@@ -114,8 +114,8 @@
   .tint-tile { background:#fff; border:1px solid #e2e8f0 !important; }
   /* ===== Tema profesional analítico (solo apariencia; no toca funciones) ===== */
   body{background:#eef2f7;font-feature-settings:'tnum' 1,'cv11' 1;-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
-  .bg-white.rounded-xl,.bg-white.rounded-2xl,.vivid-card{border-radius:10px !important;border:1px solid #dfe5ee !important;box-shadow:0 1px 2px rgba(15,23,42,.05) !important;background:#fff !important}
-  .tint-tile{border-radius:10px !important;border:1px solid rgba(15,23,42,.07) !important;box-shadow:none !important;background:var(--tint-bg,#fff) !important}
+  .bg-white.rounded-xl,.bg-white.rounded-2xl,.vivid-card{border-radius:6px !important;border:1px solid #dfe5ee !important;box-shadow:0 1px 2px rgba(15,23,42,.05) !important;background:#fff !important}
+  .tint-tile{border-radius:6px !important;border:1px solid rgba(15,23,42,.07) !important;box-shadow:none !important;background:var(--tint-bg,#fff) !important}
   .bg-white.rounded-xl:hover,.vivid-card:hover{transform:none !important;box-shadow:0 2px 6px rgba(15,23,42,.08) !important}
   .bg-white.rounded-xl>h3,.vivid-card>h3,.bg-white.rounded-xl>div>h3:first-child{font-size:12px !important;font-weight:700 !important;text-transform:uppercase;letter-spacing:.07em;color:#475569;padding-bottom:10px;margin-bottom:12px !important;border-bottom:1px solid #eef1f6}
   .vivid-card p.text-slate-500,.vivid-card p.text-slate-400{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px !important;font-weight:700 !important;color:#64748b !important}
@@ -137,9 +137,23 @@
   a.nx-lift:hover{filter:brightness(.97);box-shadow:0 3px 10px rgba(15,23,42,.14)}
   button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
   button:disabled{opacity:.55;cursor:not-allowed}
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
-  }
+  /* ===== Esquinas más rectas en toda la web ===== */
+  .rounded-sm{border-radius:2px !important}.rounded{border-radius:3px !important}.rounded-md{border-radius:4px !important}.rounded-lg{border-radius:5px !important}
+  .rounded-xl{border-radius:6px !important}.rounded-2xl{border-radius:7px !important}.rounded-3xl{border-radius:8px !important}
+  .rounded-t-lg{border-top-left-radius:4px !important;border-top-right-radius:4px !important}
+  .rounded-full[class*="px-"],.rounded-full[class*="pl-"],button.rounded-full:not([class*="w-"]),a.rounded-full:not([class*="w-"]){border-radius:6px !important}
+  /* ===== Vida: microinteracciones ===== */
+  a.tint-tile svg,aside nav a svg,.st-card{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+  a.tint-tile:hover svg{transform:scale(1.18) rotate(-6deg)}
+  aside nav a:hover svg{transform:scale(1.15)}
+  .st-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px -12px rgba(15,23,42,.35)}
+  .bg-white.rounded-xl:hover,.vivid-card:hover{box-shadow:0 8px 22px -10px rgba(15,23,42,.22) !important}
+  #nx-progress{position:fixed;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,#2563eb,#7c3aed);z-index:9999;transition:width .5s ease,opacity .3s;opacity:0;pointer-events:none}
+  .nx-avatar-live{position:relative}
+  .nx-avatar-live::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(255,255,255,.7);animation:nxRing 2.8s ease-out infinite;pointer-events:none}
+  @keyframes nxRing{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.32);opacity:0}}
+  /* Movimiento activo siempre (decisión de producto: web viva). Solo se detienen los bucles decorativos infinitos si el sistema lo pide. */
+  @media (prefers-reduced-motion: reduce) { .pulse-dot, .glow-card, .float-blob, .float-blob-rev, .nx-avatar-live::after, .nx-hero-live::after { animation: none !important; } }
 </style>
 <% if (_ss.brand_color && _ss.brand_color !== '#246bfd') { %>
 <style>
@@ -155,5 +169,6 @@
   .border-\[\#246bfd\] { border-color: var(--brand) !important; }
   .hover\:bg-\[\#1455d9\]:hover, .hover\:bg-\[\#2457d6\]:hover { background-color: color-mix(in srgb, var(--brand) 82%, black) !important; }
   .focus\:ring-\[\#246bfd\]\/30:focus, .focus-within\:ring-\[\#246bfd\]\/30:focus-within { --tw-ring-color: color-mix(in srgb, var(--brand) 30%, transparent) !important; }
+input,select,textarea{min-width:0;max-width:100%}.grid>*{min-width:0}
 </style>
 <% } %>
