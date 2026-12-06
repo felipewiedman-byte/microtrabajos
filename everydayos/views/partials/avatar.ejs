@@ -1,0 +1,4 @@
+<%
+  const _av = user && user.avatar_path;
+  const _ini = ((user && user.name) || 'U').split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase();
+%><% if (_av) { %><img src="/perfil/img/avatar/<%= _av %>" alt="" class="<%= avCls %> object-cover rounded-full shrink-0"><% } else { %><div class="<%= avCls %> rounded-full flex items-center justify-center text-white font-bold shrink-0" style="background:#1e3a8a;font-size:<%= avFs || 11 %>px"><%= _ini %></div><% } %>

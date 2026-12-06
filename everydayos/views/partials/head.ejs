@@ -33,6 +33,21 @@
       if (y.ticks) { y.ticks.stepSize = 1; y.ticks.callback = (v) => (v === 0 ? '$0' : ''); }
     }
   });
+  // Barras de una sola serie: cada barra con su propio color (paleta categórica fija,
+  // el mismo orden de colores en toda la web). Las series con significado propio
+  // (ingresos/gastos, hechas/pendientes) tienen 2+ datasets y conservan sus colores.
+  const NX_PALETTE = ['#2563eb', '#7c3aed', '#0d9488', '#f59e0b', '#e11d48', '#0ea5e9', '#16a34a', '#db2777'];
+  Chart.register({
+    id: 'nxColorBars',
+    beforeUpdate(chart) {
+      if (chart.config.type !== 'bar' || chart.data.datasets.length !== 1) return;
+      const ds = chart.data.datasets[0];
+      if (Array.isArray(ds.backgroundColor) || ds.nxKeep) return;
+      const n = (ds.data || []).length;
+      ds.backgroundColor = Array.from({ length: n }, (_, i) => NX_PALETTE[i % NX_PALETTE.length]);
+      ds.borderRadius = ds.borderRadius || 6;
+    }
+  });
   Chart.register({
     id: 'emptyDoughnutRing',
     beforeDraw(chart) {

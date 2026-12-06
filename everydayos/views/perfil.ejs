@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Mi perfil — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'perfil', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1100px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Mi perfil', subtitle: 'Tu nombre, tu foto, tu banner y tus datos de cuenta' }) %>
+
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+  <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm"><%= error %></div><% } %>
+
+  <section id="banner" class="bg-white rounded-xl p-4 mb-4">
+    <h3 class="font-bold">Banner de Mi espacio</h3>
+    <div class="relative rounded-lg overflow-hidden mb-3" style="height:150px;background:linear-gradient(90deg,#071a43 0%,rgba(7,26,67,.6) 45%,rgba(7,26,67,.1) 75%),url('<%= user.banner_path ? '/perfil/img/banner/' + user.banner_path : 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1400&q=70' %>') center/cover">
+      <div class="absolute inset-0 flex items-center px-6"><p class="text-white text-[22px] font-extrabold">¡Hola, <%= (user.name || '').split(' ')[0] %>!</p></div>
+    </div>
+    <form method="post" action="/perfil/banner" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+      <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required class="text-[12.5px] file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-[12px] file:font-semibold">
+      <button class="bg-[#1e3a8a] text-white text-[13px] font-semibold rounded-lg px-4 py-2" type="submit">Subir banner</button>
+      <span class="text-[11.5px] text-slate-500">JPG, PNG o WebP · máximo 5 MB · recomendado 1400 × 400</span>
+    </form>
+    <% if (user.banner_path) { %><form method="post" action="/perfil/banner/quitar" class="mt-2"><button class="text-[12px] font-semibold text-slate-500 hover:text-rose-600" type="submit">Quitar banner y volver al predeterminado</button></form><% } %>
+  </section>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+    <section class="bg-white rounded-xl p-4">
+      <h3 class="font-bold mb-3">Foto de perfil</h3>
+      <div class="flex items-center gap-4 mb-3">
+        <%- include('partials/avatar', { user, avCls: 'w-20 h-20', avFs: 24 }) %>
+        <div class="text-[12.5px] text-slate-500">Se muestra arriba a la derecha y en el menú lateral.</div>
+      </div>
+      <form method="post" action="/perfil/avatar" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+        <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required class="text-[12.5px] file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-[12px] file:font-semibold">
+        <button class="bg-[#1e3a8a] text-white text-[13px] font-semibold rounded-lg px-4 py-2" type="submit">Subir foto</button>
+      </form>
+      <p class="text-[11.5px] text-slate-500 mt-1.5">JPG, PNG o WebP · máximo 2 MB · mejor si es cuadrada.</p>
+      <% if (user.avatar_path) { %><form method="post" action="/perfil/avatar/quitar" class="mt-2"><button class="text-[12px] font-semibold text-slate-500 hover:text-rose-600" type="submit">Quitar foto</button></form><% } %>
+    </section>
+
+    <section class="bg-white rounded-xl p-4">
+      <h3 class="font-bold mb-3">Mis datos</h3>
+      <form method="post" action="/perfil" class="flex flex-col gap-3">
+        <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5" for="pf-name">Nombre</label>
+          <input id="pf-name" name="name" value="<%= user.name %>" required minlength="2" maxlength="80" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"></div>
+        <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5" for="pf-phone">Teléfono (opcional)</label>
+          <input id="pf-phone" name="phone" value="<%= user.phone || '' %>" maxlength="30" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"></div>
+        <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Correo</label>
+          <input value="<%= user.email %>" disabled class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13.5px] text-slate-500"></div>
+        <button class="self-start bg-[#1e3a8a] text-white text-[13px] font-semibold rounded-lg px-4 py-2" type="submit">Guardar datos</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="bg-white rounded-xl p-4 max-w-[520px]">
+    <h3 class="font-bold mb-3">Cambiar contraseña</h3>
+    <form method="post" action="/perfil/clave" class="flex flex-col gap-3">
+      <input type="password" name="actual" placeholder="Contraseña actual" required autocomplete="current-password" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      <input type="password" name="nueva" placeholder="Nueva contraseña (mínimo 8 caracteres)" required minlength="8" autocomplete="new-password" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      <button class="self-start bg-[#1e3a8a] text-white text-[13px] font-semibold rounded-lg px-4 py-2" type="submit">Actualizar contraseña</button>
+    </form>
+  </section>
+  </div>
+</div>
+</body>
+</html>

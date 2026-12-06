@@ -21,12 +21,10 @@
       </button>
       <div id="nexora-notif-panel" class="hidden absolute top-[calc(100%+6px)] right-0 w-80 bg-white rounded-xl shadow-xl border border-slate-100 max-h-80 overflow-y-auto"></div>
     </div>
-    <div class="flex items-center gap-1.5 shrink-0">
-      <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-400 to-violet-500 flex items-center justify-center text-white text-[11.5px] font-bold">
-        <%= (user.name||'U').split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase() %>
-      </div>
+    <a href="/perfil" title="Mi perfil" class="flex items-center gap-1.5 shrink-0">
+      <%- include('avatar', { user, avCls: 'w-9 h-9', avFs: 11.5 }) %>
       <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    </div>
+    </a>
   </div>
 </div>
 <script>

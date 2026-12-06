@@ -495,6 +495,9 @@ const DOCUMENT_UPLOAD_COLUMNS = [
 // acceso de un usuario sin borrar su cuenta ni sus datos.
 const USER_COLUMNS = [
   { name: 'is_suspended', ddl: "ADD COLUMN is_suspended TINYINT(1) NOT NULL DEFAULT 0" },
+  { name: 'avatar_path', ddl: 'ADD COLUMN avatar_path VARCHAR(200) NULL' },
+  { name: 'banner_path', ddl: 'ADD COLUMN banner_path VARCHAR(200) NULL' },
+  { name: 'phone', ddl: 'ADD COLUMN phone VARCHAR(30) NULL' },
 ];
 
 // Columna aditiva: define por día de la semana + hora + ejercicios una

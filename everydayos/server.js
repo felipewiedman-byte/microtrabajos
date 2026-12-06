@@ -1120,6 +1120,8 @@ app.post('/estudios/objetivos/:id/delete', requireAuth, async (req, res) => {
   res.redirect('/estudios');
 });
 
+require('./lib/profile').mount(app, { requireAuth, db });
+
 // ---------- Documentos ----------
 const DOCS_UPLOAD_ROOT = path.join(__dirname, 'uploads', 'documents');
 const DOCS_ALLOWED_MIME = new Set([
