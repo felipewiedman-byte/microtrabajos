@@ -32,6 +32,14 @@ async function sendPush(userId, title) {
   }
 }
 
+// Remitente con nombre de la marca: "NEXORA" <correo>. Si el remitente ya trae nombre, se respeta.
+async function fromHeader(from, user) {
+  const addr = (from || user || '').trim();
+  if (/</.test(addr)) return addr;
+  const brand = ((await settings.getSetting('site_name')) || 'NEXORA').replace(/["<>\r\n]/g, '').trim() || 'NEXORA';
+  return `"${brand}" <${addr}>`;
+}
+
 // Envía un correo de texto a un usuario con el SMTP configurado en el panel de administración.
 // Devuelve false si no hay SMTP o el usuario no existe (no lanza error).
 async function sendEmail(userId, subject, buildText) {
@@ -43,7 +51,7 @@ async function sendEmail(userId, subject, buildText) {
   const rows = await db.query('SELECT email, name FROM users WHERE id = ?', [userId]);
   if (!rows.length) return false;
   const transporter = nodemailer.createTransport({ host, port: Number(port) || 587, secure: Number(port) === 465, auth: { user, pass } });
-  await transporter.sendMail({ from: from || user, to: rows[0].email, subject, text: await buildText(rows[0]) });
+  await transporter.sendMail({ from: await fromHeader(from, user), to: rows[0].email, subject, text: await buildText(rows[0]) });
   return true;
 }
 
@@ -88,7 +96,7 @@ async function sendEmailReminder(userId, title) {
   });
 
   await transporter.sendMail({
-    from: from || user,
+    from: await fromHeader(from, user),
     to: rows[0].email,
     subject: `Recordatorio — ${title}`,
     text: `Hola ${rows[0].name || ''},\n\nTienes esto programado: ${title}\n\n— NEXORA`,
@@ -186,4 +194,4 @@ function startScheduler() {
   }, 60 * 1000);
 }
 
-module.exports = { startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, sendEmail, configureWebPush };
+module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, sendEmail, configureWebPush };
