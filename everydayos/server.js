@@ -250,6 +250,25 @@ app.get('/api/notifications', requireAuth, async (req, res, next) => {
 });
 
 // ---------- Mi semana (resumen semanal con conclusiones) ----------
+// Telegram: vincular el chat del usuario para anotar gastos y tareas escribiendo un mensaje.
+app.get('/telegram', requireAuth, async (req, res, next) => {
+  try {
+    const [link, uname, tok] = await Promise.all([
+      db.query('SELECT chat_id, link_code, code_expires > NOW() AS valid FROM telegram_links WHERE user_id = ?', [req.session.userId]),
+      require('./lib/settings').getSetting('telegram_bot_username'),
+      require('./lib/settings').getSetting('telegram_bot_token'),
+    ]);
+    const l = link[0] || {};
+    res.render('telegram', { user: res.locals.user, flash: req.query.flash || null, linked: !!l.chat_id, code: l.valid ? l.link_code : null, botUser: uname || '', botReady: !!tok });
+  } catch (err) { next(err); }
+});
+app.post('/telegram/codigo', requireAuth, async (req, res, next) => {
+  try { await require('./lib/telegram').createLinkCode(req.session.userId); res.redirect('/telegram'); } catch (err) { next(err); }
+});
+app.post('/telegram/desvincular', requireAuth, async (req, res, next) => {
+  try { await db.query('DELETE FROM telegram_links WHERE user_id = ?', [req.session.userId]); res.redirect('/telegram?flash=' + encodeURIComponent('Telegram desconectado.')); } catch (err) { next(err); }
+});
+
 app.get('/resumen', requireAuth, async (req, res, next) => {
   try {
     const summary = await require('./lib/weekly').load(db, req.session.userId);
@@ -1419,6 +1438,7 @@ db.ping()
     app.listen(PORT, () => {
       console.log(`NEXORA escuchando en http://localhost:${PORT}`);
       notify.startScheduler();
+      require('./lib/telegram').start();
     });
   })
   .catch((err) => {

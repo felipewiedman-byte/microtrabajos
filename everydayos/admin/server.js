@@ -166,6 +166,8 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
       smtp_user: req.body.smtp_user || '',
       smtp_pass: req.body.smtp_pass || '',
       smtp_from: req.body.smtp_from || '',
+      telegram_bot_token: (req.body.telegram_bot_token || '').trim(),
+      telegram_bot_username: (req.body.telegram_bot_username || '').trim().replace(/^@/, ''),
       r2_account_id: req.body.r2_account_id || '',
       r2_access_key_id: req.body.r2_access_key_id || '',
       r2_secret_access_key: req.body.r2_secret_access_key || '',

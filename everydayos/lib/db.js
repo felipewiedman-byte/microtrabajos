@@ -317,6 +317,17 @@ const MIGRATIONS = [
     CONSTRAINT fk_user_prefs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS telegram_links (
+    user_id INT NOT NULL PRIMARY KEY,
+    chat_id BIGINT NULL,
+    link_code VARCHAR(12) NULL,
+    code_expires DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_tg_chat (chat_id),
+    INDEX idx_tg_code (link_code),
+    CONSTRAINT fk_tg_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS guide_progress (
     user_id INT NOT NULL,
     item_key VARCHAR(80) NOT NULL,

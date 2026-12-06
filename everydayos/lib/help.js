@@ -168,6 +168,15 @@ const PAGES = {
     faq: [],
     keywords: ['asistente', 'ayuda', 'guia'],
   },
+  telegram: {
+    label: 'Telegram', icon: 'bot', path: '/telegram',
+    intro: 'Anota gastos, ingresos y tareas desde Telegram escribiendo un mensaje corto, sin abrir NEXORA.',
+    does: ['Vincular tu Telegram con un código de un solo uso.', 'Escribir "almuerzo 18000" y que quede como gasto.', 'Consultar tu día y tus facturas desde el chat.'],
+    steps: [{ sel: '@form', title: 'Genera tu código', text: 'Pulsa el botón, abre el bot en Telegram y envíale el código.' }],
+    tips: ['El código dura 15 minutos y sirve una sola vez.', 'Solo responde en chats privados que tú vinculaste.'],
+    faq: [{ q: '¿Cómo registro un ingreso?', a: 'Escribe "ingreso 500000 salario" o "+500000 salario".' }, { q: '¿Y una tarea?', a: 'Escribe "tarea llamar al banco mañana".' }],
+    keywords: ['telegram', 'bot', 'rapido', 'mensaje', 'chat'],
+  },
   tienda: {
     label: 'Tienda', icon: 'store', path: '/tienda',
     intro: 'Encuentra rutinas, recetas, cursos y planes ya preparados. Al obtenerlos se agregan solos a la sección que les corresponde.',
