@@ -12,6 +12,32 @@
 <% if (_ss.favicon_url) { %><link rel="icon" href="<%= _ss.favicon_url %>"><% } %>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+  // Dona vacía: si todos los valores son 0 (o no hay datos), Chart.js no dibuja
+  // nada. Este plugin global dibuja un anillo gris claro como base; en cuanto
+  // hay datos, la dona normal se dibuja encima y "se va llenando".
+  Chart.register({
+    id: 'emptyDoughnutRing',
+    beforeDraw(chart) {
+      if (chart.config.type !== 'doughnut') return;
+      const total = chart.data.datasets.reduce((s, d) => s + (d.data || []).reduce((a, v) => a + (Number(v) || 0), 0), 0);
+      if (total > 0) return;
+      const area = chart.chartArea;
+      if (!area) return;
+      const outer = Math.min(area.right - area.left, area.bottom - area.top) / 2;
+      const cut = parseFloat(chart.options.cutout) || 50;
+      const inner = cut <= 100 && String(chart.options.cutout).includes('%') ? outer * cut / 100 : Number(chart.options.cutout) || outer / 2;
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc((area.left + area.right) / 2, (area.top + area.bottom) / 2, (outer + inner) / 2, 0, Math.PI * 2);
+      ctx.lineWidth = outer - inner;
+      ctx.strokeStyle = '#eef1f7';
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
