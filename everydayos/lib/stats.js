@@ -42,7 +42,8 @@ async function computeDashboard(userId) {
     db.query('SELECT * FROM tasks WHERE user_id = ? ORDER BY due_date IS NULL, due_date ASC, id DESC', [userId]),
     db.query('SELECT * FROM events WHERE user_id = ? ORDER BY event_date ASC, event_time ASC', [userId]),
     recentTransactions(userId),
-    db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'habitos' ORDER BY item_date DESC", [userId]),
+    // Solo se usa la fecha, y la racha mira a lo sumo 365 días: ventana de 370 días en vez de todo el historial.
+    db.query("SELECT item_date FROM module_items WHERE user_id = ? AND module = 'habitos' AND item_date >= ?", [userId, new Date(Date.now() - 370 * 86400000).toISOString().slice(0, 10)]),
     db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'trabajo' ORDER BY item_date IS NULL, item_date DESC, id DESC LIMIT 4", [userId]),
     db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'objetivos' ORDER BY id DESC LIMIT 1", [userId]),
   ]);

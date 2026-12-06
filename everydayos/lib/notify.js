@@ -327,16 +327,18 @@ function startScheduler() {
   configureWebPush().catch(() => {});
   let tick = 0;
   setInterval(() => {
-    if (tick++ % 10 === 0) {
+    const n = tick++;
+    // Recordatorios: cada minuto (dependen de la hora exacta). Lo demás cambia por día o ya espera minutos: menos consultas en reposo.
+    runJob('recordatorios', processDueReminders);
+    if (n % 2 === 0) runJob('hogar', processFamily);
+    if (n % 10 === 0) {
       runJob('presupuestos', processBudgetAlerts);
       runJob('metas', processSavingsAlerts);
       runJob('cuotas', processDebtDues);
       runJob('planes', processPlanDigest);
+      runJob('facturas', processDueDues);
+      runJob('resumen semanal', processWeeklyDigest);
     }
-    runJob('recordatorios', processDueReminders);
-    runJob('facturas', processDueDues);
-    runJob('resumen semanal', processWeeklyDigest);
-    runJob('hogar', processFamily);
   }, 60 * 1000);
 }
 
