@@ -24,7 +24,7 @@
   %>
 
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
+    <div class="tint-tile rounded-xl shadow-sm p-4" style="--tint-bg:#e9f0ff">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 6px rgba(99,102,241,0.12)">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M3 10h18M8 3v4M16 3v4" stroke="#fff" stroke-width="1.6"/></svg>
@@ -34,7 +34,7 @@
       <p class="text-[17px] font-extrabold tracking-tight truncate"><%= nextEvent ? nextEvent.title : 'Sin eventos' %></p>
       <p class="mt-1 text-[11.5px] text-slate-400"><%= nextEvent ? new Date(nextEvent.event_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) : '—' %></p>
     </div>
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
+    <div class="tint-tile rounded-xl shadow-sm p-4" style="--tint-bg:#f1eefd">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-9 h-9 rounded-full bg-indigo-500 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 6px rgba(99,102,241,0.12)">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M3 10h18" stroke="#fff" stroke-width="1.6"/></svg>
@@ -43,7 +43,7 @@
       </div>
       <p class="text-[26px] font-extrabold tracking-tight text-slate-900"><%= thisWeek.length %></p>
     </div>
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
+    <div class="tint-tile rounded-xl shadow-sm p-4" style="--tint-bg:#fdecf1">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-9 h-9 rounded-full bg-violet-500 flex items-center justify-center shrink-0" style="box-shadow:0 0 0 6px rgba(139,92,246,0.12)">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="1.6"/><path d="M12 7v6l4 2" stroke="#fff" stroke-width="1.6"/></svg>
@@ -157,7 +157,7 @@
         const key = view.getFullYear() + '-' + String(view.getMonth()+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
         const dayEvents = eventsByDate[key] || [];
         const cell = document.createElement('div');
-        cell.className = 'rounded-lg p-1 min-h-[52px] border text-left ' + (key === todayKey ? 'border-[#246bfd] bg-indigo-50' : 'border-slate-100');
+        cell.className = 'rounded-lg p-1 min-h-[52px] border text-left ' + (key === todayKey ? 'border-[#246bfd] bg-indigo-50' : (dayEvents.length ? 'border-slate-100 bg-amber-50/40' : 'border-slate-100 bg-slate-50'));
         const num = document.createElement('div');
         num.className = 'text-[10.5px] font-bold ' + (key === todayKey ? 'text-[#246bfd]' : 'text-slate-600');
         num.textContent = day;
