@@ -38,15 +38,26 @@ async function main() {
   if (bucket === publicBucket) throw new Error(`"${bucket}" es el bucket público de imágenes; usa un bucket privado distinto para backups.`);
 
   const key = PREFIX + path.basename(file);
-  await client.send(new PutObjectCommand({
+  const step = async (name, cmd) => {
+    try { return await client.send(cmd); } catch (e) {
+      const code = e.name || e.Code || 'Error';
+      const status = e.$metadata && e.$metadata.httpStatusCode;
+      const hint = code === 'NoSuchBucket' ? 'el bucket no existe con ese nombre exacto'
+        : (status === 403 || code === 'AccessDenied') ? 'el token no tiene permiso Object Read & Write sobre este bucket'
+        : (code === 'InvalidAccessKeyId' || code === 'SignatureDoesNotMatch') ? 'Access Key ID o Secret incorrectos'
+        : '';
+      throw new Error(`${name} en bucket "${bucket}" falló: ${code}${status ? ' (HTTP ' + status + ')' : ''}${hint ? ' — ' + hint : ''}`);
+    }
+  };
+  await step('Subida', new PutObjectCommand({
     Bucket: bucket, Key: key, Body: fs.readFileSync(file), ContentType: 'application/gzip',
   }));
   console.log(`R2 OK s3://${bucket}/${key}`);
 
-  const listed = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: PREFIX }));
+  const listed = await step('Listado', new ListObjectsV2Command({ Bucket: bucket, Prefix: PREFIX }));
   const old = expiredKeys(listed.Contents || [], keepDays);
   if (old.length) {
-    await client.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: old.map((Key) => ({ Key })) } }));
+    await step('Limpieza', new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: old.map((Key) => ({ Key })) } }));
     console.log(`R2: eliminados ${old.length} backups con más de ${keepDays} días`);
   }
 }
