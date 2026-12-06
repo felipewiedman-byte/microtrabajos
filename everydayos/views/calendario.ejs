@@ -54,8 +54,8 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
-    <div class="flex items-center justify-between mb-3">
+  <div class="vivid-card rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1" style="--vc-tint:#e9f0ff;--vc-grad:linear-gradient(135deg,#246bfd,#8b5cf6)">
+    <div class="relative z-10 flex items-center justify-between mb-3">
       <h3 class="font-bold text-[15px]" id="monthTitle">Vista mensual</h3>
       <div class="flex items-center gap-1.5">
         <button id="prevMonthBtn" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600" type="button">
@@ -67,27 +67,27 @@
         </button>
       </div>
     </div>
-    <div class="grid grid-cols-7 gap-1 mb-1 text-center">
+    <div class="relative z-10 grid grid-cols-7 gap-1 mb-1 text-center">
       <% ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].forEach(function(d) { %><span class="text-[10px] font-bold text-slate-400"><%= d %></span><% }); %>
     </div>
-    <div id="monthGrid" class="grid grid-cols-7 gap-1"></div>
+    <div id="monthGrid" class="relative z-10 grid grid-cols-7 gap-1"></div>
   </div>
 
-  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
-    <div class="flex items-center justify-between mb-3">
+  <div class="vivid-card rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1" style="--vc-tint:#fdecf1;--vc-grad:linear-gradient(135deg,#ec4899,#f59e0b)">
+    <div class="relative z-10 flex items-center justify-between mb-3">
       <h3 class="font-bold text-[15px]">Eventos por día de la semana</h3>
     </div>
-    <canvas id="weekChart" height="90"></canvas>
+    <div class="relative z-10"><canvas id="weekChart" height="90"></canvas></div>
   </div>
 
-  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
-    <div class="flex items-center gap-2.5 mb-4">
+  <div class="vivid-card rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2" style="--vc-tint:#f1eefd;--vc-grad:linear-gradient(135deg,#8b5cf6,#6366f1)">
+    <div class="relative z-10 flex items-center gap-2.5 mb-4">
       <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-300 flex items-center justify-center">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M3 10h18M8 3v4M16 3v4" stroke="#fff" stroke-width="1.6"/></svg>
       </span>
       <h3 class="font-bold text-[14.5px]">Nuevo evento</h3>
     </div>
-    <form method="post" action="/calendario" class="bg-slate-50 rounded-xl p-4">
+    <form method="post" action="/calendario" class="relative z-10 bg-slate-50 rounded-xl p-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="sm:col-span-2 lg:col-span-4">
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Título</label>
@@ -115,9 +115,9 @@
       <p class="text-slate-400 text-[13.5px]">No tienes eventos agendados todavía.</p>
     </div>
   <% } else { %>
-  <div class="bg-white rounded-xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d3">
+  <div class="vivid-card rounded-xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d3" style="--vc-tint:#e5f8ee;--vc-grad:linear-gradient(135deg,#10b981,#06b6d4)">
     <% events.forEach(function(e) { %>
-      <div class="flex items-center gap-3.5 py-3">
+      <div class="relative z-10 flex items-center gap-3.5 py-3">
         <div class="w-11 h-11 rounded-xl bg-indigo-50 flex flex-col items-center justify-center shrink-0">
           <span class="text-[10px] text-indigo-600 uppercase font-bold"><%= new Date(e.event_date).toLocaleDateString('es-CO', {month:'short'}) %></span>
           <span class="text-[17px] font-extrabold"><%= new Date(e.event_date).getDate() %></span>
