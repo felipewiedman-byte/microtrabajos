@@ -12,12 +12,30 @@
   <form method="post" action="<%= product && product.id ? '/productos/' + product.id : '/productos' %>" class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col gap-3">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
-        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Tipo</label>
+        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Sección de NEXORA</label>
         <select name="type" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
-          <% ['receta','rutina','plan','otro'].forEach(function(t) { %>
-            <option value="<%= t %>" <%= product && product.type === t ? 'selected' : '' %>><%= t %></option>
+          <% const sections = [
+               ['nutricion','Alimentación (recetas)'],
+               ['fitness','Fitness (rutinas)'],
+               ['habitos','Hábitos'],
+               ['finanzas','Finanzas (planes de ahorro)'],
+               ['estudios','Aprendizaje (cursos/planes de estudio)'],
+               ['salud','Salud'],
+               ['trabajo','Proyectos / Trabajo'],
+               ['hogar','Familia y hogar'],
+               ['relaciones','Relaciones'],
+               ['viajes','Viajes'],
+               ['vehiculos','Vehículos'],
+               ['mascotas','Mascotas'],
+               ['entretenimiento','Entretenimiento'],
+               ['objetivos','Objetivos'],
+               ['otro','Otro'],
+             ]; %>
+          <% sections.forEach(function(s) { %>
+            <option value="<%= s[0] %>" <%= product && product.type === s[0] ? 'selected' : '' %>><%= s[1] %></option>
           <% }); %>
         </select>
+        <p class="mt-1 text-[11px] text-slate-400">Define en qué sección de la tienda aparece y con qué color/ícono se muestra.</p>
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Estado</label>

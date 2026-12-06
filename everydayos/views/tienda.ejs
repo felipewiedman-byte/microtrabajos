@@ -20,10 +20,21 @@
   <% } else { %>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 fade-up">
     <% const typeMeta = {
-         receta: { label: 'Receta', color: '#f59e0b', tint: '#fff4e0' },
-         rutina: { label: 'Rutina', color: '#10b981', tint: '#e5f8ee' },
-         plan: { label: 'Plan', color: '#246bfd', tint: '#e9f0ff' },
-         otro: { label: 'Producto', color: '#8b5cf6', tint: '#f1eefd' },
+         nutricion: { label: 'Alimentación', color: '#f59e0b', tint: '#fff4e0' },
+         fitness: { label: 'Fitness', color: '#ef4444', tint: '#fde8e8' },
+         habitos: { label: 'Hábitos', color: '#f59e0b', tint: '#fff4e0' },
+         finanzas: { label: 'Finanzas', color: '#246bfd', tint: '#e9f0ff' },
+         estudios: { label: 'Aprendizaje', color: '#8b5cf6', tint: '#f1eefd' },
+         salud: { label: 'Salud', color: '#ec4899', tint: '#fdecf1' },
+         trabajo: { label: 'Proyectos', color: '#6366f1', tint: '#eef0ff' },
+         hogar: { label: 'Hogar', color: '#10b981', tint: '#e5f8ee' },
+         relaciones: { label: 'Relaciones', color: '#f43f5e', tint: '#ffe4e9' },
+         viajes: { label: 'Viajes', color: '#0ea5e9', tint: '#e3f6fc' },
+         vehiculos: { label: 'Vehículos', color: '#64748b', tint: '#f1f5f9' },
+         mascotas: { label: 'Mascotas', color: '#d97706', tint: '#fef3e2' },
+         entretenimiento: { label: 'Entretenimiento', color: '#a855f7', tint: '#f6eefe' },
+         objetivos: { label: 'Objetivos', color: '#10b981', tint: '#e5f8ee' },
+         otro: { label: 'Otro', color: '#8b5cf6', tint: '#f1eefd' },
        };
     %>
     <% products.forEach(function(p) {
