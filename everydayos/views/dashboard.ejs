@@ -42,7 +42,6 @@
     </div>
   </div>
 
-  <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 -mt-1 fade-up fade-d1">Accesos rápidos</p>
   <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 mb-3 fade-up fade-d1">
     <% const quickActions = [
       { href: '/tareas', label: 'Nueva tarea', icon: '<path d="M5 12l4 4 10-10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>', color: '#246bfd', tint: '#e9f0ff' },
@@ -65,12 +64,10 @@
 
   <% if (typeof storeItems !== 'undefined' && storeItems.length) { %>
   <section class="mb-3 fade-up fade-d1" aria-labelledby="dash-store" id="storeStrip">
-    <div class="flex items-center gap-3 mb-1.5">
-      <p id="dash-store" class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-auto">Novedades en la Tienda</p>
-      <a href="/tienda" class="text-[12px] font-bold text-blue-700">Ver toda la tienda →</a>
-      <button type="button" id="stPrev" aria-label="Anterior" class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <button type="button" id="stNext" aria-label="Siguiente" class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-    </div>
+    <h2 id="dash-store" class="sr-only">Novedades en la Tienda</h2>
+    <div class="relative">
+      <button type="button" id="stPrev" aria-label="Anterior" class="absolute left-1 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full flex items-center justify-center text-white shadow-md" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button type="button" id="stNext" aria-label="Siguiente" class="absolute right-1 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full flex items-center justify-center text-white shadow-md" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <div id="stTrack" class="flex gap-3 overflow-x-auto" style="scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none;scroll-behavior:smooth">
       <% storeItems.forEach(function (p) { const key = typeMeta[p.type] ? p.type : 'otro', meta = typeMeta[key]; const free = p.is_free || Number(p.price_cents) === 0; %>
         <a href="/tienda/<%= p.id %>" class="st-card shrink-0 bg-white rounded-xl border border-slate-200 overflow-hidden flex" style="width:340px;scroll-snap-align:start">
@@ -88,6 +85,8 @@
           </span>
         </a>
       <% }); %>
+      <a href="/tienda" class="st-card shrink-0 rounded-xl flex items-center justify-center gap-2 text-white text-[13px] font-bold px-6" style="width:200px;scroll-snap-align:start;background:#2563eb">Ver toda la tienda<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
     </div>
   </section>
   <script>
