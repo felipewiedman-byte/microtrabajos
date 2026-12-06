@@ -1,20 +1,26 @@
-<div class="flex items-center justify-between gap-4 mb-7 flex-wrap">
+<div class="flex items-center justify-between gap-4 mb-7 flex-wrap relative z-20">
   <div>
     <h1 class="text-[22px] font-extrabold text-slate-900"><%= title %></h1>
     <p class="mt-1 text-slate-500 text-[13px]"><%= subtitle %></p>
   </div>
   <div class="flex items-center gap-3">
-    <div class="hidden md:flex items-center justify-between gap-2 bg-white rounded-full pl-4 pr-3 py-2.5 shadow-sm text-slate-400 text-[12.5px] w-72">
-      <span class="flex items-center gap-2 min-w-0">
-        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="1.8"/></svg>
-        <span class="truncate">Buscar en NEXORA...</span>
-      </span>
-      <span class="shrink-0 text-[10px] font-semibold text-slate-400 bg-slate-100 rounded px-1.5 py-0.5">Ctrl + K</span>
+    <div class="hidden md:block relative" id="nexora-search-wrap">
+      <div class="flex items-center justify-between gap-2 bg-white rounded-full pl-4 pr-3 py-2.5 shadow-sm text-slate-400 text-[12.5px] w-72 focus-within:ring-2 focus-within:ring-[#246bfd]/30 transition-shadow">
+        <span class="flex items-center gap-2 min-w-0 flex-1">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="1.8"/></svg>
+          <input id="nexora-search-input" type="text" autocomplete="off" placeholder="Buscar en NEXORA..." class="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400">
+        </span>
+        <span class="shrink-0 text-[10px] font-semibold text-slate-400 bg-slate-100 rounded px-1.5 py-0.5">Ctrl + K</span>
+      </div>
+      <div id="nexora-search-results" class="hidden absolute top-[calc(100%+6px)] left-0 w-full bg-white rounded-xl shadow-xl border border-slate-100 max-h-80 overflow-y-auto"></div>
     </div>
-    <span class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center relative shrink-0">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M12 3a6 6 0 00-6 6v3.5L4 16h16l-2-3.5V9a6 6 0 00-6-6z" stroke="#13161f" stroke-width="1.6"/></svg>
-      <span class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 ring-2 ring-white text-white text-[9px] font-bold flex items-center justify-center pulse-dot">3</span>
-    </span>
+    <div class="relative" id="nexora-notif-wrap">
+      <button type="button" id="nexora-notif-btn" class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center relative shrink-0 hover:shadow-md transition-shadow">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M12 3a6 6 0 00-6 6v3.5L4 16h16l-2-3.5V9a6 6 0 00-6-6z" stroke="#13161f" stroke-width="1.6"/></svg>
+        <span id="nexora-notif-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 ring-2 ring-white text-white text-[9px] font-bold items-center justify-center pulse-dot">0</span>
+      </button>
+      <div id="nexora-notif-panel" class="hidden absolute top-[calc(100%+6px)] right-0 w-80 bg-white rounded-xl shadow-xl border border-slate-100 max-h-80 overflow-y-auto"></div>
+    </div>
     <div class="flex items-center gap-1.5 shrink-0">
       <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-400 to-violet-500 flex items-center justify-center text-white text-[11.5px] font-bold">
         <%= (user.name||'U').split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase() %>
@@ -23,3 +29,74 @@
     </div>
   </div>
 </div>
+<script>
+(function() {
+  const input = document.getElementById('nexora-search-input');
+  const resultsBox = document.getElementById('nexora-search-results');
+  let searchTimer = null;
+  if (input) {
+    input.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      const q = input.value.trim();
+      if (q.length < 2) { resultsBox.classList.add('hidden'); resultsBox.innerHTML = ''; return; }
+      searchTimer = setTimeout(() => {
+        fetch('/api/search?q=' + encodeURIComponent(q)).then(r => r.json()).then(data => {
+          if (!data.results || !data.results.length) {
+            resultsBox.innerHTML = '<p class="text-[12px] text-slate-400 px-4 py-4 text-center">Sin resultados para "' + q.replace(/</g,'') + '"</p>';
+          } else {
+            resultsBox.innerHTML = data.results.map(r =>
+              '<a href="' + r.href + '" class="flex items-center gap-2 px-4 py-2.5 hover:bg-slate-50 border-b border-slate-50 last:border-0">' +
+                '<span class="text-[9.5px] font-bold text-[#246bfd] bg-blue-50 rounded px-1.5 py-0.5 shrink-0">' + r.type + '</span>' +
+                '<span class="flex-1 min-w-0 text-[12.5px] font-semibold text-slate-700 truncate">' + r.title + '</span>' +
+                '<span class="text-[10.5px] text-slate-400 shrink-0">' + (r.meta || '') + '</span>' +
+              '</a>'
+            ).join('');
+          }
+          resultsBox.classList.remove('hidden');
+        }).catch(() => {});
+      }, 250);
+    });
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('nexora-search-wrap').contains(e.target)) resultsBox.classList.add('hidden');
+    });
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); input.focus(); }
+    });
+  }
+
+  const notifBtn = document.getElementById('nexora-notif-btn');
+  const notifPanel = document.getElementById('nexora-notif-panel');
+  const notifBadge = document.getElementById('nexora-notif-badge');
+  function loadNotifications() {
+    fetch('/api/notifications').then(r => r.json()).then(data => {
+      if (data.count > 0) {
+        notifBadge.textContent = data.count > 9 ? '9+' : data.count;
+        notifBadge.classList.remove('hidden'); notifBadge.classList.add('flex');
+      } else {
+        notifBadge.classList.add('hidden');
+      }
+      if (!data.notifications || !data.notifications.length) {
+        notifPanel.innerHTML = '<p class="text-[12px] text-slate-400 px-4 py-6 text-center">No tienes notificaciones nuevas</p>';
+      } else {
+        const kindColor = { overdue: '#f43f5e', event: '#8b5cf6', budget: '#f59e0b' };
+        notifPanel.innerHTML = '<p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide px-4 pt-3 pb-1">Notificaciones</p>' + data.notifications.map(n =>
+          '<a href="' + n.href + '" class="flex items-start gap-2.5 px-4 py-2.5 hover:bg-slate-50 border-b border-slate-50 last:border-0">' +
+            '<span class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:' + (kindColor[n.kind] || '#246bfd') + '"></span>' +
+            '<span class="flex-1 min-w-0 text-[12.5px] text-slate-700">' + n.text + '</span>' +
+          '</a>'
+        ).join('');
+      }
+    }).catch(() => {});
+  }
+  if (notifBtn) {
+    loadNotifications();
+    notifBtn.addEventListener('click', () => {
+      notifPanel.classList.toggle('hidden');
+      if (!notifPanel.classList.contains('hidden')) loadNotifications();
+    });
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('nexora-notif-wrap').contains(e.target)) notifPanel.classList.add('hidden');
+    });
+  }
+})();
+</script>

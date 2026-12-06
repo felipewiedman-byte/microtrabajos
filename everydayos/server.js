@@ -85,6 +85,56 @@ app.get('/asistente', requireAuth, (req, res) => {
   res.render('asistente', { user: res.locals.user });
 });
 
+app.get('/api/search', requireAuth, async (req, res, next) => {
+  try {
+    const q = (req.query.q || '').trim();
+    if (q.length < 2) return res.json({ results: [] });
+    const like = `%${q}%`;
+    const userId = req.session.userId;
+    const [tasks, events, transactions, recipes, documents, courses] = await Promise.all([
+      db.query('SELECT id, title, due_date FROM tasks WHERE user_id = ? AND title LIKE ? ORDER BY id DESC LIMIT 5', [userId, like]),
+      db.query('SELECT id, title, event_date FROM events WHERE user_id = ? AND title LIKE ? ORDER BY event_date DESC LIMIT 5', [userId, like]),
+      db.query('SELECT id, category, description, amount, type FROM transactions WHERE user_id = ? AND (category LIKE ? OR description LIKE ?) ORDER BY id DESC LIMIT 5', [userId, like, like]),
+      db.query('SELECT id, title FROM recipes WHERE user_id = ? AND title LIKE ? ORDER BY id DESC LIMIT 5', [userId, like]),
+      db.query('SELECT id, title FROM documents WHERE user_id = ? AND title LIKE ? ORDER BY id DESC LIMIT 5', [userId, like]),
+      db.query('SELECT id, title FROM courses WHERE user_id = ? AND title LIKE ? ORDER BY id DESC LIMIT 5', [userId, like]),
+    ]);
+    const results = [
+      ...tasks.map((t) => ({ type: 'Tarea', title: t.title, meta: t.due_date ? ('vence ' + t.due_date) : 'sin fecha', href: '/tareas' })),
+      ...events.map((e) => ({ type: 'Evento', title: e.title, meta: e.event_date, href: '/calendario' })),
+      ...transactions.map((t) => ({ type: t.type === 'ingreso' ? 'Ingreso' : 'Gasto', title: t.description || t.category, meta: '$' + Number(t.amount).toLocaleString('es-CO'), href: '/finanzas' })),
+      ...recipes.map((r) => ({ type: 'Receta', title: r.title, meta: 'Alimentación', href: '/nutricion/recetas/' + r.id })),
+      ...documents.map((d) => ({ type: 'Documento', title: d.title, meta: 'Documentos', href: '/documentos' })),
+      ...courses.map((c) => ({ type: 'Curso', title: c.title, meta: 'Aprendizaje', href: '/estudios' })),
+    ].slice(0, 20);
+    res.json({ results });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/notifications', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.userId;
+    const today = new Date().toISOString().slice(0, 10);
+    const month = today.slice(0, 7);
+    const [overdueTasks, todayEvents, budgets, monthTx] = await Promise.all([
+      db.query('SELECT id, title, due_date FROM tasks WHERE user_id = ? AND is_done = 0 AND due_date IS NOT NULL AND due_date < ? ORDER BY due_date ASC LIMIT 5', [userId, today]),
+      db.query('SELECT id, title, event_time FROM events WHERE user_id = ? AND event_date = ? ORDER BY event_time ASC LIMIT 5', [userId, today]),
+      db.query('SELECT category, monthly_limit FROM budgets WHERE user_id = ?', [userId]),
+      db.query("SELECT category, amount FROM transactions WHERE user_id = ? AND type = 'gasto' AND tx_date LIKE ?", [userId, month + '%']),
+    ]);
+    const spentByCategory = {};
+    monthTx.forEach((t) => { spentByCategory[t.category] = (spentByCategory[t.category] || 0) + Number(t.amount); });
+    const overBudget = budgets.filter((b) => (spentByCategory[b.category] || 0) > Number(b.monthly_limit));
+
+    const notifications = [
+      ...overdueTasks.map((t) => ({ kind: 'overdue', text: `Tarea atrasada: "${t.title}"`, href: '/tareas' })),
+      ...todayEvents.map((e) => ({ kind: 'event', text: `Hoy: ${e.title}${e.event_time ? ' a las ' + e.event_time.slice(0, 5) : ''}`, href: '/calendario' })),
+      ...overBudget.map((b) => ({ kind: 'budget', text: `Presupuesto de "${b.category}" excedido`, href: '/finanzas' })),
+    ];
+    res.json({ count: notifications.length, notifications });
+  } catch (err) { next(err); }
+});
+
 // ---------- Proyectos (vista dedicada, module 'trabajo') ----------
 const PROJECT_STATUSES = ['pendiente', 'en_progreso', 'completado'];
 app.get('/trabajo', requireAuth, async (req, res, next) => {
