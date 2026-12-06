@@ -125,7 +125,7 @@ async function computeDashboard(userId) {
     const tx = transactions.filter((t) => t.tx_date.slice(0, 7) === key);
     const inc = tx.filter((t) => t.type === 'ingreso').reduce((s, t) => s + Number(t.amount), 0);
     const exp = tx.filter((t) => t.type === 'gasto').reduce((s, t) => s + Number(t.amount), 0);
-    monthlyTrend.push({ label: monthShortNames[d.getMonth()], balance: inc - exp });
+    monthlyTrend.push({ label: monthShortNames[d.getMonth()], balance: inc - exp, income: inc, expense: exp });
   }
 
   const todayAgenda = [
@@ -138,7 +138,25 @@ async function computeDashboard(userId) {
     return a.time.localeCompare(b.time);
   });
 
+  // Tareas de los últimos 7 días (por fecha límite): hechas vs pendientes
+  const dayShort = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const weekTasks = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const day = tasks.filter((t) => t.due_date === k);
+    weekTasks.push({ label: dayShort[d.getDay()], done: day.filter((t) => t.is_done).length, pending: day.filter((t) => !t.is_done).length });
+  }
+  const taskTotal = tasks.length;
+  const taskDoneCount = tasks.filter((t) => t.is_done).length;
+  const completionPct = taskTotal ? Math.round(taskDoneCount / taskTotal * 100) : 0;
+  const savingsPct = income > 0 ? Math.round((income - expense) / income * 100) : null;
+  const in7 = new Date(); in7.setDate(in7.getDate() + 7);
+  const in7k = in7.getFullYear() + '-' + String(in7.getMonth() + 1).padStart(2, '0') + '-' + String(in7.getDate()).padStart(2, '0');
+  const events7 = events.filter((e) => e.event_date >= today && e.event_date <= in7k).length;
+
   return {
+    weekTasks, completionPct, taskDoneCount, taskTotal, savingsPct, events7,
     tasks,
     todaysTasks,
     overdueTasks,
