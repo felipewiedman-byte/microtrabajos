@@ -310,6 +310,13 @@ const MIGRATIONS = [
     INDEX idx_dues_remind (is_paid, due_date)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS user_prefs (
+    user_id INT NOT NULL PRIMARY KEY,
+    weekly_email TINYINT(1) NOT NULL DEFAULT 0,
+    last_digest DATE NULL,
+    CONSTRAINT fk_user_prefs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS guide_progress (
     user_id INT NOT NULL,
     item_key VARCHAR(80) NOT NULL,

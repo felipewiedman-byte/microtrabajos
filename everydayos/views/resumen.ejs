@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Mi semana — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'resumen', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Mi semana', subtitle: 'Tus últimos 7 días comparados con la semana anterior' }) %>
+
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+  <%
+    const k = summary.kpis;
+    const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
+    const fmt = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const tones = { good: ['#059669', '#e5f8ee'], warn: ['#d97706', '#fff4e0'], info: ['#246bfd', '#e9f0ff'] };
+    const dayLabels = summary.days.map((d) => new Date(d + 'T00:00:00Z').toLocaleDateString('es-CO', { weekday: 'short', timeZone: 'UTC' }).replace('.', ''));
+    const ch = k.spendChange;
+  %>
+  <p class="text-[12px] text-slate-400 font-semibold mb-3"><%= fmt(summary.period.start) %> – <%= fmt(summary.period.end) %></p>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
+    <% [
+      { l: 'Gastos de la semana', v: Math.round(k.spend), prefix: '$', c: '#e11d48', bg: '#fdecf1', sub: ch === null ? 'Sin semana anterior para comparar' : (ch === 0 ? 'Igual que la semana anterior' : (ch > 0 ? '↑ ' : '↓ ') + Math.abs(ch) + '% vs. semana anterior') },
+      { l: 'Días con hábitos', v: k.habitDays, suffix: ' / 7', c: '#d97706', bg: '#fff4e0', sub: k.habitDays >= 5 ? '¡Buena constancia!' : k.habitDays ? 'Cada día suma' : 'Aún sin hábitos esta semana' },
+      { l: 'Tareas hechas', v: k.tasksDone, suffix: ' / ' + k.tasksTotal, c: '#246bfd', bg: '#e9f0ff', sub: k.tasksTotal ? 'De las que tenían fecha esta semana' : 'Sin tareas con fecha esta semana' },
+      { l: 'Facturas en 7 días', v: k.duesNext7, c: '#7c3aed', bg: '#f3eeff', sub: k.duesNext7 ? money(k.duesNext7Total) + ' por pagar' : (k.duesOverdue ? k.duesOverdue + ' vencida(s)' : 'Nada por pagar pronto') },
+    ].forEach(function (m) { %>
+      <div class="tint-tile rounded-xl p-4 nx-lift" style="--tint-bg:<%= m.bg %>"><p class="text-[11px] font-bold text-slate-500"><%= m.l %></p>
+        <p class="mt-1 text-[22px] sm:text-[28px] leading-none font-extrabold" style="color:<%= m.c %>"><span data-count="<%= m.v %>"<% if (m.prefix) { %> data-prefix="<%= m.prefix %>"<% } %>>0</span><% if (m.suffix) { %><span class="text-[14px] font-bold text-slate-400"><%= m.suffix %></span><% } %></p>
+        <p class="mt-2 text-[11px] text-slate-500"><%= m.sub %></p></div>
+    <% }); %>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+    <section class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="r-notes" data-tour-list>
+      <h3 id="r-notes" class="font-bold text-[15px] mb-3">Lo que notamos</h3>
+      <% if (!summary.hasData) { %>
+        <%- include('partials/empty', { icon: 'chart', title: 'Aún no hay con qué armar tu resumen', text: 'Registra una tarea, un gasto, un hábito o una factura y aquí aparecerán tus conclusiones de la semana.', example: 'Anota un gasto de hoy', action: 'Registrar un gasto' }) %>
+      <% } else { %>
+        <ul class="flex flex-col gap-2">
+          <% summary.notes.forEach(function (n) { const t = tones[n.tone] || tones.info; %>
+            <li><a href="<%= n.href %>" class="nx-lift flex items-start gap-3 rounded-xl p-3" style="background:<%= t[1] %>">
+              <span class="text-[18px] leading-none mt-0.5" aria-hidden="true"><%= n.icon %></span>
+              <span class="flex-1 text-[13px] font-semibold leading-relaxed" style="color:#1e293b"><%= n.text %></span>
+              <span class="text-[11px] font-bold shrink-0 mt-0.5" style="color:<%= t[0] %>">Ver →</span>
+            </a></li>
+          <% }); %>
+        </ul>
+      <% } %>
+    </section>
+
+    <aside class="lg:col-span-5 flex flex-col gap-3">
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="r-sp" data-tour-chart>
+        <h3 id="r-sp" class="font-bold text-[14px] mb-0.5">Gastos por día</h3>
+        <p class="text-[11.5px] text-slate-400 mb-2">Esta semana (azul) contra la anterior (gris).</p>
+        <div class="h-[160px]"><canvas id="spChart" role="img" aria-label="Gastos de cada día de esta semana comparados con la semana anterior"></canvas></div>
+      </section>
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="r-hb">
+        <h3 id="r-hb" class="font-bold text-[14px] mb-2">Hábitos por día</h3>
+        <div class="h-[110px]"><canvas id="hbChart" role="img" aria-label="Hábitos registrados cada día de esta semana"></canvas></div>
+      </section>
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="r-mail">
+        <h3 id="r-mail" class="font-bold text-[14px] mb-1">Recíbelo por correo</h3>
+        <p class="text-[12.5px] text-slate-500 leading-relaxed mb-3">Cada domingo por la tarde te enviamos este resumen, sin que abras la app.</p>
+        <form method="post" action="/resumen/correo" class="flex items-center gap-3">
+          <label class="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" name="weeklyEmail" value="1" <%= weeklyEmail ? 'checked' : '' %>> Enviarme el resumen semanal</label>
+          <button class="ml-auto text-[12px] font-bold text-white bg-[#246bfd] hover:bg-[#1455d9] rounded-lg px-3.5 py-2" type="submit">Guardar</button>
+        </form>
+        <% if (!smtpOk) { %><p class="mt-2 text-[11.5px] text-amber-700 bg-amber-50 rounded-lg px-3 py-2">El envío de correos aún no está configurado en este sitio. Tu preferencia queda guardada y se enviará cuando se active.</p><% } %>
+      </section>
+    </aside>
+  </div>
+  </div>
+</div>
+<script>
+(function () {
+  if (!window.Chart) return;
+  var L = <%- safeJson(dayLabels) %>, S = <%- safeJson(summary.series) %>;
+  var ax = { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { beginAtZero: true, ticks: { font: { size: 9 }, precision: 0 } } };
+  new Chart(document.getElementById('spChart'), { type: 'bar', data: { labels: L, datasets: [{ label: 'Esta semana', data: S.spend, backgroundColor: '#246bfd', borderRadius: 5, maxBarThickness: 16 }, { label: 'Semana anterior', data: S.prevSpend, backgroundColor: '#d3dbe9', borderRadius: 5, maxBarThickness: 16 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: { duration: 900 }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, font: { size: 10 } } }, tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': $' + Number(c.raw).toLocaleString('es-CO'); } } } }, scales: { x: ax.x, y: Object.assign({}, ax.y, { ticks: { font: { size: 9 }, callback: function (v) { return v >= 1e6 ? (v / 1e6) + 'M' : v >= 1e3 ? (v / 1e3) + 'k' : v; } } }) } } });
+  new Chart(document.getElementById('hbChart'), { type: 'bar', data: { labels: L, datasets: [{ label: 'Hábitos', data: S.habits, backgroundColor: '#f59e0b', borderRadius: 5, maxBarThickness: 18 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: { duration: 900 }, plugins: { legend: { display: false } }, scales: { x: ax.x, y: { beginAtZero: true, ticks: { font: { size: 9 }, precision: 0, stepSize: 1, callback: function (v) { return Number.isInteger(v) ? v : ''; } } } } } });
+})();
+</script>
+</body>
+</html>

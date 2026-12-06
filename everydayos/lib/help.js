@@ -59,6 +59,19 @@ const PAGES = {
     faq: [{ q: '¿Cuándo me avisan?', a: 'El número de días que elijas antes de la fecha (por defecto 3). Un solo aviso por factura, entre las 7 am y las 9 pm.' }, { q: '¿Se paga desde NEXORA?', a: 'No. Tú pagas en la página oficial de la empresa; aquí solo llevas el control y marcas cuando pagaste.' }, { q: '¿Qué pasa al marcar pagado un vencimiento que se repite?', a: 'La fecha pasa al siguiente mes o año y vuelve a quedar pendiente.' }],
     keywords: ['vencimiento', 'vencimientos', 'factura', 'facturas', 'servicio', 'servicios', 'soat', 'impuesto', 'impuestos', 'pagar', 'pago', 'cuota', 'arriendo', 'vence', 'recibo'],
   },
+  resumen: {
+    label: 'Mi semana', icon: 'chart', path: '/resumen',
+    intro: 'Un resumen de tus últimos 7 días comparado con la semana anterior: gastos, hábitos, tareas, facturas, estudio y sueño, con conclusiones claras.',
+    does: ['Ver cómo te fue esta semana de un vistazo.', 'Leer qué cambió frente a la semana anterior.', 'Recibir el resumen por correo los domingos (opcional).'],
+    steps: [
+      { sel: '@kpis', title: 'Tu semana en números', text: 'Gastos, días con hábitos, tareas hechas y facturas por pagar.' },
+      { sel: '@list', title: 'Lo que notamos', text: 'Conclusiones escritas con lo que registraste. Cada una te lleva a la sección para actuar.' },
+      { sel: '@chart', title: 'Gráficas', text: 'Tus gastos por día contra la semana anterior y tus hábitos por día.' },
+    ],
+    tips: ['El resumen es tan bueno como lo que registras: anota tus gastos y hábitos el mismo día.', 'Activa el correo para recibirlo cada domingo sin abrir la app.'],
+    faq: [{ q: '¿De dónde salen las conclusiones?', a: 'Solo de tus propios registros. Si no registraste algo, no se menciona.' }, { q: '¿Por qué las tareas se cuentan por fecha?', a: 'NEXORA todavía no guarda cuándo completaste cada tarea, así que cuenta las que tenían fecha dentro de la semana.' }],
+    keywords: ['resumen', 'semana', 'semanal', 'conclusiones', 'reporte', 'informe', 'como voy', 'correo semanal'],
+  },
   finanzas: {
     label: 'Finanzas', icon: 'money', path: '/finanzas',
     intro: 'Organiza tus ingresos, controla tus gastos y define cuánto quieres gastar por categoría.',

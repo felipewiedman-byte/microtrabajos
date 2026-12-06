@@ -249,6 +249,24 @@ app.get('/api/notifications', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ---------- Mi semana (resumen semanal con conclusiones) ----------
+app.get('/resumen', requireAuth, async (req, res, next) => {
+  try {
+    const summary = await require('./lib/weekly').load(db, req.session.userId);
+    const [pref] = await db.query('SELECT weekly_email FROM user_prefs WHERE user_id = ?', [req.session.userId]);
+    const smtpOk = !!(await require('./lib/settings').getSetting('smtp_host'));
+    res.render('resumen', { user: res.locals.user, flash: req.query.flash || null, summary, weeklyEmail: !!(pref && pref.weekly_email), smtpOk });
+  } catch (err) { next(err); }
+});
+
+app.post('/resumen/correo', requireAuth, async (req, res, next) => {
+  try {
+    const on = req.body.weeklyEmail ? 1 : 0;
+    await db.query('INSERT INTO user_prefs (user_id, weekly_email) VALUES (?, ?) ON DUPLICATE KEY UPDATE weekly_email = VALUES(weekly_email)', [req.session.userId, on]);
+    res.redirect('/resumen?flash=' + encodeURIComponent(on ? 'Listo: te enviaremos tu resumen los domingos por la tarde.' : 'Listo: ya no recibirás el resumen por correo.'));
+  } catch (err) { next(err); }
+});
+
 // ---------- Facturas y pagos (servicios, SOAT, impuestos, cuotas…) ----------
 app.get('/vencimientos', requireAuth, (req, res) => res.redirect('/facturas'));
 app.get('/facturas', requireAuth, async (req, res, next) => {
