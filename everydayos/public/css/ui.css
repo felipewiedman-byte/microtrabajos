@@ -41,12 +41,12 @@ button:not(:disabled):active, a.nx-press:active { transform:scale(.96); }
 }
 [hidden]{display:none !important}
 /* Sensación de app viva: brillo flotante en el encabezado y onda al pulsar */
-.nx-hero { position:relative; isolation:isolate; }
-.nx-hero::after { content:''; position:absolute; width:340px; height:340px; right:-60px; top:-120px; border-radius:50%; background:radial-gradient(circle, rgba(96,165,250,.45), transparent 65%); animation:nxFloat 9s ease-in-out infinite; pointer-events:none; z-index:0; }
-@keyframes nxFloat { 0%,100% { transform:translate(0,0) scale(1); } 50% { transform:translate(-40px,30px) scale(1.15); } }
+.nx-hero-live { position:relative; isolation:isolate; }
+.nx-hero-live::after { content:''; position:absolute; width:340px; height:340px; right:-60px; top:-120px; border-radius:50%; background:radial-gradient(circle, rgba(96,165,250,.45), transparent 65%); animation:nxBlob 9s ease-in-out infinite; pointer-events:none; z-index:0; }
+@keyframes nxBlob { 0%,100% { transform:translate(0,0) scale(1); } 50% { transform:translate(-40px,30px) scale(1.15); } }
 .nx-ripple { position:relative; overflow:hidden; }
 .nx-ripple > .nx-wave { position:absolute; border-radius:50%; background:rgba(255,255,255,.45); transform:scale(0); animation:nxWave .6s ease-out forwards; pointer-events:none; }
 @keyframes nxWave { to { transform:scale(3.2); opacity:0; } }
 aside nav a { transition:background-color .2s, transform .2s, padding-left .2s; }
 aside nav a:hover { transform:translateX(3px); }
-@media (prefers-reduced-motion: reduce) { .nx-hero::after { animation:none; } aside nav a:hover { transform:none; } }
+@media (prefers-reduced-motion: reduce) { .nx-hero-live::after { animation:none; } aside nav a:hover { transform:none; } }

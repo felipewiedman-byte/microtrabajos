@@ -16,17 +16,17 @@
   %>
 
   <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_0.8fr] gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
+    <div class="tint-tile rounded-xl p-4 nx-lift" style="--tint-bg:#e9f0ff">
       <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Proyectos activos</p>
-      <p class="text-[22px] font-extrabold text-slate-900"><%= byStatus.pendiente.length + byStatus.en_progreso.length %></p>
+      <p class="text-[28px] leading-none font-extrabold text-slate-900" data-count="<%= byStatus.pendiente.length + byStatus.en_progreso.length %>">0</p>
     </div>
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
+    <div class="tint-tile rounded-xl p-4 nx-lift" style="--tint-bg:#e5f8ee">
       <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Completados</p>
-      <p class="text-[22px] font-extrabold text-slate-900"><%= byStatus.completado.length %></p>
+      <p class="text-[28px] leading-none font-extrabold text-slate-900" data-count="<%= byStatus.completado.length %>">0</p>
     </div>
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
+    <div class="tint-tile rounded-xl p-4 nx-lift" style="--tint-bg:#f3eeff">
       <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Total</p>
-      <p class="text-[22px] font-extrabold text-slate-900"><%= total %></p>
+      <p class="text-[28px] leading-none font-extrabold text-slate-900" data-count="<%= total %>">0</p>
     </div>
     <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col items-center justify-center">
       <div class="w-14 h-14 relative"><canvas id="progressDonut"></canvas>
@@ -76,25 +76,24 @@
   <% } else { %>
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 fade-up fade-d2">
     <% ['pendiente','en_progreso','completado'].forEach(function(st) { %>
-      <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
+      <div class="k-col bg-white rounded-xl shadow-sm p-4 border-2 border-transparent transition-colors" data-status="<%= st %>">
         <div class="flex items-center gap-2 mb-3">
           <span class="w-2.5 h-2.5 rounded-full" style="background:<%= STATUS_COLOR[st] %>"></span>
           <h3 class="font-bold text-[13.5px]"><%= STATUS_LABEL[st] %></h3>
-          <span class="text-[11px] text-slate-400 font-semibold">(<%= byStatus[st].length %>)</span>
+          <span class="k-n text-[11px] text-slate-400 font-semibold">(<%= byStatus[st].length %>)</span>
         </div>
-        <% if (!byStatus[st].length) { %>
-          <p class="text-slate-400 text-[12px]">Sin proyectos aquí.</p>
-        <% } else { %>
-          <div class="flex flex-col gap-2.5">
+        <p class="k-empty text-slate-400 text-[12px] border-2 border-dashed border-slate-100 rounded-xl py-4 text-center <%= byStatus[st].length ? 'hidden' : '' %>">Suelta aquí un proyecto</p>
+        <% { %>
+          <div class="k-list flex flex-col gap-2.5 min-h-[8px]">
             <% byStatus[st].forEach(function(p) { %>
-              <div class="rounded-xl border border-slate-100 p-3">
+              <div class="k-card rounded-xl border border-slate-100 p-3 bg-white cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow" draggable="true" data-id="<%= p.id %>" data-status="<%= st %>" data-over="<%= p.item_date && new Date(p.item_date).toISOString().slice(0,10) < new Date().toISOString().slice(0,10) && st !== 'completado' ? 1 : 0 %>">
                 <p class="text-[13px] font-semibold truncate"><%= p.title %></p>
                 <p class="mt-0.5 text-[11px] text-slate-400"><%= p.category || 'Sin categoría' %><% if (p.item_date) { %> · vence <%= new Date(p.item_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %></p>
                 <div class="mt-2 flex items-center gap-1.5">
                   <% ['pendiente','en_progreso','completado'].forEach(function(s2) { %>
                     <form method="post" action="/trabajo/<%= p.id %>/status">
                       <input type="hidden" name="status" value="<%= s2 %>">
-                      <button type="submit" class="text-[9.5px] font-bold px-2 py-1 rounded-full <%= s2 === st ? 'opacity-40 cursor-default' : 'bg-slate-100 text-slate-500 hover:bg-slate-200' %>" <%= s2 === st ? 'disabled' : '' %>><%= STATUS_LABEL[s2].slice(0,4) %></button>
+                      <button type="submit" class="text-[9.5px] font-bold px-2 py-1 rounded-full <%= s2 === st ? 'opacity-40 cursor-default' : 'bg-slate-100 text-slate-500 hover:bg-slate-200' %>" <%= s2 === st ? 'disabled' : '' %>><%= ({pendiente:'Por hacer',en_progreso:'En curso',completado:'Hecho'})[s2] %></button>
                     </form>
                   <% }); %>
                   <form method="post" action="/trabajo/<%= p.id %>/delete" class="ml-auto"><button class="text-[10.5px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
@@ -106,9 +105,32 @@
       </div>
     <% }); %>
   </div>
+  <p class="mt-2 text-[11px] text-slate-400">Consejo: arrastra una tarjeta a otra columna para cambiar su estado. También puedes usar los botones de cada tarjeta.</p>
   <% } %>
   </div>
 </div>
+<script>
+(function () {
+  var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '', drag = null;
+  var labels = { pendiente: 'Pendiente', en_progreso: 'En progreso', completado: 'Completado' };
+  function recount() { document.querySelectorAll('.k-col').forEach(function (c) { var n = c.querySelectorAll('.k-card').length; c.querySelector('.k-n').textContent = '(' + n + ')'; c.querySelector('.k-empty').classList.toggle('hidden', n > 0); }); }
+  document.addEventListener('dragstart', function (e) { var c = e.target.closest && e.target.closest('.k-card'); if (!c) return; drag = c; c.style.opacity = '.45'; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', c.dataset.id); } catch (x) {} });
+  document.addEventListener('dragend', function () { if (drag) drag.style.opacity = ''; drag = null; document.querySelectorAll('.k-col').forEach(function (c) { c.classList.remove('border-[#246bfd]', 'bg-blue-50/40'); }); });
+  document.querySelectorAll('.k-col').forEach(function (col) {
+    col.addEventListener('dragover', function (e) { if (!drag) return; e.preventDefault(); col.classList.add('border-[#246bfd]', 'bg-blue-50/40'); });
+    col.addEventListener('dragleave', function (e) { if (!col.contains(e.relatedTarget)) col.classList.remove('border-[#246bfd]', 'bg-blue-50/40'); });
+    col.addEventListener('drop', function (e) {
+      e.preventDefault(); col.classList.remove('border-[#246bfd]', 'bg-blue-50/40'); if (!drag) return;
+      var card = drag, to = col.dataset.status; if (card.dataset.status === to) return;
+      var from = card.closest('.k-list'), prev = card.dataset.status;
+      col.querySelector('.k-list').appendChild(card); card.dataset.status = to; card.classList.add('nx-swap'); recount();
+      fetch('/trabajo/' + card.dataset.id + '/status', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'status=' + encodeURIComponent(to) })
+        .then(function (r) { if (!r.ok) throw new Error(); if (window.nxToast) window.nxToast('Proyecto movido a «' + labels[to] + '»', 'ok'); })
+        .catch(function () { from.appendChild(card); card.dataset.status = prev; recount(); if (window.nxToast) window.nxToast('No se pudo mover. Inténtalo de nuevo.', 'err'); });
+    });
+  });
+})();
+</script>
 <script>
   new Chart(document.getElementById('progressDonut'), {
     type: 'doughnut',

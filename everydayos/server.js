@@ -270,7 +270,7 @@ app.post('/trabajo', requireAuth, async (req, res) => {
   if (!title || !title.trim()) return res.redirect('/trabajo');
   await db.query(
     'INSERT INTO module_items (user_id, module, title, category, item_date, number_value, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [req.session.userId, 'trabajo', title.trim(), (category || '').trim() || null, itemDate || null, numberValue === '' ? null : numberValue, PROJECT_STATUSES.includes(status) ? status : 'pendiente', (notes || '').trim() || null]
+    [req.session.userId, 'trabajo', title.trim(), (category || '').trim() || null, itemDate || null, (numberValue === '' || numberValue === undefined) ? null : numberValue, PROJECT_STATUSES.includes(status) ? status : 'pendiente', (notes || '').trim() || null]
   );
   res.redirect('/trabajo?flash=' + encodeURIComponent('¡Proyecto creado! Aparece en la columna “Por hacer”.'));
 });

@@ -85,6 +85,9 @@
                 <p class="text-[13px] font-semibold truncate"><%= h.name %></p>
                 <p class="text-[11px] text-slate-400"><%= h.count %> registro<%= h.count === 1 ? '' : 's' %><% if (h.lastDate) { %> · último <%= new Date(h.lastDate).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %></p>
               </div>
+              <% const todayIso = new Date().toISOString().slice(0,10); const doneToday = h.lastDate && String(h.lastDate).slice(0,10) === todayIso; %>
+              <% if (doneToday) { %><span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 rounded-full px-2.5 py-1">✓ Hoy</span><% } else { %>
+              <form method="post" action="/habitos" class="shrink-0"><input type="hidden" name="title" value="<%= h.name %>"><input type="hidden" name="itemDate" value="<%= todayIso %>"><button type="submit" class="text-[11px] font-bold text-white bg-[#246bfd] hover:bg-[#1455d9] rounded-full px-3 py-1.5 shadow-sm" aria-label="Registrar «<%= h.name %>» hoy">+ Hoy</button></form><% } %>
             </div>
           <% }); %>
         </div>
@@ -117,9 +120,9 @@
       </form>
 
       <% if (items.length) { %>
-        <div class="relative z-10 mt-4 pt-4 border-t border-slate-100 flex flex-col divide-y divide-slate-100 max-h-[260px] overflow-y-auto">
-          <% items.slice(0,8).forEach(function(it) { %>
-            <div class="flex items-center gap-3 py-2">
+        <div class="relative z-10 mt-4 pt-2 border-t border-slate-100" data-organize data-page="6">
+          <% items.forEach(function(it) { %>
+            <div data-item data-q="<%= String((it.title||"")+" "+(it.category||"")).toLowerCase() %>" class="flex items-center gap-3 py-2 border-b border-slate-100 last:border-0">
               <div class="flex-1 min-w-0">
                 <p class="text-[12.5px] font-semibold truncate"><%= it.title %></p>
                 <p class="text-[10.5px] text-slate-400"><%= it.category || 'General' %><% if (it.item_date) { %> · <%= new Date(it.item_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %></p>

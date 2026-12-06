@@ -53,7 +53,7 @@
 
   <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
     <h3 class="font-bold text-[15px] mb-3">Peso y sueño (últimos registros)</h3>
-    <canvas id="healthChart" height="90"></canvas>
+    <div class="h-[170px]"><canvas id="healthChart" role="img" aria-label="Peso y sueño de tus últimos registros"></canvas></div>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 fade-up fade-d2">
@@ -193,6 +193,7 @@
       ]
     },
     options: {
+      maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 }, usePointStyle: true } } },
       scales: {
