@@ -26,7 +26,7 @@ async function activarAvisosPush(vapidPublicKey) {
     });
     await fetch('/push/suscribir', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': (document.querySelector('meta[name="csrf-token"]') || {}).content || '' },
       body: JSON.stringify(sub),
     });
     alert('Notificaciones activadas.');

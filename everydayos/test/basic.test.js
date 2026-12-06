@@ -358,3 +358,14 @@ run().catch((err) => {
   console.error('FALLÓ:', err);
   process.exit(1);
 });
+
+// --- Seguridad: inyección de token CSRF en formularios renderizados ---
+{
+  const { injectToken } = require('../lib/security');
+  const out = injectToken('<head></head><form method="post" action="/a"></form><form method="get" action="/b"></form><form method="post" enctype="multipart/form-data" action="/c"></form>', 'TKN');
+  const ok = (c, m) => { if (!c) { console.error('FAIL - ' + m); process.exit(1); } console.log('ok - ' + m); };
+  ok(out.includes('<meta name="csrf-token" content="TKN">'), 'csrf: meta en <head>');
+  ok(out.includes('<form method="post" action="/a"><input type="hidden" name="_csrf" value="TKN">'), 'csrf: campo oculto en form POST');
+  ok(!out.includes('action="/b"><input'), 'csrf: no toca forms GET');
+  ok(out.includes('action="/c?_csrf=TKN"'), 'csrf: multipart lleva token en la URL');
+}

@@ -13,6 +13,7 @@ const settings = require('./lib/settings');
 const payments = require('./lib/payments');
 const store = require('./lib/store');
 const notify = require('./lib/notify');
+const { securityHeaders, csrf, rateLimit } = require('./lib/security');
 const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('./lib/session-store');
 
 const app = express();
@@ -20,6 +21,7 @@ const PORT = process.env.PORT || 3100;
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+app.use(securityHeaders);
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -33,6 +35,8 @@ app.use(session({
   saveUninitialized: false,
   cookie: cookieOptions(1000 * 60 * 60 * 24 * 30),
 }));
+app.use(csrf());
+const authLimiter = rateLimit({ max: 10 });
 
 app.use(async (req, res, next) => {
   res.locals.user = null;
@@ -58,7 +62,7 @@ app.use(async (req, res, next) => {
 app.get('/', (req, res) => res.redirect(req.session.userId ? '/dashboard' : '/login'));
 
 app.get('/login', redirectIfAuthed, (req, res) => res.render('login', { error: req.query.suspended ? 'Esta cuenta está suspendida. Contacta a soporte.' : null }));
-app.post('/login', redirectIfAuthed, async (req, res) => {
+app.post('/login', authLimiter, redirectIfAuthed, async (req, res) => {
   try {
     const user = await verifyLogin(req.body.email, req.body.password);
     if (!user) return res.render('login', { error: 'Correo o contraseña incorrectos' });
@@ -71,7 +75,7 @@ app.post('/login', redirectIfAuthed, async (req, res) => {
 });
 
 app.get('/register', redirectIfAuthed, (req, res) => res.render('register', { error: null }));
-app.post('/register', redirectIfAuthed, async (req, res) => {
+app.post('/register', authLimiter, redirectIfAuthed, async (req, res) => {
   try {
     const user = await registerUser(req.body);
     req.session.userId = user.id;

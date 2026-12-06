@@ -9,6 +9,7 @@ const db = require('../lib/db');
 const settings = require('../lib/settings');
 const notify = require('../lib/notify');
 const storage = require('../lib/storage');
+const { securityHeaders, csrf, rateLimit } = require('../lib/security');
 const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('../lib/session-store');
 const { requireAdminAuth, redirectIfAdminAuthed, anyAdminExists, createAdmin, verifyAdminLogin, getAdminById } = require('./lib/admin-auth');
 
@@ -28,6 +29,7 @@ const PORT = process.env.ADMIN_PORT || 3101;
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+app.use(securityHeaders);
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -42,6 +44,8 @@ app.use(session({
   store: new MysqlSessionStore({ ttlMs: 1000 * 60 * 60 * 12 }),
   cookie: cookieOptions(1000 * 60 * 60 * 12),
 }));
+app.use(csrf({ exemptPrefixes: [] }));
+const authLimiter = rateLimit({ max: 10 });
 
 app.use(async (req, res, next) => {
   res.locals.admin = null;
@@ -60,7 +64,7 @@ app.get('/setup', async (req, res) => {
   if (await anyAdminExists()) return res.redirect('/login');
   res.render('setup', { error: null });
 });
-app.post('/setup', async (req, res) => {
+app.post('/setup', authLimiter, async (req, res) => {
   try {
     if (await anyAdminExists()) return res.redirect('/login');
     const admin = await createAdmin(req.body);
@@ -75,7 +79,7 @@ app.get('/login', redirectIfAdminAuthed, async (req, res) => {
   if (!(await anyAdminExists())) return res.redirect('/setup');
   res.render('login', { error: null });
 });
-app.post('/login', redirectIfAdminAuthed, async (req, res) => {
+app.post('/login', authLimiter, redirectIfAdminAuthed, async (req, res) => {
   const admin = await verifyAdminLogin(req.body.email, req.body.password);
   if (!admin) return res.render('login', { error: 'Correo o contraseña incorrectos' });
   req.session.adminId = admin.id;
