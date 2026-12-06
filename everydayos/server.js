@@ -13,6 +13,7 @@ const settings = require('./lib/settings');
 const payments = require('./lib/payments');
 const store = require('./lib/store');
 const notify = require('./lib/notify');
+const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('./lib/session-store');
 
 const app = express();
 const PORT = process.env.PORT || 3100;
@@ -23,11 +24,14 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+warnIfDefaultSecret('SESSION_SECRET', process.env.SESSION_SECRET);
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
 app.use(session({
   secret: process.env.SESSION_SECRET || 'everydayos-dev-secret-change-me',
+  store: new MysqlSessionStore({ ttlMs: 1000 * 60 * 60 * 24 * 30 }),
   resave: false,
   saveUninitialized: false,
-  cookie: { maxAge: 1000 * 60 * 60 * 24 * 30 },
+  cookie: cookieOptions(1000 * 60 * 60 * 24 * 30),
 }));
 
 app.use(async (req, res, next) => {

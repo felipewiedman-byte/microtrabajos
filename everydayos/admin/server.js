@@ -9,6 +9,7 @@ const db = require('../lib/db');
 const settings = require('../lib/settings');
 const notify = require('../lib/notify');
 const storage = require('../lib/storage');
+const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('../lib/session-store');
 const { requireAdminAuth, redirectIfAdminAuthed, anyAdminExists, createAdmin, verifyAdminLogin, getAdminById } = require('./lib/admin-auth');
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
@@ -31,12 +32,15 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+warnIfDefaultSecret('ADMIN_SESSION_SECRET', process.env.ADMIN_SESSION_SECRET);
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
 app.use(session({
   name: 'nexora.admin.sid',
   secret: process.env.ADMIN_SESSION_SECRET || 'nexora-admin-dev-secret-change-me',
   resave: false,
   saveUninitialized: false,
-  cookie: { maxAge: 1000 * 60 * 60 * 12 },
+  store: new MysqlSessionStore({ ttlMs: 1000 * 60 * 60 * 12 }),
+  cookie: cookieOptions(1000 * 60 * 60 * 12),
 }));
 
 app.use(async (req, res, next) => {
