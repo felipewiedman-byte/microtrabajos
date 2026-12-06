@@ -43,7 +43,8 @@
       </span>
       <h3 class="font-bold text-[14.5px]">Nuevo proyecto</h3>
     </div>
-    <form method="post" action="/trabajo" class="bg-slate-50 rounded-xl p-4">
+    <p class="nx-formintro">Dale un nombre a tu proyecto. Empezará en la columna “Por hacer” y podrás moverlo cuando avance.</p>
+    <form data-main method="post" action="/trabajo" class="bg-slate-50 rounded-xl p-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div class="sm:col-span-2">
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Título</label>
@@ -71,9 +72,7 @@
   </div>
 
   <% if (!total) { %>
-    <div class="bg-white rounded-xl shadow-sm p-8 text-center border border-slate-100 fade-up fade-d2">
-      <p class="text-slate-400 text-[13.5px]">Aún no tienes proyectos. Crea el primero arriba.</p>
-    </div>
+<%- include('partials/empty', { icon: 'list', title: 'Todavía no tienes proyectos', text: 'Crea uno para organizar tus ideas y actividades. Podrás moverlo entre “Por hacer”, “En curso” y “Terminado”.', example: 'Renovar mi currículum', action: 'Crear mi primer proyecto' }) %>
   <% } else { %>
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 fade-up fade-d2">
     <% ['pendiente','en_progreso','completado'].forEach(function(st) { %>

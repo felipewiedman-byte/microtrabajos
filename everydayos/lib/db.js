@@ -288,6 +288,14 @@ const MIGRATIONS = [
     INDEX idx_reminders_due (sent, remind_at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS guide_progress (
+    user_id INT NOT NULL,
+    item_key VARCHAR(80) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, item_key),
+    CONSTRAINT fk_guide_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS sessions (
     sid VARCHAR(128) NOT NULL PRIMARY KEY,
     data MEDIUMTEXT NOT NULL,

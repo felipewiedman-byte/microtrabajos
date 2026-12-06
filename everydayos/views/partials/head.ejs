@@ -11,11 +11,26 @@
 <meta property="og:title" content="<%= _pageTitle %>">
 <% if (_ss.favicon_url) { %><link rel="icon" href="<%= _ss.favicon_url %>"><% } %>
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/guide.css">
+<script src="/js/guide.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <script>
   // Dona vacía: si todos los valores son 0 (o no hay datos), Chart.js no dibuja
   // nada. Este plugin global dibuja un anillo gris claro como base; en cuanto
   // hay datos, la dona normal se dibuja encima y "se va llenando".
+  // Gráficas de líneas/barras sin datos: eje limpio (solo el 0) en vez de decimales raros.
+  Chart.register({
+    id: 'emptyAxisCleanup',
+    beforeUpdate(chart) {
+      const t = chart.config.type;
+      if (t !== 'line' && t !== 'bar') return;
+      const all = chart.data.datasets.every((d) => (d.data || []).every((v) => !(Number(v) || 0)));
+      const y = chart.options.scales && chart.options.scales.y;
+      if (!all || !y) return;
+      y.min = 0; y.max = 1;
+      if (y.ticks) { y.ticks.stepSize = 1; y.ticks.callback = (v) => (v === 0 ? '$0' : ''); }
+    }
+  });
   Chart.register({
     id: 'emptyDoughnutRing',
     beforeDraw(chart) {

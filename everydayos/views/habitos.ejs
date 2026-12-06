@@ -73,7 +73,7 @@
     <div class="vivid-card rounded-xl shadow-sm p-4 border border-slate-100" style="--vc-tint:#e5f8ee;--vc-grad:linear-gradient(135deg,#10b981,#06b6d4)">
       <h3 class="font-bold text-[14.5px] mb-3 relative z-10">Tus hábitos</h3>
       <% if (!habitList.length) { %>
-        <p class="text-slate-400 text-[12.5px] relative z-10">Aún no has registrado hábitos.</p>
+        <div class="relative z-10"><%- include('partials/empty', { icon: 'flame', title: 'Empieza con un hábito', text: 'Elige algo pequeño que quieras incorporar a tu rutina y regístralo cada vez que lo cumplas.', example: 'Tomar un vaso de agua al despertar', action: 'Registrar mi primer hábito' }) %></div>
       <% } else { %>
         <div class="relative z-10 flex flex-col divide-y divide-slate-100">
           <% habitList.forEach(function(h) { %>
@@ -93,7 +93,8 @@
 
     <div class="vivid-card rounded-xl shadow-sm p-4 border border-slate-100" style="--vc-tint:#e9f0ff;--vc-grad:linear-gradient(135deg,#246bfd,#8b5cf6)">
       <h3 class="font-bold text-[14.5px] mb-4 relative z-10">Registrar hábito</h3>
-      <form method="post" action="/habitos" class="relative z-10 bg-slate-50 rounded-xl p-4">
+      <p class="nx-formintro relative z-10">Escribe el hábito que cumpliste hoy (por ejemplo “Tomar agua”). Cada registro suma a tu constancia.</p>
+      <form data-main method="post" action="/habitos" class="relative z-10 bg-slate-50 rounded-xl p-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Hábito</label>

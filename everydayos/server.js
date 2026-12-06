@@ -13,6 +13,8 @@ const settings = require('./lib/settings');
 const payments = require('./lib/payments');
 const store = require('./lib/store');
 const notify = require('./lib/notify');
+const help = require('./lib/help');
+const assistant = require('./lib/assistant');
 const { securityHeaders, csrf, rateLimit, safeJson } = require('./lib/security');
 const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('./lib/session-store');
 
@@ -102,6 +104,45 @@ app.get('/estadisticas', requireAuth, async (req, res, next) => {
     const stats = await computeDashboard(req.session.userId);
     res.render('estadisticas', { user: res.locals.user, stats });
   } catch (err) { next(err); }
+});
+
+// ---------- Guía interactiva, Centro de ayuda y asistente de ayuda ----------
+app.get('/api/help', requireAuth, (req, res) => {
+  res.set('Cache-Control', 'private, max-age=300');
+  res.json(help.publicKB());
+});
+
+const GUIDE_KEY = /^[a-z0-9:_-]{1,80}$/;
+app.get('/api/guide', requireAuth, async (req, res) => {
+  try {
+    const rows = await db.query('SELECT item_key FROM guide_progress WHERE user_id = ?', [req.session.userId]);
+    res.json({ done: rows.map((r) => r.item_key) });
+  } catch { res.json({ done: [] }); }
+});
+app.post('/api/guide', requireAuth, async (req, res) => {
+  const key = String((req.body && req.body.key) || '');
+  if (!GUIDE_KEY.test(key)) return res.status(400).json({ error: 'Clave no válida' });
+  try {
+    await db.query('INSERT IGNORE INTO guide_progress (user_id, item_key) VALUES (?, ?)', [req.session.userId, key]);
+    res.json({ ok: true });
+  } catch { res.json({ ok: false }); }
+});
+app.post('/api/guide/reset', requireAuth, async (req, res) => {
+  const prefix = String((req.body && req.body.prefix) || '');
+  if (!/^[a-z]{1,20}:?$/.test(prefix)) return res.status(400).json({ error: 'Prefijo no válido' });
+  try {
+    await db.query('DELETE FROM guide_progress WHERE user_id = ? AND item_key LIKE ?', [req.session.userId, prefix + '%']);
+    res.json({ ok: true });
+  } catch { res.json({ ok: false }); }
+});
+
+app.get('/ayuda', requireAuth, (req, res) => {
+  res.render('ayuda', { user: res.locals.user, kb: help.publicKB() });
+});
+
+app.post('/asistente/preguntar', requireAuth, (req, res) => {
+  const q = String((req.body && req.body.q) || '').slice(0, 300);
+  res.json(assistant.answer(q));
 });
 
 app.get('/asistente', requireAuth, (req, res) => {

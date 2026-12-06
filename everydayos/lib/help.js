@@ -1,0 +1,207 @@
+// Base de conocimiento de la guía de NEXORA: una sola fuente para el recorrido
+// interactivo, el panel "¿Cómo funciona?", el Centro de ayuda y el asistente.
+// Los pasos usan selectores reales o atajos que resuelve public/js/guide.js:
+//   @form  = el formulario principal para crear algo
+//   @kpis  = la fila de indicadores
+//   @chart = la primera gráfica
+//   @list  = la lista de registros (o su aviso de "vacío")
+//   @search/@notif/@menu/@help = elementos fijos de la plataforma
+
+const PAGES = {
+  dashboard: {
+    label: 'Mi espacio', icon: 'home', path: '/dashboard',
+    intro: 'Tu pantalla de inicio: un resumen de tu día, tus finanzas, tus hábitos y tus proyectos, todo en un solo lugar.',
+    does: ['Ver cuántas tareas, eventos y gastos tienes hoy.', 'Entrar rápido a lo que más usas con los accesos rápidos.', 'Ver cómo vas con tus metas y tu actividad reciente.'],
+    steps: [
+      { sel: '@kpis', title: 'Tu resumen de hoy', text: 'Aquí ves de un vistazo cuántas tareas, eventos, gastos y hábitos tienes hoy.' },
+      { sel: '@chart', title: 'Tus gráficas', text: 'Las gráficas se llenan solas a medida que registras información. Al principio verás un anillo gris: es normal.' },
+    ],
+    tips: ['Empieza registrando una tarea o un gasto: el resumen se actualiza al instante.'],
+    faq: [{ q: '¿Por qué todo está en cero?', a: 'Porque todavía no has registrado nada. Entra a cualquier sección, guarda tu primer registro y vuelve aquí.' }],
+    keywords: ['inicio', 'resumen', 'principal', 'mi espacio', 'panel'],
+  },
+  tareas: {
+    label: 'Mi día (Tareas)', icon: 'check', path: '/tareas',
+    intro: 'Aquí anotas lo que tienes pendiente, le pones una fecha y lo marcas cuando lo terminas.',
+    does: ['Crear tareas con fecha límite y prioridad.', 'Marcar una tarea como hecha.', 'Ver cuáles están vencidas.'],
+    steps: [
+      { sel: '@kpis', title: 'Cómo vas', text: 'Pendientes, vencidas y completadas. El círculo muestra tu progreso total.' },
+      { sel: '@form', title: 'Añade una tarea', text: 'Escribe qué tienes que hacer. La fecha, la prioridad y el área son opcionales.' },
+      { sel: '@list', title: 'Tu lista', text: 'Aquí aparecen tus tareas. Pulsa el círculo de una tarea para marcarla como hecha.' },
+    ],
+    tips: ['Ponle fecha a lo importante: así te avisamos cuando se acerque.', 'Usa el área (Trabajo, Hogar…) para agrupar tus tareas.'],
+    faq: [{ q: '¿Cómo marco una tarea como hecha?', a: 'Pulsa el círculo que está a la izquierda de la tarea.' }, { q: '¿Cómo borro una tarea?', a: 'Pulsa "Eliminar" en la tarea. Pide confirmación solo si es necesario.' }],
+    keywords: ['tarea', 'tareas', 'pendiente', 'pendientes', 'mi dia', 'hacer', 'lista'],
+  },
+  calendario: {
+    label: 'Calendario', icon: 'calendar', path: '/calendario',
+    intro: 'Tu agenda: citas, eventos y actividades con día y hora. Todo lo que programes queda aquí.',
+    does: ['Agendar eventos con fecha y hora.', 'Ver tu mes completo de un vistazo.', 'Ver tus próximos eventos.'],
+    steps: [
+      { sel: '@form', title: 'Nuevo evento', text: 'Escribe el nombre del evento, elige el día y, si quieres, la hora.' },
+      { sel: '@list', title: 'Tus próximos eventos', text: 'Aquí aparecen tus eventos ordenados por fecha.' },
+    ],
+    tips: ['Las rutinas que compres en la tienda con horario aparecen aquí solas.'],
+    faq: [{ q: '¿Me avisa antes de un evento?', a: 'Sí, si activaste las notificaciones. Te llega un aviso antes de la hora.' }],
+    keywords: ['calendario', 'evento', 'eventos', 'cita', 'citas', 'agenda', 'fecha', 'hora', 'recordatorio'],
+  },
+  finanzas: {
+    label: 'Finanzas', icon: 'money', path: '/finanzas',
+    intro: 'Organiza tus ingresos, controla tus gastos y define cuánto quieres gastar por categoría.',
+    does: ['Registrar lo que ganas y lo que gastas.', 'Crear presupuestos por categoría.', 'Ver en qué se va tu dinero.'],
+    steps: [
+      { sel: '@kpis', title: 'Tu balance del mes', text: 'Ingresos, gastos y lo que te queda este mes, comparado con el mes anterior.' },
+      { sel: '@form', title: 'Registra un movimiento', text: 'Anota aquí cada ingreso o gasto. Elige si es ingreso o gasto, el valor y la fecha.' },
+      { sel: '@chart', title: 'Tus gráficas', text: 'Se dibujan solas con lo que registras: evolución del balance y gastos por categoría.' },
+    ],
+    tips: ['Registra tus gastos el mismo día: así no se te olvida ninguno.', 'Crea un presupuesto por categoría para saber cuánto te queda.'],
+    faq: [{ q: '¿Cómo registro un gasto?', a: 'En "Registrar movimiento": elige "Gasto", escribe en qué gastaste, cuánto y la fecha, y pulsa Guardar.' }, { q: '¿Dónde veo lo que registré?', a: 'En la lista de movimientos de esta misma página y en Estadísticas.' }],
+    keywords: ['gasto', 'gastos', 'ingreso', 'ingresos', 'dinero', 'finanzas', 'plata', 'presupuesto', 'ahorro', 'deuda', 'balance'],
+  },
+  habitos: {
+    label: 'Hábitos', icon: 'flame', path: '/habitos',
+    intro: 'Crea hábitos que quieras incorporar a tu rutina y llévalos día a día para mantener la constancia.',
+    does: ['Registrar un hábito cada día.', 'Ver tu constancia de las últimas semanas.', 'Comparar esta semana con la anterior.'],
+    steps: [
+      { sel: '@form', title: 'Registra un hábito', text: 'Escribe el hábito (por ejemplo "Tomar agua") y guárdalo cada vez que lo cumplas.' },
+      { sel: '@chart', title: 'Tu constancia', text: 'Las barras y el calendario muestran qué días cumpliste.' },
+    ],
+    tips: ['Empieza con un solo hábito pequeño y fácil de cumplir.'],
+    faq: [{ q: '¿Qué hábito puedo registrar?', a: 'Cualquiera: tomar agua, caminar, leer, dormir temprano…' }],
+    keywords: ['habito', 'habitos', 'rutina', 'constancia', 'racha', 'agua'],
+  },
+  nutricion: {
+    label: 'Alimentación', icon: 'food', path: '/nutricion',
+    intro: 'Guarda tus recetas, planea tu semana de comidas, arma listas de compras y registra lo que comes.',
+    does: ['Guardar recetas.', 'Planear el menú de la semana.', 'Crear listas de compras.', 'Registrar tus comidas.'],
+    steps: [
+      { sel: '@form', title: 'Agrega una receta', text: 'Escribe el nombre y las instrucciones. Después podrás ponerla en tu plan semanal.' },
+    ],
+    tips: ['Arma tu lista de compras desde tus recetas.'],
+    faq: [{ q: '¿Cómo planeo mi semana?', a: 'En "Plan semanal" elige una receta para cada comida del día.' }],
+    keywords: ['comida', 'receta', 'recetas', 'alimentacion', 'nutricion', 'menu', 'compras', 'dieta'],
+  },
+  estudios: {
+    label: 'Aprendizaje', icon: 'book', path: '/estudios',
+    intro: 'Organiza tus cursos, tus lecciones y tus metas de aprendizaje, y registra cuánto estudias.',
+    does: ['Crear cursos y lecciones.', 'Marcar tu avance.', 'Registrar sesiones de estudio.'],
+    steps: [{ sel: '@form', title: 'Crea un objetivo o curso', text: 'Escribe qué quieres aprender. Luego podrás ir marcando tu progreso.' }],
+    tips: ['Divide un curso en lecciones pequeñas para avanzar sin presión.'],
+    faq: [{ q: '¿Cómo registro que estudié hoy?', a: 'Usa "Registrar sesión de estudio" e indica cuántos minutos.' }],
+    keywords: ['curso', 'cursos', 'estudio', 'estudios', 'aprender', 'aprendizaje', 'leccion', 'clase'],
+  },
+  trabajo: {
+    label: 'Proyectos', icon: 'briefcase', path: '/trabajo',
+    intro: 'Organiza tus proyectos en columnas según su estado: por hacer, en curso y terminado.',
+    does: ['Crear proyectos.', 'Cambiar su estado a medida que avanzan.'],
+    steps: [{ sel: '@form', title: 'Nuevo proyecto', text: 'Ponle nombre a tu proyecto y guárdalo. Aparecerá en la columna "Por hacer".' }],
+    tips: ['Mueve el proyecto de columna cuando cambie su estado.'],
+    faq: [{ q: '¿Cómo cambio el estado de un proyecto?', a: 'Dentro del proyecto elige el nuevo estado.' }],
+    keywords: ['proyecto', 'proyectos', 'trabajo', 'tablero', 'kanban', 'pendientes laborales'],
+  },
+  documentos: {
+    label: 'Documentos', icon: 'file', path: '/documentos',
+    intro: 'Guarda aquí tus documentos importantes para encontrarlos fácilmente cuando los necesites.',
+    does: ['Subir archivos.', 'Organizarlos en carpetas.', 'Marcar favoritos y descargarlos.'],
+    steps: [{ sel: '@form', title: 'Sube un documento', text: 'Elige el archivo, ponle un nombre y, si quieres, una categoría.' }],
+    tips: ['Marca con estrella tus documentos favoritos para tenerlos a mano.'],
+    faq: [{ q: '¿Qué archivos puedo subir?', a: 'PDF, imágenes y documentos comunes, hasta el tamaño máximo permitido.' }],
+    keywords: ['documento', 'documentos', 'archivo', 'archivos', 'subir', 'pdf', 'carpeta'],
+  },
+  salud: {
+    label: 'Salud', icon: 'heart', path: '/salud',
+    intro: 'Registra tu peso, tu sueño y tus citas médicas para cuidar mejor de ti.',
+    does: ['Anotar tu peso y horas de sueño.', 'Agendar citas médicas.'],
+    steps: [{ sel: '@form', title: 'Registra cómo estás hoy', text: 'Anota tu peso o tus horas de sueño. Con el tiempo verás tu evolución.' }],
+    tips: ['Registra tu peso siempre a la misma hora para comparar mejor.'],
+    faq: [{ q: '¿Cómo agendo una cita médica?', a: 'Usa "Agendar cita médica" más abajo en esta misma página.' }],
+    keywords: ['salud', 'peso', 'sueno', 'medico', 'cita medica', 'medicina'],
+  },
+  estadisticas: {
+    label: 'Estadísticas', icon: 'chart', path: '/estadisticas',
+    intro: 'Un resumen visual de tu vida: hábitos, tareas y finanzas en gráficas fáciles de leer.',
+    does: ['Ver tu progreso en gráficas.', 'Comparar semanas y meses.'],
+    steps: [{ sel: '@chart', title: 'Tus gráficas', text: 'Cada gráfica resume una parte de tu vida. Se llenan con lo que registras en las demás secciones.' }],
+    tips: ['Si una gráfica está vacía, registra algo en la sección correspondiente.'],
+    faq: [{ q: '¿Por qué mis gráficas están vacías?', a: 'Se alimentan de lo que registras en Tareas, Hábitos y Finanzas.' }],
+    keywords: ['estadistica', 'estadisticas', 'grafica', 'graficas', 'progreso', 'resumen'],
+  },
+  asistente: {
+    label: 'Asistente', icon: 'bot', path: '/asistente',
+    intro: 'Tu guía dentro de NEXORA: cuéntale qué quieres hacer y te explica cómo y te lleva a la sección correcta.',
+    does: ['Explicarte para qué sirve cada sección.', 'Llevarte directo a donde necesitas ir.'],
+    steps: [{ sel: '@form', title: 'Pregunta lo que quieras', text: 'Escribe, por ejemplo: "no sé cómo organizar mis gastos".' }],
+    tips: ['Usa las sugerencias de abajo si no sabes qué preguntar.'],
+    faq: [],
+    keywords: ['asistente', 'ayuda', 'guia'],
+  },
+  tienda: {
+    label: 'Tienda', icon: 'store', path: '/tienda',
+    intro: 'Encuentra rutinas, recetas, cursos y planes ya preparados. Al obtenerlos se agregan solos a la sección que les corresponde.',
+    does: ['Ver productos gratis y de pago.', 'Obtenerlos y encontrarlos en tu cuenta.'],
+    steps: [{ sel: '@list', title: 'Productos disponibles', text: 'Pulsa un producto para ver los detalles y obtenerlo.' }],
+    tips: ['Lo que obtienes se agrega solo a la sección correspondiente (por ejemplo, una rutina en Fitness).'],
+    faq: [{ q: '¿Dónde veo lo que compré?', a: 'En "Mis compras" y también dentro de su sección.' }],
+    keywords: ['tienda', 'comprar', 'compra', 'rutina', 'producto', 'pagar', 'pago'],
+  },
+  'mis-compras': {
+    label: 'Mis compras', icon: 'bag', path: '/mis-compras',
+    intro: 'Todo lo que has obtenido en la tienda, con acceso directo a su sección.',
+    does: ['Ver tus compras.', 'Ir directo a donde quedó cada una.'],
+    steps: [{ sel: '@list', title: 'Tus compras', text: 'Pulsa "Abrir" para ir a la sección donde quedó cada producto.' }],
+    tips: [], faq: [],
+    keywords: ['mis compras', 'compré', 'compras'],
+  },
+};
+
+// Secciones tipo "módulo" (misma pantalla con distinto contenido).
+const MODULE_HELP = {
+  fitness: ['Fitness', 'fit', 'Registra tus entrenamientos y tu actividad física: qué hiciste, cuánto duró y cuándo.', 'Anota una actividad, por ejemplo "Caminata" con su duración en minutos.', ['fitness', 'ejercicio', 'entrenamiento', 'gimnasio', 'rutina de ejercicio']],
+  hogar: ['Familia y hogar', 'home2', 'Lleva las tareas y pendientes de tu casa y tu familia.', 'Anota algo pendiente del hogar, por ejemplo "Pagar el recibo de luz".', ['hogar', 'casa', 'familia']],
+  relaciones: ['Relaciones', 'heart', 'Acuérdate de las personas importantes y de cada cuándo hablar con ellas.', 'Anota a una persona o un recordatorio, por ejemplo "Llamar a mamá".', ['relaciones', 'contactos', 'amigos', 'pareja']],
+  viajes: ['Viajes', 'plane', 'Planea tus viajes y controla su presupuesto.', 'Anota un destino con su fecha y presupuesto.', ['viaje', 'viajes', 'vacaciones', 'destino']],
+  vehiculos: ['Vehículos', 'car', 'Controla el mantenimiento y los gastos de tus vehículos.', 'Anota un mantenimiento o gasto, por ejemplo "Cambio de aceite".', ['vehiculo', 'vehiculos', 'carro', 'moto', 'mantenimiento']],
+  mascotas: ['Mascotas', 'paw', 'Cuida a tus mascotas: vacunas, citas con el veterinario y cuidados.', 'Anota un cuidado, por ejemplo "Vacuna de Luna".', ['mascota', 'mascotas', 'perro', 'gato', 'veterinario']],
+  entretenimiento: ['Entretenimiento', 'film', 'Lleva tu lista de series, películas y planes de ocio.', 'Anota algo que quieras ver o hacer.', ['serie', 'series', 'pelicula', 'peliculas', 'ocio', 'entretenimiento']],
+  objetivos: ['Objetivos', 'target', 'Define tus metas personales y mide su avance.', 'Escribe una meta y su progreso en porcentaje.', ['objetivo', 'objetivos', 'meta', 'metas']],
+};
+Object.entries(MODULE_HELP).forEach(([key, [label, icon, intro, example, keywords]]) => {
+  PAGES[key] = {
+    label, icon, path: '/' + key, intro,
+    does: ['Anotar registros nuevos.', 'Ver tu historial ordenado.', 'Eliminar lo que ya no necesites.'],
+    steps: [
+      { sel: '@form', title: 'Nuevo registro', text: example },
+      { sel: '@list', title: 'Tu historial', text: 'Todo lo que guardes aparece aquí, ordenado por fecha.' },
+    ],
+    tips: ['Los campos con "opcional" puedes dejarlos vacíos.'],
+    faq: [{ q: '¿Qué pasa cuando guardo?', a: 'El registro aparece al instante en tu historial, justo debajo del formulario.' }],
+    keywords,
+  };
+});
+
+// Recorrido general (primera visita y "Ver recorrido de NEXORA").
+const GLOBAL_TOUR = [
+  { sel: null, title: '¡Bienvenido a NEXORA!', text: 'Este es tu espacio para organizar tu vida, administrar tus actividades y alcanzar tus objetivos. Te muestro cómo funciona en 6 pasos cortos.' },
+  { sel: '@menu', title: 'Tu menú', text: 'Aquí están todas las secciones: tareas, calendario, finanzas, hábitos y más. Pulsa cualquiera para entrar.' },
+  { sel: '@search', title: 'Buscador', text: 'Escribe lo que necesites (una tarea, un gasto, una sección) y te lo encuentra. También con Ctrl + K.' },
+  { sel: '@notif', title: 'Avisos', text: 'Aquí te avisamos de tus eventos y tareas próximas.' },
+  { sel: '@help', title: 'Ayuda siempre a mano', text: 'Este botón "¿Cómo funciona?" explica la página en la que estás. Úsalo cuando quieras.' },
+  { sel: null, title: 'Empieza con algo sencillo', text: 'Entra a "Mi día" y añade tu primera tarea, o a "Finanzas" y anota un gasto. Cada sección te explica qué hacer.' },
+];
+
+const TIPS = [
+  'Pulsa Ctrl + K para buscar cualquier cosa en NEXORA.',
+  'Ponle fecha a tus tareas importantes: así te aparecen como vencidas si se te pasan.',
+  'Registra tus gastos el mismo día para no olvidarlos.',
+  'En "¿Cómo funciona?" encuentras la explicación de cada página.',
+  'Las gráficas se llenan solas con lo que registras: no tienes que hacer nada más.',
+  'Empieza con un solo hábito pequeño; es más fácil mantenerlo.',
+  'Lo que obtienes en la Tienda se agrega solo a su sección.',
+  'Puedes repetir cualquier recorrido guiado desde el Centro de ayuda.',
+];
+
+function publicKB() {
+  return { pages: PAGES, globalTour: GLOBAL_TOUR, tips: TIPS };
+}
+
+module.exports = { PAGES, GLOBAL_TOUR, TIPS, publicKB };

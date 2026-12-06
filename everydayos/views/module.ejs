@@ -45,7 +45,8 @@
 
   <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
     <h3 class="font-bold text-[14.5px] mb-4">Nuevo registro</h3>
-    <form method="post" action="/<%= mod %>" class="bg-slate-50 rounded-xl p-4">
+    <p class="nx-formintro">Guarda aquí un registro nuevo de <%= cfg.title %>. Después aparecerá en tu historial, justo debajo.</p>
+    <form data-main method="post" action="/<%= mod %>" class="bg-slate-50 rounded-xl p-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="sm:col-span-2 lg:col-span-2">
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5"><%= cfg.titleLabel %></label>
@@ -75,9 +76,7 @@
   </div>
 
   <% if (!items.length) { %>
-    <div class="bg-white rounded-xl shadow-sm p-8 text-center border border-slate-100 fade-up fade-d2">
-      <p class="text-slate-400 text-[13.5px]">Aún no tienes registros en <%= cfg.title %>. Usa el formulario de arriba.</p>
-    </div>
+    <%- include('partials/empty', { icon: 'list', title: 'Todavía no tienes registros en ' + cfg.title, text: 'Aquí aparecerá tu historial. Usa el formulario de arriba para guardar el primero.', example: cfg.categoryPlaceholder, action: 'Crear mi primer registro' }) %>
   <% } else { %>
   <div class="bg-white rounded-xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d2">
     <% items.forEach(function(it) { %>

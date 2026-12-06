@@ -86,7 +86,7 @@
   <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
     <h3 class="font-bold text-[14.5px] mb-3"><%= q ? ('Resultados para "' + q + '"') : (currentFolder ? currentFolder.name : 'Todos los documentos') %></h3>
     <% if (!documents.length) { %>
-      <p class="text-slate-400 text-[13px] text-center py-6">Sin documentos aquí todavía.</p>
+      <%- include('partials/empty', { icon: 'file', title: 'Guarda aquí tus documentos importantes', text: 'Súbelos para encontrarlos fácilmente cuando los necesites: contratos, facturas, identificaciones…', action: 'Subir mi primer documento' }) %>
     <% } else if (view === 'list') { %>
       <div class="flex flex-col divide-y divide-slate-100">
         <% documents.forEach(function(d) { %>
@@ -126,7 +126,8 @@
 
   <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 fade-up fade-d2">
     <h3 class="font-bold text-[14.5px] mb-3">Nuevo documento</h3>
-    <form method="post" action="/documentos" enctype="multipart/form-data" class="bg-slate-50 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <p class="nx-formintro">Sube un archivo (por ejemplo tu cédula, un contrato o una factura) y ponle un nombre para encontrarlo fácil.</p>
+    <form data-main method="post" action="/documentos" enctype="multipart/form-data" class="bg-slate-50 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <input type="text" name="title" required placeholder="Título" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]">
       <input type="text" name="category" placeholder="Categoría" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]">
       <select name="folderId" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]">

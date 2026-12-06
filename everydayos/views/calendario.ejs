@@ -87,7 +87,8 @@
       </span>
       <h3 class="font-bold text-[14.5px]">Nuevo evento</h3>
     </div>
-    <form method="post" action="/calendario" class="relative z-10 bg-slate-50 rounded-xl p-4">
+    <p class="nx-formintro relative z-10">Agenda aquí una cita, un evento o una actividad. Elige el día y, si quieres, la hora.</p>
+    <form data-main method="post" action="/calendario" class="relative z-10 bg-slate-50 rounded-xl p-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="sm:col-span-2 lg:col-span-4">
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Título</label>
@@ -111,9 +112,7 @@
   </div>
 
   <% if (!events.length) { %>
-    <div class="bg-white rounded-xl shadow-sm p-8 text-center border border-slate-100 fade-up fade-d3">
-      <p class="text-slate-400 text-[13.5px]">No tienes eventos agendados todavía.</p>
-    </div>
+<%- include('partials/empty', { icon: 'calendar', title: 'Tu calendario todavía está vacío', text: 'Añade una cita, un evento o una actividad y aparecerá aquí, ordenado por fecha.', example: 'Cita con el dentista, viernes a las 3:00 p. m.', action: 'Añadir mi primer evento' }) %>
   <% } else { %>
   <div class="vivid-card rounded-xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d3" style="--vc-tint:#e5f8ee;--vc-grad:linear-gradient(135deg,#10b981,#06b6d4)">
     <% events.forEach(function(e) { %>

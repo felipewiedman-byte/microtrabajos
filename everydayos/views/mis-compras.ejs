@@ -12,10 +12,7 @@
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
   <% if (!purchases.length) { %>
-    <div class="bg-white rounded-xl shadow-sm p-10 text-center border border-slate-100 fade-up">
-      <p class="text-slate-500 text-[13.5px] font-semibold">Todavía no tienes nada aquí</p>
-      <a href="/tienda" class="mt-2 inline-block text-[12.5px] font-bold text-indigo-600">Ir a la tienda →</a>
-    </div>
+<%- include('partials/empty', { icon: 'store', title: 'Todavía no tienes compras', text: 'Cuando obtengas algo en la tienda (una rutina, una receta, un curso) lo verás aquí y también en su sección.', action: 'Ir a la tienda', href: '/tienda' }) %>
   <% } else { %>
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 fade-up">
     <%

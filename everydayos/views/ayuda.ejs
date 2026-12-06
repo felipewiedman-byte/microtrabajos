@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Centro de ayuda — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'ayuda', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Centro de ayuda', subtitle: 'Aprende a usar cada parte de NEXORA, a tu ritmo' }) %>
+
+  <%
+    const entries = Object.entries(kb.pages);
+    const tip = kb.tips[Math.floor(Date.now() / 864e5) % kb.tips.length];
+  %>
+
+  <section class="rounded-2xl p-6 lg:p-8 mb-5 text-white fade-up" style="background:linear-gradient(135deg,#0b1f4d,#123a8f)">
+    <h2 class="text-[22px] lg:text-[26px] font-extrabold tracking-tight">¿En qué te podemos ayudar?</h2>
+    <p class="text-[#b9c6ea] text-[14px] mt-1 mb-4">Escribe lo que quieres hacer, por ejemplo “registrar un gasto” o “agendar una cita”.</p>
+    <label for="help-q" class="sr-only">Buscar en la ayuda</label>
+    <input id="help-q" type="search" autocomplete="off" placeholder="Buscar en la ayuda…" class="w-full max-w-xl rounded-xl px-4 py-3.5 text-[15px] text-slate-900 outline-none focus:ring-4 focus:ring-[#246bfd]/40">
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button type="button" id="help-tour-global" class="nx-btn nx-primary">▶ Ver el recorrido de NEXORA</button>
+      <a href="/asistente" class="nx-btn nx-ghost" style="text-decoration:none;display:inline-block;line-height:20px">Preguntarle al asistente</a>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4 mb-5">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 fade-up fade-d1">
+      <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <h3 class="font-bold text-[15px]">Funciones descubiertas</h3>
+        <span class="text-[12.5px] font-bold text-[#246bfd]" id="help-prog-text">0 de <%= entries.length %></span>
+      </div>
+      <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="<%= entries.length %>" aria-valuenow="0" id="help-prog">
+        <div id="help-prog-bar" class="h-full rounded-full" style="width:0;background:linear-gradient(90deg,#246bfd,#60a5fa);transition:width .8s cubic-bezier(.2,.8,.2,1)"></div>
+      </div>
+      <p class="text-[12.5px] text-slate-500 mt-2">Cada sección que visitas se marca como descubierta. No es obligatorio: aprende a tu ritmo.</p>
+    </div>
+    <div class="rounded-xl p-5 fade-up fade-d2" style="background:#eef3ff">
+      <p class="text-[11.5px] font-extrabold uppercase tracking-wider text-[#246bfd] mb-1">Consejo del día</p>
+      <p class="text-[14px] text-[#1e3a8a] leading-relaxed"><%= tip %></p>
+    </div>
+  </div>
+
+  <div id="help-empty" class="hidden"><%- include('partials/empty', { icon: 'bot', title: 'No encontramos eso', text: 'Prueba con otras palabras o pregúntale al asistente, que te explica paso a paso.', action: 'Preguntar al asistente', href: '/asistente' }) %></div>
+
+  <div id="help-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    <% entries.forEach(function(e, i) { const key = e[0], p = e[1]; %>
+      <article class="help-card bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col fade-up" style="animation-delay:<%= Math.min(i * 40, 400) %>ms"
+        data-key="<%= key %>" data-text="<%= [p.label, p.intro, (p.does||[]).join(' '), (p.faq||[]).map(f => f.q + ' ' + f.a).join(' '), (p.keywords||[]).join(' '), (p.steps||[]).map(s => s.title + ' ' + s.text).join(' ')].join(' ') %>">
+        <div class="flex items-start justify-between gap-2">
+          <h4 class="font-extrabold text-[15.5px]"><%= p.label %></h4>
+          <span class="help-seen hidden text-[10.5px] font-bold text-emerald-700 bg-emerald-50 rounded-full px-2 py-0.5 shrink-0">Descubierta</span>
+        </div>
+        <p class="text-[13px] text-slate-500 mt-1.5 leading-relaxed"><%= p.intro %></p>
+        <% if (p.faq && p.faq.length) { %>
+          <details class="mt-3 bg-slate-50 rounded-lg px-3 py-2">
+            <summary class="text-[12.5px] font-bold text-slate-700 cursor-pointer"><%= p.faq[0].q %></summary>
+            <p class="text-[12.5px] text-slate-500 mt-1.5 leading-relaxed"><%= p.faq[0].a %></p>
+          </details>
+        <% } %>
+        <div class="mt-auto pt-4 flex gap-2 flex-wrap">
+          <a href="<%= p.path %>?tour=1" class="nx-btn nx-primary" style="text-decoration:none;line-height:20px">Ver cómo funciona</a>
+          <a href="<%= p.path %>" class="nx-btn nx-ghost" style="text-decoration:none;line-height:20px">Abrir</a>
+        </div>
+      </article>
+    <% }); %>
+  </div>
+  </div>
+</div>
+<script>
+(function () {
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.help-card'));
+  var q = document.getElementById('help-q'), empty = document.getElementById('help-empty');
+  function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  q.addEventListener('input', function () {
+    var words = norm(q.value).split(/\s+/).filter(Boolean), shown = 0;
+    cards.forEach(function (c) {
+      var t = norm(c.getAttribute('data-text')), ok = words.every(function (w) { return t.indexOf(w) !== -1; });
+      c.style.display = ok ? '' : 'none'; if (ok) shown++;
+    });
+    empty.classList.toggle('hidden', shown > 0);
+  });
+  document.getElementById('help-tour-global').addEventListener('click', function () {
+    fetch('/api/help').then(function (r) { return r.json(); }).then(function (k) { window.nxGuide && window.nxGuide.start(k.globalTour, 'tour:global'); });
+  });
+  var total = cards.length;
+  fetch('/api/guide').then(function (r) { return r.json(); }).then(function (j) {
+    var seen = (j.done || []).filter(function (k) { return k.indexOf('visit:') === 0; }).map(function (k) { return k.slice(6); });
+    var n = 0; cards.forEach(function (c) { if (seen.indexOf(c.getAttribute('data-key')) !== -1) { n++; c.querySelector('.help-seen').classList.remove('hidden'); } });
+    document.getElementById('help-prog-text').textContent = n + ' de ' + total;
+    document.getElementById('help-prog').setAttribute('aria-valuenow', n);
+    requestAnimationFrame(function () { document.getElementById('help-prog-bar').style.width = Math.round(n / total * 100) + '%'; });
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

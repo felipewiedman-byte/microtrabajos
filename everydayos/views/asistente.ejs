@@ -1,68 +1,99 @@
 <!doctype html>
 <html lang="es">
 <head>
-<%- include('partials/head', { pageTitle: 'Asistente IA — NEXORA' }) %>
+<%- include('partials/head', { pageTitle: 'Asistente — NEXORA' }) %>
 </head>
 <body class="font-sans text-slate-900">
 <div class="flex flex-col lg:flex-row min-h-screen">
   <%- include('partials/sidebar', { active: 'asistente', user }) %>
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
-  <%- include('partials/topbar', { title: 'Asistente IA', subtitle: 'Pregunta sobre tus tareas, hábitos o finanzas' }) %>
+  <%- include('partials/topbar', { title: 'Asistente', subtitle: 'Cuéntame qué quieres hacer y te explico cómo' }) %>
 
-  <div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4">
-    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6 fade-up flex flex-col" style="min-height:420px">
-      <div class="flex items-center gap-3 mb-1">
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 lg:p-6 fade-up flex flex-col" style="min-height:520px">
+      <div class="flex items-center gap-3 mb-3">
         <span class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 relative" style="background:#0b1f4d">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><rect x="5" y="8" width="14" height="11" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M12 3v5M9 13v2M15 13v2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="3" r="1" fill="#fff"/></svg>
-          <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-amber-400" style="border:2px solid #fff"></span>
+          <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400" style="border:2px solid #fff"></span>
         </span>
         <div>
-          <p class="font-bold text-[14px]">Tu asistente IA</p>
-          <p class="text-[11.5px] text-amber-600 font-semibold">● Integración en desarrollo — aún no conectado</p>
+          <p class="font-bold text-[14.5px]">Tu guía en NEXORA</p>
+          <p class="text-[12px] text-slate-500">Te explica cómo usar la plataforma y te lleva a la sección correcta. No modifica tus datos.</p>
         </div>
       </div>
 
-      <div class="flex-1 mt-4 bg-slate-50 rounded-xl p-5 flex flex-col items-center justify-center text-center gap-3">
-        <div class="w-12 h-12 rounded-full bg-indigo-50 flex items-center justify-center">
-          <svg class="w-5 h-5 text-indigo-400" viewBox="0 0 24 24" fill="none"><rect x="5" y="8" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v5" stroke="currentColor" stroke-width="1.6"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/></svg>
-        </div>
-        <p class="text-[13px] text-slate-500 leading-relaxed max-w-sm">
-          Esta sección está preparada para conectarse a un servicio de inteligencia artificial real, con acceso contextual a tus tareas, hábitos, finanzas y proyectos.
-        </p>
-        <p class="text-[11.5px] text-slate-400 leading-relaxed max-w-sm">
-          Por ahora no hay ningún modelo conectado: nada de lo que escribas aquí se procesa ni se guarda todavía.
-        </p>
-      </div>
+      <div id="chat" class="flex-1 bg-slate-50 rounded-xl p-4 overflow-y-auto flex flex-col gap-3" style="min-height:300px;max-height:56vh" aria-live="polite" aria-label="Conversación con el asistente"></div>
 
-      <div class="mt-4 flex flex-wrap gap-2">
-        <% ['Resume mi día', '¿Cómo van mis finanzas?', 'Mis hábitos pendientes', 'Progreso de mis proyectos'].forEach(function(s) { %>
-          <button type="button" disabled class="text-[11.5px] font-semibold text-slate-400 bg-slate-100 rounded-full px-3 py-1.5 cursor-not-allowed"><%= s %></button>
-        <% }); %>
-      </div>
+      <div id="sugg" class="mt-3 flex flex-wrap gap-2"></div>
 
-      <form class="mt-3 flex items-center gap-2" onsubmit="return false;">
-        <input type="text" disabled placeholder="Escribe tu pregunta... (próximamente)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] text-slate-400">
-        <button type="submit" disabled class="w-11 h-11 rounded-xl bg-slate-200 flex items-center justify-center shrink-0 cursor-not-allowed">
-          <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2"/></svg>
-        </button>
+      <form id="chat-form" class="mt-3 flex items-center gap-2" autocomplete="off">
+        <label for="chat-q" class="sr-only">Escribe tu pregunta</label>
+        <input id="chat-q" type="text" maxlength="300" placeholder="Escribe tu pregunta… por ejemplo: no sé cómo organizar mis gastos" class="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#246bfd]/40">
+        <button type="submit" class="nx-btn nx-primary" style="min-height:46px" aria-label="Enviar pregunta">Enviar</button>
       </form>
     </div>
 
-    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 fade-up fade-d1">
-      <h3 class="font-bold text-[13.5px] mb-3">Historial de conversaciones</h3>
-      <p class="text-slate-400 text-[12px]">Aún no hay conversaciones. Cuando el asistente esté conectado, aparecerán aquí.</p>
-      <div class="mt-4 pt-4 border-t border-slate-100">
-        <h3 class="font-bold text-[13.5px] mb-2">Acceso rápido</h3>
-        <div class="flex flex-col gap-1.5">
-          <a href="/tareas" class="text-[12px] text-indigo-600 font-semibold">→ Mi día</a>
-          <a href="/finanzas" class="text-[12px] text-indigo-600 font-semibold">→ Finanzas</a>
-          <a href="/habitos" class="text-[12px] text-indigo-600 font-semibold">→ Hábitos</a>
-          <a href="/trabajo" class="text-[12px] text-indigo-600 font-semibold">→ Proyectos</a>
+    <div class="flex flex-col gap-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 fade-up fade-d1">
+        <h3 class="font-bold text-[14.5px] mb-1">¿Por dónde empezar?</h3>
+        <p class="text-[12.5px] text-slate-500 mb-3 leading-relaxed">Pulsa una sección para ir directo a ella.</p>
+        <div class="flex flex-col gap-1.5 text-[13px] font-semibold">
+          <a href="/tareas" class="text-[#246bfd] hover:underline">→ Mi día (tareas)</a>
+          <a href="/calendario" class="text-[#246bfd] hover:underline">→ Calendario</a>
+          <a href="/finanzas" class="text-[#246bfd] hover:underline">→ Finanzas</a>
+          <a href="/habitos" class="text-[#246bfd] hover:underline">→ Hábitos</a>
+          <a href="/trabajo" class="text-[#246bfd] hover:underline">→ Proyectos</a>
         </div>
+      </div>
+      <div class="rounded-xl p-5 fade-up fade-d2" style="background:#eef3ff">
+        <p class="text-[11.5px] font-extrabold uppercase tracking-wider text-[#246bfd] mb-1">Importante</p>
+        <p class="text-[13px] text-[#1e3a8a] leading-relaxed">Este asistente es una guía de ayuda: responde con la información de NEXORA y no usa un servicio de inteligencia artificial externo. Tus mensajes no se guardan.</p>
       </div>
     </div>
   </div>
   </div>
 </div>
+<script>
+(function () {
+  var chat = document.getElementById('chat'), form = document.getElementById('chat-form'), input = document.getElementById('chat-q'), sugg = document.getElementById('sugg');
+  var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+  var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function bubble(html, mine) {
+    var d = document.createElement('div');
+    d.className = 'max-w-[88%] rounded-2xl px-4 py-3 text-[14px] leading-relaxed ' + (mine ? 'self-end text-white' : 'self-start bg-white border border-slate-100 shadow-sm');
+    if (mine) d.style.background = '#246bfd';
+    d.innerHTML = html; chat.appendChild(d); chat.scrollTo({ top: chat.scrollHeight, behavior: RM ? 'auto' : 'smooth' }); return d;
+  }
+  function setSugg(list) {
+    sugg.innerHTML = '';
+    (list || []).forEach(function (s) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = s;
+      b.className = 'text-[12.5px] font-semibold text-[#1e3a8a] bg-[#eef3ff] hover:bg-[#dfe8ff] rounded-full px-3.5 py-2 transition';
+      b.addEventListener('click', function () { ask(s); }); sugg.appendChild(b);
+    });
+  }
+  function show(r) {
+    var h = '<p>' + esc(r.answer) + '</p>';
+    if (r.steps && r.steps.length) h += '<ol class="mt-2 pl-5 list-decimal text-slate-600 space-y-1">' + r.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
+    if (r.links && r.links.length) h += '<div class="mt-3 flex flex-wrap gap-2">' + r.links.map(function (l) { return '<a href="' + esc(l.href) + '" class="nx-btn nx-ghost" style="text-decoration:none;min-height:36px;padding:8px 12px;line-height:20px">' + esc(l.label) + '</a>'; }).join('') + '</div>';
+    bubble(h, false); setSugg(r.suggestions);
+  }
+  function ask(q) {
+    q = q.trim(); if (!q) return;
+    bubble(esc(q), true); input.value = '';
+    var typing = bubble('<span class="inline-flex gap-1" aria-label="El asistente está escribiendo"><i class="w-2 h-2 rounded-full bg-slate-300 pulse-dot"></i><i class="w-2 h-2 rounded-full bg-slate-300 pulse-dot"></i><i class="w-2 h-2 rounded-full bg-slate-300 pulse-dot"></i></span>', false);
+    fetch('/asistente/preguntar', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify({ q: q }) })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (r) { setTimeout(function () { typing.remove(); show(r); }, RM ? 0 : 450); })
+      .catch(function () { typing.remove(); bubble('<p>No pude responder en este momento. Revisa tu conexión e inténtalo de nuevo, o abre el <a class="font-bold text-[#246bfd] underline" href="/ayuda">Centro de ayuda</a>.</p>', false); });
+  }
+  form.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); });
+  bubble('<p>¡Hola! Soy tu guía en NEXORA. 👋</p><p class="mt-1 text-slate-600">Cuéntame qué quieres hacer y te explico cómo, paso a paso. Por ejemplo: <b>“no sé cómo organizar mis gastos”</b>.</p>', false);
+  setSugg(['No sé cómo organizar mis gastos', '¿Cómo creo una tarea?', '¿Para qué sirve el calendario?', '¿Dónde veo mis gráficas?', '¿Cómo agrego un hábito?']);
+  var preset = new URLSearchParams(location.search).get('q');
+  if (preset) { history.replaceState(null, '', location.pathname); ask(preset); } else input.focus();
+})();
+</script>
 </body>
 </html>

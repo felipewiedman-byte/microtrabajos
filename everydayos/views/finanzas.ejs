@@ -16,7 +16,7 @@
     transactions.filter(t => t.type === 'gasto').forEach(t => { catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount); });
     const catEntries = Object.entries(catTotals).sort((a,b) => b[1]-a[1]).slice(0, 6);
     const catLabels = catEntries.length ? catEntries.map(c => c[0]) : ['Sin datos'];
-    const catData = catEntries.length ? catEntries.map(c => c[1]) : [1];
+    const catData = catEntries.length ? catEntries.map(c => c[1]) : [0];
     const catColors = ['#2457d6', '#e0514a', '#f59e0b', '#8b5cf6', '#16a34a', '#0ea5e9'];
     function pill(pct) {
       if (pct === null || pct === undefined) return '<span class="text-[11px] text-slate-400 font-semibold">sin dato previo</span>';
@@ -70,10 +70,10 @@
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mb-4 fade-up fade-d1">
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col">
       <h3 class="font-bold text-[15px] mb-3">Desglose de gastos por categoría</h3>
-      <div class="flex items-center gap-4">
-        <div class="w-[100px] h-[100px] relative shrink-0">
+      <div class="flex-1 flex items-center gap-6">
+        <div class="w-[150px] h-[150px] relative shrink-0">
           <canvas id="catDonut"></canvas>
         </div>
         <div class="flex-1 flex flex-col gap-1.5 min-w-0">
@@ -84,7 +84,7 @@
               <span class="font-bold text-slate-900">$<%= c[1].toLocaleString('es-CO') %></span>
             </div>
           <% }); %>
-          <% if (!catEntries.length) { %><p class="text-slate-400 text-[12px]">Sin gastos registrados aún.</p><% } %>
+          <% if (!catEntries.length) { %><p class="text-slate-500 text-[13px] leading-relaxed">Todavía no hay gastos. Cuando registres el primero verás aquí en qué se va tu dinero.</p><% } %>
         </div>
       </div>
     </div>
@@ -99,7 +99,7 @@
       <h3 class="font-bold text-[14.5px]">Presupuestos por categoría</h3>
     </div>
     <% if (!budgetRows.length) { %>
-      <p class="text-slate-400 text-[12.5px] mb-4">No tienes presupuestos configurados todavía.</p>
+      <p class="text-slate-500 text-[12.5px] mb-4 leading-relaxed">Todavía no tienes presupuestos. Un presupuesto es el máximo que quieres gastar en una categoría al mes (por ejemplo, Comida: $400.000) y te avisa cuánto te queda.</p>
     <% } else { %>
       <div class="flex flex-col gap-3 mb-4">
         <% budgetRows.forEach(function(b) {
@@ -136,25 +136,26 @@
       </span>
       <h3 class="font-bold text-[14.5px]">Registrar movimiento</h3>
     </div>
-    <form method="post" action="/finanzas" class="bg-slate-50 rounded-xl p-4">
+    <p class="nx-formintro">Anota aquí el dinero que ganaste o gastaste para mantener al día tu control financiero.</p>
+    <form data-main method="post" action="/finanzas" class="bg-slate-50 rounded-xl p-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
-          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Tipo</label>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">¿Gasto o ingreso?</label>
           <select name="type" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="gasto">Gasto</option>
             <option value="ingreso">Ingreso</option>
           </select>
         </div>
         <div>
-          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Monto</label>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">¿Cuánto?</label>
           <input type="number" step="0.01" min="0" name="amount" placeholder="50000" required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
-          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Categoría</label>
-          <input type="text" name="category" placeholder="Comida, Arriendo..." required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">¿En qué? (categoría)</label>
+          <input type="text" name="category" placeholder="Ej: Supermercado, Arriendo..." required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
-          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Fecha</label>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">¿Cuándo?</label>
           <input type="date" name="txDate" value="<%= new Date().toISOString().slice(0,10) %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
       </div>
@@ -167,9 +168,7 @@
   </div>
 
   <% if (!transactions.length) { %>
-    <div class="bg-white rounded-xl shadow-sm p-8 text-center border border-slate-100 fade-up fade-d3">
-      <p class="text-slate-400 text-[13.5px]">No has registrado movimientos todavía.</p>
-    </div>
+<%- include('partials/empty', { icon: 'money', title: 'Todavía no has registrado movimientos', text: 'Comienza añadiendo tu primer ingreso o gasto. Con eso se llenan tus gráficas y tu balance.', example: 'Gasto · Supermercado · $50.000', action: 'Registrar mi primer movimiento' }) %>
   <% } else { %>
   <div class="bg-white rounded-xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d3">
     <% transactions.forEach(function(t) { %>

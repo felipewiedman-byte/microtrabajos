@@ -64,7 +64,8 @@
         </span>
         <h3 class="font-bold text-[14.5px]">Registrar hoy</h3>
       </div>
-      <form method="post" action="/salud/registro" class="bg-slate-50 rounded-xl p-4">
+      <p class="nx-formintro">Anota cómo estás hoy. Con el tiempo verás tu evolución en las gráficas.</p>
+      <form data-main method="post" action="/salud/registro" class="bg-slate-50 rounded-xl p-4">
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Fecha</label>
@@ -98,7 +99,7 @@
 
       <h3 class="mt-6 mb-2.5 font-bold text-[14.5px]">Últimos registros</h3>
       <% if (!logs.length) { %>
-        <p class="text-slate-400 text-[12.5px]">Aún no has registrado nada. Usa el formulario de arriba.</p>
+        <%- include('partials/empty', { icon: 'heart', title: 'Todavía no has registrado nada', text: 'Anota tu peso o tus horas de sueño con el formulario de arriba y verás tu evolución aquí.', action: 'Hacer mi primer registro' }) %>
       <% } else { %>
         <% const moodCls = { excelente: 'text-emerald-600 bg-emerald-50', bien: 'text-blue-600 bg-blue-50', regular: 'text-amber-600 bg-amber-50', mal: 'text-rose-600 bg-rose-50' }; %>
         <div class="divide-y divide-slate-100">
@@ -158,7 +159,7 @@
 
       <h3 class="mt-6 mb-2.5 font-bold text-[14.5px]">Próximas</h3>
       <% if (!upcomingAppointments.length) { %>
-        <p class="text-slate-400 text-[12.5px]">No tienes citas médicas próximas.</p>
+        <p class="text-slate-500 text-[12.5px] leading-relaxed">No tienes citas médicas próximas. Agenda una con el formulario de “Agendar cita médica”.</p>
       <% } else { %>
         <div class="divide-y divide-slate-100">
           <% upcomingAppointments.forEach(function(a) { %>

@@ -92,9 +92,10 @@
           <div><p class="text-[15px] font-extrabold leading-none count-pop"><%= stats.todayHabitsCount %></p><p class="text-[9.5px] text-slate-500 font-semibold mt-0.5">Hábitos</p></div>
         </div>
       </div>
-      <div class="mt-3 pt-3 border-t border-slate-100">
+      <div class="mt-auto pt-3 border-t border-slate-100">
         <p class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wide mb-1">Hábitos esta semana</p>
         <div style="height:48px"><canvas id="weekMiniChart"></canvas></div>
+        <% if (!(stats.habitsByWeekday || []).some(function(v) { return v > 0; })) { %><p class="text-[11.5px] text-slate-500 mt-1.5">Aún no registras hábitos esta semana. <a href="/habitos" class="font-bold text-[#246bfd]">Registrar uno →</a></p><% } %>
       </div>
     </div>
 
@@ -104,7 +105,7 @@
         <a href="/calendario" class="text-[11.5px] text-[#246bfd] font-bold">Ver calendario →</a>
       </div>
       <% if (!stats.todayAgenda.length) { %>
-        <div class="flex-1 flex items-center justify-center"><p class="text-slate-400 text-[12.5px] text-center py-4">No tienes nada agendado para hoy.</p></div>
+        <div class="flex-1 flex items-center justify-center"><p class="text-slate-500 text-[12.5px] text-center py-4 leading-relaxed">No tienes nada agendado para hoy.<br><a href="/calendario" class="font-bold text-[#246bfd]">Añadir un evento →</a></p></div>
       <% } else { %>
         <div class="flex-1 flex flex-col gap-2.5">
           <% const agendaColor = { task: '#246bfd', event: '#8b5cf6' }; %>
@@ -200,7 +201,7 @@
       </div>
       <% if (!stats.projectItems.length) { %>
         <div class="flex-1 flex flex-col items-center justify-center text-center py-2">
-          <p class="text-slate-500 text-[12.5px]">Aún no tienes proyectos en el módulo Trabajo.</p>
+          <p class="text-slate-500 text-[12.5px] leading-relaxed">Todavía no tienes proyectos.</p><a href="/trabajo" class="mt-1 inline-flex text-[12px] font-bold text-[#246bfd]">Crear mi primer proyecto →</a>
         </div>
       <% } else { %>
         <div class="flex-1 flex flex-col gap-2.5">
@@ -226,7 +227,7 @@
     <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col">
       <h3 class="font-bold text-[14.5px] mb-2">Actividad reciente</h3>
       <% if (!stats.recentActivity.length) { %>
-        <p class="text-slate-400 text-[12.5px] py-2">Aún no hay actividad registrada.</p>
+        <p class="text-slate-500 text-[12.5px] py-2 leading-relaxed">Todavía no hay actividad. Registra una tarea, un gasto o un hábito y aparecerá aquí.</p>
       <% } else { %>
         <div class="flex-1 flex flex-col divide-y divide-slate-100">
           <% const kindIcon = { task: { bg:'#10b981', path:'<path d="M5 12l4 4 10-10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' }, event: { bg:'#8b5cf6', path:'<rect x="4" y="6" width="16" height="14" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M4 10h16M8 4v4M16 4v4" stroke="#fff" stroke-width="1.6"/>' }, tx: { bg:'#246bfd', path:'<path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="#fff" stroke-width="1.6"/>' } }; %>
@@ -255,13 +256,13 @@
         </div>
       </div>
       <div class="flex flex-wrap gap-1.5">
-        <% ['Organizar mi día','Analizar gastos','Crear tarea'].forEach(function(chip) { %>
-          <span class="bg-white/10 text-white text-[10.5px] font-semibold rounded-full px-3 py-1.5">{<%= chip %>}</span>
+        <% [['Organizar mi día','¿Cómo organizo mi día?'],['Organizar mis gastos','No sé cómo organizar mis gastos'],['Crear una tarea','¿Cómo creo una tarea?']].forEach(function(chip) { %>
+          <a href="/asistente?q=<%= encodeURIComponent(chip[1]) %>" class="bg-white/10 hover:bg-white/20 transition text-white text-[11px] font-semibold rounded-full px-3 py-1.5"><%= chip[0] %></a>
         <% }); %>
       </div>
       <div class="flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-3 py-2 mt-auto">
-        <input type="text" readonly placeholder="Escribe tu consulta..." class="flex-1 min-w-0 bg-transparent text-white placeholder:text-[#9fb0dd] text-[12.5px] outline-none cursor-pointer">
-        <button type="submit" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:#246bfd">
+        <label for="dash-q" class="sr-only">Escribe tu pregunta al asistente</label><input id="dash-q" type="text" name="q" maxlength="300" placeholder="Escribe tu consulta..." class="flex-1 min-w-0 bg-transparent text-white placeholder:text-[#9fb0dd] text-[12.5px] outline-none">
+        <button type="submit" aria-label="Preguntar al asistente" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:#246bfd">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="#fff" stroke-width="2"/></svg>
         </button>
       </div>

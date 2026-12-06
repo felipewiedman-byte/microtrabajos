@@ -13,10 +13,7 @@
   <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm"><%= error %></div><% } %>
 
   <% if (!products.length) { %>
-    <div class="bg-white rounded-xl shadow-sm p-10 text-center border border-slate-100 fade-up">
-      <p class="text-slate-500 text-[13.5px] font-semibold">Todavía no hay nada en la tienda</p>
-      <p class="text-slate-400 text-[12px] mt-1">Vuelve pronto, estamos preparando recetas, rutinas y planes.</p>
-    </div>
+<%- include('partials/empty', { icon: 'store', title: 'Todavía no hay nada en la tienda', text: 'Vuelve pronto: estamos preparando recetas, rutinas y planes para ayudarte a organizarte mejor.' }) %>
   <% } else { %>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 fade-up">
     <% const typeMeta = {
