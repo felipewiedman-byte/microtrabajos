@@ -10,152 +10,168 @@
   <%- include('partials/topbar', { title: 'Tareas', subtitle: 'Todo lo que tienes pendiente, en un solo lugar' }) %>
 
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
-
   <%
-    const today = new Date().toISOString().slice(0,10);
+    const iso = (d) => new Date(d).toISOString().slice(0, 10);
+    const today = new Date().toISOString().slice(0, 10);
     const pendingTasks = tasks.filter(t => !t.is_done);
-    const overdueTasks = tasks.filter(t => !t.is_done && t.due_date && new Date(t.due_date).toISOString().slice(0,10) < today);
-    const doneTasks = tasks.filter(t => t.is_done);
-    const pctDone = tasks.length ? Math.round((doneTasks.length / tasks.length) * 100) : 0;
-  %>
-
-  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr_1fr_0.9fr] gap-3 mb-4 fade-up">
-    <div class="vivid-card bg-white rounded-xl shadow-sm p-4 border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all" style="--vc-grad:linear-gradient(135deg,#6366f1,#a855f7)">
-      <div class="flex items-center justify-between mb-3 relative z-10">
-        <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md" style="background:linear-gradient(135deg,#6366f1,#a855f7)">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.6"/><path d="M8 12h8" stroke="#fff" stroke-width="1.6"/></svg>
-        </span>
-        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full text-indigo-600 bg-indigo-50"><%= pctDone %>% completado</span>
-      </div>
-      <p class="text-slate-500 text-[11.5px] font-semibold relative z-10">Pendientes</p>
-      <p class="mt-1.5 text-[26px] font-extrabold tracking-tight relative z-10 count-pop"><%= pendingTasks.length %></p>
-    </div>
-    <div class="vivid-card bg-white rounded-xl shadow-sm p-4 border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all" style="--vc-grad:linear-gradient(135deg,#f43f5e,#f59e0b)">
-      <div class="flex items-center gap-2.5 mb-3 relative z-10">
-        <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md" style="background:linear-gradient(135deg,#f43f5e,#f59e0b)">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="1.6"/><path d="M12 7v6l4 2" stroke="#fff" stroke-width="1.6"/></svg>
-        </span>
-        <p class="text-slate-500 text-[11.5px] font-semibold">Vencidas</p>
-      </div>
-      <p class="text-[26px] font-extrabold tracking-tight text-rose-600 relative z-10 count-pop"><%= overdueTasks.length %></p>
-    </div>
-    <div class="vivid-card bg-white rounded-xl shadow-sm p-4 border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all" style="--vc-grad:linear-gradient(135deg,#10b981,#06b6d4)">
-      <div class="flex items-center gap-2.5 mb-3 relative z-10">
-        <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md" style="background:linear-gradient(135deg,#10b981,#06b6d4)">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="#fff" stroke-width="1.8"/></svg>
-        </span>
-        <p class="text-slate-500 text-[11.5px] font-semibold">Completadas</p>
-      </div>
-      <p class="text-[26px] font-extrabold tracking-tight text-emerald-600 relative z-10 count-pop"><%= doneTasks.length %></p>
-    </div>
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col items-center justify-center hover:shadow-lg transition-shadow">
-      <div class="flex items-center gap-1.5 mb-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span><span class="text-[9px] font-bold text-slate-400 tracking-wide">EN VIVO</span></div>
-      <div class="w-[72px] h-[72px] relative shrink-0">
-        <canvas id="tasksDonut"></canvas>
-        <div class="absolute inset-0 flex items-center justify-center text-[13px] font-extrabold text-slate-900"><%= pctDone %>%</div>
-      </div>
-      <p class="mt-1 text-[10.5px] text-slate-400 font-semibold">Progreso total <span class="nx-info" data-tip="Qué porcentaje de todas tus tareas ya terminaste.">?</span></p>
-    </div>
-  </div>
-
-  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
-    <div class="flex items-center gap-2.5 mb-4">
-      <span class="w-8 h-8 rounded-xl flex items-center justify-center shadow-md" style="background:linear-gradient(135deg,#6366f1,#ec4899)">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M9 11l2 2 4-4" stroke="#fff" stroke-width="2"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.7"/></svg>
-      </span>
-      <h3 class="font-bold text-[14.5px]">Nueva tarea</h3>
-    </div>
-    <p class="nx-formintro">Anota aquí lo que tienes pendiente. Solo el nombre es obligatorio; la fecha, la prioridad y el área te ayudan a organizarte.</p>
-    <form data-main method="post" action="/tareas" class="bg-slate-50 rounded-xl p-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="sm:col-span-2 lg:col-span-4">
-          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">¿Qué tienes que hacer?</label>
-          <input type="text" name="title" placeholder="Llamar al banco" required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Fecha límite</label>
-          <input type="date" name="dueDate" title="Opcional: el día límite para terminarlo" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Prioridad</label>
-          <select name="priority" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="media" selected>Media</option>
-            <option value="alta">Alta</option>
-            <option value="baja">Baja</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Área</label>
-          <input type="text" name="area" placeholder="Trabajo, Hogar..." class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
-        </div>
-      </div>
-      <button class="mt-4 inline-flex items-center gap-1.5 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-shadow" style="background:linear-gradient(135deg,#6366f1,#ec4899)" type="submit">+ Añadir</button>
-    </form>
-  </div>
-
-  <%
-    const todayTasks = pendingTasks.filter(t => t.due_date && new Date(t.due_date).toISOString().slice(0,10) === today);
+    const overdueTasks = pendingTasks.filter(t => t.due_date && iso(t.due_date) < today);
+    const todayTasks = pendingTasks.filter(t => t.due_date && iso(t.due_date) === today);
     const upcomingTasks = pendingTasks.filter(t => !overdueTasks.includes(t) && !todayTasks.includes(t));
+    const doneTasks = tasks.filter(t => t.is_done);
+    const pctDone = tasks.length ? Math.round(doneTasks.length / tasks.length * 100) : 0;
     const priorityCls = (p) => p === 'alta' ? 'text-rose-600 bg-rose-50' : p === 'media' ? 'text-amber-600 bg-amber-50' : 'text-slate-500 bg-slate-100';
+    const areas = Array.from(new Set(tasks.map(t => t.area || 'Sin área')));
+    const byArea = areas.map(a => ({ a, n: pendingTasks.filter(t => (t.area || 'Sin área') === a).length })).filter(x => x.n).sort((x, y) => y.n - x.n).slice(0, 6);
+    const dayShort = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+    const week = [];
+    for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = d.toISOString().slice(0, 10); const day = tasks.filter(t => t.due_date && iso(t.due_date) === k); week.push({ l: dayShort[d.getDay()], done: day.filter(t => t.is_done).length, pend: day.filter(t => !t.is_done).length }); }
+    const nextWeek = pendingTasks.filter(t => t.due_date && iso(t.due_date) > today && iso(t.due_date) <= new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)).length;
   %>
 
-  <% if (!tasks.length) { %>
-<%- include('partials/empty', { icon: 'list', title: 'Tu día está libre', text: 'Todavía no tienes tareas. Añade la primera para empezar a organizarte.', example: 'Llamar al banco', action: 'Añadir mi primera tarea' }) %>
-  <% } else { %>
-
-  <% [
-       { key: 'overdue', label: 'Atrasadas', dotCls: 'bg-rose-500', list: overdueTasks },
-       { key: 'today', label: 'Para hoy', dotCls: 'bg-indigo-500', list: todayTasks },
-       { key: 'upcoming', label: 'Próximas', dotCls: 'bg-slate-400', list: upcomingTasks },
-       { key: 'done', label: 'Completadas', dotCls: 'bg-emerald-500', list: doneTasks },
-     ].forEach(function(group) {
-       if (!group.list.length) return;
-  %>
-  <div class="bg-white rounded-xl shadow-sm px-4 py-2 mb-3 border border-slate-100 fade-up fade-d2">
-    <div class="flex items-center gap-2 pt-2.5 pb-1">
-      <span class="w-2 h-2 rounded-full <%= group.dotCls %>"></span>
-      <h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide"><%= group.label %></h4>
-      <span class="text-[10.5px] text-slate-400 font-semibold">(<%= group.list.length %>)</span>
-    </div>
-    <div class="divide-y divide-slate-100">
-      <% group.list.forEach(function(t) { %>
-        <div class="flex items-center gap-3.5 py-3 <%= t.is_done ? 'opacity-55' : '' %>">
-          <form method="post" action="/tareas/<%= t.id %>/toggle">
-            <button type="submit" class="w-5 h-5 rounded-full border-2 <%= t.is_done ? 'border-emerald-500 bg-emerald-500' : 'border-slate-300 bg-transparent' %>"></button>
-          </form>
-          <div class="flex-1 min-w-0">
-            <p class="text-[13.5px] font-semibold <%= t.is_done ? 'line-through' : '' %>"><%= t.title %></p>
-            <p class="mt-0.5 text-[11px] text-slate-400">
-              <%= t.area || 'Sin área' %><% if (t.due_date) { %> · vence <%= new Date(t.due_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %>
-            </p>
-          </div>
-          <span class="text-[10.5px] font-bold px-2.5 py-1 rounded-full <%= priorityCls(t.priority) %> shrink-0"><%= t.priority.toUpperCase() %></span>
-          <form method="post" action="/tareas/<%= t.id %>/delete"><button class="text-[12px] text-slate-400 hover:text-rose-600 font-semibold px-2 shrink-0" type="submit">Eliminar</button></form>
-        </div>
-      <% }); %>
-    </div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
+    <% [
+      { id: 'k-pend', l: 'Pendientes', v: pendingTasks.length, c: '#246bfd', bg: '#e9f0ff', sub: nextWeek + ' vencen en 7 días' },
+      { id: 'k-over', l: 'Vencidas', v: overdueTasks.length, c: '#e11d48', bg: '#fdecf1', sub: overdueTasks.length ? 'Conviene revisarlas hoy' : 'Vas al día' },
+      { id: 'k-done', l: 'Completadas', v: doneTasks.length, c: '#059669', bg: '#e5f8ee', sub: pctDone + '% de todas tus tareas' },
+      { id: 'k-today', l: 'Para hoy', v: todayTasks.length, c: '#7c3aed', bg: '#f3eeff', sub: todayTasks.length ? 'Tu foco de hoy' : 'Nada para hoy' },
+    ].forEach(function (m) { %>
+      <div class="tint-tile rounded-xl p-4 nx-lift" style="--tint-bg:<%= m.bg %>"><p class="text-[11px] font-bold text-slate-500"><%= m.l %></p>
+        <p class="mt-1 text-[30px] leading-none font-extrabold" style="color:<%= m.c %>" id="<%= m.id %>" data-count="<%= m.v %>">0</p><p class="mt-2 text-[11px] text-slate-500"><%= m.sub %></p></div>
+    <% }); %>
   </div>
-  <% }); %>
-  <% } %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+    <div class="lg:col-span-8 order-2 lg:order-1">
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 mb-3" aria-label="Filtros de tareas">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="font-bold text-[15px] mr-auto">Mis tareas <span class="text-slate-400 font-semibold text-[12px]" id="t-total">(<%= tasks.length %>)</span></h3>
+          <label class="sr-only" for="t-q">Buscar tarea</label>
+          <input id="t-q" type="search" placeholder="Buscar tarea…" class="rounded-lg border border-slate-200 px-3 py-1.5 text-[12.5px] w-full sm:w-52 focus:outline-none focus:ring-2 focus:ring-[#246bfd]/30">
+        </div>
+        <div class="flex flex-wrap gap-1.5 mt-3" role="group" aria-label="Prioridad">
+          <% [['', 'Todas'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']].forEach(function (p, i) { %><button type="button" class="t-pri px-2.5 py-1 rounded-full text-[11px] font-bold <%= i === 0 ? 'bg-[#246bfd] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' %>" data-pri="<%= p[0] %>"><%= p[1] %></button><% }); %>
+          <span class="w-px bg-slate-200 mx-1"></span>
+          <% areas.forEach(function (a) { %><button type="button" class="t-area px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200" data-area="<%= a %>"><%= a %></button><% }); %>
+        </div>
+      </section>
+
+      <% if (!tasks.length) { %>
+<%- include('partials/empty', { icon: 'list', title: 'Tu día está libre', text: 'Todavía no tienes tareas. Añade la primera para empezar a organizarte.', example: 'Llamar al banco para pedir el extracto', action: 'Añadir mi primera tarea', href: '#nueva' }) %>
+      <% } else { %>
+      <div id="t-groups" class="flex flex-col gap-3">
+        <% [
+             { key: 'overdue', label: 'Atrasadas', dot: 'bg-rose-500', list: overdueTasks },
+             { key: 'today', label: 'Para hoy', dot: 'bg-indigo-500', list: todayTasks },
+             { key: 'upcoming', label: 'Próximas', dot: 'bg-slate-400', list: upcomingTasks },
+             { key: 'done', label: 'Completadas', dot: 'bg-emerald-500', list: doneTasks },
+           ].forEach(function (g) { %>
+        <section class="t-group bg-white rounded-xl shadow-sm border border-slate-100 px-4 py-2" data-key="<%= g.key %>" <%- !g.list.length ? 'hidden' : '' %>>
+          <button type="button" class="t-toggle w-full flex items-center gap-2 pt-2.5 pb-1 text-left" aria-expanded="<%= g.key === 'done' ? 'false' : 'true' %>">
+            <span class="w-2 h-2 rounded-full <%= g.dot %>"></span><h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide"><%= g.label %></h4>
+            <span class="text-[10.5px] text-slate-400 font-semibold t-count">(<%= g.list.length %>)</span><span class="ml-auto text-slate-300 text-[11px] t-chev"><%= g.key === 'done' ? '▸' : '▾' %></span>
+          </button>
+          <ul class="t-list divide-y divide-slate-100 <%= g.key === 'done' ? 'hidden' : '' %>">
+            <% g.list.forEach(function (t) { %>
+              <li class="t-row flex items-center gap-3 py-2.5 nx-swap" data-id="<%= t.id %>" data-pri="<%= t.priority %>" data-area="<%= t.area || 'Sin área' %>" data-title="<%= String(t.title).toLowerCase() %>" data-done="<%= t.is_done ? 1 : 0 %>" data-over="<%= overdueTasks.includes(t) ? 1 : 0 %>" data-today="<%= todayTasks.includes(t) ? 1 : 0 %>">
+                <button type="button" class="t-tick w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center <%= t.is_done ? 'bg-emerald-500 border-emerald-500' : 'border-slate-300 hover:border-[#246bfd]' %>" aria-pressed="<%= t.is_done ? 'true' : 'false' %>" aria-label="Marcar «<%= t.title %>» como hecha"><svg class="w-3 h-3 text-white <%= t.is_done ? '' : 'hidden' %>" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="flex-1 min-w-0"><p class="t-title text-[13.5px] font-semibold <%= t.is_done ? 'line-through text-slate-400' : '' %>"><%= t.title %></p>
+                  <p class="mt-0.5 text-[11px] text-slate-400"><%= t.area || 'Sin área' %><% if (t.due_date) { %> · vence <%= new Date(t.due_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %></p></div>
+                <span class="text-[10px] font-bold px-2 py-1 rounded-full <%= priorityCls(t.priority) %> shrink-0"><%= String(t.priority).toUpperCase() %></span>
+                <form method="post" action="/tareas/<%= t.id %>/delete"><button class="text-slate-300 hover:text-rose-600 px-1.5 shrink-0" type="submit" aria-label="Eliminar «<%= t.title %>»">✕</button></form>
+              </li>
+            <% }); %>
+          </ul>
+        </section>
+        <% }); %>
+      </div>
+      <p id="t-none" class="hidden text-center text-[12.5px] text-slate-500 py-6">Ninguna tarea coincide con ese filtro.</p>
+      <% } %>
+    </div>
+
+    <aside class="lg:col-span-4 order-1 lg:order-2 flex flex-col gap-3">
+      <section id="nueva" class="bg-white rounded-xl shadow-sm p-4 border border-slate-100" aria-labelledby="t-new">
+        <h3 id="t-new" class="font-bold text-[14.5px] mb-1">Nueva tarea</h3>
+        <p class="nx-formintro">Solo el nombre es obligatorio; fecha, prioridad y área te ayudan a organizarte.</p>
+        <form data-main method="post" action="/tareas" class="flex flex-col gap-2.5">
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">¿Qué tienes que hacer?</label>
+            <input type="text" name="title" placeholder="Llamar al banco" required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">Fecha límite</label>
+              <input type="date" name="dueDate" title="Opcional: el día límite para terminarlo" class="w-full rounded-lg border border-slate-200 px-2.5 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+            <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">Prioridad</label>
+              <select name="priority" class="w-full rounded-lg border border-slate-200 px-2.5 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-indigo-500"><option value="media" selected>Media</option><option value="alta">Alta</option><option value="baja">Baja</option></select></div>
+          </div>
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">Área</label>
+            <input type="text" name="area" list="t-areas" placeholder="Trabajo, Hogar..." class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <datalist id="t-areas"><% areas.forEach(function (a) { %><option value="<%= a %>"><% }); %></datalist></div>
+          <button class="inline-flex items-center justify-center gap-1.5 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-md hover:shadow-lg" style="background:linear-gradient(135deg,#246bfd,#6366f1)" type="submit">+ Añadir tarea</button>
+        </form>
+      </section>
+      <section class="bg-white rounded-xl shadow-sm p-4 border border-slate-100" aria-labelledby="t-prog">
+        <h3 id="t-prog" class="font-bold text-[14px] mb-2">Tu progreso <span class="nx-info" data-tip="Qué porcentaje de todas tus tareas ya terminaste.">?</span></h3>
+        <div class="flex items-center gap-4"><div class="w-[96px] h-[96px] relative shrink-0"><canvas id="tasksDonut" role="img" aria-label="Tareas completadas, vencidas y pendientes"></canvas><div class="absolute inset-0 flex items-center justify-center text-[16px] font-extrabold" id="t-pct"><%= pctDone %>%</div></div>
+          <ul class="text-[12px] flex flex-col gap-1.5 font-semibold text-slate-600"><li><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>Hechas</li><li><span class="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1.5"></span>Vencidas</li><li><span class="inline-block w-2 h-2 rounded-full bg-indigo-500 mr-1.5"></span>Pendientes</li></ul></div>
+      </section>
+      <section class="bg-white rounded-xl shadow-sm p-4 border border-slate-100" aria-labelledby="t-wk">
+        <h3 id="t-wk" class="font-bold text-[14px] mb-2">Últimos 7 días</h3><div class="h-[120px]"><canvas id="weekT" role="img" aria-label="Tareas hechas y pendientes por día"></canvas></div>
+      </section>
+      <% if (byArea.length) { %><section class="bg-white rounded-xl shadow-sm p-4 border border-slate-100" aria-labelledby="t-ar">
+        <h3 id="t-ar" class="font-bold text-[14px] mb-2">Pendientes por área</h3>
+        <ul class="flex flex-col gap-2"><% byArea.forEach(function (x) { %><li><div class="flex justify-between text-[11.5px] font-semibold text-slate-600 mb-1"><span><%= x.a %></span><span><%= x.n %></span></div><div class="h-1.5 rounded-full bg-slate-100 overflow-hidden" data-bar="<%= Math.round(x.n / byArea[0].n * 100) %>"><i class="block h-full rounded-full bg-[#246bfd]" style="width:0"></i></div></li><% }); %></ul>
+      </section><% } %>
+    </aside>
+  </div>
   </div>
 </div>
 <script>
-  const tasksDonutCtx = document.getElementById('tasksDonut');
-  if (tasksDonutCtx) {
-    new Chart(tasksDonutCtx, {
-      type: 'doughnut',
-      data: {
-        datasets: [{
-          data: [<%= doneTasks.length %>, <%= overdueTasks.length %>, <%= Math.max(pendingTasks.length - overdueTasks.length, 0) %>],
-          backgroundColor: ['#10b981', '#f43f5e', '#6366f1'],
-          borderWidth: 3,
-          borderColor: '#fff',
-          hoverOffset: 6
-        }]
-      },
-      options: { cutout: '72%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, animation: { animateRotate: true, animateScale: true, duration: 1300, easing: 'easeOutBack' } }
-    });
+(function () {
+  var donut, doc = document, csrf = (doc.querySelector('meta[name="csrf-token"]') || {}).content || '';
+  var dc = doc.getElementById('tasksDonut');
+  function counts() { var rows = [].slice.call(doc.querySelectorAll('.t-row')); var d = rows.filter(function (r) { return r.dataset.done === '1'; }).length; var o = rows.filter(function (r) { return r.dataset.over === '1' && r.dataset.done !== '1'; }).length; return { done: d, over: o, pend: rows.length - d - o, total: rows.length, today: rows.filter(function (r) { return r.dataset.today === '1' && r.dataset.done !== '1'; }).length, pending: rows.length - d }; }
+  function paint() {
+    var c = counts(), pct = c.total ? Math.round(c.done / c.total * 100) : 0;
+    [['k-pend', c.pending], ['k-over', c.over], ['k-done', c.done], ['k-today', c.today]].forEach(function (x) { var e = doc.getElementById(x[0]); if (e) e.textContent = x[1]; });
+    var p = doc.getElementById('t-pct'); if (p) p.textContent = pct + '%';
+    if (donut) { donut.data.datasets[0].data = [c.done, c.over, c.pend]; donut.update(); }
+    doc.querySelectorAll('.t-group').forEach(function (g) { var n = g.querySelectorAll('.t-row').length; g.querySelector('.t-count').textContent = '(' + n + ')'; g.hidden = !n; });
   }
+  if (dc) donut = new Chart(dc, { type: 'doughnut', data: { datasets: [{ data: [<%= doneTasks.length %>, <%= overdueTasks.length %>, <%= Math.max(pendingTasks.length - overdueTasks.length, 0) %>], backgroundColor: ['#10b981', '#f43f5e', '#6366f1'], borderWidth: 3, borderColor: '#fff', hoverOffset: 6 }] }, options: { cutout: '72%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, animation: { animateRotate: true, animateScale: true, duration: 1200 } } });
+  var wk = doc.getElementById('weekT');
+  if (wk) new Chart(wk, { type: 'bar', data: { labels: <%- safeJson(week.map(function (d) { return d.l; })) %>, datasets: [{ label: 'Hechas', data: <%- safeJson(week.map(function (d) { return d.done; })) %>, backgroundColor: '#246bfd', borderRadius: 5, maxBarThickness: 16, stack: 's' }, { label: 'Pendientes', data: <%- safeJson(week.map(function (d) { return d.pend; })) %>, backgroundColor: '#cbd5e1', borderRadius: 5, maxBarThickness: 16, stack: 's' }] }, options: { responsive: true, maintainAspectRatio: false, animation: { duration: 900, delay: function (c) { return c.dataIndex * 70; } }, plugins: { legend: { display: false }, tooltip: { padding: 8, cornerRadius: 8, backgroundColor: '#071a43' } }, scales: { x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 }, color: '#94a3b8' } }, y: { stacked: true, display: false, beginAtZero: true } } } });
+
+  // Completar sin recargar: la fila viaja a "Completadas"
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest('.t-tick'); if (!b || b.disabled) return;
+    var row = b.closest('.t-row'); b.disabled = true;
+    fetch('/tareas/' + row.dataset.id + '/toggle', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf } }).then(function (r) {
+      if (!r.ok) throw new Error();
+      var done = row.dataset.done !== '1'; row.dataset.done = done ? '1' : '0';
+      b.setAttribute('aria-pressed', done ? 'true' : 'false'); b.firstElementChild.classList.toggle('hidden', !done);
+      b.classList.toggle('bg-emerald-500', done); b.classList.toggle('border-emerald-500', done); b.classList.toggle('border-slate-300', !done); b.classList.add('nx-check-pop');
+      var t = row.querySelector('.t-title'); t.classList.toggle('line-through', done); t.classList.toggle('text-slate-400', done);
+      var key = done ? 'done' : (row.dataset.over === '1' ? 'overdue' : (row.dataset.today === '1' ? 'today' : 'upcoming'));
+      var target = doc.querySelector('.t-group[data-key="' + key + '"] .t-list');
+      row.style.transition = 'opacity .2s, transform .2s'; row.style.opacity = '0'; row.style.transform = 'translateX(12px)';
+      setTimeout(function () { target.insertBefore(row, target.firstChild); row.style.opacity = ''; row.style.transform = ''; paint(); applyFilters(); }, 220);
+      if (window.nxToast) window.nxToast(done ? '¡Tarea completada!' : 'Tarea reabierta', 'ok');
+    }).catch(function () { if (window.nxToast) window.nxToast('No se pudo actualizar. Inténtalo de nuevo.', 'err'); }).then(function () { b.disabled = false; });
+  });
+  doc.querySelectorAll('.t-toggle').forEach(function (h) { h.addEventListener('click', function () { var l = h.nextElementSibling, open = l.classList.toggle('hidden'); h.setAttribute('aria-expanded', open ? 'false' : 'true'); h.querySelector('.t-chev').textContent = open ? '▸' : '▾'; }); });
+
+  var pri = '', area = '', q = '';
+  function applyFilters() {
+    var any = false, active = pri || area || q;
+    doc.querySelectorAll('.t-row').forEach(function (r) {
+      var ok = (!pri || r.dataset.pri === pri) && (!area || r.dataset.area === area) && (!q || r.dataset.title.indexOf(q) !== -1);
+      r.classList.toggle('hidden', !ok); if (ok) any = true;
+    });
+    doc.querySelectorAll('.t-group').forEach(function (g) { var vis = g.querySelectorAll('.t-row:not(.hidden)').length; g.classList.toggle('hidden', !vis); if (active && vis && g.dataset.key === 'done') { g.querySelector('.t-list').classList.remove('hidden'); } });
+    var n = doc.getElementById('t-none'); if (n) n.classList.toggle('hidden', any || !doc.querySelectorAll('.t-row').length);
+  }
+  function chips(sel, attr, set) { doc.querySelectorAll(sel).forEach(function (b) { b.addEventListener('click', function () { var v = b.getAttribute(attr); var cur = (attr === 'data-pri' ? pri : area); var next = (attr === 'data-area' && cur === v) ? '' : v; set(next); doc.querySelectorAll(sel).forEach(function (x) { var on = x.getAttribute(attr) === next && (next !== '' || attr === 'data-pri'); x.classList.toggle('bg-[#246bfd]', on); x.classList.toggle('text-white', on); x.classList.toggle('bg-slate-100', !on); x.classList.toggle('text-slate-600', !on); }); applyFilters(); }); }); }
+  chips('.t-pri', 'data-pri', function (v) { pri = v; }); chips('.t-area', 'data-area', function (v) { area = v; });
+  var qi = doc.getElementById('t-q'); if (qi) qi.addEventListener('input', function () { q = qi.value.trim().toLowerCase(); applyFilters(); });
+})();
 </script>
 </body>
 </html>

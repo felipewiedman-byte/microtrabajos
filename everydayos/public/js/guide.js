@@ -137,10 +137,10 @@
       case '@notif': n = document.getElementById('nexora-notif-btn'); break;
       case '@help': n = document.getElementById('nx-help-btn'); break;
       case '@form': n = card(mainForm()); break;
-      case '@kpis': var v = document.querySelector('.vivid-card'); n = v && v.parentElement; break;
+      case '@kpis': var v = document.querySelector('.vivid-card, .tint-tile'); n = v && v.parentElement; break;
       case '@chart': n = card(document.querySelector('canvas')); break;
       case '@list':
-        n = document.querySelector('.nx-empty');
+        n = document.querySelector('.nx-empty') || document.querySelector('[data-tour-list], #t-groups, #ev-groups');
         if (!n) { var d = document.querySelector('form[action$="/delete"], form[action$="/toggle"]'); n = d && (d.closest('.bg-white') || d.parentElement.parentElement); }
         if (!n) { var g = document.querySelector('a[href^="/tienda/"], a[href*="/abrir"], .grid a'); n = g && (g.closest('.grid') || g.parentElement); }
         break;
