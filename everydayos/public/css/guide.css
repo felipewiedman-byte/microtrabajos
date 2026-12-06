@@ -99,8 +99,10 @@
 canvas { max-width: 100%; }
 
 /* ---------- Transición suave al entrar a una página ---------- */
-@keyframes nxPageIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
-body { animation: nxPageIn .28s ease both; }
+/* Solo opacidad: un transform en el body (aunque sea "none" con fill-mode) vuelve su contenedor a los elementos position:fixed
+   y el botón flotante de ayuda dejaba de seguir la pantalla. */
+@keyframes nxPageIn { from { opacity:0; } to { opacity:1; } }
+body { animation: nxPageIn .28s ease; }
 /* Foco visible en todo elemento interactivo (teclado) */
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid #93b4ff; outline-offset:2px; }
 /* Tooltips dentro de tarjetas con overflow oculto: se muestran debajo y alineados a la izquierda. */

@@ -18,6 +18,14 @@ check('las vistas no cargan scripts de CDNs (Tailwind/Chart.js propios y cacheab
     .filter((f) => /<script[^>]+src="https?:\/\/(?!fonts\.)/i.test(read(f)));
   assert.deepStrictEqual(bad, [], 'scripts externos en: ' + bad.join(', '));
 });
+check('el botón flotante de ayuda sigue a la pantalla: el body no puede animar transform (rompe position:fixed)', () => {
+  const css = read('public/css/guide.css') + read('public/css/ui.css');
+  assert(/#nx-help-btn\s*\{[^}]*position:\s*fixed/.test(css), 'el botón de ayuda debe ser position:fixed');
+  const kf = /@keyframes\s+nxPageIn\s*\{([^@]*?\})\s*\}/.exec(css);
+  assert(!kf || !/transform/.test(kf[1]), 'nxPageIn no debe usar transform: el body se vuelve contenedor de los elementos fijos');
+  assert(!/(^|\n)\s*body\s*\{[^}]*(transform|filter|will-change|contain):/.test(css), 'el body no puede tener transform/filter/will-change/contain');
+});
+
 check('head carga tw.css y chart desde el servidor, versionados con ?v=', () => {
   const h = read('views/partials/head.ejs');
   assert.ok(/\/css\/tw\.css\?v=/.test(h) && /\/vendor\/chart\.umd\.js\?v=/.test(h));
