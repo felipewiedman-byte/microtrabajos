@@ -40,7 +40,7 @@ async function recentTransactions(userId) {
 async function computeDashboard(userId) {
   // ventana de fechas (400 días): lo que Mi espacio muestra (calendario, semana, agenda) vive en los últimos/próximos meses.
   // El total histórico sale de un conteo en SQL, no de cargar todas las filas.
-  const winFrom = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
+  const winFrom = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
   const [tasks, taskCounts, events, transactions, habitEntries, projectItems, objectiveItems, feed] = await Promise.all([
     // pendientes (todas) + hechas dentro de la ventana
     db.query('SELECT * FROM tasks WHERE user_id = ? AND (is_done = 0 OR due_date >= ?) ORDER BY due_date IS NULL, due_date ASC, id DESC LIMIT 2000', [userId, winFrom]),
@@ -178,6 +178,7 @@ async function computeDashboard(userId) {
   const events7 = events.filter((e) => e.event_date >= today && e.event_date <= in7k).length;
 
   return {
+    calFrom: winFrom,
     weekTasks, completionPct, taskDoneCount, taskTotal, savingsPct, events7,
     pendingCount: pendingTasks.length,
     todaysTasks,

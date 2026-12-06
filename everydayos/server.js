@@ -281,6 +281,24 @@ app.get('/api/search', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Calendario de Mi espacio: items de un mes concreto (los meses viejos no se cargan con la página)
+app.get('/api/calendario', requireAuth, async (req, res, next) => {
+  try {
+    const mes = String(req.query.mes || '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return res.status(400).json([]);
+    const from = mes + '-01';
+    const to = mes + '-31';
+    const [tasks, events] = await Promise.all([
+      db.query('SELECT id, title, due_date, is_done FROM tasks WHERE user_id = ? AND due_date BETWEEN ? AND ? ORDER BY due_date LIMIT 300', [req.session.userId, from, to]),
+      db.query('SELECT id, title, event_date, event_time FROM events WHERE user_id = ? AND event_date BETWEEN ? AND ? ORDER BY event_date, event_time LIMIT 300', [req.session.userId, from, to]),
+    ]);
+    res.json([
+      ...tasks.map((t) => ({ k: 'task', id: t.id, d: String(t.due_date).slice(0, 10), t: null, l: t.title, x: !!t.is_done })),
+      ...events.map((e) => ({ k: 'event', id: e.id, d: String(e.event_date).slice(0, 10), t: e.event_time ? String(e.event_time).slice(0, 5) : null, l: e.title, x: false })),
+    ]);
+  } catch (err) { next(err); }
+});
+
 app.get('/api/notifications', requireAuth, async (req, res, next) => {
   try {
     const userId = req.session.userId;
