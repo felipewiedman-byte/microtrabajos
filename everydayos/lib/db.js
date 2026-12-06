@@ -328,6 +328,45 @@ const MIGRATIONS = [
     CONSTRAINT fk_tg_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS households (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(80) NOT NULL,
+    owner_id INT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS household_members (
+    user_id INT NOT NULL PRIMARY KEY,
+    household_id INT NOT NULL,
+    joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_hm_house (household_id),
+    CONSTRAINT fk_hm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_hm_house FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS household_invites (
+    code VARCHAR(12) NOT NULL PRIMARY KEY,
+    household_id INT NOT NULL,
+    expires_at DATETIME NOT NULL,
+    CONSTRAINT fk_hi_house FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS household_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    household_id INT NOT NULL,
+    kind VARCHAR(12) NOT NULL,
+    title VARCHAR(160) NOT NULL,
+    amount DECIMAL(14,2) NULL,
+    due_date DATE NULL,
+    item_date DATE NOT NULL,
+    is_done TINYINT(1) NOT NULL DEFAULT 0,
+    created_by INT NOT NULL,
+    done_by INT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_hit_house (household_id, kind, is_done),
+    CONSTRAINT fk_hit_house FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS guide_progress (
     user_id INT NOT NULL,
     item_key VARCHAR(80) NOT NULL,

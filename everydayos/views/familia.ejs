@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Familia — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'familia', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: house ? house.name : 'Familia', subtitle: 'Tareas, facturas, compras y gastos compartidos con tu familia' }) %>
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+  <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm" role="alert"><%= error %></div><% } %>
+  <% const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO'); %>
+
+<% if (!house) { %>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+    <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-5" aria-labelledby="h-new" data-tour-form>
+      <h3 id="h-new" class="font-bold text-[15px] mb-1">Crear un hogar</h3>
+      <p class="nx-formintro">Un hogar es un espacio compartido. Tú lo creas y después invitas a tu pareja o familia con un código.</p>
+      <form method="post" action="/familia/crear" class="flex gap-2">
+        <input name="name" maxlength="80" required placeholder="Ej: Casa de los Pérez" class="flex-1 min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        <button class="bg-[#246bfd] hover:bg-[#1455d9] text-white font-bold text-[13px] px-4 rounded-lg" type="submit">Crear</button>
+      </form>
+    </section>
+    <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-5" aria-labelledby="h-join" data-tour-list>
+      <h3 id="h-join" class="font-bold text-[15px] mb-1">Unirme con un código</h3>
+      <p class="nx-formintro">Si alguien de tu familia ya creó el hogar, pídele su código de invitación.</p>
+      <form method="post" action="/familia/unirse" class="flex gap-2">
+        <input name="code" maxlength="12" required placeholder="CÓDIGO" autocomplete="off" class="flex-1 min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] uppercase tracking-widest">
+        <button class="bg-slate-900 text-white font-bold text-[13px] px-4 rounded-lg" type="submit">Unirme</button>
+      </form>
+    </section>
+  </div>
+  <p class="text-[12px] text-slate-400 mt-3">Solo se comparte lo que anotes dentro de Hogar. Tus finanzas, hábitos y documentos personales siguen siendo solo tuyos.</p>
+
+<% } else { %>
+  <%
+    const kindMeta = { tarea: ['Tarea', '#246bfd', '#e9f0ff'], factura: ['Factura', '#d97706', '#fff4e0'], compra: ['Compra', '#059669', '#e5f8ee'] };
+    const name = (id) => { const m = members.find((x) => x.id === id); return m ? (m.name || 'Alguien').split(' ')[0] : 'Alguien'; };
+    const fmtD = (v) => String(v).slice(0, 10);
+  %>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
+    <% [
+      { l: 'Personas', v: members.length, c: '#246bfd', bg: '#e9f0ff', sub: 'en este hogar' },
+      { l: 'Pendientes', v: open.length, c: '#d97706', bg: '#fff4e0', sub: 'tareas, facturas y compras' },
+      { l: 'Gastos del mes', v: Math.round(balance.total), prefix: '$', c: '#e11d48', bg: '#fdecf1', sub: spent.length + ' movimiento(s)' },
+      { l: 'Parte de cada uno', v: Math.round(balance.share), prefix: '$', c: '#7c3aed', bg: '#f3eeff', sub: 'reparto en partes iguales' },
+    ].forEach(function (m) { %>
+      <div class="tint-tile rounded-xl p-4 nx-lift" style="--tint-bg:<%= m.bg %>"><p class="text-[11px] font-bold text-slate-500"><%= m.l %></p>
+        <p class="mt-1 text-[22px] sm:text-[28px] leading-none font-extrabold" style="color:<%= m.c %>"><span data-count="<%= m.v %>"<% if (m.prefix) { %> data-prefix="<%= m.prefix %>"<% } %>>0</span></p>
+        <p class="mt-2 text-[11px] text-slate-500"><%= m.sub %></p></div>
+    <% }); %>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+    <div class="lg:col-span-7 flex flex-col gap-3 order-2 lg:order-1">
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="h-open" data-tour-list>
+        <h3 id="h-open" class="font-bold text-[15px] mb-3">Pendientes del hogar</h3>
+        <% if (!open.length) { %>
+          <%- include('partials/empty', { icon: 'calendar', title: 'Nada pendiente en casa', text: 'Anota una tarea, una factura o algo para comprar y todos en el hogar lo verán.', example: 'Comprar leche', action: 'Anotar algo' }) %>
+        <% } else { %>
+          <ul class="flex flex-col gap-2">
+            <% open.forEach(function (i) { const km = kindMeta[i.kind] || kindMeta.tarea; %>
+              <li class="flex items-center gap-3 rounded-xl p-3" style="background:<%= km[2] %>">
+                <form method="post" action="/familia/item/<%= i.id %>/toggle"><button type="submit" class="w-6 h-6 rounded-full border-2 bg-white" style="border-color:<%= km[1] %>" aria-label="Marcar como hecho: <%= i.title %>"></button></form>
+                <div class="flex-1 min-w-0">
+                  <p class="text-[13.5px] font-bold truncate"><%= i.title %></p>
+                  <p class="text-[11px] text-slate-500"><%= km[0] %><% if (i.amount) { %> · <%= money(i.amount) %><% } %><% if (i.due_date) { %> · vence <%= fmtD(i.due_date) %><% } %> · <%= (i.by_name || 'Alguien').split(' ')[0] %></p>
+                </div>
+                <form method="post" action="/familia/item/<%= i.id %>/delete"><button type="submit" class="text-[11px] font-bold text-slate-400 hover:text-rose-600" aria-label="Eliminar <%= i.title %>">✕</button></form>
+              </li>
+            <% }); %>
+          </ul>
+        <% } %>
+        <% if (done.length) { %>
+          <details class="mt-3"><summary class="text-[12px] font-bold text-slate-500 cursor-pointer">Hechos recientemente (<%= done.length %>)</summary>
+            <ul class="mt-2 flex flex-col gap-1.5">
+              <% done.forEach(function (i) { %>
+                <li class="flex items-center gap-2 text-[12.5px] text-slate-500"><span class="line-through flex-1 truncate"><%= i.title %></span><span class="text-[11px]"><%= (i.by_name || '').split(' ')[0] %></span>
+                  <form method="post" action="/familia/item/<%= i.id %>/toggle"><button class="text-[11px] font-bold text-[#246bfd]" type="submit">Reabrir</button></form></li>
+              <% }); %>
+            </ul>
+          </details>
+        <% } %>
+      </section>
+
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="h-cuentas">
+        <h3 id="h-cuentas" class="font-bold text-[15px] mb-1">Cuentas del mes</h3>
+        <p class="text-[12px] text-slate-400 mb-3">Lo que cada uno puso en gastos del hogar, repartido en partes iguales.</p>
+        <% if (!spent.length) { %>
+          <p class="text-[13px] text-slate-500">Aún no hay gastos del hogar este mes. Anota el primero (mercado, arriendo, servicios…) y aquí verás quién le debe a quién.</p>
+        <% } else { %>
+          <ul class="flex flex-col gap-1.5 mb-3">
+            <% members.forEach(function (m) { const nt = balance.net[m.id] || 0; %>
+              <li class="flex items-center gap-2 text-[13px]"><span class="flex-1 font-semibold"><%= (m.name || 'Alguien').split(' ')[0] %></span><span class="text-slate-500">puso <%= money(paid[m.id] || 0) %></span>
+                <span class="font-bold w-28 text-right" style="color:<%= nt >= 0 ? '#059669' : '#e11d48' %>"><%= nt >= 0 ? 'le deben ' : 'debe ' %><%= money(Math.abs(nt)) %></span></li>
+            <% }); %>
+          </ul>
+          <% if (balance.transfers.length) { %>
+            <div class="rounded-xl p-3 text-[13px] font-semibold" style="background:#f3eeff">
+              <% balance.transfers.forEach(function (t) { %><p><%= name(t.from) %> → <%= name(t.to) %>: <b><%= money(t.amount) %></b></p><% }); %>
+            </div>
+          <% } else { %><p class="text-[12.5px] text-emerald-700 font-semibold">Están a mano ✓</p><% } %>
+          <details class="mt-3"><summary class="text-[12px] font-bold text-slate-500 cursor-pointer">Ver los <%= spent.length %> gastos</summary>
+            <ul class="mt-2 flex flex-col gap-1.5">
+              <% spent.slice(0, 15).forEach(function (g) { %>
+                <li class="flex items-center gap-2 text-[12.5px]"><span class="flex-1 truncate"><%= g.title %></span><span class="text-slate-400"><%= (g.by_name || '').split(' ')[0] %> · <%= fmtD(g.item_date) %></span><b><%= money(g.amount) %></b>
+                  <form method="post" action="/familia/item/<%= g.id %>/delete"><button class="text-[11px] text-slate-400 hover:text-rose-600" type="submit" aria-label="Eliminar gasto <%= g.title %>">✕</button></form></li>
+              <% }); %>
+            </ul>
+          </details>
+        <% } %>
+      </section>
+    </div>
+
+    <aside class="lg:col-span-5 flex flex-col gap-3 order-1 lg:order-2">
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="h-add" data-tour-form>
+        <h3 id="h-add" class="font-bold text-[15px] mb-1">Anotar para el hogar</h3>
+        <p class="nx-formintro">Lo que anotes aquí lo ve toda tu familia.</p>
+        <form method="post" action="/familia/item" class="flex flex-col gap-2.5">
+          <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Tipo">
+            <% [['tarea', 'Tarea'], ['compra', 'Compra'], ['factura', 'Factura'], ['gasto', 'Gasto']].forEach(function (k, ix) { %>
+              <label class="cursor-pointer"><input type="radio" name="kind" value="<%= k[0] %>" class="peer sr-only" <%= ix === 0 ? 'checked' : '' %>><span class="inline-block px-3 py-1.5 rounded-full text-[12px] font-bold bg-slate-100 text-slate-600 peer-checked:bg-[#246bfd] peer-checked:text-white peer-focus-visible:ring-2 ring-[#246bfd]"><%= k[1] %></span></label>
+            <% }); %>
+          </div>
+          <input name="title" required maxlength="160" placeholder="¿De qué se trata? Ej: Mercado de la semana" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <div class="grid grid-cols-2 gap-2">
+            <input name="amount" inputmode="numeric" placeholder="Valor (opcional)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+            <input name="dueDate" type="date" aria-label="Fecha" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          </div>
+          <p class="text-[11px] text-slate-400">En “Gasto” el valor es obligatorio y la fecha es cuándo se pagó.</p>
+          <button class="bg-[#246bfd] hover:bg-[#1455d9] text-white font-bold text-[13px] py-2.5 rounded-lg" type="submit">Guardar</button>
+        </form>
+      </section>
+
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="h-people">
+        <h3 id="h-people" class="font-bold text-[15px] mb-2">Personas del hogar</h3>
+        <ul class="flex flex-col gap-1.5 mb-3">
+          <% members.forEach(function (m) { %>
+            <li class="flex items-center gap-2 text-[13px]"><span class="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-400 to-violet-500 text-white text-[11px] font-bold flex items-center justify-center"><%= (m.name || 'U')[0].toUpperCase() %></span>
+              <span class="flex-1 font-semibold"><%= m.name || 'Alguien' %><% if (m.id === house.owner_id) { %> <span class="text-[10.5px] text-slate-400 font-bold">· creó el hogar</span><% } %></span>
+              <% if (isOwner && m.id !== house.owner_id) { %><form method="post" action="/familia/miembro/<%= m.id %>/quitar"><button class="text-[11px] font-bold text-slate-400 hover:text-rose-600" type="submit">Quitar</button></form><% } %></li>
+          <% }); %>
+        </ul>
+        <% if (members.length < 8) { %>
+          <% if (invite) { %>
+            <div class="rounded-xl p-3 text-center mb-2" style="background:#e9f0ff"><p class="text-[11px] font-bold text-slate-500">Código de invitación (vale 7 días)</p><p class="text-[22px] font-extrabold tracking-[.2em] text-[#246bfd]"><%= invite.code %></p></div>
+          <% } %>
+          <form method="post" action="/familia/invitar"><button class="w-full text-[12.5px] font-bold <%= invite ? 'text-slate-500' : 'text-white bg-[#246bfd]' %> rounded-lg py-2" type="submit"><%= invite ? 'Generar otro código' : 'Invitar a alguien' %></button></form>
+        <% } %>
+        <form method="post" action="/familia/salir" class="mt-3" data-confirm-title="¿Salir de este hogar?" data-confirm="Dejarás de ver lo compartido. Tus datos personales no se borran."><button class="text-[12px] font-bold text-rose-600" type="submit">Salir del hogar</button></form>
+      </section>
+    </aside>
+  </div>
+<% } %>
+  </div>
+</div>
+</body>
+</html>

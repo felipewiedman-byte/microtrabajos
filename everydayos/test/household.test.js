@@ -1,0 +1,18 @@
+const assert = require('assert');
+const h = require('../lib/household');
+const ok = (m) => console.log('ok - ' + m);
+const T = '2026-12-06';
+assert.ok(h.parseItem({ kind: 'tarea', title: '  Sacar la basura ' }, T).value.title === 'Sacar la basura');
+assert.ok(h.parseItem({ kind: 'gasto', title: 'Mercado' }, T).error, 'un gasto exige valor');
+assert.strictEqual(h.parseItem({ kind: 'gasto', title: 'Mercado', amount: '$ 120.000' }, T).value.amount, 120000);
+assert.ok(h.parseItem({ kind: 'hack', title: 'x' }, T).error);
+assert.ok(h.parseItem({ kind: 'factura', title: 'Luz', dueDate: '2026-13-45' }, T).error);
+assert.ok(h.parseItem({ kind: 'compra', title: 'Leche', amount: '-5' }, T).error);
+ok('household: validación de ítems');
+const s = h.settle({ 1: 300000, 2: 100000, 3: 0 }, [1, 2, 3]);
+assert.strictEqual(s.total, 400000);
+assert.deepStrictEqual(s.transfers.reduce((a, t) => a + t.amount, 0), 133333 + 33333, 'los pagos cubren lo que cada deudor debe');
+assert.ok(s.transfers.every((t) => t.to === 1));
+assert.deepStrictEqual(h.settle({}, [1, 2]).transfers, [], 'sin gastos no hay deudas');
+assert.deepStrictEqual(h.settle({ 1: 50, 2: 50 }, [1, 2]).transfers, [], 'parejo no genera pagos');
+ok('household: reparto equitativo con pagos mínimos');

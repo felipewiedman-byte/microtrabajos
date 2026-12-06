@@ -276,6 +276,130 @@ app.post('/telegram/desvincular', requireAuth, async (req, res, next) => {
   try { await db.query('DELETE FROM telegram_links WHERE user_id = ?', [req.session.userId]); res.redirect('/telegram?flash=' + encodeURIComponent('Telegram desconectado.')); } catch (err) { next(err); }
 });
 
+// ===== Modo familia: un hogar compartido (tareas, facturas, compras y gastos). Lo personal sigue privado. =====
+const houseLib = require('./lib/household');
+async function myHouse(userId) {
+  const r = await db.query('SELECT h.id, h.name, h.owner_id FROM household_members m JOIN households h ON h.id = m.household_id WHERE m.user_id = ?', [userId]);
+  return r[0] || null;
+}
+const familiaBack = (res, msg, err) => res.redirect('/familia?' + (err ? 'error=' : 'flash=') + encodeURIComponent(msg));
+
+app.get('/familia', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.userId;
+    const house = await myHouse(userId);
+    if (!house) return res.render('familia', { user: res.locals.user, house: null, flash: req.query.flash || null, error: req.query.error || null });
+    const today = duesLib.localToday();
+    const month = today.slice(0, 7);
+    const [members, open, done, spent, invite] = await Promise.all([
+      db.query('SELECT u.id, u.name FROM household_members m JOIN users u ON u.id = m.user_id WHERE m.household_id = ? ORDER BY m.joined_at', [house.id]),
+      db.query("SELECT i.*, u.name AS by_name FROM household_items i LEFT JOIN users u ON u.id = i.created_by WHERE i.household_id = ? AND i.kind <> 'gasto' AND i.is_done = 0 ORDER BY i.due_date IS NULL, i.due_date, i.id DESC LIMIT 100", [house.id]),
+      db.query("SELECT i.*, u.name AS by_name FROM household_items i LEFT JOIN users u ON u.id = i.done_by WHERE i.household_id = ? AND i.kind <> 'gasto' AND i.is_done = 1 ORDER BY i.id DESC LIMIT 10", [house.id]),
+      db.query("SELECT i.id, i.title, i.amount, i.item_date, i.created_by, u.name AS by_name FROM household_items i LEFT JOIN users u ON u.id = i.created_by WHERE i.household_id = ? AND i.kind = 'gasto' AND DATE_FORMAT(i.item_date, '%Y-%m') = ? ORDER BY i.item_date DESC, i.id DESC LIMIT 200", [house.id, month]),
+      db.query('SELECT code, expires_at FROM household_invites WHERE household_id = ? AND expires_at > NOW() ORDER BY expires_at DESC LIMIT 1', [house.id]),
+    ]);
+    const paid = {}; spent.forEach((g) => { paid[g.created_by] = (paid[g.created_by] || 0) + Number(g.amount); });
+    const balance = houseLib.settle(paid, members.map((m) => m.id));
+    res.render('familia', { user: res.locals.user, house, isOwner: house.owner_id === userId, members, open, done, spent, balance, paid, invite: invite[0] || null, today, flash: req.query.flash || null, error: req.query.error || null });
+  } catch (err) { next(err); }
+});
+
+app.post('/familia/crear', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.userId;
+    if (await myHouse(userId)) return familiaBack(res, 'Ya perteneces a un hogar.', true);
+    const name = String(req.body.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!name) return familiaBack(res, 'Ponle un nombre a tu hogar.', true);
+    const r = await db.query('INSERT INTO households (name, owner_id) VALUES (?, ?)', [name, userId]);
+    await db.query('INSERT INTO household_members (user_id, household_id) VALUES (?, ?)', [userId, r.insertId]);
+    familiaBack(res, '¡Hogar creado! Invita a tu familia con un código.');
+  } catch (err) { next(err); }
+});
+
+app.post('/familia/invitar', requireAuth, async (req, res, next) => {
+  try {
+    const house = await myHouse(req.session.userId);
+    if (!house) return res.redirect('/familia');
+    await db.query('DELETE FROM household_invites WHERE household_id = ? OR expires_at < NOW()', [house.id]);
+    await db.query('INSERT INTO household_invites (code, household_id, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))', [houseLib.newCode(), house.id]);
+    res.redirect('/familia');
+  } catch (err) { next(err); }
+});
+
+app.post('/familia/unirse', requireAuth, rateLimit({ max: 10 }), async (req, res, next) => {
+  try {
+    const userId = req.session.userId;
+    if (await myHouse(userId)) return familiaBack(res, 'Ya perteneces a un hogar. Sal de él primero si quieres unirte a otro.', true);
+    const code = String(req.body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const inv = code ? await db.query('SELECT household_id FROM household_invites WHERE code = ? AND expires_at > NOW()', [code]) : [];
+    if (!inv.length) return familiaBack(res, 'Ese código no es válido o ya venció. Pide uno nuevo.', true);
+    const n = await db.query('SELECT COUNT(*) AS n FROM household_members WHERE household_id = ?', [inv[0].household_id]);
+    if (Number(n[0].n) >= houseLib.MAX_MEMBERS) return familiaBack(res, 'Ese hogar ya tiene el máximo de ' + houseLib.MAX_MEMBERS + ' personas.', true);
+    await db.query('INSERT INTO household_members (user_id, household_id) VALUES (?, ?)', [userId, inv[0].household_id]);
+    familiaBack(res, '¡Listo! Ya eres parte del hogar.');
+  } catch (err) { next(err); }
+});
+
+app.post('/familia/item', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.userId;
+    const house = await myHouse(userId);
+    if (!house) return res.redirect('/familia');
+    const p = houseLib.parseItem(req.body, duesLib.localToday());
+    if (p.error) return familiaBack(res, p.error, true);
+    const it = p.value;
+    if (it.kind !== 'gasto') {
+      const c = await db.query("SELECT COUNT(*) AS n FROM household_items WHERE household_id = ? AND kind <> 'gasto' AND is_done = 0", [house.id]);
+      if (Number(c[0].n) >= houseLib.MAX_OPEN_ITEMS) return familiaBack(res, 'Hay demasiados pendientes abiertos en el hogar. Cierra algunos primero.', true);
+    }
+    await db.query('INSERT INTO household_items (household_id, kind, title, amount, due_date, item_date, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [house.id, it.kind, it.title, it.amount, it.kind === 'gasto' ? null : it.dueDate, it.itemDate, userId]);
+    familiaBack(res, it.kind === 'gasto' ? 'Gasto del hogar anotado.' : 'Anotado para todo el hogar.');
+  } catch (err) { next(err); }
+});
+
+app.post('/familia/item/:id/toggle', requireAuth, async (req, res, next) => {
+  try {
+    const house = await myHouse(req.session.userId);
+    if (!house) return res.redirect('/familia');
+    await db.query("UPDATE household_items SET is_done = 1 - is_done, done_by = IF(is_done = 0, ?, NULL) WHERE id = ? AND household_id = ? AND kind <> 'gasto'", [req.session.userId, Number(req.params.id) || 0, house.id]);
+    res.redirect('/familia');
+  } catch (err) { next(err); }
+});
+
+app.post('/familia/item/:id/delete', requireAuth, async (req, res, next) => {
+  try {
+    const house = await myHouse(req.session.userId);
+    if (!house) return res.redirect('/familia');
+    await db.query('DELETE FROM household_items WHERE id = ? AND household_id = ?', [Number(req.params.id) || 0, house.id]);
+    familiaBack(res, 'Eliminado.');
+  } catch (err) { next(err); }
+});
+
+app.post('/familia/salir', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.userId;
+    const house = await myHouse(userId);
+    if (!house) return res.redirect('/familia');
+    await db.query('DELETE FROM household_members WHERE user_id = ?', [userId]);
+    const rest = await db.query('SELECT user_id FROM household_members WHERE household_id = ? ORDER BY joined_at LIMIT 1', [house.id]);
+    if (!rest.length) await db.query('DELETE FROM households WHERE id = ?', [house.id]);
+    else if (house.owner_id === userId) await db.query('UPDATE households SET owner_id = ? WHERE id = ?', [rest[0].user_id, house.id]);
+    familiaBack(res, 'Saliste del hogar. Tus datos personales no se tocaron.');
+  } catch (err) { next(err); }
+});
+
+app.post('/familia/miembro/:uid/quitar', requireAuth, async (req, res, next) => {
+  try {
+    const house = await myHouse(req.session.userId);
+    const uid = Number(req.params.uid) || 0;
+    if (!house || house.owner_id !== req.session.userId || uid === req.session.userId) return res.redirect('/familia');
+    await db.query('DELETE FROM household_members WHERE user_id = ? AND household_id = ?', [uid, house.id]);
+    familiaBack(res, 'Persona retirada del hogar.');
+  } catch (err) { next(err); }
+});
+
+
 app.get('/resumen', requireAuth, async (req, res, next) => {
   try {
     const summary = await require('./lib/weekly').load(db, req.session.userId);

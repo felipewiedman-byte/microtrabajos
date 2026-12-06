@@ -168,6 +168,15 @@ const PAGES = {
     faq: [],
     keywords: ['asistente', 'ayuda', 'guia'],
   },
+  familia: {
+    label: 'Familia', icon: 'home', path: '/familia',
+    intro: 'Un espacio compartido con tu familia o pareja: tareas de la casa, facturas, lista de compras y gastos del hogar. Lo demás de tu cuenta sigue siendo solo tuyo.',
+    does: ['Crear un hogar e invitar a tu familia con un código.', 'Compartir tareas, facturas y compras.', 'Anotar gastos del hogar y ver quién le debe a quién.'],
+    steps: [{ sel: '@form', title: 'Anota algo para todos', text: 'Elige el tipo, escribe de qué se trata y guárdalo: todos en el hogar lo ven.' }],
+    tips: ['El código de invitación vale 7 días.', 'Solo se comparte lo que anotas en Hogar; tus finanzas y hábitos personales no.'],
+    faq: [{ q: '¿Mis datos personales se comparten?', a: 'No. Solo lo que anotas dentro de Hogar lo ven los miembros.' }, { q: '¿Cómo se calcula quién debe?', a: 'Se suma lo que cada persona puso este mes en gastos del hogar y se reparte en partes iguales.' }],
+    keywords: ['familia', 'pareja', 'compartir', 'casa', 'compras', 'mercado', 'deudas'],
+  },
   telegram: {
     label: 'Telegram', icon: 'bot', path: '/telegram',
     intro: 'Anota gastos, ingresos y tareas desde Telegram escribiendo un mensaje corto, sin abrir NEXORA.',
