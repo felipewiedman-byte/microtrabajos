@@ -2,13 +2,13 @@
 :root { --nx-navy:#0b1f4d; --nx-blue:var(--brand,#246bfd); --nx-ink:#0f172a; --nx-soft:#eef3ff; }
 
 /* ---------- Botón "¿Cómo funciona?" ---------- */
-#nx-help-btn { position:fixed; right:18px; bottom:18px; z-index:8000; display:inline-flex; align-items:center; gap:8px;
+#nx-help-btn.nx-fab { position:fixed; right:18px; bottom:18px; z-index:8000; display:inline-flex; align-items:center; gap:8px;
   background:var(--nx-navy); color:#fff; border:0; border-radius:6px; padding:11px 16px 11px 12px; font:600 13px/1 inherit;
   box-shadow:0 10px 28px -8px rgba(11,31,77,.55); cursor:pointer; transition:transform .18s ease, box-shadow .18s ease, background .18s; }
-#nx-help-btn:hover { transform:translateY(-2px); box-shadow:0 14px 32px -8px rgba(11,31,77,.6); }
+#nx-help-btn.nx-fab:hover { transform:translateY(-2px); box-shadow:0 14px 32px -8px rgba(11,31,77,.6); }
 #nx-help-btn:focus-visible, .nx-btn:focus-visible, .nx-x:focus-visible { outline:3px solid #93b4ff; outline-offset:2px; }
 #nx-help-btn .nx-q { width:24px; height:24px; border-radius:50%; background:var(--nx-blue); display:grid; place-items:center; font-size:14px; font-weight:800; }
-@media (max-width:1023px) { #nx-help-btn { bottom:84px; right:14px; padding:10px 14px 10px 10px; } }
+@media (max-width:1023px) { #nx-help-btn.nx-fab { bottom:84px; right:14px; padding:10px 14px 10px 10px; } }
 
 /* ---------- Capa del recorrido ---------- */
 .nx-shield { position:fixed; inset:0; z-index:9000; }

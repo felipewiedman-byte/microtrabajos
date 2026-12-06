@@ -303,7 +303,10 @@
 
   /* ---------- botón fijo ---------- */
   function mountButton() {
-    var b = el('button', { id: 'nx-help-btn', type: 'button', 'aria-label': 'Abrir ayuda: cómo funciona esta página' }, '<span class="nx-q" aria-hidden="true">?</span>¿Cómo funciona?');
+    // Si la página trae su botón en la barra superior (#nx-help-btn), se usa ese; solo si no hay, se crea uno flotante.
+    var ex = document.getElementById('nx-help-btn');
+    if (ex) { ex.addEventListener('click', openPanel); return; }
+    var b = el('button', { id: 'nx-help-btn', class: 'nx-fab', type: 'button', 'aria-label': 'Abrir ayuda: cómo funciona esta página' }, '<span class="nx-q" aria-hidden="true">?</span>¿Cómo funciona?');
     b.addEventListener('click', openPanel);
     document.body.appendChild(b);
   }
