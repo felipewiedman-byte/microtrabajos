@@ -7,6 +7,9 @@
 #   user=everydayos
 #   password=TU_CLAVE
 #
+# Además sube cada backup a Cloudflare R2 (bucket PRIVADO definido en
+# site_settings.r2_backup_bucket, ver scripts/upload-backup.js).
+#
 # Uso:  scripts/backup-mysql.sh
 # Cron (todos los días 03:15):
 #   15 3 * * * /var/www/watchtower/repo/everydayos/scripts/backup-mysql.sh >> /var/log/nexora-backup.log 2>&1
@@ -33,4 +36,11 @@ mv "$tmp" "$out"
 chmod 600 "$out"
 
 find "$BACKUP_DIR" -maxdepth 1 -name "${DB_NAME}_*.sql.gz" -mtime +"$KEEP_DAYS" -delete
-echo "$(date '+%F %T') OK $out ($(du -h "$out" | cut -f1))"
+echo "$(date '+%F %T') OK local $out ($(du -h "$out" | cut -f1))"
+
+# Copia fuera del servidor: Cloudflare R2 (bucket privado). Si falla, el backup
+# local se conserva y el script termina con error para que se note en el log.
+# Desactívalo con UPLOAD_R2=0.
+if [ "${UPLOAD_R2:-1}" = "1" ]; then
+  node "$(dirname "$0")/upload-backup.js" "$out"
+fi

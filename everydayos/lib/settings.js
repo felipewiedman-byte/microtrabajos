@@ -27,6 +27,7 @@ const DEFAULTS = {
   r2_secret_access_key: '',
   r2_bucket: '',
   r2_public_url: '',
+  r2_backup_bucket: '',
 };
 
 async function getAllSettings() {

@@ -45,4 +45,4 @@ async function uploadBuffer(buffer, mime, folder = 'uploads') {
   return `${publicUrl.replace(/\/$/, '')}/${key}`;
 }
 
-module.exports = { uploadBuffer };
+module.exports = { uploadBuffer, getClient };

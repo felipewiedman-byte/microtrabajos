@@ -160,6 +160,18 @@ const SCHEDULE = JSON.stringify([
     assert.strictEqual(into('events').length, 0);
   });
 
+  await t('backups R2: solo expiran los de backups/ con más de N días', () => {
+    const { expiredKeys } = require('../scripts/upload-backup');
+    const now = Date.parse('2026-12-20T00:00:00Z');
+    const day = (d) => new Date(now - d * 86400000).toISOString();
+    const r = expiredKeys([
+      { Key: 'backups/viejo.sql.gz', LastModified: day(20) },
+      { Key: 'backups/reciente.sql.gz', LastModified: day(3) },
+      { Key: 'otra-carpeta/viejo.png', LastModified: day(90) },
+    ], 14, now);
+    assert.deepStrictEqual(r, ['backups/viejo.sql.gz']);
+  });
+
   console.log(`Pruebas de lógica: ${passed} ok.`);
   process.exit(0);
 })();
