@@ -12,4 +12,6 @@ t('minutos en texto', () => assert.strictEqual(h.parseMinutes('1 hora 30 min'), 
 const packs = require('../lib/packs');
 t('plan quema: minutos alcanzan la meta', () => { const pk = packs.get('quema-calorias-14'); const d = pk.day(1, { kcal: 300, kg: 70 }); const b = h.estimateBurn(d.activity, d.minutes, 70).kcal; assert.ok(b >= 270 && b <= 340, 'kcal ' + b); });
 t('planes nuevos tienen 14/30/28 días y día 1 válido', () => { [['quema-calorias-14', 14], ['control-calorias-30', 30], ['hiit-quema-grasa-4-semanas', 28]].forEach(([k, n]) => { const pk = packs.get(k); assert.strictEqual(pk.days, n); assert.ok(pk.day(1, packs.resolveParams(pk, {})).title); }); });
+t('todos los planes generan cada día sin error', () => { packs.PACKS.forEach((pk) => { const q = packs.resolveParams(pk, {}); for (let n = 1; n <= pk.days; n++) { const d = pk.day(n, q); assert.ok(d && d.title && d.detail, pk.key + ' día ' + n); } }); });
+t('claves de planes únicas', () => assert.strictEqual(new Set(packs.PACKS.map((p) => p.key)).size, packs.PACKS.length));
 if (fail) { console.log(fail + ' FAIL'); process.exit(1); }

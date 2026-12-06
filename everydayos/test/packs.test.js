@@ -5,7 +5,7 @@ assert.ok(packs.PACKS.length >= 14);
 const keys = new Set();
 for (const pk of packs.PACKS) {
   assert.ok(!keys.has(pk.key), 'clave repetida ' + pk.key); keys.add(pk.key);
-  assert.ok(['finanzas', 'fitness', 'habitos', 'estudios', 'nutricion'].includes(pk.type), pk.key + ' tipo');
+  assert.ok(['finanzas', 'fitness', 'habitos', 'estudios', 'nutricion', 'hogar', 'trabajo', 'viajes', 'objetivos'].includes(pk.type), pk.key + ' tipo');
   assert.ok(pk.days >= 14 && pk.title && pk.tagline && pk.description && pk.section, pk.key + ' campos');
   const p = packs.resolveParams(pk, {});
   let total = 0;

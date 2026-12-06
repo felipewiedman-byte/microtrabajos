@@ -369,7 +369,67 @@ function hiit4() {
   };
 }
 
-const PACKS = [reto30(), reto52(), alcancia90(), fondoEmergencia(), ahorro503020(), hormiga21(), deudas90(), plancha30(), casa4(), caminar21(), correr8(), habitos21(), estudio30(), menu14(), quema14(), calorias30(), hiit4()];
+// ---------------------------------------------------------------- PLANES DE RUTINA (hogar, trabajo, viajes, objetivos, hábitos, estudio, finanzas)
+// Fábrica: cada plan rota una lista de pasos diarios y, al marcar el día, deja un registro en su sección.
+function routine(o) {
+  const steps = o.steps;
+  return {
+    key: o.key, type: o.type, title: o.title, emoji: o.emoji, tagline: o.tagline, description: o.description,
+    priceCop: o.price, days: o.days, effect: o.effect, module: o.module, section: o.section, params: o.params || [], goal: null,
+    day(n, q) {
+      if (o.restEvery && n % o.restEvery === 0) return { title: 'Día libre', detail: o.restText || 'Hoy descansa del plan. Repasa lo que llevas y celebra tu avance.', rest: true };
+      const [t, d] = steps[(n - 1) % steps.length];
+      const hito = n === o.days ? ' ¡Último día! Marca tu cierre y revisa cuánto lograste.' : n % 7 === 0 ? ` Semana ${weekOf(n)} completa: mira lo que ya cambió.` : '';
+      const extra = o.effect === 'study' ? ` Dedica ${(q && q.minutes) || 30} minutos.` : '';
+      return { title: t, detail: `Día ${n} de ${o.days}. ${d}${extra}${hito}` };
+    },
+  };
+}
+const ROUTINES = [
+  routine({ key: 'casa-en-orden-30', type: 'hogar', title: 'Casa en orden: 30 días', emoji: '🏡', section: 'Familia y hogar', effect: 'item', module: 'hogar', price: 7900, days: 30, restEvery: 7,
+    tagline: 'Quince minutos al día por zona y tu casa queda ordenada sin maratones de limpieza.',
+    description: 'Cada día una zona distinta de la casa y una tarea de 15 minutos. Al terminar el mes tienes todo ordenado y un sistema de mantenimiento. Cada día marcado queda registrado en Familia y hogar.',
+    steps: [['Cocina: nevera y despensa', 'Saca lo vencido, limpia una repisa y agrupa lo que usas junto.'], ['Baño: mueble y espejo', 'Limpia el lavamanos y el espejo, bota productos vacíos y ordena lo del día a día.'], ['Cuarto: ropa y cajones', 'Separa lo que ya no usas en una bolsa para donar y dobla el resto.'], ['Sala: superficies y cables', 'Despeja mesas, ordena cables y deja un solo lugar para el control y las llaves.'], ['Entrada y zapatos', 'Define dónde van zapatos, bolsos y llaves para no perderlos cada mañana.'], ['Papeles y documentos', 'Archiva facturas y papeles importantes; tira lo que ya no sirve.'], ['Revisión de gastos del hogar', 'Anota en NEXORA lo que pagas por servicios y detecta algo que puedas reducir.']] }),
+  routine({ key: 'enfoque-21', type: 'trabajo', title: 'Enfoque profundo: 21 días', emoji: '🎯', section: 'Proyectos', effect: 'item', module: 'trabajo', price: 9900, days: 21,
+    tagline: 'Aprende a trabajar sin distracciones: bloques de foco que crecen cada semana.',
+    description: 'Tres semanas para entrenar la concentración: eliges tu tarea más importante cada día y la trabajas en bloques sin interrupciones que crecen de 25 a 60 minutos. Cada día queda como avance en Proyectos.',
+    steps: [['Elige tu tarea clave y trabaja 25 minutos', 'Escribe la tarea más importante de hoy, silencia el celular y trabaja 25 minutos seguidos.'], ['Bloque de 25 min + pausa de 5', 'Haz dos bloques de 25 minutos con 5 de pausa. Cierra pestañas que no necesites.'], ['Planea mañana antes de dormir', 'Escribe las 3 tareas de mañana. Empezar con claridad ahorra la primera hora.'], ['Bloque de 40 minutos', 'Un solo bloque de 40 minutos en tu tarea más difícil, la primera cosa del día.'], ['Revisa correos solo 2 veces', 'Agrupa correos y mensajes en dos momentos fijos. El resto del tiempo, foco.'], ['Elimina una distracción', 'Quita notificaciones de una app que te interrumpe. Mide cuánto rindes hoy.'], ['Bloque de 60 minutos', 'Hoy una hora completa de trabajo profundo. Descansa 10 minutos al terminar.']] }),
+  routine({ key: 'viaje-sin-estres-30', type: 'viajes', title: 'Prepara tu viaje sin estrés: 30 días', emoji: '🧳', section: 'Viajes', effect: 'item', module: 'viajes', price: 6900, days: 30, restEvery: 7,
+    tagline: 'Presupuesto, reservas, documentos y maleta: cada día un paso para viajar tranquilo.',
+    description: 'Un plan de 30 días que ordena todo lo que se olvida al viajar: destino y fechas, presupuesto, transporte, alojamiento, documentos, seguro, itinerario y maleta. Cada paso marcado queda en Viajes.',
+    steps: [['Define destino y fechas', 'Elige destino, fechas posibles y con quién viajas. Escríbelo en Viajes.'], ['Fija el presupuesto total', 'Suma transporte, alojamiento, comidas, actividades y un 15% de imprevistos.'], ['Compara transporte', 'Mira al menos tres opciones de ida y vuelta y anota precio y horarios.'], ['Compara alojamiento', 'Busca zonas seguras y bien ubicadas; lee reseñas recientes.'], ['Revisa documentos', 'Verifica pasaporte o documento, vigencia y si el destino pide algo adicional.'], ['Consulta el clima y arma el itinerario', 'Anota 2 o 3 planes por día y deja espacio libre.'], ['Prepara maleta y salud', 'Haz tu lista de maleta, botiquín básico y copias de documentos.']] }),
+  routine({ key: 'metas-que-se-cumplen-30', type: 'objetivos', title: 'Metas que se cumplen: 30 días', emoji: '🏁', section: 'Objetivos', effect: 'item', module: 'objetivos', price: 8900, days: 30, restEvery: 7,
+    tagline: 'Convierte un deseo en una meta medible, con pasos y fecha, y avanza cada día.',
+    description: 'Elegirás una meta, la volverás medible, la dividirás en pasos pequeños y revisarás tu avance cada semana. Cada día marcado queda en Objetivos.',
+    steps: [['Escribe la meta que más quieres', 'Una sola. Escribe por qué te importa y cómo sabrás que la lograste.'], ['Hazla medible y ponle fecha', 'Cambia “quiero mejorar” por un número y una fecha concreta.'], ['Divídela en 5 pasos', 'Lista cinco pasos pequeños; el primero debe tomar menos de 30 minutos.'], ['Haz el primer paso', 'Hazlo hoy, sin esperar el momento perfecto.'], ['Quita un obstáculo', 'Piensa qué te frenará y deja resuelto un plan B.'], ['Cuéntaselo a alguien', 'Compartir tu meta con alguien te compromete.'], ['Revisa y ajusta', 'Mira qué avanzaste esta semana y qué cambiarías.']] }),
+  routine({ key: 'manana-productiva-21', type: 'habitos', title: 'Mañanas productivas: 21 días', emoji: '🌅', section: 'Hábitos', effect: 'habit', price: 4900, days: 21,
+    tagline: 'Una rutina simple de mañana que cambia el resto de tu día.',
+    description: 'Tres semanas para armar tu mañana: despertar a hora fija, agua, movimiento, definir tus tres prioridades y empezar sin el celular. Cada día marcado suma a tu racha en Hábitos.',
+    steps: [['Levántate a tu hora fija y toma agua', 'Pon la alarma lejos de la cama y toma un vaso de agua apenas te levantes.'], ['Sin celular los primeros 20 minutos', 'Antes de revisar mensajes, usa ese rato para ti.'], ['Muévete 5 minutos', 'Estira o camina un poco para activar el cuerpo.'], ['Define tus 3 prioridades', 'Escribe las tres cosas que harían tu día un éxito.'], ['Desayuna sin pantallas', 'Come con calma y sin pantallas.'], ['Empieza por lo más difícil', 'Dedica la primera hora a tu prioridad número uno.'], ['Prepara la mañana de mañana', 'Deja lista la ropa y tus 3 prioridades antes de dormir.']] }),
+  routine({ key: 'detox-digital-14', type: 'habitos', title: 'Desintoxicación digital: 14 días', emoji: '📵', section: 'Hábitos', effect: 'habit', price: 4900, days: 14,
+    tagline: 'Recupera tiempo y atención reduciendo el celular poco a poco.',
+    description: 'Catorce días de pequeños límites: notificaciones, redes, pantalla de noche y momentos sin celular. Cada día marcado suma a tu racha de Hábitos.',
+    steps: [['Mide tu tiempo de pantalla', 'Mira cuánto usas el celular hoy y anota el número. Es tu punto de partida.'], ['Apaga notificaciones de redes', 'Deja solo las de llamadas y mensajes importantes.'], ['Comida sin celular', 'Come hoy sin pantallas.'], ['Redes sociales con límite', 'Límite de 30 minutos en tu app más usada.'], ['Una hora antes de dormir, sin pantallas', 'Lee, estira o conversa en vez de mirar el celular.'], ['Paseo sin celular', 'Sal 20 minutos sin llevar el teléfono, o déjalo en silencio.'], ['Revisa tu avance', 'Compara tu tiempo de pantalla con el primer día y decide tu regla permanente.']] }),
+  routine({ key: 'sueno-reparador-14', type: 'habitos', title: 'Sueño reparador: 14 días', emoji: '🌙', section: 'Hábitos', effect: 'habit', price: 4900, days: 14,
+    tagline: 'Duerme mejor con una rutina de noche sencilla y constante.',
+    description: 'Dos semanas para mejorar tu sueño: hora fija, cena ligera, luz baja, sin pantallas y un ritual de calma. Cada noche marcada suma a tu racha en Hábitos. No reemplaza la consulta médica si tienes insomnio persistente.',
+    steps: [['Fija tu hora de acostarte', 'Elige una hora y mantenla también el fin de semana.'], ['Cena ligera y sin cafeína tarde', 'Evita café y comidas pesadas en las 3 horas antes de dormir.'], ['Baja las luces', 'Una hora antes, luz tenue y sin pantallas brillantes.'], ['Ritual de calma', 'Ducha tibia, lectura o respiración lenta 5 minutos.'], ['Cuarto oscuro y fresco', 'Revisa que tu cuarto sea oscuro, silencioso y fresco.'], ['Anota lo pendiente', 'Escribe lo que te preocupa para dejar la cabeza libre.'], ['Levántate a la misma hora', 'Aunque hayas dormido poco, mantén la hora para ajustar tu reloj interno.']] }),
+  routine({ key: 'ingles-diario-30', type: 'estudios', title: 'Inglés diario: 30 días', emoji: '🗣️', section: 'Aprendizaje', effect: 'study', price: 9900, days: 30, restEvery: 7,
+    tagline: 'Una práctica distinta cada día: vocabulario, escucha, lectura y conversación.',
+    description: 'Un plan de 30 días con práctica corta y variada: vocabulario, escucha, lectura, escritura y habla. Cada sesión marcada queda registrada en Aprendizaje con tus minutos.',
+    params: [{ key: 'minutes', label: 'Minutos de práctica por día', def: 20, min: 10, max: 120 }],
+    steps: [['Vocabulario: 10 palabras nuevas', 'Aprende 10 palabras de un tema y escribe una frase con cada una.'], ['Escucha: un video corto con subtítulos', 'Mira un video de 5 minutos, primero con subtítulos y luego sin ellos.'], ['Lectura: un artículo corto', 'Lee un texto sencillo y subraya lo que no entiendas.'], ['Escritura: 5 oraciones sobre tu día', 'Escribe sobre lo que hiciste hoy, aunque sea simple.'], ['Habla en voz alta', 'Grábate 1 minuto presentándote y vuélvelo a escuchar.'], ['Repaso de la semana', 'Repasa las palabras de los días anteriores sin mirar.']] }),
+  routine({ key: 'auditoria-gastos-14', type: 'finanzas', title: 'Auditoría de tus gastos: 14 días', emoji: '🔍', section: 'Finanzas', effect: 'none', price: 7900, days: 14,
+    tagline: 'Descubre en qué se va tu plata y recorta lo que no te aporta.',
+    description: 'Catorce días de revisión guiada: registrar gastos, clasificar, encontrar suscripciones olvidadas, comparar servicios y fijar un presupuesto realista. Los pasos te llevan a registrar y revisar en la sección Finanzas.',
+    steps: [['Anota todos tus gastos de hoy', 'Registra cada gasto en Finanzas, incluso el más pequeño.'], ['Clasifica por categoría', 'Revisa tus categorías y mira cuál pesa más.'], ['Lista tus suscripciones', 'Escribe todo lo que se cobra solo cada mes y cuánto cuesta.'], ['Cancela una que no uses', 'Elige una suscripción que no uses y cancélala hoy.'], ['Compara un servicio', 'Compara el precio de internet, celular o seguro con otra oferta.'], ['Detecta tus gastos hormiga', 'Busca gastos diarios pequeños y súmalos al mes.'], ['Fija un presupuesto realista', 'Con lo aprendido, define un tope por categoría en Finanzas → Presupuestos.']] }),
+  routine({ key: 'familia-unida-30', type: 'hogar', title: 'Tiempo en familia: 30 días', emoji: '👨‍👩‍👧', section: 'Familia y hogar', effect: 'item', module: 'hogar', price: 6900, days: 30, restEvery: 7,
+    tagline: 'Un gesto sencillo cada día para conectar con quienes más quieres.',
+    description: 'Cada día una actividad corta para compartir en familia: comidas sin celular, juegos, tareas compartidas, conversaciones y salidas económicas. Cada día marcado queda en Familia y hogar.',
+    steps: [['Comida juntos sin pantallas', 'Compartan una comida sin celulares ni televisión y pregunten cómo les fue.'], ['Juego de mesa o de cartas', 'Veinte minutos de juego para reír juntos.'], ['Tarea compartida', 'Hagan juntos una tarea de casa con música.'], ['Pregunta del día', 'Cada uno cuenta lo mejor y lo más difícil de su día.'], ['Paseo cerca de casa', 'Caminen 20 minutos por el barrio o un parque.'], ['Cocinar algo juntos', 'Preparen una receta sencilla entre todos.']] }),
+];
+
+const PACKS = [reto30(), reto52(), alcancia90(), fondoEmergencia(), ahorro503020(), hormiga21(), deudas90(), plancha30(), casa4(), caminar21(), correr8(), habitos21(), estudio30(), menu14(), quema14(), calorias30(), hiit4(), ...ROUTINES];
 const BY_KEY = Object.fromEntries(PACKS.map((p) => [p.key, p]));
 
 const get = (key) => BY_KEY[key] || null;

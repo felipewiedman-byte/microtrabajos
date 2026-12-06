@@ -84,8 +84,8 @@ async function check(userId, planId, n, today) {
     if (pack.effect === 'deposit' && d.amount) {
       const gid = await ensureGoal(userId, pl, pack, q);
       if (gid) { const r = await db.query('INSERT INTO savings_deposits (goal_id, user_id, amount, note, dep_date) VALUES (?, ?, ?, ?, ?)', [gid, userId, d.amount, clip('Plan · día ' + n, 120), today]); kind = 'dep'; ref = r.insertId; }
-    } else if (pack.effect === 'workout' || pack.effect === 'habit') {
-      const r = await db.query('INSERT INTO module_items (user_id, module, title, category, item_date, status, notes, number_value) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [userId, pack.effect === 'workout' ? 'fitness' : 'habitos', clip(`${d.activity ? d.activity + ' · ' : ''}${pack.title} · día ${n}`, 255), 'Plan guiado', today, 'hecho', clip(d.title, 500), d.minutes || null]);
+    } else if (pack.effect === 'workout' || pack.effect === 'habit' || pack.effect === 'item') {
+      const r = await db.query('INSERT INTO module_items (user_id, module, title, category, item_date, status, notes, number_value) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [userId, pack.module || (pack.effect === 'workout' ? 'fitness' : 'habitos'), clip(`${d.activity ? d.activity + ' · ' : ''}${pack.title} · día ${n}`, 255), 'Plan guiado', today, (pack.module === 'trabajo' ? 'completado' : 'hecho'), clip(d.title, 500), d.minutes || null]);
       kind = 'item'; ref = r.insertId;
     } else if (pack.effect === 'study') {
       const r = await db.query('INSERT INTO study_sessions (user_id, session_date, minutes, notes) VALUES (?, ?, ?, ?)', [userId, today, q.minutes || 30, clip(`${pack.title} · día ${n}: ${d.title}`, 500)]);
@@ -141,18 +141,20 @@ async function loadCatalog(status, onlyKeys) {
   return n;
 }
 
+const NEW_KEYS = ['quema-calorias-14', 'control-calorias-30', 'hiit-quema-grasa-4-semanas', 'casa-en-orden-30', 'enfoque-21', 'viaje-sin-estres-30', 'metas-que-se-cumplen-30', 'manana-productiva-21', 'detox-digital-14', 'sueno-reparador-14', 'ingles-diario-30', 'auditoria-gastos-14', 'familia-unida-30'];
+
 // Primera vez: deja los planes ya publicados en la Tienda (una sola vez; si el admin borra uno, no se recrea).
 async function seedOnce() {
   const st = require('./settings');
   if (await st.getSetting('packs_seeded')) {
     // Tiendas ya sembradas: añade una sola vez los planes de calorías nuevos.
-    if (await st.getSetting('packs_seeded_cal')) return 0;
-    await st.setSetting('packs_seeded_cal', '1');
-    return loadCatalog('activo', ['quema-calorias-14', 'control-calorias-30', 'hiit-quema-grasa-4-semanas']);
+    if (await st.getSetting('packs_seeded_v3')) return 0;
+    await st.setSetting('packs_seeded_v3', '1');
+    return loadCatalog('activo', NEW_KEYS);
   }
   const n = await loadCatalog('activo');
   await st.setSetting('packs_seeded', '1');
-  await st.setSetting('packs_seeded_cal', '1');
+  await st.setSetting('packs_seeded_v3', '1');
   return n;
 }
 
