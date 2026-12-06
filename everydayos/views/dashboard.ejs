@@ -129,13 +129,13 @@
       <p class="text-[11px] font-semibold <%= stats.balanceChangePct === null ? 'text-slate-400' : (stats.balanceChangePct >= 0 ? 'text-emerald-600' : 'text-rose-600') %> mb-1">
         <%= stats.balanceChangePct === null ? 'Balance de este mes' : (stats.balanceChangePct >= 0 ? '↑ +' : '↓ ') + stats.balanceChangePct + '% vs. mes anterior' %>
       </p>
-      <div class="flex-1 flex items-center gap-2 min-h-[70px]">
-        <div class="flex-1 h-full min-h-[70px]"><canvas id="miniTrendChart"></canvas></div>
-        <div class="w-[64px] h-[64px] shrink-0 relative"><canvas id="miniDonutChart"></canvas></div>
-      </div>
-      <div class="flex items-center gap-3 mt-1 text-[10px] font-semibold text-slate-500">
-        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#10b981]"></span>Ingresos</span>
-        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#f43f5e]"></span>Gastos</span>
+      <div class="flex-1 min-h-[70px]"><canvas id="miniTrendChart"></canvas></div>
+      <div class="flex items-center gap-3 mt-2 pt-2 border-t border-slate-100">
+        <div class="w-9 h-9 shrink-0"><canvas id="miniDonutChart"></canvas></div>
+        <div class="flex flex-col gap-0.5 text-[10px] font-semibold text-slate-500">
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#10b981]"></span>Ingresos $<%= stats.income.toLocaleString('es-CO') %></span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#f43f5e]"></span>Gastos $<%= stats.expense.toLocaleString('es-CO') %></span>
+        </div>
       </div>
     </div>
   </div>
