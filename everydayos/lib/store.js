@@ -81,8 +81,9 @@ async function unlockProductContent(userId, product) {
     // Si el producto trae un horario estructurado (días + hora + ejercicios),
     // se crean eventos reales y recurrentes en el Calendario, con sus
     // recordatorios, en vez de una sola nota de texto.
-    const created = await schedule.createRoutineEvents(userId, product);
-    if (created > 0) return;
+    // Además, SIEMPRE se registra el ítem en su propia sección (Fitness,
+    // Hogar...), para que aparezca ahí y no solo en el Calendario.
+    await schedule.createRoutineEvents(userId, product);
 
     await db.query(
       "INSERT INTO module_items (user_id, module, title, item_date, notes) VALUES (?, ?, ?, CURDATE(), ?)",
