@@ -1,4 +1,4 @@
-<div class="flex items-center justify-between gap-4 mb-4 lg:mb-7 flex-wrap relative z-20">
+<div class="flex items-center justify-between gap-4 mb-3 lg:mb-4 flex-wrap relative z-20">
   <div>
     <h1 class="text-[22px] font-extrabold text-slate-900"><%= title %></h1>
     <p class="mt-1 text-slate-500 text-[13px]"><%= subtitle %></p>
@@ -108,3 +108,15 @@
   }
 })();
 </script>
+<%
+  const _NG = (typeof navGroups !== 'undefined' && navGroups) || [];
+  const _slug = (typeof navSlug !== 'undefined') ? navSlug : '';
+  const _grp = _NG.find(function(g){ return g.items.some(function(i){ return i[0] === _slug; }); });
+%>
+<% if (_grp && _grp.items.length > 1) { %>
+<nav class="nx-tabs flex gap-1.5 mb-4 overflow-x-auto" aria-label="<%= _grp.title %>">
+  <% _grp.items.forEach(function(i){ const on = i[0] === _slug; %>
+    <a href="/<%= i[0] %>" class="shrink-0 px-3.5 py-1.5 rounded-md text-[12.5px] font-semibold transition <%= on ? 'bg-[#2457d6] text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-blue-50 hover:text-[#2457d6]' %>"><%= i[1] %></a>
+  <% }); %>
+</nav>
+<% } %>

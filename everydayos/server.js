@@ -98,7 +98,10 @@ app.use((req, res, next) => {
 });
 
 
+const NAV = require('./lib/nav');
 app.use(async (req, res, next) => {
+  res.locals.navGroups = NAV.GROUPS;
+  res.locals.navSlug = req.path.split('/')[1] || '';
   res.locals.user = null;
   if (req.session.userId) {
     try {

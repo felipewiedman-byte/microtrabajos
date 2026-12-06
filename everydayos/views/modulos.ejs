@@ -1,37 +1,31 @@
 <!doctype html>
 <html lang="es">
 <head>
-<%- include('partials/head', { pageTitle: 'Todos los módulos — NEXORA' }) %>
+<%- include('partials/head', { pageTitle: 'Menú — NEXORA' }) %>
 </head>
 <body class="font-sans text-slate-900">
 <div class="flex flex-col lg:flex-row min-h-screen">
   <%- include('partials/sidebar', { active: 'modulos', user }) %>
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
-  <%- include('partials/topbar', { title: 'Todos los módulos', subtitle: 'Cada parte de tu vida, en un solo lugar' }) %>
+  <%- include('partials/topbar', { title: 'Menú', subtitle: 'Todas las secciones de NEXORA' }) %>
 
-  <% const palette = [
-    ['bg-indigo-600','rgba(99,102,241,0.12)'], ['bg-emerald-500','rgba(16,185,129,0.12)'],
-    ['bg-rose-500','rgba(244,63,94,0.12)'], ['bg-blue-500','rgba(59,130,246,0.12)'],
-    ['bg-violet-500','rgba(139,92,246,0.12)'], ['bg-amber-500','rgba(245,158,11,0.12)'],
-  ]; %>
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-    <% Object.keys(modules).forEach(function(key, i) { const m = modules[key]; const c = palette[i % palette.length]; %>
-      <a href="/<%= key %>" class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 hover:shadow-md transition fade-up" style="animation-delay:<%= Math.min(i*0.04, 0.4) %>s">
-        <span class="w-10 h-10 rounded-full <%= c[0] %> flex items-center justify-center text-white shrink-0" style="box-shadow:0 0 0 6px <%= c[1] %>">
-          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><%- m.icon.replace(/stroke="currentColor"/g, 'stroke="#fff"') %></svg>
-        </span>
-        <p class="mt-2 text-[13px] font-bold"><%= m.title %></p>
-        <p class="mt-0.5 text-[11px] text-slate-400 line-clamp-2"><%= m.subtitle %></p>
-      </a>
+  <% const _gc = ['#2457d6', '#7c3aed', '#0d9488', '#f59e0b', '#e11d48', '#0ea5e9', '#16a34a', '#a855f7', '#64748b']; %>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <% (typeof navGroups !== 'undefined' ? navGroups : []).forEach(function(g, i) { %>
+      <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 fade-up" style="animation-delay:<%= Math.min(i*0.04, 0.4) %>s">
+        <a href="<%= g.href %>" class="flex items-center gap-2.5 mb-3">
+          <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background:<%= _gc[i % _gc.length] %>">
+            <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none"><%- g.icon.replace(/stroke="currentColor"/g, 'stroke="#fff"') %></svg>
+          </span>
+          <span class="text-[14px] font-bold"><%= g.title %></span>
+        </a>
+        <div class="flex flex-wrap gap-1.5">
+          <% g.items.forEach(function(it) { %>
+            <a href="/<%= it[0] %>" class="px-3 py-1.5 rounded-md text-[12.5px] font-semibold bg-slate-50 text-slate-700 hover:bg-blue-50 hover:text-[#2457d6] transition"><%= it[1] %></a>
+          <% }); %>
+        </div>
+      </div>
     <% }); %>
-    <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 opacity-70">
-      <span class="w-10 h-10 rounded-full bg-slate-300 flex items-center justify-center text-white shrink-0">
-        <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none"><rect x="5" y="8" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v5M9 13v2M15 13v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="3" r="1" fill="currentColor"/></svg>
-      </span>
-      <p class="mt-2 text-[13px] font-bold text-slate-500">Asistente</p>
-      <p class="mt-0.5 text-[11px] text-slate-400">Próximamente</p>
-    </div>
-  </div>
   </div>
 </div>
 </body>
