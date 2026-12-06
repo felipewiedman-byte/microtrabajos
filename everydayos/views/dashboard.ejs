@@ -67,9 +67,7 @@
   <section class="mb-3 fade-up fade-d1" aria-labelledby="dash-store" id="storeStrip">
     <h2 id="dash-store" class="sr-only">Novedades en la Tienda</h2>
     <div class="relative">
-      <button type="button" id="stPrev" aria-label="Anterior" class="hidden md:flex absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full items-center justify-center text-white shadow-md" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <button type="button" id="stNext" aria-label="Siguiente" class="hidden md:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full items-center justify-center text-white shadow-md" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-    <style>#stTrack::-webkit-scrollbar{display:none}@media (hover:none){#stTrack{scroll-snap-type:x proximity}}</style>
+    <style>#stTrack::-webkit-scrollbar{display:none}</style>
     <div id="stTrack" class="flex gap-3 overflow-x-auto" style="scrollbar-width:none;-ms-overflow-style:none">
       <% storeItems.forEach(function (p) { const key = typeMeta[p.type] ? p.type : 'otro', meta = typeMeta[key]; const free = p.is_free || Number(p.price_cents) === 0; %>
         <a href="/tienda/<%= p.id %>" class="st-card shrink-0 bg-white rounded-xl border border-slate-200 overflow-hidden flex" style="width:340px;scroll-snap-align:start">
@@ -95,41 +93,29 @@
   (function () {
     var tr = document.getElementById('stTrack'), box = document.getElementById('storeStrip');
     if (!tr) return;
-    var anim = 0, snapT = 0;
-    // Desplazamiento nativo del navegador (smooth). Si el navegador lo ignora y no se movió, se anima a mano.
-    function glide(to, ms) {
-      cancelAnimationFrame(anim); clearTimeout(snapT);
-      var from = tr.scrollLeft, dist = to - from;
-      if (Math.abs(dist) < 2) return;
-      try { tr.scrollTo({ left: to, behavior: 'smooth' }); } catch (e) { tr.scrollLeft = to; }
-      snapT = setTimeout(function () {
-        if (Math.abs(tr.scrollLeft - from) > 2) return;
-        var t0 = null;
-        function ease(p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
-        function frame(ts) {
-          if (t0 === null) t0 = ts;
-          var p = Math.min(1, (ts - t0) / ms);
-          tr.scrollLeft = from + dist * ease(p);
-          if (p < 1) anim = requestAnimationFrame(frame); else tr.scrollLeft = to;
+    // Carrusel continuo y lento. Se duplican las tarjetas una vez para que el final empalme con el inicio sin saltos.
+    var kids = Array.prototype.slice.call(tr.children), loop = tr.scrollWidth + 12;
+    if (tr.scrollWidth <= tr.clientWidth) return; // caben todas: no hace falta mover nada
+    kids.forEach(function (k) { var c = k.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.setAttribute('tabindex', '-1'); tr.appendChild(c); });
+    var SPEED = 38, pos = tr.scrollLeft, last = 0, paused = false, resume = 0;
+    function tick(ts) {
+      if (last) {
+        var dt = Math.min(ts - last, 100);
+        if (!paused && Date.now() >= resume) {
+          pos += SPEED * dt / 1000;
+          if (pos >= loop) pos -= loop;
+          tr.scrollLeft = pos;
         }
-        anim = requestAnimationFrame(frame);
-      }, 220);
+      }
+      last = ts; requestAnimationFrame(tick);
     }
-    var step = function () { var c = tr.querySelector('.st-card'); return c ? c.getBoundingClientRect().width + 12 : 300; };
-    var go = function (dir) {
-      var max = tr.scrollWidth - tr.clientWidth;
-      if (dir > 0 && tr.scrollLeft >= max - 4) glide(0, 900);
-      else if (dir < 0 && tr.scrollLeft <= 4) glide(max, 900);
-      else glide(Math.max(0, Math.min(max, tr.scrollLeft + dir * step())), 650);
-    };
-    var nx = document.getElementById('stNext'), pv = document.getElementById('stPrev');
-    if (nx) nx.addEventListener('click', function () { go(1); });
-    if (pv) pv.addEventListener('click', function () { go(-1); });
-    var hold = 0;
-    var stop = function () { hold = Date.now() + 8000; };
-    ['mouseenter', 'focusin', 'touchstart', 'wheel', 'pointerdown'].forEach(function (e) { box.addEventListener(e, stop, { passive: true }); });
-    box.addEventListener('mouseleave', function () { hold = Date.now() + 1500; });
-    setInterval(function () { if (Date.now() > hold && !document.hidden) go(1); }, 3800);
+    // Mientras el mouse está encima (o el usuario toca/arrastra) se detiene; al soltar sigue desde donde quedó.
+    var sync = function () { pos = tr.scrollLeft; };
+    box.addEventListener('mouseenter', function () { paused = true; });
+    box.addEventListener('mouseleave', function () { paused = false; sync(); });
+    ['touchstart', 'pointerdown', 'wheel'].forEach(function (e) { box.addEventListener(e, function () { resume = Date.now() + 4000; }, { passive: true }); });
+    tr.addEventListener('scroll', function () { if (paused || Date.now() < resume) sync(); }, { passive: true });
+    requestAnimationFrame(tick);
   })();
   </script>
   <% } %>
