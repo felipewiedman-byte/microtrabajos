@@ -7,6 +7,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
+    "start:admin": "node admin/server.js",
     "dev": "node --watch server.js",
     "test": "node test/basic.test.js"
   },

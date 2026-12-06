@@ -1,6 +1,15 @@
+<%
+  const _ss = (typeof siteSettings !== 'undefined' && siteSettings) ? siteSettings : {};
+  const _pageTitle = typeof pageTitle !== 'undefined' ? pageTitle : (_ss.seo_title || 'NEXORA');
+%>
 <meta charset="utf-8">
-<title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'NEXORA' %></title>
+<title><%= _pageTitle %></title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<% if (_ss.seo_description) { %><meta name="description" content="<%= _ss.seo_description %>"><% } %>
+<% if (_ss.seo_keywords) { %><meta name="keywords" content="<%= _ss.seo_keywords %>"><% } %>
+<% if (_ss.seo_image) { %><meta property="og:image" content="<%= _ss.seo_image %>"><% } %>
+<meta property="og:title" content="<%= _pageTitle %>">
+<% if (_ss.favicon_url) { %><link rel="icon" href="<%= _ss.favicon_url %>"><% } %>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">

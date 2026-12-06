@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head><%- include('partials/head', { pageTitle: 'Ventas — Panel NEXORA' }) %></head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'ventas', admin }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1300px]">
+  <h1 class="text-[22px] font-extrabold mb-5">Ventas</h1>
+  <% if (!orders.length) { %>
+    <div class="bg-white rounded-xl shadow-sm p-10 text-center border border-slate-100">
+      <p class="text-slate-400 text-[13px]">Todavía no hay órdenes registradas.</p>
+    </div>
+  <% } else { %>
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-x-auto">
+    <table class="w-full text-[12.5px]">
+      <thead>
+        <tr class="text-left text-slate-400 text-[10.5px] uppercase font-bold border-b border-slate-100">
+          <th class="px-4 py-3">Fecha</th>
+          <th class="px-4 py-3">Cliente</th>
+          <th class="px-4 py-3">Producto</th>
+          <th class="px-4 py-3">Proveedor</th>
+          <th class="px-4 py-3">Monto</th>
+          <th class="px-4 py-3">Estado</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        <% orders.forEach(function(o) { %>
+        <tr>
+          <td class="px-4 py-3 text-slate-500"><%= new Date(o.created_at).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'numeric'}) %></td>
+          <td class="px-4 py-3">
+            <p class="font-semibold"><%= o.userName %></p>
+            <p class="text-slate-400 text-[11px]"><%= o.userEmail %></p>
+          </td>
+          <td class="px-4 py-3"><%= o.productTitle %></td>
+          <td class="px-4 py-3 text-slate-500"><%= o.provider %></td>
+          <td class="px-4 py-3 font-bold"><%= o.currency %> $<%= (o.amount_cents/100).toLocaleString('es-CO') %></td>
+          <td class="px-4 py-3">
+            <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full <%= o.status === 'pagado' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' %>"><%= o.status %></span>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+  </div>
+</div>
+</body>
+</html>

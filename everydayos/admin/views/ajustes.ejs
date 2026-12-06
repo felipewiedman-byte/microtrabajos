@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head><%- include('partials/head', { pageTitle: 'Ajustes — Panel NEXORA' }) %></head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'ajustes', admin }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[900px]">
+  <h1 class="text-[22px] font-extrabold mb-5">Ajustes del sitio</h1>
+  <% if (saved) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm">Guardado</div><% } %>
+
+  <form method="post" action="/ajustes" class="flex flex-col gap-5">
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <h3 class="font-bold text-[14.5px] mb-3">Marca</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Nombre del sitio</label>
+          <input type="text" name="site_name" value="<%= settings.site_name %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">URL del logo</label>
+          <input type="text" name="logo_url" value="<%= settings.logo_url %>" placeholder="https://..." class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">URL del favicon (ícono del navegador)</label>
+          <input type="text" name="favicon_url" value="<%= settings.favicon_url %>" placeholder="https://.../favicon.png" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <h3 class="font-bold text-[14.5px] mb-3">SEO</h3>
+      <div class="flex flex-col gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Título SEO</label>
+          <input type="text" name="seo_title" value="<%= settings.seo_title %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Descripción SEO</label>
+          <textarea name="seo_description" rows="2" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"><%= settings.seo_description %></textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Palabras clave SEO (separadas por coma)</label>
+          <input type="text" name="seo_keywords" value="<%= settings.seo_keywords %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Imagen SEO (og:image)</label>
+          <input type="text" name="seo_image" value="<%= settings.seo_image %>" placeholder="https://..." class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <h3 class="font-bold text-[14.5px] mb-1">Mercado Pago</h3>
+      <p class="text-[11.5px] text-slate-400 mb-3">Credenciales de producción o de prueba desde tu cuenta de Mercado Pago.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Public key</label>
+          <input type="text" name="mercadopago_public_key" value="<%= settings.mercadopago_public_key %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Access token</label>
+          <input type="password" name="mercadopago_access_token" value="<%= settings.mercadopago_access_token %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <h3 class="font-bold text-[14.5px] mb-1">PayPal</h3>
+      <p class="text-[11.5px] text-slate-400 mb-3">Credenciales de tu app en PayPal Developer.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Client ID</label>
+          <input type="text" name="paypal_client_id" value="<%= settings.paypal_client_id %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Secret</label>
+          <input type="password" name="paypal_secret" value="<%= settings.paypal_secret %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Modo</label>
+          <select name="paypal_mode" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+            <option value="sandbox" <%= settings.paypal_mode !== 'live' ? 'selected' : '' %>>Sandbox (pruebas)</option>
+            <option value="live" <%= settings.paypal_mode === 'live' ? 'selected' : '' %>>Live (real)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button class="self-start bg-[#246bfd] text-white font-bold text-[13.5px] px-5 py-2.5 rounded-lg shadow-sm" type="submit">Guardar ajustes</button>
+  </form>
+  </div>
+</div>
+</body>
+</html>

@@ -9,6 +9,8 @@ const multer = require('multer');
 const db = require('./lib/db');
 const { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById } = require('./lib/auth');
 const { computeDashboard } = require('./lib/stats');
+const settings = require('./lib/settings');
+const payments = require('./lib/payments');
 
 const app = express();
 const PORT = process.env.PORT || 3100;
@@ -34,6 +36,11 @@ app.use(async (req, res, next) => {
     } catch {
       res.locals.user = null;
     }
+  }
+  try {
+    res.locals.siteSettings = await settings.getAllSettings();
+  } catch {
+    res.locals.siteSettings = settings.DEFAULTS;
   }
   next();
 });
@@ -966,6 +973,186 @@ const MODULES = {
   entretenimiento: { title: 'Entretenimiento', subtitle: 'Series, películas y pendientes de ocio', icon: '<rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18M8 4v5M15 4v5" stroke="currentColor" stroke-width="1.6"/>', titleLabel: 'Título', categoryLabel: 'Tipo', categoryPlaceholder: 'Película, Serie, Libro...', dateLabel: 'Fecha', numberLabel: 'Calificación (1-10)', numberStep: '1' },
   objetivos: { title: 'Objetivos', subtitle: 'Metas personales y su progreso', icon: '<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>', titleLabel: 'Meta', categoryLabel: 'Área', categoryPlaceholder: 'Personal, Profesional...', dateLabel: 'Fecha objetivo', numberLabel: 'Progreso (%)', numberStep: '1' },
 };
+
+function baseUrl(req) {
+  return `${req.protocol}://${req.get('host')}`;
+}
+
+app.get('/tienda', requireAuth, async (req, res, next) => {
+  try {
+    const products = await db.query(
+      `SELECT p.*, (purch.id IS NOT NULL) AS owned
+       FROM products p
+       LEFT JOIN purchases purch ON purch.product_id = p.id AND purch.user_id = ?
+       WHERE p.status = 'activo'
+       ORDER BY p.created_at DESC`,
+      [req.session.userId]
+    );
+    res.render('tienda', { user: res.locals.user, products, flash: req.query.flash || null, error: req.query.error || null });
+  } catch (err) { next(err); }
+});
+
+app.get('/tienda/:id', requireAuth, async (req, res, next) => {
+  try {
+    const [product] = await db.query(
+      `SELECT p.*, (purch.id IS NOT NULL) AS owned
+       FROM products p
+       LEFT JOIN purchases purch ON purch.product_id = p.id AND purch.user_id = ?
+       WHERE p.id = ? AND p.status = 'activo'`,
+      [req.session.userId, req.params.id]
+    );
+    if (!product) return next();
+    const ss = res.locals.siteSettings;
+    res.render('tienda-producto', {
+      user: res.locals.user,
+      product,
+      mpEnabled: !!ss.mercadopago_access_token,
+      ppEnabled: !!(ss.paypal_client_id && ss.paypal_secret),
+      error: req.query.error || null,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
+  try {
+    const [product] = await db.query("SELECT * FROM products WHERE id = ? AND status = 'activo'", [req.params.id]);
+    if (!product) return next();
+
+    if (product.is_free || Number(product.price_cents) === 0) {
+      await db.query(
+        'INSERT IGNORE INTO purchases (user_id, product_id) VALUES (?, ?)',
+        [req.session.userId, product.id]
+      );
+      return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Listo! Ya está en "Mis compras".'));
+    }
+
+    const provider = req.body.provider;
+    const ss = res.locals.siteSettings;
+    const amount = product.price_cents / 100;
+    const orderResult = await db.query(
+      'INSERT INTO orders (user_id, product_id, provider, amount_cents, currency, status) VALUES (?, ?, ?, ?, ?, ?)',
+      [req.session.userId, product.id, provider, product.price_cents, product.currency, 'pendiente']
+    );
+    const orderId = orderResult.insertId;
+    const base = baseUrl(req);
+
+    if (provider === 'mercadopago') {
+      if (!ss.mercadopago_access_token) return res.redirect(`/tienda/${product.id}?error=` + encodeURIComponent('Mercado Pago no está configurado todavía'));
+      const pref = await payments.createMercadoPagoPreference({
+        accessToken: ss.mercadopago_access_token,
+        title: product.title,
+        amount,
+        currency: product.currency,
+        externalReference: String(orderId),
+        successUrl: `${base}/checkout/retorno/mercadopago`,
+        failureUrl: `${base}/tienda/${product.id}?error=` + encodeURIComponent('El pago no se completó'),
+        pendingUrl: `${base}/checkout/retorno/mercadopago`,
+        notificationUrl: `${base}/webhooks/mercadopago`,
+      });
+      return res.redirect(pref.init_point || pref.sandbox_init_point);
+    }
+
+    if (provider === 'paypal') {
+      if (!ss.paypal_client_id || !ss.paypal_secret) return res.redirect(`/tienda/${product.id}?error=` + encodeURIComponent('PayPal no está configurado todavía'));
+      const ppOrder = await payments.createPaypalOrder({
+        clientId: ss.paypal_client_id,
+        secret: ss.paypal_secret,
+        mode: ss.paypal_mode || 'sandbox',
+        amount,
+        currency: product.currency,
+        externalReference: String(orderId),
+        returnUrl: `${base}/checkout/retorno/paypal?order=${orderId}`,
+        cancelUrl: `${base}/tienda/${product.id}?error=` + encodeURIComponent('El pago fue cancelado'),
+      });
+      await db.query('UPDATE orders SET provider_ref = ? WHERE id = ?', [ppOrder.id, orderId]);
+      const approveLink = (ppOrder.links || []).find((l) => l.rel === 'approve');
+      return res.redirect(approveLink ? approveLink.href : `/tienda/${product.id}?error=` + encodeURIComponent('No se pudo iniciar el pago con PayPal'));
+    }
+
+    return res.redirect(`/tienda/${product.id}?error=` + encodeURIComponent('Método de pago no válido'));
+  } catch (err) {
+    console.error('Error iniciando compra:', err.message);
+    return res.redirect(`/tienda/${req.params.id}?error=` + encodeURIComponent('No se pudo iniciar el pago. Intenta de nuevo.'));
+  }
+});
+
+app.get('/checkout/retorno/mercadopago', requireAuth, async (req, res, next) => {
+  try {
+    const { payment_id, external_reference, status } = req.query;
+    const orderId = Number(external_reference);
+    const [order] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ?', [orderId, req.session.userId]);
+    if (!order) return res.redirect('/tienda?error=' + encodeURIComponent('Orden no encontrada'));
+    if (order.status === 'pagado') return res.redirect('/mis-compras?flash=' + encodeURIComponent('Compra confirmada'));
+
+    const ss = res.locals.siteSettings;
+    if (payment_id && ss.mercadopago_access_token) {
+      const payment = await payments.getMercadoPagoPayment({ accessToken: ss.mercadopago_access_token, paymentId: payment_id });
+      if (payment.status === 'approved') {
+        await db.query("UPDATE orders SET status = 'pagado', provider_ref = ?, paid_at = NOW() WHERE id = ?", [String(payment_id), orderId]);
+        await db.query('INSERT IGNORE INTO purchases (user_id, product_id, order_id) VALUES (?, ?, ?)', [req.session.userId, order.product_id, orderId]);
+        return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Pago confirmado! Ya está en tus compras.'));
+      }
+    }
+    return res.redirect('/tienda?error=' + encodeURIComponent(`El pago quedó en estado: ${status || 'pendiente'}`));
+  } catch (err) { next(err); }
+});
+
+app.get('/checkout/retorno/paypal', requireAuth, async (req, res, next) => {
+  try {
+    const orderId = Number(req.query.order);
+    const [order] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ?', [orderId, req.session.userId]);
+    if (!order) return res.redirect('/tienda?error=' + encodeURIComponent('Orden no encontrada'));
+    if (order.status === 'pagado') return res.redirect('/mis-compras?flash=' + encodeURIComponent('Compra confirmada'));
+
+    const ss = res.locals.siteSettings;
+    const capture = await payments.capturePaypalOrder({
+      clientId: ss.paypal_client_id,
+      secret: ss.paypal_secret,
+      mode: ss.paypal_mode || 'sandbox',
+      orderId: order.provider_ref,
+    });
+    if (capture.status === 'COMPLETED') {
+      await db.query("UPDATE orders SET status = 'pagado', paid_at = NOW() WHERE id = ?", [orderId]);
+      await db.query('INSERT IGNORE INTO purchases (user_id, product_id, order_id) VALUES (?, ?, ?)', [req.session.userId, order.product_id, orderId]);
+      return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Pago confirmado! Ya está en tus compras.'));
+    }
+    return res.redirect('/tienda?error=' + encodeURIComponent('El pago no se completó'));
+  } catch (err) { next(err); }
+});
+
+app.post('/webhooks/mercadopago', async (req, res) => {
+  try {
+    const paymentId = req.query['data.id'] || (req.body && req.body.data && req.body.data.id);
+    if (!paymentId) return res.sendStatus(200);
+    const accessToken = await settings.getSetting('mercadopago_access_token');
+    if (!accessToken) return res.sendStatus(200);
+    const payment = await payments.getMercadoPagoPayment({ accessToken, paymentId });
+    const orderId = Number(payment.external_reference);
+    if (payment.status === 'approved' && orderId) {
+      const [order] = await db.query('SELECT * FROM orders WHERE id = ?', [orderId]);
+      if (order && order.status !== 'pagado') {
+        await db.query("UPDATE orders SET status = 'pagado', provider_ref = ?, paid_at = NOW() WHERE id = ?", [String(paymentId), orderId]);
+        await db.query('INSERT IGNORE INTO purchases (user_id, product_id, order_id) VALUES (?, ?, ?)', [order.user_id, order.product_id, orderId]);
+      }
+    }
+    res.sendStatus(200);
+  } catch (err) {
+    console.error('Error en webhook de Mercado Pago:', err.message);
+    res.sendStatus(200);
+  }
+});
+
+app.get('/mis-compras', requireAuth, async (req, res, next) => {
+  try {
+    const purchases = await db.query(
+      `SELECT pu.id AS purchase_id, pu.created_at AS purchased_at, p.*
+       FROM purchases pu JOIN products p ON p.id = pu.product_id
+       WHERE pu.user_id = ? ORDER BY pu.created_at DESC`,
+      [req.session.userId]
+    );
+    res.render('mis-compras', { user: res.locals.user, purchases, flash: req.query.flash || null });
+  } catch (err) { next(err); }
+});
 
 app.get('/modulos', requireAuth, (req, res) => {
   res.render('modulos', { user: res.locals.user, modules: MODULES });

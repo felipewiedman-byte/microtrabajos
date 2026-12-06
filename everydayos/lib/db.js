@@ -205,6 +205,64 @@ const MIGRATIONS = [
     CONSTRAINT fk_learning_goals_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE SET NULL,
     INDEX idx_learning_goals_user (user_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  // ---------- Panel de administración: admins, ajustes del sitio, tienda ----------
+  `CREATE TABLE IF NOT EXISTS admins (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    name VARCHAR(255) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS site_settings (
+    setting_key VARCHAR(100) PRIMARY KEY,
+    setting_value TEXT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS products (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    type VARCHAR(40) NOT NULL DEFAULT 'otro',
+    title VARCHAR(255) NOT NULL,
+    description VARCHAR(2000) NULL,
+    content_body TEXT NULL,
+    image_url VARCHAR(500) NULL,
+    price_cents INT NOT NULL DEFAULT 0,
+    currency VARCHAR(10) NOT NULL DEFAULT 'COP',
+    is_free TINYINT(1) NOT NULL DEFAULT 0,
+    status VARCHAR(20) NOT NULL DEFAULT 'activo',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    product_id INT NOT NULL,
+    provider VARCHAR(30) NOT NULL,
+    provider_ref VARCHAR(255) NULL,
+    amount_cents INT NOT NULL DEFAULT 0,
+    currency VARCHAR(10) NOT NULL DEFAULT 'COP',
+    status VARCHAR(20) NOT NULL DEFAULT 'pendiente',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    paid_at DATETIME NULL,
+    CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_orders_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+    INDEX idx_orders_user (user_id),
+    INDEX idx_orders_provider_ref (provider_ref)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS purchases (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    product_id INT NOT NULL,
+    order_id INT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_purchases_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_purchases_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_user_product (user_id, product_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 
 // Columnas nuevas sobre `documents` para carga real de archivos. Son

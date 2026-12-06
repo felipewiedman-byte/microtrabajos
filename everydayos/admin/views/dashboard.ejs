@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head><%- include('partials/head', { pageTitle: 'Resumen — Panel NEXORA' }) %></head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'dashboard', admin }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1400px]">
+  <h1 class="text-[22px] font-extrabold mb-5">Resumen</h1>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+    <div class="tint-tile rounded-xl p-4" style="--tint-bg:#e9f0ff">
+      <p class="text-[11px] font-semibold text-slate-500 mb-1">Ingresos (pagados)</p>
+      <p class="text-[22px] font-extrabold">$<%= (totalRevenueCents/100).toLocaleString('es-CO') %></p>
+    </div>
+    <div class="tint-tile rounded-xl p-4" style="--tint-bg:#e5f8ee">
+      <p class="text-[11px] font-semibold text-slate-500 mb-1">Ventas pagadas</p>
+      <p class="text-[22px] font-extrabold"><%= totalPaidOrders %></p>
+    </div>
+    <div class="tint-tile rounded-xl p-4" style="--tint-bg:#fff4e0">
+      <p class="text-[11px] font-semibold text-slate-500 mb-1">Productos</p>
+      <p class="text-[22px] font-extrabold"><%= totalProducts %></p>
+    </div>
+    <div class="tint-tile rounded-xl p-4" style="--tint-bg:#fdecf1">
+      <p class="text-[11px] font-semibold text-slate-500 mb-1">Usuarios registrados</p>
+      <p class="text-[22px] font-extrabold"><%= totalUsers %></p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm p-4 mb-5 border border-slate-100">
+    <h3 class="font-bold text-[15px] mb-3">Ingresos últimos 14 días</h3>
+    <canvas id="salesChart" height="80"></canvas>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100">
+    <h3 class="font-bold text-[15px] p-4 pb-0">Últimas órdenes</h3>
+    <% if (!recentOrders.length) { %>
+      <p class="text-slate-400 text-[12.5px] p-4">Todavía no hay ventas.</p>
+    <% } else { %>
+    <div class="divide-y divide-slate-100 px-4">
+      <% recentOrders.forEach(function(o) { %>
+        <div class="flex items-center gap-3 py-2.5">
+          <div class="flex-1 min-w-0">
+            <p class="text-[13px] font-semibold truncate"><%= o.productTitle %></p>
+            <p class="text-[11px] text-slate-400"><%= o.userName %> · <%= o.userEmail %> · <%= o.provider %></p>
+          </div>
+          <span class="text-[12px] font-bold"><%= o.currency %> <%= (o.amount_cents/100).toLocaleString('es-CO') %></span>
+          <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full <%= o.status === 'pagado' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' %>"><%= o.status %></span>
+        </div>
+      <% }); %>
+    </div>
+    <% } %>
+  </div>
+  </div>
+</div>
+<script>
+  new Chart(document.getElementById('salesChart'), {
+    type: 'line',
+    data: {
+      labels: <%- JSON.stringify(salesByDay.map(r => r.d)) %>,
+      datasets: [{ data: <%- JSON.stringify(salesByDay.map(r => r.total/100)) %>, borderColor: '#246bfd', backgroundColor: 'rgba(36,107,253,.12)', fill: true, tension: .35, pointRadius: 3 }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+</script>
+</body>
+</html>

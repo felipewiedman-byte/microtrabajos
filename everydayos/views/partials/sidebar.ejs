@@ -1,8 +1,16 @@
 <aside class="hidden lg:flex w-[232px] shrink-0 bg-[#0b1f4d] min-h-screen flex-col py-6 px-3.5 sticky top-0 self-start h-screen">
+  <%
+    const _ss = (typeof siteSettings !== 'undefined' && siteSettings) ? siteSettings : {};
+    const _siteName = _ss.site_name || 'NEXORA';
+  %>
   <div class="flex items-center gap-2.5 px-2.5 mb-7">
-    <span class="w-8 h-8 rounded-full shrink-0" style="background:conic-gradient(from 180deg,#2457d6,#60a5fa,#2457d6)"></span>
+    <% if (_ss.logo_url) { %>
+      <img src="<%= _ss.logo_url %>" alt="<%= _siteName %>" class="w-8 h-8 rounded-full shrink-0 object-cover">
+    <% } else { %>
+      <span class="w-8 h-8 rounded-full shrink-0" style="background:conic-gradient(from 180deg,#2457d6,#60a5fa,#2457d6)"></span>
+    <% } %>
     <div class="leading-tight">
-      <p class="font-extrabold text-[16px] text-white tracking-tight">NEXORA<span class="text-indigo-400">.</span></p>
+      <p class="font-extrabold text-[16px] text-white tracking-tight"><%= _siteName %><span class="text-indigo-400">.</span></p>
       <p class="text-[9.5px] text-[#8795bf] font-medium -mt-0.5">Your life. One place.</p>
     </div>
   </div>
@@ -20,6 +28,8 @@
       ['documentos','Documentos','<path d="M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'],
       ['asistente','Asistente IA','<rect x="5" y="8" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v5M9 13v2M15 13v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="3" r="1" fill="currentColor"/>'],
       ['estadisticas','Estadísticas','<path d="M4 20V10M11 20V4M18 20v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],
+      ['tienda','Tienda','<path d="M4 9l1.5-5h13L20 9M4 9h16M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'],
+      ['mis-compras','Mis compras','<rect x="3" y="7" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2" stroke="currentColor" stroke-width="1.6"/>'],
     ]; %>
     <% mainLinks.forEach(function(m){ %>
       <a href="/<%= m[0] %>" class="flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-[13px] font-semibold transition <%= active === m[0] ? 'bg-[#2457d6] text-white' : 'text-[#aab8de] hover:bg-white/5 hover:text-white' %>">

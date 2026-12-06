@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+<head><%- include('partials/head', { pageTitle: 'Configuración inicial — Panel NEXORA' }) %></head>
+<body class="font-sans text-slate-900" style="background:#0b1f4d">
+<div style="min-height:100vh" class="flex items-center justify-center p-5">
+  <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-[400px]">
+    <p class="text-[18px] font-extrabold text-center mb-1">Crear el primer administrador</p>
+    <p class="text-[12.5px] text-slate-400 text-center mb-6">Este panel aún no tiene administradores</p>
+    <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 rounded-lg text-[12.5px]"><%= error %></div><% } %>
+    <form method="post" action="/setup" class="flex flex-col gap-3">
+      <input type="text" name="name" required placeholder="Tu nombre" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      <input type="email" name="email" required placeholder="correo@admin.com" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      <input type="password" name="password" required placeholder="Contraseña (mínimo 6 caracteres)" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      <button class="mt-1 bg-[#246bfd] text-white font-bold text-[13.5px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">Crear administrador</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

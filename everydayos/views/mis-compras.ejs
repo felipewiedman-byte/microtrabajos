@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Mis compras — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'mis-compras', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Mis compras', subtitle: 'Lo que has comprado o agregado desde la tienda' }) %>
+
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+
+  <% if (!purchases.length) { %>
+    <div class="bg-white rounded-xl shadow-sm p-10 text-center border border-slate-100 fade-up">
+      <p class="text-slate-500 text-[13.5px] font-semibold">Todavía no tienes nada aquí</p>
+      <a href="/tienda" class="mt-2 inline-block text-[12.5px] font-bold text-indigo-600">Ir a la tienda →</a>
+    </div>
+  <% } else { %>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 fade-up">
+    <% purchases.forEach(function(p) { %>
+      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+        <div class="flex items-start justify-between mb-2">
+          <p class="text-[15px] font-bold"><%= p.title %></p>
+          <span class="text-[10.5px] text-slate-400 font-semibold shrink-0 ml-2">Obtenido <%= new Date(p.purchased_at).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></span>
+        </div>
+        <p class="text-[12.5px] text-slate-500 mb-3"><%= p.description %></p>
+        <% if (p.content_body) { %>
+          <div class="bg-slate-50 rounded-lg p-3 text-[12.5px] text-slate-700 whitespace-pre-line leading-relaxed"><%= p.content_body %></div>
+        <% } %>
+      </div>
+    <% }); %>
+  </div>
+  <% } %>
+  </div>
+</div>
+</body>
+</html>
