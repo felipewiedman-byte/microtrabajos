@@ -92,12 +92,9 @@
           <div><p class="text-[15px] font-extrabold leading-none count-pop"><%= stats.todayHabitsCount %></p><p class="text-[9.5px] text-slate-500 font-semibold mt-0.5">Hábitos</p></div>
         </div>
       </div>
-      <div class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
-        <span class="text-[15px]">🏆</span>
-        <div class="flex-1">
-          <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-[#246bfd] to-[#10b981]" style="width:<%= stats.tasks.length ? Math.round((stats.tasks.length - stats.pendingTasks.length) / stats.tasks.length * 100) : 0 %>%"></div></div>
-        </div>
-        <span class="text-[11px] font-bold text-slate-500"><%= stats.tasks.length ? Math.round((stats.tasks.length - stats.pendingTasks.length) / stats.tasks.length * 100) : 0 %>%</span>
+      <div class="mt-3 pt-3 border-t border-slate-100">
+        <p class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wide mb-1">Hábitos esta semana</p>
+        <div style="height:48px"><canvas id="weekMiniChart"></canvas></div>
       </div>
     </div>
 
@@ -132,7 +129,14 @@
       <p class="text-[11px] font-semibold <%= stats.balanceChangePct === null ? 'text-slate-400' : (stats.balanceChangePct >= 0 ? 'text-emerald-600' : 'text-rose-600') %> mb-1">
         <%= stats.balanceChangePct === null ? 'Balance de este mes' : (stats.balanceChangePct >= 0 ? '↑ +' : '↓ ') + stats.balanceChangePct + '% vs. mes anterior' %>
       </p>
-      <div class="flex-1 min-h-[70px]"><canvas id="miniTrendChart"></canvas></div>
+      <div class="flex-1 flex items-center gap-2 min-h-[70px]">
+        <div class="flex-1 h-full min-h-[70px]"><canvas id="miniTrendChart"></canvas></div>
+        <div class="w-[64px] h-[64px] shrink-0 relative"><canvas id="miniDonutChart"></canvas></div>
+      </div>
+      <div class="flex items-center gap-3 mt-1 text-[10px] font-semibold text-slate-500">
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#10b981]"></span>Ingresos</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#f43f5e]"></span>Gastos</span>
+      </div>
     </div>
   </div>
 
@@ -166,17 +170,19 @@
       </div>
       <% if (stats.objectiveItem) { %>
         <div class="flex-1 flex items-center gap-3">
-          <span class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-md" style="background:linear-gradient(135deg,#6366f1,#a855f7)">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
-          </span>
+          <% if (stats.objectiveItem.number_value !== null) { %>
+            <div class="w-[64px] h-[64px] shrink-0 relative">
+              <canvas id="objectiveDonut"></canvas>
+              <div class="absolute inset-0 flex items-center justify-center text-[12px] font-extrabold text-indigo-700"><%= Math.round(Number(stats.objectiveItem.number_value)) %>%</div>
+            </div>
+          <% } else { %>
+            <span class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-md" style="background:linear-gradient(135deg,#6366f1,#a855f7)">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+            </span>
+          <% } %>
           <div class="flex-1 min-w-0">
             <p class="text-[13.5px] font-extrabold text-slate-900 truncate"><%= stats.objectiveItem.title %></p>
-            <% if (stats.objectiveItem.number_value !== null) { %>
-              <div class="mt-1.5 flex items-center gap-2">
-                <div class="flex-1 h-1.5 rounded-full bg-white/70 overflow-hidden"><div class="h-full rounded-full" style="background:linear-gradient(90deg,#6366f1,#a855f7);width:<%= Math.min(stats.objectiveItem.number_value, 100) %>%"></div></div>
-                <span class="text-[11px] font-bold text-indigo-600"><%= stats.objectiveItem.number_value %>%</span>
-              </div>
-            <% } %>
+            <p class="text-[11px] text-indigo-500 font-semibold mt-0.5">Objetivo en curso</p>
           </div>
         </div>
       <% } else { %>
@@ -294,6 +300,54 @@
       scales: { x: { display: false }, y: { display: false } }
     }
   });
+
+  new Chart(document.getElementById('miniDonutChart'), {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [<%= stats.income %>, <%= stats.expense %>],
+        backgroundColor: ['#10b981', '#f43f5e'],
+        borderWidth: 2, borderColor: '#fff', hoverOffset: 4
+      }]
+    },
+    options: {
+      cutout: '70%', responsive: true, maintainAspectRatio: false,
+      animation: { duration: 1400, easing: 'easeOutBack', animateRotate: true, animateScale: true },
+      plugins: { legend: { display: false }, tooltip: { padding: 8, cornerRadius: 8, backgroundColor: '#071a43' } }
+    }
+  });
+
+  new Chart(document.getElementById('weekMiniChart'), {
+    type: 'bar',
+    data: {
+      labels: <%- JSON.stringify(stats.weekdayNames7) %>,
+      datasets: [{ data: <%- JSON.stringify(stats.habitsByWeekday) %>, backgroundColor: '#f59e0b', borderRadius: 4, maxBarThickness: 16 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 1100, easing: 'easeOutQuart', delay: (ctx) => ctx.dataIndex * 70 },
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { display: false }, y: { display: false, beginAtZero: true } }
+    }
+  });
+
+  <% if (stats.objectiveItem && stats.objectiveItem.number_value !== null) { %>
+  new Chart(document.getElementById('objectiveDonut'), {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [<%= Math.min(stats.objectiveItem.number_value, 100) %>, <%= Math.max(100 - stats.objectiveItem.number_value, 0) %>],
+        backgroundColor: ['#8b5cf6', '#ede9fe'],
+        borderWidth: 0, hoverOffset: 0
+      }]
+    },
+    options: {
+      cutout: '72%', responsive: true, maintainAspectRatio: false,
+      animation: { duration: 1400, easing: 'easeOutBack', animateRotate: true, animateScale: true },
+      plugins: { legend: { display: false }, tooltip: { enabled: false } }
+    }
+  });
+  <% } %>
 </script>
 </body>
 </html>
