@@ -288,6 +288,28 @@ const MIGRATIONS = [
     INDEX idx_reminders_due (sent, remind_at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS dues (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    title VARCHAR(160) NOT NULL,
+    category VARCHAR(40) NOT NULL DEFAULT 'Otro',
+    amount DECIMAL(12,2) NULL,
+    due_date DATE NOT NULL,
+    recurrence VARCHAR(10) NOT NULL DEFAULT 'none',
+    pay_url VARCHAR(500) NULL,
+    notes VARCHAR(255) NULL,
+    remind_days TINYINT NOT NULL DEFAULT 3,
+    notify_email TINYINT(1) NOT NULL DEFAULT 0,
+    auto_expense TINYINT(1) NOT NULL DEFAULT 0,
+    is_paid TINYINT(1) NOT NULL DEFAULT 0,
+    paid_at DATE NULL,
+    reminded_for DATE NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_dues_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_dues_user (user_id, is_paid, due_date),
+    INDEX idx_dues_remind (is_paid, due_date)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS guide_progress (
     user_id INT NOT NULL,
     item_key VARCHAR(80) NOT NULL,

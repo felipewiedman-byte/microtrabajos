@@ -13,6 +13,7 @@ const settings = require('./lib/settings');
 const payments = require('./lib/payments');
 const store = require('./lib/store');
 const notify = require('./lib/notify');
+const duesLib = require('./lib/dues');
 const help = require('./lib/help');
 const assistant = require('./lib/assistant');
 const { securityHeaders, csrf, rateLimit, safeJson } = require('./lib/security');
@@ -223,11 +224,12 @@ app.get('/api/notifications', requireAuth, async (req, res, next) => {
     const userId = req.session.userId;
     const today = new Date().toISOString().slice(0, 10);
     const month = today.slice(0, 7);
-    const [overdueTasks, todayEvents, budgets, monthTx] = await Promise.all([
+    const [overdueTasks, todayEvents, budgets, monthTx, dueSoon] = await Promise.all([
       db.query('SELECT id, title, due_date FROM tasks WHERE user_id = ? AND is_done = 0 AND due_date IS NOT NULL AND due_date < ? ORDER BY due_date ASC LIMIT 5', [userId, today]),
       db.query('SELECT id, title, event_time FROM events WHERE user_id = ? AND event_date = ? ORDER BY event_time ASC LIMIT 5', [userId, today]),
       db.query('SELECT category, monthly_limit FROM budgets WHERE user_id = ?', [userId]),
       db.query("SELECT category, amount FROM transactions WHERE user_id = ? AND type = 'gasto' AND tx_date LIKE ?", [userId, month + '%']),
+      db.query('SELECT id, title, due_date FROM dues WHERE user_id = ? AND is_paid = 0 AND due_date <= DATE_ADD(CURDATE(), INTERVAL 3 DAY) ORDER BY due_date ASC LIMIT 5', [userId]),
     ]);
     const spentByCategory = {};
     monthTx.forEach((t) => { spentByCategory[t.category] = (spentByCategory[t.category] || 0) + Number(t.amount); });
@@ -236,9 +238,76 @@ app.get('/api/notifications', requireAuth, async (req, res, next) => {
     const notifications = [
       ...overdueTasks.map((t) => ({ kind: 'overdue', text: `Tarea atrasada: "${t.title}"`, href: '/tareas' })),
       ...todayEvents.map((e) => ({ kind: 'event', text: `Hoy: ${e.title}${e.event_time ? ' a las ' + e.event_time.slice(0, 5) : ''}`, href: '/calendario' })),
+      ...dueSoon.map((d) => ({ kind: 'due', text: `${d.title}: ${duesLib.dueLabel(String(d.due_date).slice(0, 10), duesLib.localToday()).toLowerCase()}`, href: '/vencimientos' })),
       ...overBudget.map((b) => ({ kind: 'budget', text: `Presupuesto de "${b.category}" excedido`, href: '/finanzas' })),
     ];
     res.json({ count: notifications.length, notifications });
+  } catch (err) { next(err); }
+});
+
+// ---------- Vencimientos (facturas, servicios, SOAT, impuestos…) ----------
+app.get('/vencimientos', requireAuth, async (req, res, next) => {
+  try {
+    const rows = await db.query('SELECT * FROM dues WHERE user_id = ? ORDER BY due_date ASC, id ASC', [req.session.userId]);
+    const today = duesLib.localToday();
+    const view = duesLib.classify(rows, today);
+    res.render('vencimientos', {
+      user: res.locals.user, flash: req.query.flash || null, error: req.query.error || null,
+      today, categories: duesLib.CATEGORIES, total: rows.length,
+      view, projection: duesLib.projectMonths(rows, today, 6), daysBetween: duesLib.daysBetween,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/vencimientos', requireAuth, async (req, res, next) => {
+  try {
+    const p = duesLib.parseForm(req.body);
+    if (!p.ok) return res.redirect('/vencimientos?error=' + encodeURIComponent(p.error));
+    const v = p.value;
+    await db.query(
+      'INSERT INTO dues (user_id, title, category, amount, due_date, recurrence, pay_url, notes, remind_days, notify_email, auto_expense) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [req.session.userId, v.title, v.category, v.amount, v.dueDate, v.recurrence, v.payUrl, v.notes, v.remindDays, v.notifyEmail, v.autoExpense]
+    );
+    res.redirect('/vencimientos?flash=' + encodeURIComponent('¡Vencimiento guardado! Te avisaremos antes de la fecha.'));
+  } catch (err) { next(err); }
+});
+
+// Marcar pagado: si se repite, la fecha avanza al siguiente período; si no, queda como pagado.
+// Si el vencimiento tiene valor y "registrar gasto" activo, se crea el gasto en Finanzas.
+app.post('/vencimientos/:id/pagar', requireAuth, async (req, res, next) => {
+  try {
+    const [d] = await db.query('SELECT * FROM dues WHERE id = ? AND user_id = ? AND is_paid = 0', [req.params.id, req.session.userId]);
+    if (!d) return res.redirect('/vencimientos');
+    const today = duesLib.localToday();
+    let extra = '';
+    if (d.auto_expense && Number(d.amount) > 0) {
+      await db.query(
+        'INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, ?, ?, ?, ?, ?)',
+        [req.session.userId, 'gasto', d.amount, d.category, d.title, today]
+      );
+      extra = ' Se registró también como gasto en Finanzas.';
+    }
+    if (d.recurrence === 'monthly' || d.recurrence === 'yearly') {
+      const unit = d.recurrence === 'monthly' ? 'MONTH' : 'YEAR';
+      await db.query(`UPDATE dues SET due_date = DATE_ADD(due_date, INTERVAL 1 ${unit}), paid_at = ?, reminded_for = NULL WHERE id = ? AND user_id = ?`, [today, d.id, req.session.userId]);
+      return res.redirect('/vencimientos?flash=' + encodeURIComponent('¡Pagado! El próximo vencimiento ya quedó programado.' + extra));
+    }
+    await db.query('UPDATE dues SET is_paid = 1, paid_at = ? WHERE id = ? AND user_id = ?', [today, d.id, req.session.userId]);
+    res.redirect('/vencimientos?flash=' + encodeURIComponent('¡Marcado como pagado!' + extra));
+  } catch (err) { next(err); }
+});
+
+app.post('/vencimientos/:id/reabrir', requireAuth, async (req, res, next) => {
+  try {
+    await db.query('UPDATE dues SET is_paid = 0, paid_at = NULL, reminded_for = NULL WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+    res.redirect('/vencimientos');
+  } catch (err) { next(err); }
+});
+
+app.post('/vencimientos/:id/delete', requireAuth, async (req, res, next) => {
+  try {
+    await db.query('DELETE FROM dues WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+    res.redirect('/vencimientos?flash=' + encodeURIComponent('Vencimiento eliminado.'));
   } catch (err) { next(err); }
 });
 

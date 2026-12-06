@@ -75,11 +75,38 @@ async function processDueReminders() {
   }
 }
 
+// Avisos de vencimientos: cuando llega el día "vence - N días", un solo aviso por
+// fecha de vencimiento (reminded_for evita repetirlo cada minuto). Solo de 7:00 a 21:00.
+async function processDueDues() {
+  const hour = new Date().getHours();
+  if (hour < 7 || hour >= 21) return;
+  const rows = await db.query(
+    `SELECT id, user_id, title, amount, due_date, notify_email, DATEDIFF(due_date, CURDATE()) AS days
+       FROM dues
+      WHERE is_paid = 0 AND (reminded_for IS NULL OR reminded_for <> due_date)
+        AND DATE_SUB(due_date, INTERVAL remind_days DAY) <= CURDATE()
+      LIMIT 200`
+  );
+  for (const d of rows) {
+    const when = d.days < 0 ? `venció hace ${-d.days} día(s)` : d.days === 0 ? 'vence hoy' : d.days === 1 ? 'vence mañana' : `vence en ${d.days} días`;
+    const money = d.amount ? ` ($${Number(d.amount).toLocaleString('es-CO')})` : '';
+    const msg = `${d.title}${money} ${when}`;
+    try {
+      await sendPush(d.user_id, msg);
+      if (d.notify_email) await sendEmailReminder(d.user_id, msg);
+    } catch (err) {
+      console.error('[notify] error aviso de vencimiento', d.id, err.message);
+    }
+    await db.query('UPDATE dues SET reminded_for = due_date WHERE id = ?', [d.id]);
+  }
+}
+
 function startScheduler() {
   configureWebPush().catch(() => {});
   setInterval(() => {
     processDueReminders().catch((err) => console.error('[notify] scheduler error', err.message));
+    processDueDues().catch((err) => console.error('[notify] vencimientos error', err.message));
   }, 60 * 1000);
 }
 
-module.exports = { startScheduler, processDueReminders, configureWebPush };
+module.exports = { startScheduler, processDueReminders, processDueDues, configureWebPush };
