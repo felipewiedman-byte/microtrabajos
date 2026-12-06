@@ -1506,6 +1506,14 @@ app.get('/tienda', requireAuth, async (req, res, next) => {
        ORDER BY p.created_at DESC`,
       [req.session.userId]
     );
+    const packsLib2 = require('./lib/packs');
+    products.forEach((p) => {
+      const pk = p.pack_key ? packsLib2.get(p.pack_key) : null;
+      if (!pk) return;
+      const g = pk.goal ? pk.goal(packsLib2.resolveParams(pk, {})) : null;
+      const span = pk.days >= 56 && pk.days % 7 === 0 ? Math.round(pk.days / 7) + ' semanas' : pk.days + ' días';
+      p.pk = { span, section: pk.section, figure: g ? packsLib2.money(g.target) : span, label: g ? 'Meta en ' + span : 'Duración del plan' };
+    });
     res.render('tienda', { user: res.locals.user, products, flash: req.query.flash || null, error: req.query.error || null });
   } catch (err) { next(err); }
 });
