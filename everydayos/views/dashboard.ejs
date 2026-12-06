@@ -69,7 +69,8 @@
     <div class="relative">
       <button type="button" id="stPrev" aria-label="Anterior" class="hidden md:flex absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full items-center justify-center text-white shadow-md" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
       <button type="button" id="stNext" aria-label="Siguiente" class="hidden md:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full items-center justify-center text-white shadow-md" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-    <div id="stTrack" class="flex gap-3 overflow-x-auto" style="scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none">
+    <style>#stTrack::-webkit-scrollbar{display:none}@media (hover:none){#stTrack{scroll-snap-type:x proximity}}</style>
+    <div id="stTrack" class="flex gap-3 overflow-x-auto" style="scrollbar-width:none;-ms-overflow-style:none">
       <% storeItems.forEach(function (p) { const key = typeMeta[p.type] ? p.type : 'otro', meta = typeMeta[key]; const free = p.is_free || Number(p.price_cents) === 0; %>
         <a href="/tienda/<%= p.id %>" class="st-card shrink-0 bg-white rounded-xl border border-slate-200 overflow-hidden flex" style="width:340px;scroll-snap-align:start">
           <span class="relative w-28 shrink-0 text-white flex flex-col items-center justify-center text-center px-2" style="background:<%= p.image_url ? 'url(' + p.image_url + ') center/cover' : 'linear-gradient(135deg,' + meta.c1 + ',' + meta.c2 + ')' %>">
@@ -100,22 +101,19 @@
       cancelAnimationFrame(anim); clearTimeout(snapT);
       var from = tr.scrollLeft, dist = to - from;
       if (Math.abs(dist) < 2) return;
-      tr.style.scrollSnapType = 'none';
-      var restore = function () { tr.style.scrollSnapType = 'x mandatory'; };
       try { tr.scrollTo({ left: to, behavior: 'smooth' }); } catch (e) { tr.scrollLeft = to; }
       snapT = setTimeout(function () {
-        if (Math.abs(tr.scrollLeft - from) > 2) return restore();
+        if (Math.abs(tr.scrollLeft - from) > 2) return;
         var t0 = null;
         function ease(p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
         function frame(ts) {
           if (t0 === null) t0 = ts;
           var p = Math.min(1, (ts - t0) / ms);
           tr.scrollLeft = from + dist * ease(p);
-          if (p < 1) anim = requestAnimationFrame(frame); else { tr.scrollLeft = to; restore(); }
+          if (p < 1) anim = requestAnimationFrame(frame); else tr.scrollLeft = to;
         }
         anim = requestAnimationFrame(frame);
-      }, 160);
-      setTimeout(function () { if (!anim) restore(); }, ms + 300);
+      }, 220);
     }
     var step = function () { var c = tr.querySelector('.st-card'); return c ? c.getBoundingClientRect().width + 12 : 300; };
     var go = function (dir) {
