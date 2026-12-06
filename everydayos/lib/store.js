@@ -91,6 +91,11 @@ async function unlockProductContent(userId, product) {
     // Hogar...), para que aparezca ahí y no solo en el Calendario.
     await schedule.createRoutineEvents(userId, product);
 
+    // Trabajo: además queda como tarea real en "Mi día" para no olvidarla.
+    if (product.type === 'trabajo') {
+      await db.query("INSERT INTO tasks (user_id, title, notes, area) VALUES (?, ?, ?, 'Proyectos')", [userId, truncate(title, 255), truncate(body, 1000)]);
+    }
+
     await db.query(
       "INSERT INTO module_items (user_id, module, title, item_date, notes) VALUES (?, ?, ?, CURDATE(), ?)",
       [userId, product.type, title, truncate(body, 500)]
