@@ -7,8 +7,9 @@
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[900px]">
   <h1 class="text-[22px] font-extrabold mb-5">Ajustes del sitio</h1>
   <% if (saved) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm">Guardado</div><% } %>
+  <% if (typeof error !== 'undefined' && error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm"><%= error %></div><% } %>
 
-  <form method="post" action="/ajustes" class="flex flex-col gap-5">
+  <form method="post" action="/ajustes" enctype="multipart/form-data" class="flex flex-col gap-5">
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
       <h3 class="font-bold text-[14.5px] mb-3">Marca</h3>
@@ -18,12 +19,16 @@
           <input type="text" name="site_name" value="<%= settings.site_name %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
         </div>
         <div>
-          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">URL del logo</label>
-          <input type="text" name="logo_url" value="<%= settings.logo_url %>" placeholder="https://..." class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Logo</label>
+          <% if (settings.logo_url) { %><img src="<%= settings.logo_url %>" class="h-10 w-10 object-cover rounded-lg mb-1.5 border border-slate-200"><% } %>
+          <input type="file" name="logo_file" accept="image/*" class="w-full text-[12px] mb-1">
+          <input type="text" name="logo_url" value="<%= settings.logo_url %>" placeholder="O pega una URL" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[11.5px]">
         </div>
         <div class="sm:col-span-2">
-          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">URL del favicon (ícono del navegador)</label>
-          <input type="text" name="favicon_url" value="<%= settings.favicon_url %>" placeholder="https://.../favicon.png" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Favicon (ícono del navegador)</label>
+          <% if (settings.favicon_url) { %><img src="<%= settings.favicon_url %>" class="h-8 w-8 object-cover rounded mb-1.5 border border-slate-200"><% } %>
+          <input type="file" name="favicon_file" accept="image/*" class="w-full text-[12px] mb-1">
+          <input type="text" name="favicon_url" value="<%= settings.favicon_url %>" placeholder="O pega una URL" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[11.5px]">
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Color principal de marca</label>
@@ -52,7 +57,36 @@
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Imagen SEO (og:image)</label>
-          <input type="text" name="seo_image" value="<%= settings.seo_image %>" placeholder="https://..." class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <% if (settings.seo_image) { %><img src="<%= settings.seo_image %>" class="h-16 rounded-lg mb-1.5 border border-slate-200"><% } %>
+          <input type="file" name="seo_image_file" accept="image/*" class="w-full text-[12px] mb-1">
+          <input type="text" name="seo_image" value="<%= settings.seo_image %>" placeholder="O pega una URL" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[11.5px]">
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <h3 class="font-bold text-[14.5px] mb-1">Almacenamiento de archivos (Cloudflare R2)</h3>
+      <p class="text-[11.5px] text-slate-400 mb-3">Para poder subir archivos reales (logo, favicon, imagen SEO, imágenes de producto) desde la web, en vez de solo pegar una URL.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Account ID</label>
+          <input type="text" name="r2_account_id" value="<%= settings.r2_account_id %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[12px] font-mono">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Bucket</label>
+          <input type="text" name="r2_bucket" value="<%= settings.r2_bucket %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Access Key ID</label>
+          <input type="text" name="r2_access_key_id" value="<%= settings.r2_access_key_id %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[12px] font-mono">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Secret Access Key</label>
+          <input type="password" name="r2_secret_access_key" value="<%= settings.r2_secret_access_key %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[12px] font-mono">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">URL pública del bucket</label>
+          <input type="text" name="r2_public_url" value="<%= settings.r2_public_url %>" placeholder="https://pub-xxxx.r2.dev" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
         </div>
       </div>
     </div>

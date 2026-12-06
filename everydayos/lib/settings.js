@@ -22,6 +22,11 @@ const DEFAULTS = {
   smtp_user: '',
   smtp_pass: '',
   smtp_from: '',
+  r2_account_id: '',
+  r2_access_key_id: '',
+  r2_secret_access_key: '',
+  r2_bucket: '',
+  r2_public_url: '',
 };
 
 async function getAllSettings() {

@@ -9,7 +9,7 @@
   <h1 class="text-[22px] font-extrabold mb-5"><%= product && product.id ? 'Editar producto' : 'Nuevo producto' %></h1>
   <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm"><%= error %></div><% } %>
 
-  <form method="post" action="<%= product && product.id ? '/productos/' + product.id : '/productos' %>" class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col gap-3">
+  <form method="post" enctype="multipart/form-data" action="<%= product && product.id ? '/productos/' + product.id : '/productos' %>" class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col gap-3">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Sección de NEXORA</label>
@@ -84,8 +84,12 @@
       toggleSchedule();
     </script>
     <div>
-      <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">URL de imagen (opcional)</label>
-      <input type="text" name="image_url" value="<%= product ? (product.image_url || '') : '' %>" placeholder="https://..." class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Imagen del producto</label>
+      <% if (product && product.image_url) { %>
+        <img src="<%= product.image_url %>" class="h-20 w-20 object-cover rounded-lg mb-2 border border-slate-200">
+      <% } %>
+      <input type="file" name="image_file" accept="image/*" class="w-full text-[12.5px] mb-1.5">
+      <input type="text" name="image_url" value="<%= product ? (product.image_url || '') : '' %>" placeholder="O pega una URL (se usa solo si no subes archivo)" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[12px]">
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
       <div>

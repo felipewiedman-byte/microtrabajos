@@ -4,10 +4,23 @@ const session = require('express-session');
 const path = require('path');
 
 const webpush = require('web-push');
+const multer = require('multer');
 const db = require('../lib/db');
 const settings = require('../lib/settings');
 const notify = require('../lib/notify');
+const storage = require('../lib/storage');
 const { requireAdminAuth, redirectIfAdminAuthed, anyAdminExists, createAdmin, verifyAdminLogin, getAdminById } = require('./lib/admin-auth');
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
+
+// Si llega un archivo real (subido desde la web), lo sube a Cloudflare R2 y
+// devuelve esa URL. Si no llega archivo, usa lo que haya en el campo de
+// texto (URL pegada a mano) para no romper productos ya creados así.
+async function resolveUploadedUrl(file, fallbackUrl) {
+  if (!file) return (fallbackUrl || '').trim() || null;
+  const url = await storage.uploadBuffer(file.buffer, file.mimetype, 'nexora');
+  return url;
+}
 
 const app = express();
 const PORT = process.env.ADMIN_PORT || 3101;
@@ -105,19 +118,31 @@ app.post('/ajustes/generar-vapid', requireAdminAuth, async (req, res, next) => {
 app.get('/ajustes', requireAdminAuth, async (req, res, next) => {
   try {
     const all = await settings.getAllSettings();
-    res.render('ajustes', { settings: all, saved: req.query.saved || null });
+    res.render('ajustes', { settings: all, saved: req.query.saved || null, error: null });
   } catch (err) { next(err); }
 });
-app.post('/ajustes', requireAdminAuth, async (req, res, next) => {
+const ajustesUpload = upload.fields([
+  { name: 'logo_file', maxCount: 1 },
+  { name: 'favicon_file', maxCount: 1 },
+  { name: 'seo_image_file', maxCount: 1 },
+]);
+
+app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => {
   try {
+    const files = req.files || {};
+    const [logoUrl, faviconUrl, seoImageUrl] = await Promise.all([
+      resolveUploadedUrl(files.logo_file && files.logo_file[0], req.body.logo_url),
+      resolveUploadedUrl(files.favicon_file && files.favicon_file[0], req.body.favicon_url),
+      resolveUploadedUrl(files.seo_image_file && files.seo_image_file[0], req.body.seo_image),
+    ]);
     await settings.setSettings({
       site_name: req.body.site_name || '',
-      logo_url: req.body.logo_url || '',
-      favicon_url: req.body.favicon_url || '',
+      logo_url: logoUrl || '',
+      favicon_url: faviconUrl || '',
       seo_title: req.body.seo_title || '',
       seo_description: req.body.seo_description || '',
       seo_keywords: req.body.seo_keywords || '',
-      seo_image: req.body.seo_image || '',
+      seo_image: seoImageUrl || '',
       brand_color: /^#[0-9a-fA-F]{6}$/.test(req.body.brand_color || '') ? req.body.brand_color : '#246bfd',
       mercadopago_public_key: req.body.mercadopago_public_key || '',
       mercadopago_access_token: req.body.mercadopago_access_token || '',
@@ -132,10 +157,20 @@ app.post('/ajustes', requireAdminAuth, async (req, res, next) => {
       smtp_user: req.body.smtp_user || '',
       smtp_pass: req.body.smtp_pass || '',
       smtp_from: req.body.smtp_from || '',
+      r2_account_id: req.body.r2_account_id || '',
+      r2_access_key_id: req.body.r2_access_key_id || '',
+      r2_secret_access_key: req.body.r2_secret_access_key || '',
+      r2_bucket: req.body.r2_bucket || '',
+      r2_public_url: req.body.r2_public_url || '',
     });
     await notify.configureWebPush();
     res.redirect('/ajustes?saved=1');
-  } catch (err) { next(err); }
+  } catch (err) {
+    try {
+      const all = await settings.getAllSettings();
+      return res.render('ajustes', { settings: all, saved: null, error: err.message });
+    } catch { return next(err); }
+  }
 });
 
 // Para Fitness/Hábitos: el admin define por día de la semana una hora y
@@ -168,18 +203,21 @@ app.get('/productos/nuevo', requireAdminAuth, (req, res) => {
   res.render('producto-form', { product: null, error: null, scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
 });
 
-app.post('/productos', requireAdminAuth, async (req, res, next) => {
+app.post('/productos', requireAdminAuth, upload.single('image_file'), async (req, res, next) => {
   try {
     const { type, title, description, content_body, image_url, price, currency, is_free, status } = req.body;
     if (!title || !title.trim()) return res.render('producto-form', { product: req.body, error: 'El título es obligatorio', scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
     const priceCents = Math.round(Number(price || 0) * 100);
     const scheduleJson = SCHEDULE_TYPES.has(type) ? buildScheduleJson(req.body) : null;
+    const finalImageUrl = await resolveUploadedUrl(req.file, image_url);
     await db.query(
       'INSERT INTO products (type, title, description, content_body, image_url, price_cents, currency, is_free, status, schedule_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, (image_url || '').trim() || null, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson]
+      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, finalImageUrl, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson]
     );
     res.redirect('/productos?flash=' + encodeURIComponent('Producto creado'));
-  } catch (err) { next(err); }
+  } catch (err) {
+    res.render('producto-form', { product: req.body, error: err.message, scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
+  }
 });
 
 app.get('/productos/:id/editar', requireAdminAuth, async (req, res, next) => {
@@ -192,20 +230,25 @@ app.get('/productos/:id/editar', requireAdminAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-app.post('/productos/:id', requireAdminAuth, async (req, res, next) => {
+app.post('/productos/:id', requireAdminAuth, upload.single('image_file'), async (req, res, next) => {
+  let product;
   try {
-    const [product] = await db.query('SELECT * FROM products WHERE id = ?', [req.params.id]);
+    [product] = await db.query('SELECT * FROM products WHERE id = ?', [req.params.id]);
     if (!product) return next();
     const { type, title, description, content_body, image_url, price, currency, is_free, status } = req.body;
     if (!title || !title.trim()) return res.render('producto-form', { product: { ...product, ...req.body, id: product.id }, error: 'El título es obligatorio', scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
     const priceCents = Math.round(Number(price || 0) * 100);
     const scheduleJson = SCHEDULE_TYPES.has(type) ? buildScheduleJson(req.body) : null;
+    const finalImageUrl = await resolveUploadedUrl(req.file, image_url ?? product.image_url);
     await db.query(
       'UPDATE products SET type=?, title=?, description=?, content_body=?, image_url=?, price_cents=?, currency=?, is_free=?, status=?, schedule_json=? WHERE id=?',
-      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, (image_url || '').trim() || null, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson, product.id]
+      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, finalImageUrl, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson, product.id]
     );
     res.redirect('/productos?flash=' + encodeURIComponent('Producto actualizado'));
-  } catch (err) { next(err); }
+  } catch (err) {
+    if (!product) return next(err);
+    res.render('producto-form', { product: { ...product, ...req.body, id: product.id }, error: err.message, scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
+  }
 });
 
 app.post('/productos/:id/eliminar', requireAdminAuth, async (req, res, next) => {
