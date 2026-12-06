@@ -105,7 +105,7 @@ function startScheduler() {
   configureWebPush().catch(() => {});
   setInterval(() => {
     processDueReminders().catch((err) => console.error('[notify] scheduler error', err.message));
-    processDueDues().catch((err) => console.error('[notify] vencimientos error', err.message));
+    processDueDues().catch((err) => console.error('[notify] facturas error', err.message));
   }, 60 * 1000);
 }
 

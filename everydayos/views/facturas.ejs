@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="es">
 <head>
-<%- include('partials/head', { pageTitle: 'Vencimientos — NEXORA' }) %>
+<%- include('partials/head', { pageTitle: 'Facturas — NEXORA' }) %>
 </head>
 <body class="font-sans text-slate-900">
 <div class="flex flex-col lg:flex-row min-h-screen">
-  <%- include('partials/sidebar', { active: 'vencimientos', user }) %>
+  <%- include('partials/sidebar', { active: 'facturas', user }) %>
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
-  <%- include('partials/topbar', { title: 'Vencimientos', subtitle: 'Facturas, servicios, SOAT, impuestos y documentos: que nada se te venza' }) %>
+  <%- include('partials/topbar', { title: 'Facturas', subtitle: 'Servicios, SOAT, impuestos, cuotas y más: que nada se te venza' }) %>
 
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
   <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm" role="alert"><%= error %></div><% } %>
@@ -42,7 +42,7 @@
           <span class="flex items-center gap-3"><span class="text-[11px] font-semibold text-slate-400"><%= pending.length %> pendiente<%= pending.length === 1 ? '' : 's' %></span><a href="#nuevo" class="lg:hidden text-[11.5px] font-bold text-white bg-[#246bfd] rounded-full px-3 py-1">+ Nuevo</a></span>
         </div>
         <% if (!pending.length) { %>
-          <%- include('partials/empty', { icon: 'calendar', title: total ? '¡Todo al día!' : 'Registra tu primer vencimiento', text: total ? 'No tienes nada pendiente. Cuando agregues otro, te avisamos antes de la fecha.' : 'Anota facturas, el SOAT, el arriendo, impuestos o cualquier fecha límite. Te avisamos antes de que se venza.', example: 'Factura de la luz, vence el 15', action: 'Agregar un vencimiento' }) %>
+          <%- include('partials/empty', { icon: 'calendar', title: total ? '¡Todo al día!' : 'Registra tu primera factura', text: total ? 'No tienes nada pendiente. Cuando agregues otra, te avisamos antes de la fecha.' : 'Anota facturas, el SOAT, el arriendo, impuestos o cualquier fecha límite. Te avisamos antes de que se venza.', example: 'Factura de la luz, vence el 15', action: 'Agregar una factura' }) %>
         <% } else { %>
         <div data-organize data-page="8">
           <% ['overdue', 'week', 'month', 'later'].forEach(function (key) { g[key].forEach(function (d) {
@@ -59,8 +59,8 @@
                 <% if (Number(d.amount) > 0) { %><p class="text-[13.5px] font-extrabold"><%= money(d.amount) %></p><% } %>
                 <div class="flex items-center justify-end gap-1.5 mt-1">
                   <% if (d.pay_url) { %><a href="<%= d.pay_url %>" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-[#246bfd] bg-[#e9f0ff] hover:bg-[#d7e5ff] rounded-full px-2.5 py-1" aria-label="Pagar «<%= d.title %>» (abre otra página)">Pagar ↗</a><% } %>
-                  <form method="post" action="/vencimientos/<%= d.id %>/pagar"><button class="text-[11px] font-bold text-white bg-emerald-500 hover:bg-emerald-600 rounded-full px-2.5 py-1" type="submit" aria-label="Marcar «<%= d.title %>» como pagado">✓ Pagado</button></form>
-                  <form method="post" action="/vencimientos/<%= d.id %>/delete"><button class="text-slate-300 hover:text-rose-600 px-1" type="submit" aria-label="Eliminar «<%= d.title %>»">✕</button></form>
+                  <form method="post" action="/facturas/<%= d.id %>/pagar"><button class="text-[11px] font-bold text-white bg-emerald-500 hover:bg-emerald-600 rounded-full px-2.5 py-1" type="submit" aria-label="Marcar «<%= d.title %>» como pagado">✓ Pagado</button></form>
+                  <form method="post" action="/facturas/<%= d.id %>/delete"><button class="text-slate-300 hover:text-rose-600 px-1" type="submit" aria-label="Eliminar «<%= d.title %>»">✕</button></form>
                 </div>
               </div>
             </div>
@@ -78,7 +78,7 @@
               <span class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-[13px] shrink-0">✓</span>
               <div class="flex-1 min-w-0"><p class="text-[13px] font-semibold truncate"><%= d.title %></p><p class="text-[11px] text-slate-400">Pagado el <%= d.paid_at ? new Date(String(d.paid_at).slice(0,10) + 'T00:00:00Z').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '' %> · <%= d.category %></p></div>
               <% if (Number(d.amount) > 0) { %><span class="text-[12.5px] font-bold text-slate-500"><%= money(d.amount) %></span><% } %>
-              <form method="post" action="/vencimientos/<%= d.id %>/reabrir"><button class="text-[11px] font-semibold text-slate-400 hover:text-[#246bfd] px-1.5" type="submit">Reabrir</button></form>
+              <form method="post" action="/facturas/<%= d.id %>/reabrir"><button class="text-[11px] font-semibold text-slate-400 hover:text-[#246bfd] px-1.5" type="submit">Reabrir</button></form>
             </div>
           <% }); %>
         </div>
@@ -88,12 +88,12 @@
 
     <aside class="lg:col-span-5 order-2 flex flex-col gap-3">
       <section id="nuevo" class="bg-white rounded-xl shadow-sm p-4 border border-slate-100" aria-labelledby="v-new">
-        <h3 id="v-new" class="font-bold text-[14.5px] mb-1">Nuevo vencimiento</h3>
+        <h3 id="v-new" class="font-bold text-[14.5px] mb-1">Nueva factura o pago</h3>
         <p class="nx-formintro">Elige una plantilla o escribe el tuyo. Te avisamos antes de la fecha.</p>
         <div class="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="Plantillas rápidas">
           <% tpl.forEach(function (t) { %><button type="button" class="v-tpl text-[11.5px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 hover:bg-[#e9f0ff] hover:text-[#246bfd] transition" data-t="<%= t[0] %>" data-c="<%= t[1] %>" data-r="<%= t[2] %>"><%= t[0] %></button><% }); %>
         </div>
-        <form data-main method="post" action="/vencimientos" class="flex flex-col gap-2.5">
+        <form data-main method="post" action="/facturas" class="flex flex-col gap-2.5">
           <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1" for="v-title">¿Qué hay que pagar o renovar?</label>
             <input id="v-title" type="text" name="title" required maxlength="160" placeholder="Factura de la luz" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
           <div class="grid grid-cols-2 gap-2.5">
@@ -116,7 +116,7 @@
           </div>
           <label class="flex items-start gap-2 text-[12.5px] text-slate-600"><input type="checkbox" name="autoExpense" value="1" checked class="mt-0.5"> <span>Al marcar pagado, registrarlo como gasto en Finanzas <span class="text-slate-400">(si tiene valor)</span></span></label>
           <label class="flex items-start gap-2 text-[12.5px] text-slate-600"><input type="checkbox" name="notifyEmail" value="1" class="mt-0.5"> <span>Avisarme también por correo</span></label>
-          <button class="inline-flex items-center justify-center gap-1.5 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-md hover:shadow-lg" style="background:linear-gradient(135deg,#246bfd,#6366f1)" type="submit">+ Guardar vencimiento</button>
+          <button class="inline-flex items-center justify-center gap-1.5 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-md hover:shadow-lg" style="background:linear-gradient(135deg,#246bfd,#6366f1)" type="submit">+ Guardar factura</button>
         </form>
         <p class="mt-3 text-[11.5px] text-slate-400 leading-relaxed">NEXORA no maneja tu dinero: el botón “Pagar” abre la página oficial que tú indiques.</p>
       </section>

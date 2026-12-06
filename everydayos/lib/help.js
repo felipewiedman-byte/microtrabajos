@@ -45,18 +45,18 @@ const PAGES = {
     faq: [{ q: '¿Me avisa antes de un evento?', a: 'Sí, si activaste las notificaciones. Te llega un aviso antes de la hora.' }],
     keywords: ['calendario', 'evento', 'eventos', 'cita', 'citas', 'agenda', 'fecha', 'hora', 'recordatorio'],
   },
-  vencimientos: {
-    label: 'Vencimientos', icon: 'calendar', path: '/vencimientos',
-    intro: 'Anota facturas, servicios, el SOAT, impuestos o documentos con fecha límite. Te avisamos antes de que se venzan.',
-    does: ['Guardar lo que hay que pagar o renovar, con su fecha y valor.', 'Recibir un aviso antes del vencimiento.', 'Marcarlo como pagado (y registrarlo como gasto en Finanzas).', 'Ver qué meses vienen más pesados.'],
+  facturas: {
+    label: 'Facturas', icon: 'calendar', path: '/facturas',
+    intro: 'Anota tus facturas y pagos con fecha límite (servicios, arriendo, SOAT, impuestos, cuotas). Te avisamos antes de que se venzan.',
+    does: ['Guardar lo que hay que pagar o renovar, con su fecha y valor.', 'Recibir un aviso antes de la fecha.', 'Marcarlo como pagado (y registrarlo como gasto en Finanzas).', 'Ver qué meses vienen más pesados.'],
     steps: [
       { sel: '@kpis', title: 'Cómo vas', text: 'Cuántos están vencidos, cuántos vencen esta semana y cuánto tienes por pagar este mes.' },
-      { sel: '@form', title: 'Agrega un vencimiento', text: 'Usa una plantilla (Luz, SOAT, Arriendo…) o escribe el tuyo. Elige la fecha, y si se repite cada mes o año.' },
+      { sel: '@form', title: 'Agrega una factura', text: 'Usa una plantilla (Luz, SOAT, Arriendo…) o escribe el tuyo. Elige la fecha, y si se repite cada mes o año.' },
       { sel: '@list', title: 'Lo que viene', text: 'Ordenado por fecha. Pulsa “Pagar” para abrir la página oficial y “✓ Pagado” cuando termines.' },
       { sel: '@chart', title: 'Próximos 6 meses', text: 'Te muestra cuánto tienes por pagar cada mes para que te prepares.' },
     ],
     tips: ['Si algo se repite (luz, arriendo, SOAT), elige “Se repite”: al marcarlo pagado, el siguiente queda programado solo.', 'Activa las notificaciones del navegador para recibir los avisos en tu celular.', 'NEXORA no maneja tu dinero: “Pagar” abre la página oficial que tú indiques.'],
-    faq: [{ q: '¿Cuándo me avisan?', a: 'El número de días que elijas antes de la fecha (por defecto 3). Un solo aviso por vencimiento, entre las 7 am y las 9 pm.' }, { q: '¿Se paga desde NEXORA?', a: 'No. Tú pagas en la página oficial de la empresa; aquí solo llevas el control y marcas cuando pagaste.' }, { q: '¿Qué pasa al marcar pagado un vencimiento que se repite?', a: 'La fecha pasa al siguiente mes o año y vuelve a quedar pendiente.' }],
+    faq: [{ q: '¿Cuándo me avisan?', a: 'El número de días que elijas antes de la fecha (por defecto 3). Un solo aviso por factura, entre las 7 am y las 9 pm.' }, { q: '¿Se paga desde NEXORA?', a: 'No. Tú pagas en la página oficial de la empresa; aquí solo llevas el control y marcas cuando pagaste.' }, { q: '¿Qué pasa al marcar pagado un vencimiento que se repite?', a: 'La fecha pasa al siguiente mes o año y vuelve a quedar pendiente.' }],
     keywords: ['vencimiento', 'vencimientos', 'factura', 'facturas', 'servicio', 'servicios', 'soat', 'impuesto', 'impuestos', 'pagar', 'pago', 'cuota', 'arriendo', 'vence', 'recibo'],
   },
   finanzas: {

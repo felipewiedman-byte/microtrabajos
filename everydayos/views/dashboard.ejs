@@ -171,15 +171,15 @@
   <% const _dues = typeof upcomingDues !== 'undefined' ? upcomingDues : []; const _hasDues = typeof hasDues !== 'undefined' && hasDues; %>
   <section class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 mb-3 fade-up fade-d3" aria-labelledby="dash-dues">
     <div class="flex items-center justify-between mb-3">
-      <h3 id="dash-dues" class="font-bold text-[14.5px]">Próximos vencimientos</h3>
-      <a href="/vencimientos" class="text-[11.5px] text-[#246bfd] font-bold"><%= _dues.length ? 'Ver todos →' : 'Agregar →' %></a>
+      <h3 id="dash-dues" class="font-bold text-[14.5px]">Próximas facturas</h3>
+      <a href="/facturas" class="text-[11.5px] text-[#246bfd] font-bold"><%= _dues.length ? 'Ver todos →' : 'Agregar →' %></a>
     </div>
     <% if (!_dues.length) { %>
-      <p class="text-[13px] text-slate-500 leading-relaxed"><%= _hasDues ? '¡Estás al día! No tienes vencimientos pendientes.' : 'Anota tus facturas, el SOAT o el arriendo y te avisamos antes de que se venzan.' %> <a href="/vencimientos#nuevo" class="font-bold text-[#246bfd]"><%= _hasDues ? 'Agregar otro' : 'Empezar' %></a></p>
+      <p class="text-[13px] text-slate-500 leading-relaxed"><%= _hasDues ? '¡Estás al día! No tienes facturas pendientes.' : 'Anota tus facturas, el SOAT o el arriendo y te avisamos antes de que se venzan.' %> <a href="/facturas#nuevo" class="font-bold text-[#246bfd]"><%= _hasDues ? 'Agregar otra' : 'Empezar' %></a></p>
     <% } else { %>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
       <% _dues.forEach(function (d) { const tone = d.days < 0 ? ['#e11d48', '#fdecf1'] : d.days <= 7 ? ['#d97706', '#fff4e0'] : ['#246bfd', '#e9f0ff']; %>
-        <a href="/vencimientos" class="nx-lift rounded-xl p-3 flex items-center gap-3" style="background:<%= tone[1] %>">
+        <a href="/facturas" class="nx-lift rounded-xl p-3 flex items-center gap-3" style="background:<%= tone[1] %>">
           <span class="w-11 h-11 rounded-xl bg-white/80 flex flex-col items-center justify-center shrink-0" style="color:<%= tone[0] %>"><span class="text-[9px] uppercase font-bold"><%= new Date(d.iso + 'T00:00:00Z').toLocaleDateString('es-CO', { month: 'short', timeZone: 'UTC' }).replace('.', '') %></span><span class="text-[16px] leading-none font-extrabold"><%= Number(d.iso.slice(8, 10)) %></span></span>
           <span class="min-w-0 flex-1"><span class="block text-[12.5px] font-bold truncate"><%= d.title %></span><span class="block text-[11px] font-semibold truncate" style="color:<%= tone[0] %>"><%= d.label %><% if (Number(d.amount) > 0) { %> · $<%= Math.round(Number(d.amount)).toLocaleString('es-CO') %><% } %></span></span>
         </a>
