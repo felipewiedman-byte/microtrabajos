@@ -16,7 +16,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-4 fade-up">
     <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
       <% if (product.image_url) { %>
-        <div class="h-56 bg-slate-100 bg-cover bg-center" style="background-image:url('<%= product.image_url %>')"></div>
+        <div class="h-56 bg-slate-100 bg-cover" style="background-image:url('<%= product.image_url %>');background-position:center 25%"></div>
       <% } %>
       <div class="p-5">
         <p class="text-[20px] font-extrabold"><%= product.title %></p>
