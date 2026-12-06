@@ -29,14 +29,25 @@
 </div>
 <script>
 // En móvil la campana va en la franja azul superior (donde ya está la foto), para no gastar una fila.
+// Se mueve al cambiar el ancho de la ventana (no solo al cargar): móvil <-> escritorio.
 (function () {
-  if (window.innerWidth >= 1024) return;
   var bar = document.querySelector('header.lg\\:hidden'), w = document.getElementById('nexora-notif-wrap');
-  if (!bar || !w) return;
-  var right = document.createElement('div'); right.className = 'flex items-center gap-2';
-  var av = bar.lastElementChild; bar.appendChild(right); right.appendChild(w); right.appendChild(av);
-  var b = document.getElementById('nexora-notif-btn'); if (b) b.className = b.className.replace('w-10 h-10', 'w-8 h-8');
-  var pn = document.getElementById('nexora-notif-panel'); if (pn) pn.className = pn.className.replace('w-80', 'w-[min(20rem,calc(100vw-1.5rem))]');
+  if (!bar || !w || !window.matchMedia) return;
+  var home = w.parentNode, next = w.nextSibling, right = null;
+  var b = document.getElementById('nexora-notif-btn'), pn = document.getElementById('nexora-notif-panel');
+  function size(small) {
+    if (b) b.className = small ? b.className.replace('w-10 h-10', 'w-8 h-8') : b.className.replace('w-8 h-8', 'w-10 h-10');
+    if (pn) pn.className = small ? pn.className.replace('w-80', 'w-[min(20rem,calc(100vw-1.5rem))]') : pn.className.replace('w-[min(20rem,calc(100vw-1.5rem))]', 'w-80');
+  }
+  function place(mobile) {
+    if (mobile) {
+      if (!right) { right = document.createElement('div'); right.className = 'flex items-center gap-2'; var av = bar.lastElementChild; bar.appendChild(right); right.appendChild(av); }
+      right.insertBefore(w, right.firstChild); size(true);
+    } else { home.insertBefore(w, next); size(false); }
+  }
+  var mq = window.matchMedia('(max-width:1023px)');
+  place(mq.matches);
+  (mq.addEventListener ? mq.addEventListener('change', function (e) { place(e.matches); }) : mq.addListener(function (e) { place(e.matches); }));
 })();
 (function() {
   const input = document.getElementById('nexora-search-input');
