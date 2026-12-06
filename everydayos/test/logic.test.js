@@ -165,11 +165,13 @@ const SCHEDULE = JSON.stringify([
     const now = Date.parse('2026-12-20T00:00:00Z');
     const day = (d) => new Date(now - d * 86400000).toISOString();
     const r = expiredKeys([
-      { Key: 'backups/viejo.sql.gz', LastModified: day(20) },
-      { Key: 'backups/reciente.sql.gz', LastModified: day(3) },
+      { Key: 'backups/nexora/everydayos_20261101_030000_0123456789abcdef.sql.gz.enc', LastModified: day(20) },
+      { Key: 'backups/nexora/everydayos_20261217_030000_0123456789abcdef.sql.gz.enc', LastModified: day(3) },
+      { Key: 'backups/otro-sistema.sql.gz', LastModified: day(90) },
+      { Key: 'backups/nexora/notas-mias.txt', LastModified: day(90) },
       { Key: 'otra-carpeta/viejo.png', LastModified: day(90) },
     ], 14, now);
-    assert.deepStrictEqual(r, ['backups/viejo.sql.gz']);
+    assert.deepStrictEqual(r, ['backups/nexora/everydayos_20261101_030000_0123456789abcdef.sql.gz.enc']);
   });
 
   console.log(`Pruebas de lógica: ${passed} ok.`);

@@ -13,13 +13,16 @@ require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') }
 const fs = require('fs');
 const path = require('path');
 
-const PREFIX = 'backups/';
+const PREFIX = 'backups/nexora/';
+// Solo se considera "nuestro" (y por tanto borrable) lo que tiene EXACTAMENTE el
+// nombre que genera backup-mysql.sh; nunca se toca nada más del bucket.
+const OWN_BACKUP = /^backups\/nexora\/[A-Za-z0-9_]+_\d{8}_\d{6}_[0-9a-f]{16}\.sql\.gz\.enc$/;
 
 // Claves de R2 que ya superaron la retención (función pura, con prueba).
 function expiredKeys(objects, keepDays, now = Date.now()) {
   const limit = now - keepDays * 24 * 3600 * 1000;
   return objects
-    .filter((o) => o.Key && o.Key.startsWith(PREFIX) && o.LastModified && new Date(o.LastModified).getTime() < limit)
+    .filter((o) => o.Key && OWN_BACKUP.test(o.Key) && o.LastModified && new Date(o.LastModified).getTime() < limit)
     .map((o) => o.Key);
 }
 
