@@ -1529,8 +1529,16 @@ app.get('/tienda/:id', requireAuth, async (req, res, next) => {
     );
     if (!product) return next();
     const ss = res.locals.siteSettings;
-    const pack = product.pack_key ? require('./lib/packs').get(product.pack_key) : null;
+    const pkLib = require('./lib/packs');
+    const pack = product.pack_key ? pkLib.get(product.pack_key) : null;
+    let preview = [], goal = null;
+    if (pack) {
+      const q = pkLib.resolveParams(pack, {});
+      goal = pack.goal ? pack.goal(q) : null;
+      [1, 2, 3, 7].filter((n) => n <= pack.days).forEach((n) => { const d = pack.day(n, q); preview.push({ n, title: d.title, amount: d.amount || 0, rest: !!d.rest }); });
+    }
     res.render('tienda-producto', {
+      preview, goal, money: pkLib.money,
       user: res.locals.user,
       product,
       pack,

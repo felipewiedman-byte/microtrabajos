@@ -8,76 +8,106 @@
   <%- include('partials/sidebar', { active: 'tienda', user }) %>
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
   <%- include('partials/topbar', { title: 'Tienda', subtitle: product.title }) %>
+  <%
+    const T = {
+      nutricion: ['Alimentación', '#92400e', '#d97706'], fitness: ['Ejercicio', '#7f1d1d', '#dc2626'], habitos: ['Hábitos', '#78350f', '#f59e0b'],
+      finanzas: ['Ahorro y finanzas', '#0a1530', '#246bfd'], estudios: ['Aprendizaje', '#4c1d95', '#8b5cf6'], salud: ['Salud', '#831843', '#ec4899'],
+      trabajo: ['Proyectos', '#312e81', '#6366f1'], hogar: ['Hogar', '#064e3b', '#10b981'], relaciones: ['Relaciones', '#881337', '#f43f5e'],
+      viajes: ['Viajes', '#0c4a6e', '#0ea5e9'], vehiculos: ['Vehículos', '#1e293b', '#64748b'], mascotas: ['Mascotas', '#78350f', '#d97706'],
+      entretenimiento: ['Entretenimiento', '#581c87', '#a855f7'], objetivos: ['Objetivos', '#064e3b', '#10b981'], otro: ['Otro', '#1e293b', '#64748b'],
+    };
+    const m = T[product.type] || T.otro;
+    const free = product.is_free || Number(product.price_cents) === 0;
+    const span = pack ? (pack.days >= 56 && pack.days % 7 === 0 ? Math.round(pack.days / 7) + ' semanas' : pack.days + ' días') : '';
+  %>
 
-  <a href="/tienda" class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-500 hover:text-slate-700 mb-4"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2"/></svg>Volver a la tienda</a>
+  <nav class="mb-4 text-[12.5px] text-slate-500" aria-label="Ruta"><a href="/tienda" class="font-semibold hover:text-slate-800">Tienda</a> <span class="mx-1">/</span> <span><%= m[0] %></span> <span class="mx-1">/</span> <span class="text-slate-700 font-semibold"><%= product.title %></span></nav>
 
-  <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm"><%= error %></div><% } %>
+  <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm" role="alert"><%= error %></div><% } %>
 
-  <div class="max-w-[720px] fade-up">
-    <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-      <% if (product.image_url) { %>
-        <div class="h-56 bg-slate-100 bg-cover" style="background-image:url('<%= product.image_url %>');background-position:center 25%"></div>
-      <% } %>
-      <div class="p-5">
-        <p class="text-[19px] font-extrabold"><%= product.title %></p>
-        <p class="mt-1.5 text-[13px] text-slate-500 leading-relaxed"><%= product.description %></p>
-        <% if (pack) { %>
-          <div class="mt-3 rounded-xl p-3.5 text-[12.5px] leading-relaxed" style="background:#eaf2ff;color:#1e3a8a">
-            <p class="font-bold">Plan guiado · <%= pack.days %> días</p>
-            <p>Se activa solo al comprarlo y aparece en <b>Mis planes</b>: cada día te decimos qué hacer y lo registramos en <%= pack.section %>.</p>
-          </div>
-        <% } %>
-
-        <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
-          <p class="text-[22px] font-extrabold shrink-0">
-            <% if (product.is_free || Number(product.price_cents) === 0) { %>
-              <span class="text-emerald-600">Gratis</span>
-            <% } else { %>
-              $<%= (product.price_cents / 100).toLocaleString('es-CO') %> <span class="text-[12px] font-semibold text-slate-400"><%= product.currency %></span>
-            <% } %>
-          </p>
-
-          <% if (product.owned) { %>
-            <a href="/mis-compras" class="shrink-0 inline-flex items-center gap-1.5 bg-emerald-600 text-white font-bold text-[12.5px] px-4 py-2.5 rounded-lg shadow-sm">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2"/></svg>
-              Ver en Mis compras
-            </a>
-          <% } else if (product.is_free || Number(product.price_cents) === 0) { %>
-            <form method="post" action="/tienda/<%= product.id %>/comprar" class="shrink-0">
-              <button class="bg-emerald-600 text-white font-bold text-[12.5px] px-5 py-2.5 rounded-lg shadow-sm" type="submit">Agregar gratis</button>
-            </form>
-          <% } else { %>
-            <div class="shrink-0 flex items-center gap-2">
-              <% if (mpEnabled) { %>
-              <form method="post" action="/tienda/<%= product.id %>/comprar">
-                <input type="hidden" name="provider" value="mercadopago">
-                <button class="bg-[#246bfd] text-white font-bold text-[12.5px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">Mercado Pago</button>
-              </form>
-              <% } %>
-              <% if (ppEnabled) { %>
-              <form method="post" action="/tienda/<%= product.id %>/comprar">
-                <input type="hidden" name="provider" value="paypal">
-                <button class="bg-[#ffc439] text-slate-900 font-bold text-[12.5px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">PayPal</button>
-              </form>
-              <% } %>
-              <% if (!mpEnabled && !ppEnabled) { %>
-                <p class="text-[12px] text-slate-500">Sin método de pago configurado.</p>
-              <% } %>
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_330px] gap-5 items-start fade-up">
+    <div class="min-w-0">
+      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden mb-4">
+        <% if (product.image_url) { %>
+          <div class="h-56 bg-slate-100 bg-cover" style="background-image:url('<%= product.image_url %>');background-position:center 25%"></div>
+        <% } else { %>
+          <div class="relative h-44 text-white overflow-hidden" style="background:linear-gradient(135deg,<%= m[1] %>,<%= m[2] %>)">
+            <svg class="absolute inset-0 w-full h-full" style="opacity:.12" aria-hidden="true"><defs><pattern id="gp" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#fff"/></pattern></defs><rect width="100%" height="100%" fill="url(#gp)"/></svg>
+            <div class="absolute left-6 bottom-5">
+              <p class="text-[11px] font-semibold uppercase tracking-[.1em]" style="opacity:.75"><%= pack ? (goal ? 'Meta en ' + span : 'Duración del plan') : m[0] %></p>
+              <p class="text-[40px] font-bold leading-tight tracking-tight"><%= pack ? (goal ? money(goal.target) : span) : '' %></p>
             </div>
-          <% } %>
-        </div>
-
-        <% if (product.owned && pack) { %>
-          <div class="mt-4"><a href="/planes" class="inline-flex items-center gap-1.5 bg-[#246bfd] text-white font-bold text-[12.5px] px-4 py-2.5 rounded-lg shadow-sm">Ir a mi plan de hoy →</a></div>
-        <% } %>
-        <% if (product.owned && product.content_body) { %>
-          <div class="mt-4 pt-4 border-t border-slate-100">
-            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-2">Contenido</p>
-            <p class="text-[13px] text-slate-700 whitespace-pre-line leading-relaxed"><%= product.content_body %></p>
           </div>
+        <% } %>
+        <div class="p-6">
+          <span class="inline-block text-[10.5px] font-bold uppercase tracking-[.08em] px-2.5 py-1 rounded-md" style="color:<%= m[2] %>;background:<%= m[2] %>1a"><%= m[0] %><%= pack ? ' · ' + span : '' %></span>
+          <h1 class="mt-3 text-[24px] font-bold tracking-tight"><%= product.title %></h1>
+          <p class="mt-2 text-[14px] text-slate-600 leading-relaxed"><%= product.description %></p>
+        </div>
+      </div>
+
+      <% if (pack) { %>
+      <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 mb-4" aria-labelledby="pi">
+        <h2 id="pi" class="text-[15px] font-bold mb-3">Qué incluye</h2>
+        <ul class="flex flex-col">
+          <% [
+            pack.effect === 'deposit' ? 'Se crea tu meta de ahorro automáticamente en la sección Ahorro' : 'Se activa en la sección ' + pack.section,
+            'Cada día te decimos exactamente qué hacer',
+            'Marcas el día y queda registrado en ' + pack.section,
+            (pack.params || []).length ? 'Ajustas el valor del plan a tu medida antes de empezar' : 'Si se te pasa un día, lo marcas después sin perder el avance',
+            'Aviso por correo cada mañana con lo de hoy',
+          ].forEach(function (t) { %>
+            <li class="flex items-start gap-3 py-2.5 border-b border-slate-100 last:border-0 text-[13.5px]"><svg class="w-4 h-4 mt-0.5 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span><%= t %></span></li>
+          <% }); %>
+        </ul>
+      </section>
+      <% if (preview.length) { %>
+      <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 mb-4" aria-labelledby="pv">
+        <h2 id="pv" class="text-[15px] font-bold mb-3">Así se ve tu plan</h2>
+        <div class="flex flex-col gap-2">
+          <% preview.forEach(function (d) { %>
+            <div class="flex items-center gap-3 rounded-xl px-4 py-3" style="background:#f4f7fc"><span class="text-[12px] font-bold w-14 shrink-0" style="color:#246bfd">Día <%= d.n %></span><span class="flex-1 text-[13px] font-semibold"><%= d.title %></span><% if (d.amount) { %><b class="text-[13px]"><%= money(d.amount) %></b><% } %></div>
+          <% }); %>
+          <p class="text-[12px] text-slate-400 px-1">… y así hasta el día <%= pack.days %>.</p>
+        </div>
+      </section>
+      <% } %>
+      <% } %>
+
+      <% if (product.owned && pack) { %>
+        <div class="mb-4"><a href="/planes" class="inline-flex items-center gap-2 bg-[#246bfd] hover:bg-[#1455d9] text-white font-semibold text-[13px] px-5 py-2.5 rounded-lg">Ir a mi plan de hoy →</a></div>
+      <% } %>
+      <% if (product.owned && product.content_body) { %>
+        <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+          <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-2">Contenido</h2>
+          <p class="text-[13.5px] text-slate-700 whitespace-pre-line leading-relaxed"><%= product.content_body %></p>
+        </section>
+      <% } %>
+    </div>
+
+    <aside class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 lg:sticky lg:top-5" aria-label="Compra">
+      <p class="text-[12.5px] text-slate-500"><%= free ? 'Sin costo' : 'Pago único' %></p>
+      <p class="text-[32px] font-bold tracking-tight mt-0.5">
+        <% if (free) { %><span class="text-emerald-600">Gratis</span><% } else { %>$<%= (product.price_cents / 100).toLocaleString('es-CO') %> <span class="text-[13px] font-semibold text-slate-400"><%= product.currency %></span><% } %>
+      </p>
+      <div class="mt-4 flex flex-col gap-2.5">
+        <% if (product.owned) { %>
+          <a href="<%= pack ? '/planes' : '/mis-compras' %>" class="flex items-center justify-center gap-2 bg-emerald-600 text-white font-semibold text-[13.5px] px-4 py-3 rounded-lg"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><%= pack ? 'Ya lo tienes · Ver mi plan' : 'Ya lo tienes · Ver en Mis compras' %></a>
+        <% } else if (free) { %>
+          <form method="post" action="/tienda/<%= product.id %>/comprar"><button class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[13.5px] px-4 py-3 rounded-lg" type="submit">Agregar gratis</button></form>
+        <% } else { %>
+          <% if (mpEnabled) { %><form method="post" action="/tienda/<%= product.id %>/comprar"><input type="hidden" name="provider" value="mercadopago"><button class="w-full bg-[#246bfd] hover:bg-[#1455d9] text-white font-semibold text-[13.5px] px-4 py-3 rounded-lg" type="submit">Pagar con Mercado Pago</button></form><% } %>
+          <% if (ppEnabled) { %><form method="post" action="/tienda/<%= product.id %>/comprar"><input type="hidden" name="provider" value="paypal"><button class="w-full bg-[#ffc439] hover:bg-[#f2b82f] text-slate-900 font-semibold text-[13.5px] px-4 py-3 rounded-lg" type="submit">Pagar con PayPal</button></form><% } %>
+          <% if (!mpEnabled && !ppEnabled) { %><p class="text-[12.5px] text-slate-500">Sin método de pago configurado.</p><% } %>
         <% } %>
       </div>
-    </div>
+      <% if (!product.owned) { %>
+      <div class="mt-4 rounded-xl p-3.5 text-[12.5px] leading-relaxed" style="background:#ecfdf5;color:#065f46"><b>Se activa al instante.</b> <%= pack ? (pack.effect === 'deposit' ? 'Tu meta aparece en Ahorro y desde hoy te decimos qué abonar.' : 'Aparece en Mi plan de hoy y desde hoy te decimos qué hacer.') : 'Queda disponible en tu cuenta apenas se confirma.' %></div>
+      <% } %>
+      <div class="mt-4 flex flex-col gap-2 text-[12px] text-slate-500">
+        <span class="inline-flex items-center gap-2"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>Pago seguro</span>
+      </div>
+    </aside>
   </div>
   </div>
 </div>
