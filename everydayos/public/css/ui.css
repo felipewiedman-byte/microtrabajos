@@ -1,0 +1,41 @@
+/* NEXORA UI: movimiento y microinteracciones globales. Respeta "reducir movimiento". */
+:root { --ease:cubic-bezier(.2,.8,.2,1); }
+body { transition:opacity .16s ease; }
+body.nx-leaving { opacity:0; }
+/* Entrada progresiva de tarjetas */
+.nx-rv { opacity:0; transform:translateY(14px) scale(.985); }
+.nx-rv.nx-in { opacity:1; transform:none; transition:opacity .5s var(--ease), transform .5s var(--ease); transition-delay:calc(var(--i,0) * 55ms); }
+/* Elevación al pasar el cursor y respuesta al pulsar */
+.nx-lift { transition:transform .22s var(--ease), box-shadow .22s var(--ease); }
+.nx-lift:hover { transform:translateY(-3px); box-shadow:0 16px 34px -14px rgba(11,31,77,.28); }
+button:not(:disabled), a.nx-press, [role=button] { transition:transform .12s var(--ease), box-shadow .2s, background-color .2s, opacity .2s; }
+button:not(:disabled):active, a.nx-press:active { transform:scale(.96); }
+/* Barras de progreso */
+[data-bar] > i, [data-bar] > div { transition:width 1s var(--ease); }
+/* Indicador de carga y esqueleto */
+.nx-skel { background:linear-gradient(90deg,#eef2f9 25%,#f8faff 37%,#eef2f9 63%); background-size:400% 100%; animation:nxSkel 1.3s ease infinite; border-radius:10px; }
+@keyframes nxSkel { 0% { background-position:100% 50%; } 100% { background-position:0 50%; } }
+.nx-spin { width:16px; height:16px; border-radius:50%; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; animation:nxSpin .7s linear infinite; display:inline-block; vertical-align:-3px; }
+@keyframes nxSpin { to { transform:rotate(360deg); } }
+/* Éxito al completar */
+@keyframes nxCheck { 0% { transform:scale(.5); } 60% { transform:scale(1.25); } 100% { transform:scale(1); } }
+.nx-check-pop { animation:nxCheck .35s var(--ease); }
+/* Cambio suave de contenido (calendario, agenda) */
+.nx-swap { animation:nxSwap .28s var(--ease); }
+@keyframes nxSwap { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+/* Calendario compacto de Mi espacio */
+.nx-cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; text-align:center; }
+.nx-cal-grid .h { font-size:10px; font-weight:700; color:#94a3b8; padding:4px 0; }
+.nx-day { position:relative; aspect-ratio:1/1; max-height:34px; border-radius:10px; font-size:12px; font-weight:600; color:#334155; background:transparent; border:0; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.nx-day:hover { background:#eef3ff; }
+.nx-day.out { color:#cbd5e1; }
+.nx-day.today { background:#246bfd; color:#fff; box-shadow:0 6px 14px -6px rgba(36,107,253,.7); }
+.nx-day.sel:not(.today) { background:#dbe7ff; color:#0b1f4d; box-shadow:inset 0 0 0 2px #246bfd; }
+.nx-day i { position:absolute; bottom:3px; left:50%; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:#8b5cf6; }
+.nx-day.today i { background:#fff; }
+.nx-day:focus-visible { outline:3px solid #93b4ff; outline-offset:1px; }
+@media (prefers-reduced-motion: reduce) {
+  .nx-rv, .nx-rv.nx-in { opacity:1 !important; transform:none !important; transition:none !important; }
+  .nx-lift:hover, button:active { transform:none !important; }
+  body.nx-leaving { opacity:1; }
+}

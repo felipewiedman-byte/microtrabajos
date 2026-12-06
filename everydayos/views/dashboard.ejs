@@ -60,85 +60,103 @@
     <% }); %>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-4 fade-up fade-d2 items-stretch">
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col">
+  <%
+    const agenda = stats.todayAgenda;
+    const agDone = agenda.filter(function (x) { return x.done; }).length;
+    const agPct = agenda.length ? Math.round(agDone / agenda.length * 100) : 0;
+  %>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 mb-4 fade-up fade-d2 items-stretch">
+    <!-- Mi día: agenda de hoy con tareas que se completan aquí mismo -->
+    <section class="lg:col-span-5 bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col" aria-labelledby="dash-hoy">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="font-bold text-[14.5px]">Resumen de hoy</h3>
-        <a href="/estadisticas" class="text-[11.5px] text-[#246bfd] font-bold">Ver detalle →</a>
+        <h3 id="dash-hoy" class="font-bold text-[14.5px]">Mi día</h3>
+        <a href="/tareas" class="text-[11.5px] text-[#246bfd] font-bold">Ver todo →</a>
       </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <div class="tint-tile rounded-xl p-2.5 flex items-center gap-2" style="--tint-bg:#e9f0ff">
-          <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white shadow-sm" style="background:#246bfd">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-          <div><p class="text-[15px] font-extrabold leading-none count-pop"><%= stats.todaysTasks.length %></p><p class="text-[9.5px] text-slate-500 font-semibold mt-0.5">Tareas</p></div>
+      <div class="flex items-center gap-3 mb-3">
+        <div class="relative w-14 h-14 shrink-0">
+          <svg viewBox="0 0 36 36" class="w-14 h-14 -rotate-90"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#eef1f7" stroke-width="4"/><circle id="dayRing" cx="18" cy="18" r="15.5" fill="none" stroke="#246bfd" stroke-width="4" stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="<%= (97.4 * (1 - agPct / 100)).toFixed(1) %>" style="transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)"/></svg>
+          <span id="dayPct" class="absolute inset-0 flex items-center justify-center text-[12px] font-extrabold"><%= agPct %>%</span>
         </div>
-        <div class="tint-tile rounded-xl p-2.5 flex items-center gap-2" style="--tint-bg:#f3eeff">
-          <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white shadow-sm" style="background:#8b5cf6">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><rect x="4" y="6" width="16" height="14" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M4 10h16M8 4v4M16 4v4" stroke="#fff" stroke-width="1.6"/></svg>
-          </span>
-          <div><p class="text-[15px] font-extrabold leading-none count-pop"><%= stats.todayEventsCount %></p><p class="text-[9.5px] text-slate-500 font-semibold mt-0.5">Eventos</p></div>
-        </div>
-        <div class="tint-tile rounded-xl p-2.5 flex items-center gap-2" style="--tint-bg:#e5f8ee">
-          <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white shadow-sm" style="background:#10b981">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="#fff" stroke-width="1.6"/></svg>
-          </span>
-          <div><p class="text-[15px] font-extrabold leading-none count-pop">$<%= stats.todayExpense.toLocaleString('es-CO') %></p><p class="text-[9.5px] text-slate-500 font-semibold mt-0.5">Gastos</p></div>
-        </div>
-        <div class="tint-tile rounded-xl p-2.5 flex items-center gap-2" style="--tint-bg:#fff4e0">
-          <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white shadow-sm" style="background:#f59e0b">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c3 6 7 8 7 13a7 7 0 11-14 0c0-5 4-7 7-13z"/></svg>
-          </span>
-          <div><p class="text-[15px] font-extrabold leading-none count-pop"><%= stats.todayHabitsCount %></p><p class="text-[9.5px] text-slate-500 font-semibold mt-0.5">Hábitos</p></div>
+        <div class="min-w-0">
+          <p class="text-[13px] font-bold text-slate-800" id="dayLabel"><%= agenda.length ? (agDone + ' de ' + agenda.length + ' cosas hechas') : 'Tu día está libre' %></p>
+          <p class="text-[11.5px] text-slate-500"><%= stats.overdueTasks.length ? stats.overdueTasks.length + ' tarea(s) vencida(s) por revisar' : 'Sin pendientes vencidos' %></p>
         </div>
       </div>
-      <div class="mt-auto pt-3 border-t border-slate-100">
+      <% if (!agenda.length) { %>
+        <div class="nx-empty-mini flex-1 flex flex-col items-center justify-center text-center rounded-xl border-2 border-dashed border-slate-200 py-6 px-4">
+          <p class="text-[13px] font-bold text-slate-700">Nada programado para hoy</p>
+          <p class="text-[12px] text-slate-500 mt-1 mb-3">Añade tu primera tarea y aparecerá aquí para marcarla con un clic.</p>
+          <a href="/tareas?tour=0#nueva" class="bg-[#246bfd] hover:bg-[#1455d9] text-white text-[12px] font-bold rounded-lg px-3.5 py-2">+ Añadir una tarea</a>
+        </div>
+      <% } else { %>
+        <ul class="flex flex-col gap-1.5 flex-1" id="dayList">
+          <% agenda.slice(0, 6).forEach(function (a) { %>
+            <li class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-50">
+              <% if (a.kind === 'task') { %>
+                <button type="button" class="nx-tick w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center <%= a.done ? 'bg-[#246bfd] border-[#246bfd]' : 'border-slate-300 hover:border-[#246bfd]' %>" data-task="<%= a.id %>" data-done="<%= a.done ? 1 : 0 %>" aria-label="Marcar «<%= a.label %>» como hecha" aria-pressed="<%= a.done ? 'true' : 'false' %>">
+                  <svg class="w-3 h-3 text-white <%= a.done ? '' : 'hidden' %>" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              <% } else { %>
+                <span class="w-5 h-5 rounded-md bg-violet-100 text-violet-600 shrink-0 flex items-center justify-center" aria-hidden="true"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none"><rect x="4" y="6" width="16" height="14" rx="2" stroke="currentColor" stroke-width="2"/><path d="M4 10h16" stroke="currentColor" stroke-width="2"/></svg></span>
+              <% } %>
+              <span class="text-[11px] font-bold text-slate-400 w-10 shrink-0"><%= a.time || '' %></span>
+              <span class="flex-1 min-w-0 text-[12.5px] font-semibold truncate <%= a.done ? 'line-through text-slate-400' : 'text-slate-700' %>"><%= a.label %></span>
+            </li>
+          <% }); %>
+        </ul>
+        <% if (agenda.length > 6) { %><a href="/tareas" class="text-[11.5px] font-bold text-[#246bfd] mt-2">y <%= agenda.length - 6 %> más →</a><% } %>
+      <% } %>
+      <div class="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-slate-100 text-center">
+        <a href="/tareas" class="rounded-lg hover:bg-slate-50 py-1"><p class="text-[15px] font-extrabold" data-count="<%= stats.todaysTasks.length %>">0</p><p class="text-[9.5px] text-slate-500 font-semibold">Tareas</p></a>
+        <a href="/calendario" class="rounded-lg hover:bg-slate-50 py-1"><p class="text-[15px] font-extrabold" data-count="<%= stats.todayEventsCount %>">0</p><p class="text-[9.5px] text-slate-500 font-semibold">Eventos</p></a>
+        <a href="/finanzas" class="rounded-lg hover:bg-slate-50 py-1"><p class="text-[15px] font-extrabold" data-prefix="$" data-count="<%= stats.todayExpense %>">$0</p><p class="text-[9.5px] text-slate-500 font-semibold">Gastos hoy</p></a>
+        <a href="/habitos" class="rounded-lg hover:bg-slate-50 py-1"><p class="text-[15px] font-extrabold" data-count="<%= stats.todayHabitsCount %>">0</p><p class="text-[9.5px] text-slate-500 font-semibold">Hábitos</p></a>
+      </div>
+      <div class="pt-3 mt-3 border-t border-slate-100">
         <p class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wide mb-1">Hábitos esta semana</p>
-        <div style="height:48px"><canvas id="weekMiniChart"></canvas></div>
-        <% if (!(stats.habitsByWeekday || []).some(function(v) { return v > 0; })) { %><p class="text-[11.5px] text-slate-500 mt-1.5">Aún no registras hábitos esta semana. <a href="/habitos" class="font-bold text-[#246bfd]">Registrar uno →</a></p><% } %>
+        <div style="height:44px"><canvas id="weekMiniChart" role="img" aria-label="Hábitos registrados cada día de esta semana"></canvas></div>
+        <% if (!(stats.habitsByWeekday || []).some(function(v) { return v > 0; })) { %><p class="text-[11.5px] text-slate-500 mt-1">Aún no registras hábitos esta semana. <a href="/habitos" class="font-bold text-[#246bfd]">Registrar uno →</a></p><% } %>
       </div>
-    </div>
+    </section>
 
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-bold text-[14.5px]">Mi calendario</h3>
+    <!-- Calendario interactivo: cambia de mes y muestra lo de cada día -->
+    <section class="lg:col-span-4 bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col" aria-labelledby="dash-cal">
+      <div class="flex items-center justify-between mb-2">
+        <h3 id="dash-cal" class="font-bold text-[14.5px]">Mi calendario</h3>
         <a href="/calendario" class="text-[11.5px] text-[#246bfd] font-bold">Ver calendario →</a>
       </div>
-      <% if (!stats.todayAgenda.length) { %>
-        <div class="flex-1 flex items-center justify-center"><p class="text-slate-500 text-[12.5px] text-center py-4 leading-relaxed">No tienes nada agendado para hoy.<br><a href="/calendario" class="font-bold text-[#246bfd]">Añadir un evento →</a></p></div>
-      <% } else { %>
-        <div class="flex-1 flex flex-col gap-2.5">
-          <% const agendaColor = { task: '#246bfd', event: '#8b5cf6' }; %>
-          <% stats.todayAgenda.slice(0,4).forEach(function(a) { %>
-            <a href="<%= a.href %>" class="flex items-center gap-2.5">
-              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:<%= agendaColor[a.kind] %>"></span>
-              <span class="text-[11px] font-bold text-slate-400 w-10 shrink-0"><%= a.time || '—' %></span>
-              <span class="flex-1 min-w-0 text-[12.5px] font-semibold truncate <%= a.done ? 'line-through text-slate-400' : 'text-slate-700' %>"><%= a.label %></span>
-            </a>
-          <% }); %>
-        </div>
-      <% } %>
-      <a href="/calendario" class="mt-3 block text-center bg-[#8b5cf6] hover:bg-[#7c4fe0] transition-colors text-white text-[12.5px] font-bold rounded-xl py-2.5">+ Nuevo evento</a>
-    </div>
-
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col">
-      <div class="flex items-center justify-between mb-2">
-        <h3 class="font-bold text-[14.5px]">Finanzas</h3>
-        <a href="/finanzas" class="text-[11.5px] text-[#246bfd] font-bold">Ver informe →</a>
+      <div class="flex items-center justify-between mb-1">
+        <button type="button" id="calPrev" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600" aria-label="Mes anterior">‹</button>
+        <p id="calTitle" class="text-[13px] font-extrabold capitalize" aria-live="polite"></p>
+        <button type="button" id="calNext" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600" aria-label="Mes siguiente">›</button>
       </div>
-      <p class="text-[22px] font-extrabold text-slate-900 count-pop">$<%= stats.balance.toLocaleString('es-CO') %></p>
-      <p class="text-[11px] font-semibold <%= stats.balanceChangePct === null ? 'text-slate-400' : (stats.balanceChangePct >= 0 ? 'text-emerald-600' : 'text-rose-600') %> mb-1">
+      <div id="calGrid" class="nx-cal-grid" role="grid" aria-labelledby="calTitle"></div>
+      <div class="mt-3 pt-3 border-t border-slate-100 flex-1 flex flex-col min-h-[96px]">
+        <p id="calDayTitle" class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5"></p>
+        <ul id="calDayList" class="flex flex-col gap-1.5 nx-swap"></ul>
+      </div>
+      <a href="/calendario" class="mt-3 block text-center bg-[#8b5cf6] hover:bg-[#7c4fe0] transition-colors text-white text-[12.5px] font-bold rounded-xl py-2.5">+ Nuevo evento</a>
+    </section>
+
+    <!-- Finanzas con datos reales -->
+    <section class="lg:col-span-3 bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col" aria-labelledby="dash-fin">
+      <div class="flex items-center justify-between mb-1">
+        <h3 id="dash-fin" class="font-bold text-[14.5px]">Finanzas</h3>
+        <a href="/finanzas" class="text-[11.5px] text-[#246bfd] font-bold">Informe →</a>
+      </div>
+      <p class="text-[24px] font-extrabold text-slate-900 leading-tight" data-prefix="<%= stats.balance < 0 ? '-$' : '$' %>" data-count="<%= Math.abs(stats.balance) %>">$0</p>
+      <p class="text-[11px] font-semibold <%= stats.balanceChangePct === null ? 'text-slate-400' : (stats.balanceChangePct >= 0 ? 'text-emerald-600' : 'text-rose-600') %> mb-3">
         <%= stats.balanceChangePct === null ? 'Balance de este mes' : (stats.balanceChangePct >= 0 ? '↑ +' : '↓ ') + stats.balanceChangePct + '% vs. mes anterior' %>
       </p>
-      <div class="flex-1 min-h-[70px]"><canvas id="miniTrendChart"></canvas></div>
-      <div class="flex items-center gap-3 mt-2 pt-2 border-t border-slate-100">
-        <div class="w-9 h-9 shrink-0"><canvas id="miniDonutChart"></canvas></div>
-        <div class="flex flex-col gap-0.5 text-[10px] font-semibold text-slate-500">
-          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#10b981]"></span>Ingresos $<%= stats.income.toLocaleString('es-CO') %></span>
-          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#f43f5e]"></span>Gastos $<%= stats.expense.toLocaleString('es-CO') %></span>
-        </div>
+      <% const finMax = Math.max(stats.income, stats.expense, 1); %>
+      <div class="flex flex-col gap-2.5 mb-3">
+        <div><div class="flex justify-between text-[11px] font-semibold text-slate-500 mb-1"><span>Ingresos</span><span class="text-emerald-600">$<%= stats.income.toLocaleString('es-CO') %></span></div><div class="h-2 rounded-full bg-slate-100 overflow-hidden" data-bar="<%= Math.round(stats.income / finMax * 100) %>"><i class="block h-full rounded-full bg-emerald-500" style="width:0"></i></div></div>
+        <div><div class="flex justify-between text-[11px] font-semibold text-slate-500 mb-1"><span>Gastos</span><span class="text-rose-600">$<%= stats.expense.toLocaleString('es-CO') %></span></div><div class="h-2 rounded-full bg-slate-100 overflow-hidden" data-bar="<%= Math.round(stats.expense / finMax * 100) %>"><i class="block h-full rounded-full bg-rose-500" style="width:0"></i></div></div>
       </div>
-    </div>
+      <div class="flex-1 min-h-[70px]"><canvas id="miniTrendChart" role="img" aria-label="Evolución de tu balance en los últimos meses"></canvas></div>
+      <div class="hidden"><canvas id="miniDonutChart" aria-hidden="true"></canvas></div>
+      <% if (!stats.transactions.length) { %><a href="/finanzas" class="mt-2 text-[11.5px] font-bold text-[#246bfd]">Registra tu primer movimiento →</a><% } %>
+    </section>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-4 fade-up fade-d3 items-stretch">
@@ -281,6 +299,70 @@
   </div>
   </div>
 </div>
+<script>
+(function () {
+  var ITEMS = <%- safeJson(stats.calendarItems) %>;
+  var MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+  var key = function (y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); };
+  var now = new Date(), todayK = key(now.getFullYear(), now.getMonth(), now.getDate());
+  var view = new Date(now.getFullYear(), now.getMonth(), 1), sel = todayK;
+  var by = {}; ITEMS.forEach(function (i) { (by[i.d] = by[i.d] || []).push(i); });
+  var grid = document.getElementById('calGrid'), title = document.getElementById('calTitle');
+  var dayTitle = document.getElementById('calDayTitle'), dayList = document.getElementById('calDayList');
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function renderDay() {
+    var p = sel.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+    dayTitle.textContent = (sel === todayK ? 'Hoy · ' : '') + dt.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+    var list = (by[sel] || []).slice().sort(function (a, b) { return (a.t || '99').localeCompare(b.t || '99'); });
+    dayList.classList.remove('nx-swap'); void dayList.offsetWidth; dayList.classList.add('nx-swap');
+    if (!list.length) { dayList.innerHTML = '<li class="text-[12px] text-slate-500">Nada agendado este día. <a class="font-bold text-[#246bfd]" href="/calendario">Añadir un evento →</a></li>'; return; }
+    dayList.innerHTML = list.slice(0, 5).map(function (i) {
+      return '<li><a href="' + (i.k === 'task' ? '/tareas' : '/calendario') + '" class="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-slate-50"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:' + (i.k === 'task' ? '#246bfd' : '#8b5cf6') + '"></span><span class="text-[11px] font-bold text-slate-400 w-10 shrink-0">' + (i.t || '') + '</span><span class="flex-1 min-w-0 truncate text-[12.5px] font-semibold ' + (i.x ? 'line-through text-slate-400' : 'text-slate-700') + '">' + esc(i.l) + '</span></a></li>';
+    }).join('') + (list.length > 5 ? '<li class="text-[11.5px] text-slate-500">y ' + (list.length - 5) + ' más…</li>' : '');
+  }
+  function renderGrid() {
+    var y = view.getFullYear(), m = view.getMonth();
+    title.textContent = MONTHS[m] + ' ' + y;
+    var first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), prevDays = new Date(y, m, 0).getDate();
+    var h = ['L','M','X','J','V','S','D'].map(function (d) { return '<div class="h" aria-hidden="true">' + d + '</div>'; }).join('');
+    for (var c = 0; c < 42; c++) {
+      var d = c - first + 1, yy = y, mm = m, out = false;
+      if (d < 1) { d = prevDays + d; mm = m - 1; out = true; } else if (d > days) { d = d - days; mm = m + 1; out = true; }
+      var dd = new Date(yy, mm, d), k = key(dd.getFullYear(), dd.getMonth(), dd.getDate()), n = (by[k] || []).length;
+      h += '<button type="button" role="gridcell" class="nx-day' + (out ? ' out' : '') + (k === todayK ? ' today' : '') + (k === sel ? ' sel' : '') + '" data-k="' + k + '" aria-label="' + dd.toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) + (n ? ', ' + n + ' elemento(s)' : '') + '"' + (k === sel ? ' aria-current="date"' : '') + '>' + d + (n ? '<i></i>' : '') + '</button>';
+    }
+    grid.innerHTML = h; grid.classList.remove('nx-swap'); void grid.offsetWidth; grid.classList.add('nx-swap');
+  }
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest('.nx-day'); if (!b) return;
+    sel = b.getAttribute('data-k'); var p = sel.split('-');
+    if (+p[1] - 1 !== view.getMonth()) { view = new Date(+p[0], +p[1] - 1, 1); renderGrid(); } else { grid.querySelectorAll('.nx-day.sel').forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); }
+    renderDay();
+  });
+  document.getElementById('calPrev').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderGrid(); });
+  document.getElementById('calNext').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderGrid(); });
+  renderGrid(); renderDay();
+
+  // Marcar tareas de hoy como hechas sin salir de Mi espacio
+  var list = document.getElementById('dayList');
+  if (list) list.addEventListener('click', function (e) {
+    var b = e.target.closest('.nx-tick'); if (!b || b.disabled) return;
+    var meta = document.querySelector('meta[name="csrf-token"]'); b.disabled = true;
+    fetch('/tareas/' + b.getAttribute('data-task') + '/toggle', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': meta ? meta.content : '' } })
+      .then(function (r) { if (!r.ok) throw new Error(); var done = b.getAttribute('data-done') !== '1'; b.setAttribute('data-done', done ? '1' : '0'); b.setAttribute('aria-pressed', done ? 'true' : 'false');
+        b.className = 'nx-tick nx-check-pop w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center ' + (done ? 'bg-[#246bfd] border-[#246bfd]' : 'border-slate-300 hover:border-[#246bfd]');
+        b.firstElementChild.classList.toggle('hidden', !done);
+        var t = b.parentNode.querySelector('span:last-child'); t.classList.toggle('line-through', done); t.classList.toggle('text-slate-400', done); t.classList.toggle('text-slate-700', !done);
+        var all = list.querySelectorAll('.nx-tick'), dn = list.querySelectorAll('.nx-tick[data-done="1"]'), total = all.length, pct = total ? Math.round(dn.length / total * 100) : 0;
+        document.getElementById('dayPct').textContent = pct + '%'; document.getElementById('dayRing').style.strokeDashoffset = (97.4 * (1 - pct / 100)).toFixed(1);
+        document.getElementById('dayLabel').textContent = dn.length + ' de ' + total + ' tareas hechas';
+        if (window.nxToast) window.nxToast(done ? '¡Tarea completada!' : 'Tarea reabierta', 'ok'); })
+      .catch(function () { if (window.nxToast) window.nxToast('No se pudo actualizar. Inténtalo de nuevo.', 'err'); })
+      .then(function () { b.disabled = false; });
+  });
+})();
+</script>
 <script>
   new Chart(document.getElementById('miniTrendChart'), {
     type: 'line',

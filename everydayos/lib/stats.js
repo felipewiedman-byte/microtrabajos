@@ -129,7 +129,7 @@ async function computeDashboard(userId) {
   }
 
   const todayAgenda = [
-    ...todaysTasks.map((t) => ({ kind: 'task', time: null, label: t.title, done: !!t.is_done, href: '/tareas' })),
+    ...todaysTasks.map((t) => ({ kind: 'task', time: null, id: t.id, label: t.title, done: !!t.is_done, href: '/tareas' })),
     ...events.filter((e) => e.event_date === today).map((e) => ({ kind: 'event', time: e.event_time ? e.event_time.slice(0, 5) : null, label: e.title, done: false, href: '/calendario' })),
   ].sort((a, b) => {
     if (!a.time && !b.time) return 0;
@@ -166,6 +166,11 @@ async function computeDashboard(userId) {
     todayHabitsCount,
     monthlyTrend,
     todayAgenda,
+    // Para el calendario interactivo de Mi espacio (solo lo necesario, sin duplicar datos)
+    calendarItems: [
+      ...tasks.filter((t) => t.due_date).slice(0, 600).map((t) => ({ k: 'task', id: t.id, d: String(t.due_date).slice(0, 10), t: null, l: t.title, x: !!t.is_done })),
+      ...events.slice(0, 600).map((e) => ({ k: 'event', id: e.id, d: String(e.event_date).slice(0, 10), t: e.event_time ? String(e.event_time).slice(0, 5) : null, l: e.title, x: false })),
+    ],
   };
 }
 
