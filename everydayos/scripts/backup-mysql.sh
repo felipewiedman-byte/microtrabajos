@@ -38,9 +38,20 @@ chmod 600 "$out"
 find "$BACKUP_DIR" -maxdepth 1 -name "${DB_NAME}_*.sql.gz" -mtime +"$KEEP_DAYS" -delete
 echo "$(date '+%F %T') OK local $out ($(du -h "$out" | cut -f1))"
 
-# Copia fuera del servidor: Cloudflare R2 (bucket privado). Si falla, el backup
-# local se conserva y el script termina con error para que se note en el log.
-# Desactívalo con UPLOAD_R2=0.
+# Copia fuera del servidor: Cloudflare R2. Se CIFRA con AES-256 antes de subir
+# (el bucket de imágenes es público; sin la clave el archivo es ilegible).
+# La clave vive solo en el servidor: GUARDA UNA COPIA en tu gestor de claves,
+# sin ella no se pueden restaurar los backups de R2. Desactiva con UPLOAD_R2=0.
+KEY_FILE="${BACKUP_KEY_FILE:-/root/.nexora-backup.key}"
 if [ "${UPLOAD_R2:-1}" = "1" ]; then
-  node "$(dirname "$0")/upload-backup.js" "$out"
+  [ -f "$KEY_FILE" ] || { echo "Falta $KEY_FILE. Créala una vez: openssl rand -base64 48 > $KEY_FILE && chmod 600 $KEY_FILE" >&2; exit 1; }
+  [ "$(stat -c '%a' "$KEY_FILE")" = "600" ] || { echo "Permisos de $KEY_FILE deben ser 600" >&2; exit 1; }
+  enc="$BACKUP_DIR/$(basename "$out" .sql.gz)_$(openssl rand -hex 8).sql.gz.enc"
+  openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$out" -out "$enc" -pass "file:$KEY_FILE"
+  chmod 600 "$enc"
+  trap 'rm -f "$enc"' EXIT
+  node "$(dirname "$0")/upload-backup.js" "$enc"
 fi
+
+# Restaurar un backup de R2 (descifrar y cargar):
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in ARCHIVO.sql.gz.enc -pass file:/root/.nexora-backup.key | gunzip | mysql -u USUARIO -p BASE

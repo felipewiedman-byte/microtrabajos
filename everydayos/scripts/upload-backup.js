@@ -3,8 +3,10 @@
 // (site_settings) y el bucket indicado en `r2_backup_bucket` (o la variable
 // R2_BACKUP_BUCKET).
 //
-// Por seguridad se NIEGA a usar el bucket público de imágenes (`r2_bucket`):
-// un dump de la base contiene hashes de contraseñas y datos de usuarios.
+// Si no hay `r2_backup_bucket`, usa el bucket de imágenes (`r2_bucket`), que es
+// PÚBLICO. En ese caso solo acepta archivos cifrados (.enc): un dump en claro
+// contiene hashes de contraseñas y datos de usuarios, y nunca debe quedar
+// accesible. backup-mysql.sh los cifra con AES-256 antes de subirlos.
 //
 //   node scripts/upload-backup.js /ruta/al/backup.sql.gz
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
@@ -32,10 +34,12 @@ async function main() {
 
   const client = await getClient();
   if (!client) throw new Error('R2 no está configurado en Ajustes (cuenta/claves).');
-  const bucket = process.env.R2_BACKUP_BUCKET || (await settings.getSetting('r2_backup_bucket'));
   const publicBucket = await settings.getSetting('r2_bucket');
-  if (!bucket) throw new Error('Falta el bucket privado de backups: define r2_backup_bucket en site_settings o R2_BACKUP_BUCKET.');
-  if (bucket === publicBucket) throw new Error(`"${bucket}" es el bucket público de imágenes; usa un bucket privado distinto para backups.`);
+  const bucket = process.env.R2_BACKUP_BUCKET || (await settings.getSetting('r2_backup_bucket')) || publicBucket;
+  if (!bucket) throw new Error('R2 no tiene bucket configurado en Ajustes.');
+  if (bucket === publicBucket && !file.endsWith('.enc')) {
+    throw new Error(`"${bucket}" es un bucket público: solo se suben backups cifrados (.enc).`);
+  }
 
   const key = PREFIX + path.basename(file);
   const step = async (name, cmd) => {
@@ -50,7 +54,7 @@ async function main() {
     }
   };
   await step('Subida', new PutObjectCommand({
-    Bucket: bucket, Key: key, Body: fs.readFileSync(file), ContentType: 'application/gzip',
+    Bucket: bucket, Key: key, Body: fs.readFileSync(file), ContentType: 'application/octet-stream',
   }));
   console.log(`R2 OK s3://${bucket}/${key}`);
 
