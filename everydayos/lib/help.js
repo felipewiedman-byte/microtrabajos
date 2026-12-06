@@ -76,6 +76,8 @@ const PAGES = {
     does: ['Guardar recetas.', 'Planear el menú de la semana.', 'Crear listas de compras.', 'Registrar tus comidas.'],
     steps: [
       { sel: '@form', title: 'Agrega una receta', text: 'Escribe el nombre y las instrucciones. Después podrás ponerla en tu plan semanal.' },
+      { sel: '[action="/nutricion/compras"]', title: 'Crea una lista de compras', text: 'Ponle un nombre (por ejemplo "Super del sábado") y luego añade los productos que necesitas.' },
+      { sel: '[action="/nutricion/registro"]', title: 'Registra lo que comes', text: 'Anota cada comida del día. Con eso se llena la gráfica de comidas.' },
     ],
     tips: ['Arma tu lista de compras desde tus recetas.'],
     faq: [{ q: '¿Cómo planeo mi semana?', a: 'En "Plan semanal" elige una receta para cada comida del día.' }],
@@ -85,7 +87,11 @@ const PAGES = {
     label: 'Aprendizaje', icon: 'book', path: '/estudios',
     intro: 'Organiza tus cursos, tus lecciones y tus metas de aprendizaje, y registra cuánto estudias.',
     does: ['Crear cursos y lecciones.', 'Marcar tu avance.', 'Registrar sesiones de estudio.'],
-    steps: [{ sel: '@form', title: 'Crea un objetivo o curso', text: 'Escribe qué quieres aprender. Luego podrás ir marcando tu progreso.' }],
+    steps: [
+      { sel: '[action="/estudios/objetivos"]', title: 'Define una meta', text: 'Escribe qué quieres lograr y para cuándo. Luego irás subiendo tu progreso.' },
+      { sel: '@form', title: 'Crea un curso', text: 'Escribe el nombre de lo que estás aprendiendo. Después podrás añadirle lecciones y marcarlas.' },
+      { sel: '[action="/estudios/sesiones"]', title: 'Registra una sesión de estudio', text: 'Indica cuántos minutos estudiaste hoy. Así se llena tu gráfica de estudio.' },
+    ],
     tips: ['Divide un curso en lecciones pequeñas para avanzar sin presión.'],
     faq: [{ q: '¿Cómo registro que estudié hoy?', a: 'Usa "Registrar sesión de estudio" e indica cuántos minutos.' }],
     keywords: ['curso', 'cursos', 'estudio', 'estudios', 'aprender', 'aprendizaje', 'leccion', 'clase'],

@@ -50,7 +50,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="sm:col-span-2 lg:col-span-2">
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5"><%= cfg.titleLabel %></label>
-          <input type="text" name="title" required class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <input type="text" name="title" required placeholder="<%= cfg.titleExample || ('Ej.: ' + cfg.titleLabel.toLowerCase()) %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5"><%= cfg.categoryLabel %></label>
@@ -63,13 +63,13 @@
         <% if (cfg.numberLabel) { %>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5"><%= cfg.numberLabel %></label>
-          <input type="number" step="<%= cfg.numberStep %>" name="numberValue" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <input type="number" step="<%= cfg.numberStep %>" name="numberValue" placeholder="Ej.: <%= cfg.numberStep === '1' ? '30' : '1.5' %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
         <% } %>
       </div>
       <div class="mt-3">
         <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Nota (opcional)</label>
-        <input type="text" name="notes" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <input type="text" name="notes" placeholder="Cualquier detalle que quieras recordar" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
       </div>
       <button class="mt-4 inline-flex items-center gap-1.5 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">Guardar</button>
     </form>

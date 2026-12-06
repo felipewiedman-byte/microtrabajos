@@ -18,7 +18,10 @@ t('cada sección de ayuda tiene texto, ruta real y pasos válidos', () => {
     assert.ok(p.label && p.intro && p.path === '/' + key || key === 'dashboard', 'datos básicos: ' + key);
     const routed = serverSrc.includes(`'/${key}'`) || serverSrc.includes(`  ${key}: {`) || key === 'dashboard';
     assert.ok(routed, 'la ruta /' + key + ' no existe en server.js');
+    const viewSrc = require('fs').existsSync(__dirname + '/../views/' + key + '.ejs') ? require('fs').readFileSync(__dirname + '/../views/' + key + '.ejs', 'utf8') : '';
     for (const s of p.steps) {
+      const m = s.sel && s.sel.match(/^\[action="([^"]+)"\]$/);
+      if (m) assert.ok(viewSrc.includes('action="' + m[1] + '"'), 'el paso apunta a un formulario que no existe: ' + s.sel);
       assert.ok(s.title && s.text, 'paso sin título/texto en ' + key);
       assert.ok(s.sel === null || SELECTORS.has(s.sel) || s.sel.startsWith('#') || s.sel.startsWith('['), 'selector no soportado: ' + s.sel);
     }
