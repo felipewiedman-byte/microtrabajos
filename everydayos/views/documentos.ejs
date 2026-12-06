@@ -134,8 +134,8 @@
         <option value="">Sin carpeta</option>
         <% folders.forEach(function(f) { %><option value="<%= f.id %>" <%= currentFolder && currentFolder.id===f.id ? 'selected' : '' %>><%= f.name %></option><% }); %>
       </select>
-      <input type="file" name="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.webp" class="rounded-lg border border-slate-200 px-3 py-2 text-[12.5px] bg-white lg:col-span-2">
-      <input type="date" name="expiresAt" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]">
+      <input type="file" name="file" title="Elige el archivo de tu equipo (PDF, Word, Excel, imagen…)" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.webp" class="rounded-lg border border-slate-200 px-3 py-2 text-[12.5px] bg-white lg:col-span-2">
+      <input type="date" name="expiresAt" title="Opcional: la fecha en que vence este documento, para avisarte a tiempo" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]">
       <input type="text" name="fileUrl" placeholder="O enlace externo (opcional)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px] sm:col-span-2 lg:col-span-2">
       <input type="text" name="notes" placeholder="Notas (opcional)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px] sm:col-span-1">
       <button class="sm:col-span-2 lg:col-span-3 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg" type="submit">Guardar</button>
