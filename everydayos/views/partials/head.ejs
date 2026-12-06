@@ -132,7 +132,8 @@
   button,a.tint-tile,a.nx-lift,a[class*="rounded"][class*="px-"],[role=button],summary{cursor:pointer;transition:filter .15s,background-color .15s,border-color .15s,box-shadow .15s,transform .12s}
   button:not(:disabled):hover,a[class*="rounded"][class*="px-"]:hover,[role=button]:hover{filter:brightness(.92)}
   button:not(:disabled):active,a[class*="rounded"][class*="px-"]:active,a.tint-tile:active{transform:translateY(1px);filter:brightness(.88)}
-  a.tint-tile:hover{filter:brightness(.96) saturate(1.1);border-color:#2563eb !important;box-shadow:0 3px 10px rgba(37,99,235,.18) !important;transform:translateY(-1px)}
+  a.tint-tile:hover{background:var(--tint-hover,var(--tint-bg)) !important;filter:none;transform:none}
+  a.tint-tile:active{filter:brightness(.94)}
   a.nx-lift:hover{filter:brightness(.97);box-shadow:0 3px 10px rgba(15,23,42,.14)}
   button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
   button:disabled{opacity:.55;cursor:not-allowed}
