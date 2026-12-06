@@ -254,7 +254,7 @@
       const d = new Date(selected + 'T12:00:00');
       let html = '<div class="flex items-center justify-between mb-2"><p class="text-[12px] font-bold uppercase tracking-wider text-slate-500">' + DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()].toLowerCase() + '</p><a href="#calForm" data-date="' + selected + '" class="calAdd text-[12px] font-bold text-blue-700">+ Añadir en este día</a></div>';
       if (!list.length) html += '<p class="text-[12.5px] text-slate-500">Nada agendado este día.</p>';
-      else html += '<ul class="flex flex-col gap-1.5">' + list.map(e => '<li class="flex items-center gap-2.5 rounded-lg border border-slate-100 px-2.5 py-2" style="border-left:4px solid ' + catColor(e.category) + '"><span class="w-11 text-[12px] font-bold text-slate-700 shrink-0">' + (e.time || 'Todo el día').replace('Todo el día','Día') + '</span><span class="flex-1 min-w-0"><span class="block text-[13px] font-semibold truncate">' + esc(e.title) + '</span><span class="block text-[10.5px] font-semibold" style="color:' + catColor(e.category) + '">' + esc(e.category) + '</span></span><button type="button" data-del="' + e.id + '" class="text-[11px] font-semibold text-slate-400 hover:text-rose-600" aria-label="Eliminar ' + esc(e.title) + '">Eliminar</button></li>').join('') + '</ul>';
+      else html += '<ul class="flex flex-col gap-1.5">' + list.map(e => '<li class="flex items-center gap-2.5 rounded-lg border border-slate-100 px-2.5 py-2"><i class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + catColor(e.category) + '"></i><span class="w-11 text-[12px] font-bold text-slate-700 shrink-0">' + (e.time || 'Todo el día').replace('Todo el día','Día') + '</span><span class="flex-1 min-w-0"><span class="block text-[13px] font-semibold truncate">' + esc(e.title) + '</span><span class="block text-[10.5px] font-semibold" style="color:' + catColor(e.category) + '">' + esc(e.category) + '</span></span><button type="button" data-del="' + e.id + '" class="text-[11px] font-semibold text-slate-400 hover:text-rose-600" aria-label="Eliminar ' + esc(e.title) + '">Eliminar</button></li>').join('') + '</ul>';
       box.innerHTML = html;
       box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
         if (!confirm('¿Eliminar este evento?')) return;
@@ -282,7 +282,7 @@
         list.slice(0, 2).forEach(ev => {
           const chip = document.createElement('span');
           chip.className = 'block truncate text-[9.5px] font-semibold rounded px-1 py-0.5';
-          chip.style.background = catColor(ev.category) + '1f'; chip.style.color = catColor(ev.category); chip.style.borderLeft = '3px solid ' + catColor(ev.category);
+          chip.style.background = catColor(ev.category) + '1f'; chip.style.color = catColor(ev.category);
           chip.textContent = (ev.time ? ev.time + ' ' : '') + ev.title; cell.appendChild(chip);
         });
         if (list.length > 2) { const more = document.createElement('span'); more.className = 'text-[10px] text-slate-500 font-bold'; more.textContent = '+' + (list.length - 2) + ' más'; cell.appendChild(more); }
