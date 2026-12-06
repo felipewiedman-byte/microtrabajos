@@ -35,7 +35,7 @@
   }
   function lifts() { document.querySelectorAll('a.tint-tile, .vivid-card a, [data-lift]').forEach(function (e) { e.classList.add('nx-lift'); }); }
   function transitions() {
-    if (reduce) return;
+    return; // navegación nativa: sin retraso ni desvanecido
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href]');
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target || a.hasAttribute('download')) return;

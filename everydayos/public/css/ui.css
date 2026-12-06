@@ -1,7 +1,7 @@
 /* NEXORA UI: movimiento y microinteracciones globales. Respeta "reducir movimiento". */
 :root { --ease:cubic-bezier(.2,.8,.2,1); }
 body { transition:opacity .16s ease; }
-body.nx-leaving { opacity:0; }
+body.nx-leaving { opacity:1; }
 /* Entrada progresiva de tarjetas */
 .nx-rv { opacity:0; transform:translateY(14px) scale(.985); }
 .nx-rv.nx-in { opacity:1; transform:none; transition:opacity .5s var(--ease), transform .5s var(--ease); transition-delay:calc(var(--i,0) * 55ms); }
@@ -9,7 +9,7 @@ body.nx-leaving { opacity:0; }
 .nx-lift { transition:transform .22s var(--ease), box-shadow .22s var(--ease); }
 .nx-lift:hover { transform:translateY(-3px); box-shadow:0 16px 34px -14px rgba(11,31,77,.28); }
 button:not(:disabled), a.nx-press, [role=button] { transition:transform .12s var(--ease), box-shadow .2s, background-color .2s, opacity .2s; }
-button:not(:disabled):active, a.nx-press:active { transform:scale(.96); }
+button:not(:disabled):active, a.nx-press:active { transform:none; }
 /* Barras de progreso */
 [data-bar] > i, [data-bar] > div { transition:width 1s var(--ease); }
 /* Indicador de carga y esqueleto */
@@ -45,3 +45,4 @@ button:not(:disabled):active, a.nx-press:active { transform:scale(.96); }
 aside nav a { transition:background-color .2s, transform .2s, padding-left .2s; }
 aside nav a:hover { transform:none; }
 @media (prefers-reduced-motion: reduce) { .nx-hero-live::after { animation:none; } }
+.nx-sidenav>*{flex-shrink:0}
