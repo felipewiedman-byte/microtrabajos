@@ -13,42 +13,51 @@
 
   <% if (items.length) {
        const thisMonthKey = new Date().toISOString().slice(0,7);
-       const thisMonthCount = items.filter(it => it.item_date && it.item_date.slice(0,7) === thisMonthKey).length;
+       const thisMonthCount = items.filter(it => it.item_date && String(it.item_date).slice(0,7) === thisMonthKey).length;
        const catSet = new Set(items.map(it => it.category || 'General'));
+       const nums = items.map(it => Number(it.number_value)).filter(n => Number.isFinite(n) && n !== 0);
+       const numTotal = nums.reduce((a, b) => a + b, 0);
+       const numAvg = nums.length ? Math.round(numTotal / nums.length * 10) / 10 : 0;
   %>
-  <div class="grid grid-cols-3 gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
-      <p class="text-[18px] font-extrabold text-slate-900"><%= items.length %></p>
-      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Total registros</p>
-    </div>
-    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
-      <p class="text-[18px] font-extrabold text-slate-900"><%= thisMonthCount %></p>
-      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Este mes</p>
-    </div>
-    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
-      <p class="text-[18px] font-extrabold text-slate-900"><%= catSet.size %></p>
-      <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Categorías</p>
-    </div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
+    <% [
+      { l: 'Total de registros', v: items.length, c: '#246bfd', bg: '#e9f0ff', sub: 'desde que empezaste' },
+      { l: 'Este mes', v: thisMonthCount, c: '#059669', bg: '#e5f8ee', sub: thisMonthCount ? 'vas sumando' : 'Aún nada este mes' },
+      { l: 'Categorías', v: catSet.size, c: '#7c3aed', bg: '#f3eeff', sub: 'formas de organizarte' },
+      { l: cfg.numberLabel ? ('Promedio · ' + cfg.numberLabel) : 'Último registro', v: cfg.numberLabel ? numAvg : 0, c: '#d97706', bg: '#fff4e0', sub: cfg.numberLabel ? ('Suma total: ' + numTotal.toLocaleString('es-CO')) : (items[0] && items[0].title ? String(items[0].title).slice(0, 28) : '—'), txt: !cfg.numberLabel },
+    ].forEach(function (m) { %>
+      <div class="tint-tile rounded-xl p-4 nx-lift" style="--tint-bg:<%= m.bg %>"><p class="text-[11px] font-bold text-slate-500 truncate"><%= m.l %></p>
+        <% if (m.txt) { %><p class="mt-1 text-[16px] leading-tight font-extrabold truncate" style="color:<%= m.c %>"><%= m.sub %></p><p class="mt-2 text-[11px] text-slate-500">el más reciente</p><% } else { %>
+        <p class="mt-1 text-[30px] leading-none font-extrabold" style="color:<%= m.c %>" data-count="<%= m.v %>">0</p><p class="mt-2 text-[11px] text-slate-500"><%= m.sub %></p><% } %></div>
+    <% }); %>
   </div>
   <% } %>
 
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 mb-4 items-start">
   <% if (items.length) {
        const catCounts = {};
        items.forEach(it => { const k = it.category || 'General'; catCounts[k] = (catCounts[k] || 0) + 1; });
        var catEntries = Object.entries(catCounts).sort((a,b) => b[1]-a[1]).slice(0, 6);
   %>
-  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up">
-    <h3 class="font-bold text-[15px] mb-3">Registros por categoría</h3>
-    <canvas id="catBarChart" height="80"></canvas>
+  <div class="lg:col-span-5 flex flex-col gap-3 order-2 lg:order-1">
+  <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 fade-up">
+    <h3 class="font-bold text-[14px] mb-2">Registros por categoría</h3>
+    <div class="flex items-center gap-4"><div class="w-[120px] h-[120px] shrink-0"><canvas id="catBarChart" role="img" aria-label="Registros por categoría"></canvas></div>
+      <ul class="flex-1 min-w-0 flex flex-col gap-1.5 text-[12px]"><% catEntries.forEach(function (c, i) { %><li class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:<%= ['#246bfd','#10b981','#f59e0b','#8b5cf6','#f43f5e','#06b6d4'][i % 6] %>"></span><span class="flex-1 truncate font-semibold text-slate-700"><%= c[0] %></span><span class="font-bold text-slate-500"><%= c[1] %></span></li><% }); %></ul></div>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 fade-up fade-d1">
+    <h3 class="font-bold text-[14px] mb-2">Actividad de los últimos 6 meses</h3>
+    <div class="h-[130px]"><canvas id="monthChart" role="img" aria-label="Registros por mes"></canvas></div>
+  </div>
   </div>
   <% } %>
 
-  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
+  <div class="lg:col-span-7 order-1 lg:order-2 bg-white rounded-xl shadow-sm p-4 border border-slate-100 fade-up fade-d1">
     <h3 class="font-bold text-[14.5px] mb-4">Nuevo registro</h3>
     <p class="nx-formintro">Guarda aquí un registro nuevo de <%= cfg.title %>. Después aparecerá en tu historial, justo debajo.</p>
     <form data-main method="post" action="/<%= mod %>" class="bg-slate-50 rounded-xl p-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="sm:col-span-2 lg:col-span-2">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="sm:col-span-2">
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5"><%= cfg.titleLabel %></label>
           <input type="text" name="title" required placeholder="<%= cfg.titleExample || ('Ej.: ' + cfg.titleLabel.toLowerCase()) %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
@@ -74,13 +83,15 @@
       <button class="mt-4 inline-flex items-center gap-1.5 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">Guardar</button>
     </form>
   </div>
+  </div>
 
   <% if (!items.length) { %>
     <%- include('partials/empty', { icon: 'list', title: 'Todavía no tienes registros en ' + cfg.title, text: 'Aquí aparecerá tu historial. Usa el formulario de arriba para guardar el primero.', example: cfg.categoryPlaceholder, action: 'Crear mi primer registro' }) %>
   <% } else { %>
-  <div class="bg-white rounded-xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d2">
-    <% items.forEach(function(it) { %>
-      <div class="flex items-center gap-3.5 py-3">
+  <div class="bg-white rounded-xl shadow-sm px-4 pb-2 border border-slate-100 fade-up fade-d2" data-organize data-page="10">
+    <% const MESX = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']; %>
+    <% items.forEach(function(it) { const idt = it.item_date ? new Date(it.item_date) : null; %>
+      <div data-item data-q="<%= String((it.title||"")+" "+(it.category||"")+" "+(it.notes||"")).toLowerCase() %>" data-chip="<%= it.category || 'General' %>" <% if (idt) { %>data-group="<%= MESX[idt.getMonth()] + ' ' + idt.getFullYear() %>"<% } %> class="flex items-center gap-3.5 py-3 border-b border-slate-100 last:border-0">
         <span class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 text-white" style="box-shadow:0 0 0 6px rgba(99,102,241,0.12)">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><%- cfg.icon %></svg>
         </span>
@@ -100,20 +111,13 @@
 </div>
 <% if (items.length) { %>
 <script>
-  new Chart(document.getElementById('catBarChart'), {
-    type: 'bar',
-    data: {
-      labels: <%- safeJson(catEntries.map(c => c[0])) %>,
-      datasets: [{ data: <%- safeJson(catEntries.map(c => c[1])) %>, backgroundColor: '#246bfd', borderRadius: 8, maxBarThickness: 44 }]
-    },
-    options: {
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
-        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
-      }
-    }
-  });
+  var CL = ['#246bfd','#10b981','#f59e0b','#8b5cf6','#f43f5e','#06b6d4'];
+  new Chart(document.getElementById('catBarChart'), { type: 'doughnut', data: { labels: <%- safeJson(catEntries.map(c => c[0])) %>, datasets: [{ data: <%- safeJson(catEntries.map(c => c[1])) %>, backgroundColor: CL, borderWidth: 2, borderColor: '#fff' }] }, options: { cutout: '64%', responsive: true, maintainAspectRatio: false, animation: { duration: 1100, easing: 'easeOutBack' }, plugins: { legend: { display: false }, tooltip: { padding: 8, cornerRadius: 8, backgroundColor: '#071a43' } } } });
+  <%
+    const mNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], mLab = [], mVal = [];
+    for (let i = 5; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = d.toISOString().slice(0, 7); mLab.push(mNames[d.getMonth()]); mVal.push(items.filter(it => it.item_date && String(it.item_date).slice(0, 7) === k).length); }
+  %>
+  new Chart(document.getElementById('monthChart'), { type: 'bar', data: { labels: <%- safeJson(mLab) %>, datasets: [{ data: <%- safeJson(mVal) %>, backgroundColor: '#246bfd', borderRadius: 6, maxBarThickness: 26 }] }, options: { responsive: true, maintainAspectRatio: false, animation: { duration: 900, delay: function (c) { return c.dataIndex * 80; } }, plugins: { legend: { display: false }, tooltip: { padding: 8, cornerRadius: 8, backgroundColor: '#071a43' } }, scales: { x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 }, color: '#94a3b8' } }, y: { beginAtZero: true, border: { display: false }, grid: { color: '#f1f5f9' }, ticks: { precision: 0, font: { size: 10 }, color: '#94a3b8' } } } } });
 </script>
 <% } %>
 </body>

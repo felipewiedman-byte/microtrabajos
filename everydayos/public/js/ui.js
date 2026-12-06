@@ -46,6 +46,50 @@
     });
     window.addEventListener('pageshow', function () { document.body.classList.remove('nx-leaving'); });
   }
-  function boot() { reveal(); countUp(); bars(); lifts(); transitions(); }
+  /* Organizador genérico de listas: [data-organize] con hijos [data-item]
+     (data-q = texto buscable, data-chip = categoría, data-group = encabezado, p. ej. el mes).
+     Añade buscador, filtros, encabezados por grupo y "Ver más" para que la lista nunca se desborde. */
+  function organize() {
+    document.querySelectorAll('[data-organize]').forEach(function (box) {
+      var items = [].slice.call(box.querySelectorAll(':scope > [data-item]'));
+      if (!items.length) return;
+      var page = Number(box.getAttribute('data-page')) || 8, shown = page, q = '', chip = '';
+      var chips = Array.from(new Set(items.map(function (i) { return i.getAttribute('data-chip') || ''; }).filter(Boolean)));
+      var bar = document.createElement('div'); bar.className = 'nx-org-bar flex flex-wrap items-center gap-2 px-1 pt-3 pb-2';
+      var id = 'org-' + Math.random().toString(36).slice(2, 7);
+      var html = '<label class="sr-only" for="' + id + '">Buscar</label><input id="' + id + '" type="search" placeholder="Buscar…" class="rounded-lg border border-slate-200 px-3 py-1.5 text-[12.5px] w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#246bfd]/30">';
+      if (chips.length > 1 && chips.length < 9) html += '<div class="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar">' + ['Todo'].concat(chips).map(function (c, i) { return '<button type="button" data-c="' + (i ? c.replace(/"/g, '&quot;') : '') + '" class="px-2.5 py-1 rounded-full text-[11px] font-bold ' + (i ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-[#246bfd] text-white') + '">' + c.replace(/</g, '&lt;') + '</button>'; }).join('') + '</div>';
+      html += '<span class="ml-auto text-[11px] font-semibold text-slate-400" data-n></span>';
+      bar.innerHTML = html; box.insertBefore(bar, box.firstChild);
+      var more = document.createElement('button'); more.type = 'button'; more.className = 'block mx-auto my-3 px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[12px] font-bold text-slate-600'; box.appendChild(more);
+      var none = document.createElement('p'); none.className = 'hidden text-center text-[12.5px] text-slate-500 py-5'; none.textContent = 'Nada coincide con tu búsqueda.'; box.appendChild(none);
+      var heads = {};
+      items.forEach(function (it) { var g = it.getAttribute('data-group'); if (g && !heads[g]) { var h = document.createElement('p'); h.className = 'nx-org-head text-[10.5px] font-bold uppercase tracking-wider text-slate-400 px-1 pt-3 pb-1 border-0'; h.textContent = g; heads[g] = h; box.insertBefore(h, it); } });
+      function apply() {
+        var vis = items.filter(function (i) { return (!chip || i.getAttribute('data-chip') === chip) && (!q || (i.getAttribute('data-q') || i.textContent).toLowerCase().indexOf(q) !== -1); });
+        items.forEach(function (i) { i.hidden = true; });
+        vis.slice(0, shown).forEach(function (i) { i.hidden = false; });
+        Object.keys(heads).forEach(function (g) { heads[g].hidden = !vis.slice(0, shown).some(function (i) { return i.getAttribute('data-group') === g; }); });
+        var rest = vis.length - Math.min(vis.length, shown);
+        more.hidden = rest <= 0; more.textContent = 'Ver ' + Math.min(rest, page) + ' más (' + rest + ' restantes)';
+        none.classList.toggle('hidden', !!vis.length); bar.querySelector('[data-n]').textContent = vis.length + ' de ' + items.length;
+        if (items.length <= page && !q && !chip && chips.length < 2) { bar.hidden = true; }
+      }
+      bar.querySelector('input').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); shown = page; apply(); });
+      bar.addEventListener('click', function (e) { var b = e.target.closest('[data-c]'); if (!b) return; chip = b.getAttribute('data-c'); shown = page; bar.querySelectorAll('[data-c]').forEach(function (x) { var on = x === b; x.classList.toggle('bg-[#246bfd]', on); x.classList.toggle('text-white', on); x.classList.toggle('bg-slate-100', !on); x.classList.toggle('text-slate-600', !on); }); apply(); });
+      more.addEventListener('click', function () { shown += page; apply(); });
+      apply();
+    });
+  }
+  function ripples() {
+    document.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest && e.target.closest('button[type=submit], a.bg-\\[\\#246bfd\\], .nx-ripple');
+      if (!b || reduce || b.disabled) return;
+      var r = b.getBoundingClientRect(), d = Math.max(r.width, r.height), w = document.createElement('span');
+      w.className = 'nx-wave'; w.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (e.clientX - r.left - d / 2) + 'px;top:' + (e.clientY - r.top - d / 2) + 'px';
+      if (getComputedStyle(b).position === 'static') b.style.position = 'relative'; b.style.overflow = 'hidden'; b.appendChild(w); setTimeout(function () { w.remove(); }, 650);
+    });
+  }
+  function boot() { ripples(); reveal(); countUp(); bars(); lifts(); transitions(); organize(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

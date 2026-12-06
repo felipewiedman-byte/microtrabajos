@@ -102,9 +102,9 @@
         <%- include('partials/empty', { icon: 'heart', title: 'Todavía no has registrado nada', text: 'Anota tu peso o tus horas de sueño con el formulario de arriba y verás tu evolución aquí.', action: 'Hacer mi primer registro' }) %>
       <% } else { %>
         <% const moodCls = { excelente: 'text-emerald-600 bg-emerald-50', bien: 'text-blue-600 bg-blue-50', regular: 'text-amber-600 bg-amber-50', mal: 'text-rose-600 bg-rose-50' }; %>
-        <div class="divide-y divide-slate-100">
+        <div data-organize data-page="8">
           <% logs.forEach(function(l) { %>
-            <div class="flex items-center gap-3 py-2.5">
+            <div data-item data-q="<%= String(JSON.stringify(l)).toLowerCase().slice(0,200) %>" class="flex items-center gap-3 py-2.5 border-b border-slate-100 last:border-0">
               <div class="w-10 h-10 rounded-xl bg-slate-100 flex flex-col items-center justify-center shrink-0">
                 <span class="text-[9px] text-indigo-600 uppercase font-bold"><%= new Date(l.log_date).toLocaleDateString('es-CO', {month:'short'}) %></span>
                 <span class="text-[14px] font-extrabold"><%= new Date(l.log_date).getDate() %></span>

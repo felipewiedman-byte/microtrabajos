@@ -179,9 +179,9 @@
         <button class="col-span-2 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[12px] px-3 py-2 rounded-lg" type="submit">Registrar</button>
       </form>
       <% if (!sessions.length) { %><p class="relative z-10 text-slate-400 text-[12.5px]">Sin sesiones registradas todavía.</p><% } %>
-      <div class="relative z-10 flex flex-col divide-y divide-slate-100">
+      <div class="relative z-10" data-organize data-page="6">
         <% sessions.forEach(function(s) { %>
-          <div class="flex items-center gap-2.5 py-2">
+          <div data-item data-q="<%= String(JSON.stringify(s)).toLowerCase().slice(0,200) %>" class="flex items-center gap-2.5 py-2 border-b border-slate-100 last:border-0">
             <div class="flex-1 min-w-0">
               <p class="text-[12.5px] font-semibold"><%= s.minutes %> min <% if (s.notes) { %><span class="text-slate-400">· <%= s.notes %></span><% } %></p>
               <p class="text-[10.5px] text-slate-400"><%= new Date(s.session_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>
@@ -200,9 +200,9 @@
           <button class="bg-[#246bfd] text-white font-semibold text-[11px] px-3 py-2 rounded-lg" type="submit">Añadir</button>
         </form>
         <% if (!notes.length) { %><p class="relative z-10 text-slate-400 text-[12px]">Sin notas todavía.</p><% } %>
-        <div class="relative z-10 flex flex-col divide-y divide-slate-100">
+        <div class="relative z-10" data-organize data-page="6">
           <% notes.forEach(function(n) { %>
-            <div class="flex items-center gap-2 py-2">
+            <div data-item data-q="<%= String(n.title).toLowerCase() %>" class="flex items-center gap-2 py-2 border-b border-slate-100 last:border-0">
               <span class="flex-1 text-[12.5px] font-semibold truncate"><%= n.title %></span>
               <form method="post" action="/estudios/notas/<%= n.id %>/delete"><button class="text-[10.5px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
             </div>
@@ -217,9 +217,9 @@
           <button class="bg-[#246bfd] text-white font-semibold text-[11px] px-3 py-2 rounded-lg" type="submit">Añadir</button>
         </form>
         <% if (!materials.length) { %><p class="relative z-10 text-slate-400 text-[12px]">Sin materiales todavía.</p><% } %>
-        <div class="relative z-10 flex flex-col divide-y divide-slate-100">
+        <div class="relative z-10" data-organize data-page="6">
           <% materials.forEach(function(m) { %>
-            <div class="flex items-center gap-2 py-2">
+            <div data-item data-q="<%= String(m.title).toLowerCase() %>" class="flex items-center gap-2 py-2 border-b border-slate-100 last:border-0">
               <% if (m.url) { %><a href="<%= m.url %>" target="_blank" class="flex-1 text-[12.5px] font-semibold text-indigo-600 truncate"><%= m.title %></a><% } else { %><span class="flex-1 text-[12.5px] font-semibold truncate"><%= m.title %></span><% } %>
               <form method="post" action="/estudios/materiales/<%= m.id %>/delete"><button class="text-[10.5px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
             </div>

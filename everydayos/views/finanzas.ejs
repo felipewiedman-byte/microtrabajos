@@ -171,9 +171,10 @@
   <% if (!transactions.length) { %>
 <%- include('partials/empty', { icon: 'money', title: 'Todavía no has registrado movimientos', text: 'Comienza añadiendo tu primer ingreso o gasto. Con eso se llenan tus gráficas y tu balance.', example: 'Gasto · Supermercado · $50.000', action: 'Registrar mi primer movimiento' }) %>
   <% } else { %>
-  <div class="bg-white rounded-xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d3">
-    <% transactions.forEach(function(t) { %>
-      <div class="flex items-center gap-3.5 py-3">
+  <div class="bg-white rounded-xl shadow-sm px-4 pb-2 border border-slate-100 fade-up fade-d3" data-organize data-page="10">
+    <% const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']; %>
+    <% transactions.forEach(function(t) { const td = new Date(t.tx_date); %>
+      <div data-item data-q="<%= String((t.description || '') + ' ' + t.category).toLowerCase() %>" data-chip="<%= t.type === 'ingreso' ? 'Ingresos' : 'Gastos' %>" data-group="<%= MES[td.getMonth()] + ' ' + td.getFullYear() %>" class="flex items-center gap-3.5 py-3 border-b border-slate-100 last:border-0">
         <span class="w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0 <%= t.type === 'ingreso' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600' %>"><%= t.type === 'ingreso' ? '↑' : '↓' %></span>
         <div class="flex-1 min-w-0">
           <p class="text-[13.5px] font-semibold truncate"><%= t.description || t.category %></p>
