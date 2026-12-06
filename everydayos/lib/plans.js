@@ -130,14 +130,23 @@ async function abandon(userId, planId) {
 }
 
 // Productos del catálogo (borrador) que aún no existen en la tienda. Lo usa el admin.
-async function loadCatalog() {
+async function loadCatalog(status) {
   const have = new Set((await db.query('SELECT pack_key FROM products WHERE pack_key IS NOT NULL')).map((r) => r.pack_key));
   let n = 0;
   for (const pk of packs.PACKS) {
     if (have.has(pk.key)) continue;
-    await db.query("INSERT INTO products (type, title, description, content_body, price_cents, currency, is_free, status, pack_key) VALUES (?, ?, ?, ?, ?, 'COP', ?, 'borrador', ?)", [pk.type, pk.title, clip(pk.tagline + ' ' + pk.description, 2000), packs.syllabus(pk), pk.priceCop * 100, pk.priceCop === 0 ? 1 : 0, pk.key]);
+    await db.query("INSERT INTO products (type, title, description, content_body, price_cents, currency, is_free, status, pack_key) VALUES (?, ?, ?, ?, ?, 'COP', ?, ?, ?)", [pk.type, pk.title, clip(pk.tagline + ' ' + pk.description, 2000), packs.syllabus(pk), pk.priceCop * 100, pk.priceCop === 0 ? 1 : 0, status === 'activo' ? 'activo' : 'borrador', pk.key]);
     n++;
   }
+  return n;
+}
+
+// Primera vez: deja los planes ya publicados en la Tienda (una sola vez; si el admin borra uno, no se recrea).
+async function seedOnce() {
+  const st = require('./settings');
+  if (await st.getSetting('packs_seeded')) return 0;
+  const n = await loadCatalog('activo');
+  await st.setSetting('packs_seeded', '1');
   return n;
 }
 
@@ -152,4 +161,4 @@ async function digestText(userId, today) {
   return lines;
 }
 
-module.exports = { activate, view, check, uncheck, setParams, abandon, loadCatalog, digestText, MAX_ACTIVE, addDays };
+module.exports = { activate, view, check, uncheck, setParams, abandon, loadCatalog, seedOnce, digestText, MAX_ACTIVE, addDays };

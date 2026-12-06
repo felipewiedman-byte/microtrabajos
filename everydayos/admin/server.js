@@ -233,8 +233,8 @@ app.get('/productos', requireAdminAuth, async (req, res, next) => {
 // Carga el catálogo de planes guiados como productos en borrador (no se muestran hasta que los actives).
 app.post('/productos/cargar-planes', requireAdminAuth, async (req, res, next) => {
   try {
-    const n = await require('../lib/plans').loadCatalog();
-    res.redirect('/productos?flash=' + encodeURIComponent(n ? `Se cargaron ${n} planes como borrador. Revisa el precio de cada uno y ponlos en “activo” para venderlos.` : 'El catálogo ya estaba cargado.'));
+    const n = await require('../lib/plans').loadCatalog('activo');
+    res.redirect('/productos?flash=' + encodeURIComponent(n ? `Se cargaron ${n} planes en la Tienda. Edita el precio o la imagen de cada uno cuando quieras.` : 'El catálogo ya estaba cargado.'));
   } catch (err) { next(err); }
 });
 

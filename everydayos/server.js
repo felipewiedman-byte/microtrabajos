@@ -1736,6 +1736,7 @@ app.use((err, req, res, next) => {
 
 db.ping()
   .then(() => db.migrate())
+  .then(() => require('./lib/plans').seedOnce().catch((e) => console.error('[planes] catálogo', e.message)))
   .then(() => {
     app.listen(PORT, () => {
       console.log(`NEXORA escuchando en http://localhost:${PORT}`);
