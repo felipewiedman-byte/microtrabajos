@@ -17,15 +17,15 @@
        const catSet = new Set(items.map(it => it.category || 'General'));
   %>
   <div class="grid grid-cols-3 gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
       <p class="text-[18px] font-extrabold text-slate-900"><%= items.length %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Total registros</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
       <p class="text-[18px] font-extrabold text-slate-900"><%= thisMonthCount %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Este mes</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
       <p class="text-[18px] font-extrabold text-slate-900"><%= catSet.size %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Categorías</p>
     </div>
@@ -37,13 +37,13 @@
        items.forEach(it => { const k = it.category || 'General'; catCounts[k] = (catCounts[k] || 0) + 1; });
        var catEntries = Object.entries(catCounts).sort((a,b) => b[1]-a[1]).slice(0, 6);
   %>
-  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up">
+  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up">
     <h3 class="font-bold text-[15px] mb-3">Registros por categoría</h3>
     <canvas id="catBarChart" height="80"></canvas>
   </div>
   <% } %>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
+  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
     <h3 class="font-bold text-[14.5px] mb-4">Nuevo registro</h3>
     <form method="post" action="/<%= mod %>" class="bg-slate-50 rounded-xl p-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -75,11 +75,11 @@
   </div>
 
   <% if (!items.length) { %>
-    <div class="bg-white rounded-2xl shadow-sm p-8 text-center border border-slate-100 fade-up fade-d2">
+    <div class="bg-white rounded-xl shadow-sm p-8 text-center border border-slate-100 fade-up fade-d2">
       <p class="text-slate-400 text-[13.5px]">Aún no tienes registros en <%= cfg.title %>. Usa el formulario de arriba.</p>
     </div>
   <% } else { %>
-  <div class="bg-white rounded-2xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d2">
+  <div class="bg-white rounded-xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d2">
     <% items.forEach(function(it) { %>
       <div class="flex items-center gap-3.5 py-3">
         <span class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 text-white" style="box-shadow:0 0 0 6px rgba(99,102,241,0.12)">

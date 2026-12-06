@@ -12,26 +12,26 @@
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
       <p class="text-[18px] font-extrabold text-slate-900"><%= totalDocs %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Documentos</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
       <p class="text-[18px] font-extrabold text-slate-900"><%= folders.length %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Carpetas</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
       <p class="text-[18px] font-extrabold text-slate-900"><%= (totalBytes / (1024*1024)).toFixed(1) %> MB</p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Almacenado</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center">
+    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
       <p class="text-[18px] font-extrabold <%= expiringSoonCount > 0 ? 'text-amber-600' : 'text-slate-900' %>"><%= expiringSoonCount %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Vencen en 30 días</p>
     </div>
   </div>
 
   <% if (categoryRows.length) { %>
-  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
+  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
     <h3 class="font-bold text-[15px] mb-3">Documentos por categoría</h3>
     <canvas id="docsCategoryChart" height="70"></canvas>
   </div>
@@ -58,7 +58,7 @@
 
   <% if (!q) { %>
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4 fade-up fade-d1">
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[14px] mb-3">⭐ Favoritos</h3>
       <% if (!favorites.length) { %><p class="text-slate-400 text-[12px]">Sin favoritos todavía.</p><% } %>
       <div class="flex flex-col divide-y divide-slate-100">
@@ -69,7 +69,7 @@
         <% }); %>
       </div>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[14px] mb-3">🕒 Recientes</h3>
       <% if (!recent.length) { %><p class="text-slate-400 text-[12px]">Sin documentos todavía.</p><% } %>
       <div class="flex flex-col divide-y divide-slate-100">
@@ -83,7 +83,7 @@
   </div>
   <% } %>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
+  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
     <h3 class="font-bold text-[14.5px] mb-3"><%= q ? ('Resultados para "' + q + '"') : (currentFolder ? currentFolder.name : 'Todos los documentos') %></h3>
     <% if (!documents.length) { %>
       <p class="text-slate-400 text-[13px] text-center py-6">Sin documentos aquí todavía.</p>
@@ -124,7 +124,7 @@
     <% } %>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 fade-up fade-d2">
+  <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 fade-up fade-d2">
     <h3 class="font-bold text-[14.5px] mb-3">Nuevo documento</h3>
     <form method="post" action="/documentos" enctype="multipart/form-data" class="bg-slate-50 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <input type="text" name="title" required placeholder="Título" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]">

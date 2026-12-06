@@ -16,25 +16,25 @@
   %>
 
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
+    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
       <p class="text-[18px] font-extrabold text-slate-900 count-pop"><%= recipes.length %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Recetas</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
+    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
       <p class="text-[18px] font-extrabold text-slate-900 count-pop"><%= Object.keys(planByCell).length %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Comidas planeadas</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
+    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
       <p class="text-[18px] font-extrabold text-slate-900 count-pop"><%= shoppingLists.length %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Listas de compras</p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
+    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center hover:shadow-md transition-shadow">
       <p class="text-[18px] font-extrabold text-slate-900 count-pop"><%= mealTypeCounts.reduce((a,b)=>a+b,0) %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Comidas registradas</p>
     </div>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up">
+  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up">
     <div class="flex items-center justify-between mb-3">
       <h3 class="font-bold text-[15px]">Plan semanal</h3>
       <span class="text-[11px] text-slate-400 font-semibold">Semana del <%= new Date(weekStart).toLocaleDateString('es-CO', {day:'numeric', month:'long'}) %></span>
@@ -88,7 +88,7 @@
   </div>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up fade-d1">
     <% recipes.forEach(function(r) { %>
-      <a href="/nutricion/recetas/<%= r.id %>" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition">
+      <a href="/nutricion/recetas/<%= r.id %>" class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition">
         <% if (r.image_url) { %>
           <div class="h-28 bg-slate-100 bg-cover bg-center" style="background-image:url('<%= r.image_url %>')"></div>
         <% } else { %>
@@ -102,7 +102,7 @@
         </div>
       </a>
     <% }); %>
-    <form method="post" action="/nutricion/recetas" class="bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-3 flex flex-col gap-2 justify-center">
+    <form method="post" action="/nutricion/recetas" class="bg-slate-50 rounded-xl border border-dashed border-slate-200 p-3 flex flex-col gap-2 justify-center">
       <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Nueva receta</p>
       <input type="text" name="title" required placeholder="Nombre" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
       <input type="text" name="category" placeholder="Categoría" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
@@ -112,7 +112,7 @@
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mb-4 fade-up fade-d2">
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[15px] mb-3">Listas de compras</h3>
       <% if (!shoppingLists.length) { %><p class="text-slate-400 text-[12.5px] mb-3">Sin listas todavía.</p><% } %>
       <div class="flex flex-col gap-3 mb-3">
@@ -145,7 +145,7 @@
       </form>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[15px] mb-3">Registro de comidas</h3>
       <form method="post" action="/nutricion/registro" class="bg-slate-50 rounded-xl p-3 mb-3 grid grid-cols-2 gap-2">
         <select name="mealType" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2 sm:col-span-1">
@@ -170,7 +170,7 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 fade-up fade-d2">
+  <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 fade-up fade-d2">
     <h3 class="font-bold text-[15px] mb-3">Distribución de comidas registradas</h3>
     <% if (!mealTypeCounts.reduce((a,b)=>a+b,0)) { %>
       <p class="text-slate-400 text-[12.5px] text-center py-6">Aún no hay suficientes registros para mostrar una distribución.</p>

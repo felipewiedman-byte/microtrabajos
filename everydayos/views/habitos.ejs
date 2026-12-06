@@ -11,7 +11,7 @@
 
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
-  <div class="relative overflow-hidden rounded-2xl mb-4 p-5 fade-up" style="background:#071a43">
+  <div class="relative overflow-hidden rounded-xl mb-4 p-5 fade-up" style="background:#071a43">
     <div class="relative z-10 flex items-center gap-2 mb-3">
       <span class="w-1.5 h-1.5 rounded-full bg-white pulse-dot"></span>
       <p class="text-[10.5px] font-bold text-white/80 tracking-wide">TU CONSTANCIA · EN VIVO</p>
@@ -37,11 +37,11 @@
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mb-4 fade-up fade-d1">
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[15px] mb-3">Cumplimiento por día (esta semana)</h3>
       <div style="height:140px"><canvas id="weekChart"></canvas></div>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[15px] mb-3">Esta semana vs. la anterior</h3>
       <div class="flex items-center justify-around h-[140px]">
         <div class="flex flex-col items-center">
@@ -60,7 +60,7 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
+  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
     <h3 class="font-bold text-[15px] mb-3">Calendario de constancia (últimos 35 días)</h3>
     <div class="grid grid-cols-7 gap-1.5">
       <% calendarDays.forEach(function(d) { %>
@@ -70,7 +70,7 @@
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mb-4 fade-up fade-d3">
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[14.5px] mb-3">Tus hábitos</h3>
       <% if (!habitList.length) { %>
         <p class="text-slate-400 text-[12.5px]">Aún no has registrado hábitos.</p>
@@ -91,7 +91,7 @@
       <% } %>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[14.5px] mb-4">Registrar hábito</h3>
       <form method="post" action="/habitos" class="bg-slate-50 rounded-xl p-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

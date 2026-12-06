@@ -16,19 +16,19 @@
   %>
 
   <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_0.8fr] gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Proyectos activos</p>
       <p class="text-[22px] font-extrabold text-slate-900"><%= byStatus.pendiente.length + byStatus.en_progreso.length %></p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Completados</p>
       <p class="text-[22px] font-extrabold text-slate-900"><%= byStatus.completado.length %></p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <p class="text-slate-500 text-[11.5px] font-semibold mb-2">Total</p>
       <p class="text-[22px] font-extrabold text-slate-900"><%= total %></p>
     </div>
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 flex flex-col items-center justify-center">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col items-center justify-center">
       <div class="w-14 h-14 relative"><canvas id="progressDonut"></canvas>
         <div class="absolute inset-0 flex items-center justify-center text-[12px] font-extrabold"><%= completedPct %>%</div>
       </div>
@@ -36,7 +36,7 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
+  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1">
     <div class="flex items-center gap-2.5 mb-4">
       <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-300 flex items-center justify-center">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M9 11l2 2 4-4" stroke="#fff" stroke-width="2"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="#fff" stroke-width="1.6"/></svg>
@@ -71,13 +71,13 @@
   </div>
 
   <% if (!total) { %>
-    <div class="bg-white rounded-2xl shadow-sm p-8 text-center border border-slate-100 fade-up fade-d2">
+    <div class="bg-white rounded-xl shadow-sm p-8 text-center border border-slate-100 fade-up fade-d2">
       <p class="text-slate-400 text-[13.5px]">Aún no tienes proyectos. Crea el primero arriba.</p>
     </div>
   <% } else { %>
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 fade-up fade-d2">
     <% ['pendiente','en_progreso','completado'].forEach(function(st) { %>
-      <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100">
+      <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
         <div class="flex items-center gap-2 mb-3">
           <span class="w-2.5 h-2.5 rounded-full" style="background:<%= STATUS_COLOR[st] %>"></span>
           <h3 class="font-bold text-[13.5px]"><%= STATUS_LABEL[st] %></h3>
