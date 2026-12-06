@@ -488,6 +488,7 @@ const USER_COLUMNS = [
   { name: 'avatar_path', ddl: 'ADD COLUMN avatar_path VARCHAR(200) NULL' },
   { name: 'banner_path', ddl: 'ADD COLUMN banner_path VARCHAR(200) NULL' },
   { name: 'phone', ddl: 'ADD COLUMN phone VARCHAR(30) NULL' },
+  { name: 'weight_kg', ddl: 'ADD COLUMN weight_kg DECIMAL(5,1) NULL' },
 ];
 
 // Columna aditiva: define por día de la semana + hora + ejercicios una
@@ -506,6 +507,7 @@ const EXTRA_COLUMNS = [
   { table: 'user_prefs', name: 'email_budget', ddl: 'ADD COLUMN email_budget TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'user_prefs', name: 'email_plans', ddl: 'ADD COLUMN email_plans TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'user_prefs', name: 'last_plan_mail', ddl: 'ADD COLUMN last_plan_mail DATE NULL' },
+  { table: 'meal_logs', name: 'kcal', ddl: 'ADD COLUMN kcal INT NULL' },
   { table: 'household_items', name: 'notified', ddl: 'ADD COLUMN notified TINYINT(1) NOT NULL DEFAULT 0' },
   { table: 'household_items', name: 'reminded_for', ddl: 'ADD COLUMN reminded_for DATE NULL' },
 ];

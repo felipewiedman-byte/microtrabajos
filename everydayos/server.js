@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const express = require('express');
 const session = require('express-session');
 const path = require('path');
+const health = require('./lib/health');
 const multer = require('multer');
 
 const db = require('./lib/db');
@@ -847,7 +848,7 @@ app.get('/nutricion', requireAuth, async (req, res, next) => {
       db.query('SELECT * FROM meal_plan_items WHERE user_id = ? AND week_start = ?', [uid, weekStart]),
       db.query('SELECT * FROM shopping_lists WHERE user_id = ? ORDER BY created_at DESC', [uid]),
       db.query('SELECT * FROM meal_logs WHERE user_id = ? ORDER BY log_date DESC, id DESC LIMIT 8', [uid]),
-      db.query('SELECT meal_type, COUNT(*) AS c FROM meal_logs WHERE user_id = ? GROUP BY meal_type', [uid]),
+      db.query('SELECT meal_type, COUNT(*) AS c, COALESCE(SUM(CASE WHEN log_date = CURDATE() THEN kcal END), 0) AS kcal_today FROM meal_logs WHERE user_id = ? GROUP BY meal_type', [uid]),
     ]);
     const mealTypeCounts = MEAL_TYPES.map((mt) => {
       const row = mealTypeRows.find((r) => r.meal_type === mt);
@@ -875,6 +876,7 @@ app.get('/nutricion', requireAuth, async (req, res, next) => {
       itemsByList,
       recentLogs,
       mealTypeCounts,
+      kcalToday: (mealTypeRows || []).reduce((a, r) => a + Number(r.kcal_today || 0), 0),
       flash: req.query.flash || null,
     });
   } catch (err) { next(err); }
@@ -987,10 +989,24 @@ app.post('/nutricion/items/:id/delete', requireAuth, async (req, res) => {
   res.redirect('/nutricion');
 });
 
+// Vista previa en vivo de calorías mientras el usuario escribe (cálculo local, sin servicios externos).
+app.get('/api/estimar', requireAuth, (req, res) => {
+  const q = String(req.query.q || '').slice(0, 200);
+  if (req.query.tipo === 'actividad') {
+    const b = health.estimateBurn(q, req.query.min, res.locals.user && res.locals.user.weight_kg);
+    return res.json({ kcal: b.kcal, known: b.known, defaultWeight: !!b.defaultWeight });
+  }
+  const m = health.estimateMeal(q);
+  res.json({ kcal: m.kcal, items: m.items.map((i) => i.name) });
+});
+
 app.post('/nutricion/registro', requireAuth, async (req, res) => {
   const { logDate, mealType, title } = req.body;
   if (!MEAL_TYPES.includes(mealType) || !title || !title.trim()) return res.redirect('/nutricion');
-  await db.query('INSERT INTO meal_logs (user_id, log_date, meal_type, title) VALUES (?, ?, ?, ?)', [req.session.userId, logDate || new Date().toISOString().slice(0, 10), mealType, title.trim()]);
+  // Calorías: las que escribe el usuario o, si las deja vacías, la estimación automática del texto.
+  const manual = parseInt(req.body.kcal, 10);
+  const kcal = manual > 0 && manual < 10000 ? manual : health.estimateMeal(title).kcal;
+  await db.query('INSERT INTO meal_logs (user_id, log_date, meal_type, title, kcal) VALUES (?, ?, ?, ?, ?)', [req.session.userId, logDate || new Date().toISOString().slice(0, 10), mealType, title.trim(), kcal]);
   res.redirect('/nutricion');
 });
 
@@ -1780,7 +1796,21 @@ app.get('/:mod', requireAuth, async (req, res, next) => {
       'SELECT * FROM module_items WHERE user_id = ? AND module = ? ORDER BY item_date IS NULL, item_date DESC, id DESC',
       [req.session.userId, req.params.mod]
     );
-    res.render('module', { user: res.locals.user, mod: req.params.mod, cfg, items, flash: req.query.flash || null });
+    let burn = null;
+    if (req.params.mod === 'fitness') {
+      const wk = res.locals.user && res.locals.user.weight_kg;
+      const weekAgo = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+      burn = { week: 0, today: 0, defaultWeight: !(Number(wk) > 20) };
+      const today = new Date().toISOString().slice(0, 10);
+      items.forEach((it) => {
+        const b = health.estimateBurn((it.title || '') + ' ' + (it.category || ''), it.number_value, wk);
+        it.kcal = b.kcal;
+        const d = (it.item_date || it.created_at) ? new Date(it.item_date || it.created_at).toISOString().slice(0, 10) : '';
+        if (b.kcal && d >= weekAgo) burn.week += b.kcal;
+        if (b.kcal && d === today) burn.today += b.kcal;
+      });
+    }
+    res.render('module', { user: res.locals.user, mod: req.params.mod, cfg, items, burn, flash: req.query.flash || null });
   } catch (err) { next(err); }
 });
 

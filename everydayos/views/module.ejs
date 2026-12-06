@@ -36,12 +36,12 @@
   <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 fade-up fade-d1 mb-3">
     <h3 class="font-bold text-[14.5px] mb-1">Nuevo registro</h3>
     <p class="nx-formintro">Guarda aquí un registro nuevo de <%= cfg.title %>. Después aparecerá en tu historial, justo debajo.</p>
-    <form data-main method="post" action="/<%= mod %>" class="bg-slate-50 rounded-xl p-4">
+    <form data-main method="post" action="/<%= mod %>" <% if (mod === 'fitness') { %>data-estimar="actividad" <% } %>class="bg-slate-50 rounded-xl p-4">
       <% const F = 'w-full h-[42px] rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500', L = 'block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5'; %>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
         <div class="sm:col-span-2 lg:col-span-<%= cfg.numberLabel ? 4 : 5 %>">
           <label class="<%= L %>"><%= cfg.titleLabel %></label>
-          <input type="text" name="title" required placeholder="<%= cfg.titleExample || ('Ej.: ' + cfg.titleLabel.toLowerCase()) %>" class="<%= F %>">
+          <input type="text" name="title" required <% if (mod === 'fitness') { %>data-est-q <% } %>placeholder="<%= cfg.titleExample || ('Ej.: ' + cfg.titleLabel.toLowerCase()) %>" class="<%= F %>">
         </div>
         <div class="lg:col-span-3">
           <label class="<%= L %>"><%= cfg.categoryLabel %></label>
@@ -54,7 +54,7 @@
         <% if (cfg.numberLabel) { %>
         <div class="lg:col-span-3">
           <label class="<%= L %>"><%= cfg.numberLabel %></label>
-          <input type="number" step="<%= cfg.numberStep %>" name="numberValue" placeholder="Ej.: <%= cfg.numberStep === '1' ? '30' : '1.5' %>" class="<%= F %>">
+          <input type="number" step="<%= cfg.numberStep %>" name="numberValue" <% if (mod === 'fitness') { %>data-est-min <% } %> placeholder="Ej.: <%= cfg.numberStep === '1' ? '30' : '1.5' %>" class="<%= F %>">
         </div>
         <% } %>
         <div class="sm:col-span-2 lg:col-span-9">
@@ -65,8 +65,15 @@
           <button class="w-full inline-flex items-center justify-center gap-1.5 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">Guardar</button>
         </div>
       </div>
+      <% if (mod === 'fitness') { %><p data-est-out class="mt-2 text-[12px] text-slate-500">Escribe la actividad y los minutos: calculo las calorías quemadas automáticamente.</p><% } %>
     </form>
   </div>
+  <% if (typeof burn !== 'undefined' && burn) { %>
+  <div class="grid grid-cols-2 gap-3 mb-3">
+    <div class="bg-white rounded-xl border border-slate-100 px-4 py-3"><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Quemadas hoy</p><p class="text-[20px] font-extrabold text-emerald-700">≈ <%= burn.today.toLocaleString('es-CO') %> <span class="text-[12px] font-semibold text-slate-500">kcal</span></p></div>
+    <div class="bg-white rounded-xl border border-slate-100 px-4 py-3"><p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Últimos 7 días</p><p class="text-[20px] font-extrabold text-emerald-700">≈ <%= burn.week.toLocaleString('es-CO') %> <span class="text-[12px] font-semibold text-slate-500">kcal</span></p></div>
+  </div>
+  <% } %>
 
   <% if (!items.length) { %>
     <%- include('partials/empty', { icon: 'list', title: 'Todavía no tienes registros en ' + cfg.title, text: 'Aquí aparecerá tu historial. Usa el formulario de arriba para guardar el primero.', example: cfg.categoryPlaceholder, action: 'Crear mi primer registro' }) %>
@@ -85,6 +92,7 @@
             <%= it.category || 'General' %><% if (it.item_date) { %> · <%= new Date(it.item_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %><% if (it.notes) { %> · <%= it.notes %><% } %>
           </p>
         </div>
+        <% if (it.kcal) { %><span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 rounded px-1.5 py-0.5">≈ <%= it.kcal %> kcal</span><% } %>
         <% if (it.number_value !== null) { %><span class="text-[13px] font-bold text-indigo-600"><%= Number(it.number_value).toLocaleString('es-CO') %></span><% } %>
         <form method="post" action="/<%= mod %>/<%= it.id %>/delete"><button class="text-[12px] text-slate-400 hover:text-rose-600 font-semibold px-2" type="submit">Eliminar</button></form>
       </div>
@@ -123,5 +131,6 @@
   new Chart(document.getElementById('monthChart'), { type: 'bar', data: { labels: <%- safeJson(mLab) %>, datasets: [{ data: <%- safeJson(mVal) %>, backgroundColor: '#246bfd', borderRadius: 6, maxBarThickness: 26 }] }, options: { responsive: true, maintainAspectRatio: false, animation: { duration: 900, delay: function (c) { return c.dataIndex * 80; } }, plugins: { legend: { display: false }, tooltip: { padding: 8, cornerRadius: 8, backgroundColor: '#071a43' } }, scales: { x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 }, color: '#94a3b8' } }, y: { beginAtZero: true, border: { display: false }, grid: { color: '#f1f5f9' }, ticks: { precision: 0, font: { size: 10 }, color: '#94a3b8' } } } } });
 </script>
 <% } %>
+<% if (mod === 'fitness') { %><script src="/js/estimar.js?v=<%= typeof assetV !== "undefined" ? assetV : 1 %>" defer></script><% } %>
 </body>
 </html>

@@ -47,6 +47,8 @@
           <input id="pf-name" name="name" value="<%= user.name %>" required minlength="2" maxlength="80" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"></div>
         <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5" for="pf-phone">Teléfono (opcional)</label>
           <input id="pf-phone" name="phone" value="<%= user.phone || '' %>" maxlength="30" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"></div>
+        <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5" for="pf-weight">Peso en kg (para calcular calorías)</label>
+          <input id="pf-weight" name="weight" inputmode="decimal" value="<%= user.weight_kg || '' %>" maxlength="6" placeholder="70" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"></div>
         <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Correo</label>
           <input value="<%= user.email %>" disabled class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13.5px] text-slate-500"></div>
         <button class="self-start bg-[#1e3a8a] text-white text-[13px] font-semibold rounded-lg px-4 py-2" type="submit">Guardar datos</button>

@@ -156,21 +156,24 @@
     <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[15px] mb-3">Registro de comidas</h3>
       <p class="nx-formintro">Anota qué comiste hoy para llevar el control de tus comidas.</p>
-      <form method="post" action="/nutricion/registro" class="bg-slate-50 rounded-xl p-3 mb-3 grid grid-cols-2 gap-2">
+      <form method="post" action="/nutricion/registro" data-estimar="comida" class="bg-slate-50 rounded-xl p-3 mb-3 grid grid-cols-2 gap-2">
         <select name="mealType" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2 sm:col-span-1">
           <% mealTypes.forEach(function(mt) { %><option value="<%= mt %>"><%= MEAL_LABEL[mt] %></option><% }); %>
         </select>
         <input type="date" name="logDate" value="<%= new Date().toISOString().slice(0,10) %>" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px]">
-        <input type="text" name="title" required placeholder="¿Qué comiste?" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2">
+        <input type="text" name="title" id="mealTitle" data-est-q required placeholder="¿Qué comiste? Ej.: 2 huevos, arepa con queso y café" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2">
+        <input type="number" name="kcal" id="mealKcal" data-est-kcal min="1" max="9999" placeholder="kcal (auto)" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px]">
+        <p id="mealHint" data-est-out class="text-[11px] text-slate-500 self-center">Calculo las calorías por ti mientras escribes.</p>
         <button class="col-span-2 bg-[#246bfd] hover:bg-[#1455d9] transition-colors text-white font-semibold text-[12px] px-3 py-2 rounded-lg" type="submit">Registrar</button>
       </form>
+      <% if (typeof kcalToday !== 'undefined' && kcalToday > 0) { %><p class="text-[12.5px] mb-2"><span class="font-bold text-slate-900"><%= Number(kcalToday).toLocaleString('es-CO') %> kcal</span> <span class="text-slate-500">consumidas hoy (estimado)</span></p><% } %>
       <% if (!recentLogs.length) { %><p class="text-slate-400 text-[12.5px]">Sin comidas registradas todavía.</p><% } %>
       <div data-organize data-page="8">
         <% recentLogs.forEach(function(lg) { %>
           <div data-item data-q="<%= String(JSON.stringify(lg)).toLowerCase().slice(0,200) %>" class="flex items-center gap-2.5 py-2 border-b border-slate-100 last:border-0">
             <div class="flex-1 min-w-0">
               <p class="text-[12.5px] font-semibold truncate"><%= lg.title %></p>
-              <p class="text-[10.5px] text-slate-400"><%= MEAL_LABEL[lg.meal_type] %> · <%= new Date(lg.log_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>
+              <p class="text-[10.5px] text-slate-400"><%= MEAL_LABEL[lg.meal_type] %> · <%= new Date(lg.log_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% if (lg.kcal) { %> · ≈ <%= lg.kcal %> kcal<% } %></p>
             </div>
             <form method="post" action="/nutricion/registro/<%= lg.id %>/delete"><button class="text-[10.5px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
           </div>
@@ -208,5 +211,6 @@
   });
 </script>
 <% } %>
+<script src="/js/estimar.js?v=<%= typeof assetV !== "undefined" ? assetV : 1 %>" defer></script>
 </body>
 </html>

@@ -44,7 +44,7 @@ async function verifyLogin(email, password) {
 }
 
 async function getUserById(id) {
-  const rows = await db.query('SELECT id, name, email, plan, is_suspended, created_at, avatar_path, banner_path, phone FROM users WHERE id = ?', [id]);
+  const rows = await db.query('SELECT id, name, email, plan, is_suspended, created_at, avatar_path, banner_path, phone, weight_kg FROM users WHERE id = ?', [id]);
   return rows[0] || null;
 }
 

@@ -10,7 +10,7 @@
     "start:admin": "node admin/server.js",
     "dev": "node --watch server.js",
     "build:css": "tailwindcss -c tailwind.config.js -i tailwind.in.css -o public/css/tw.css --minify",
-    "test": "node test/basic.test.js && node test/logic.test.js && node test/guide.test.js && node test/dues.test.js && node test/weekly.test.js && node test/household.test.js && node test/brand.test.js && node test/budget.test.js && node test/savings.test.js && node test/debts.test.js && node test/packs.test.js && node test/audit.test.js && node test/perf-guard.test.js"
+    "test": "node test/basic.test.js && node test/logic.test.js && node test/guide.test.js && node test/dues.test.js && node test/weekly.test.js && node test/household.test.js && node test/brand.test.js && node test/budget.test.js && node test/savings.test.js && node test/debts.test.js && node test/packs.test.js && node test/audit.test.js && node test/health.test.js && node test/perf-guard.test.js"
   },
   "engines": {
     "node": ">=18.17"

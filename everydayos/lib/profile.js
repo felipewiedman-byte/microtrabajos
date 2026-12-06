@@ -38,8 +38,10 @@ function mount(app, { requireAuth, db }) {
     try {
       const name = String(req.body.name || '').trim().replace(/\s+/g, ' ').slice(0, 80);
       const phone = String(req.body.phone || '').trim().replace(/[^\d+()\-\s]/g, '').slice(0, 30);
+      const wRaw = parseFloat(String(req.body.weight || '').replace(',', '.'));
+      const weight = wRaw >= 20 && wRaw <= 400 ? Math.round(wRaw * 10) / 10 : null;
       if (name.length < 2) return res.redirect('/perfil?error=' + encodeURIComponent('El nombre debe tener al menos 2 letras.'));
-      await db.query('UPDATE users SET name = ?, phone = ? WHERE id = ?', [name, phone || null, req.session.userId]);
+      await db.query('UPDATE users SET name = ?, phone = ?, weight_kg = ? WHERE id = ?', [name, phone || null, weight, req.session.userId]);
       back(res, 'Datos guardados.');
     } catch (e) { next(e); }
   });
