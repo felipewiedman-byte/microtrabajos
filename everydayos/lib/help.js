@@ -213,15 +213,6 @@ const PAGES = {
     faq: [{ q: '¿A qué correo llegan?', a: 'Al correo con el que te registraste.' }],
     keywords: ['avisos', 'correo', 'email', 'notificaciones', 'alertas'],
   },
-  telegram: {
-    label: 'Telegram', icon: 'bot', path: '/telegram',
-    intro: 'Anota gastos, ingresos y tareas desde Telegram escribiendo un mensaje corto, sin abrir NEXORA.',
-    does: ['Vincular tu Telegram con un código de un solo uso.', 'Escribir "almuerzo 18000" y que quede como gasto.', 'Consultar tu día y tus facturas desde el chat.'],
-    steps: [{ sel: '@form', title: 'Genera tu código', text: 'Pulsa el botón, abre el bot en Telegram y envíale el código.' }],
-    tips: ['El código dura 15 minutos y sirve una sola vez.', 'Solo responde en chats privados que tú vinculaste.'],
-    faq: [{ q: '¿Cómo registro un ingreso?', a: 'Escribe "ingreso 500000 salario" o "+500000 salario".' }, { q: '¿Y una tarea?', a: 'Escribe "tarea llamar al banco mañana".' }],
-    keywords: ['telegram', 'bot', 'rapido', 'mensaje', 'chat'],
-  },
   tienda: {
     label: 'Tienda', icon: 'store', path: '/tienda',
     intro: 'Encuentra rutinas, recetas, cursos y planes ya preparados. Al obtenerlos se agregan solos a la sección que les corresponde.',
@@ -245,11 +236,7 @@ const PAGES = {
 const MODULE_HELP = {
   fitness: ['Fitness', 'fit', 'Registra tus entrenamientos y tu actividad física: qué hiciste, cuánto duró y cuándo.', 'Anota una actividad, por ejemplo "Caminata" con su duración en minutos.', ['fitness', 'ejercicio', 'entrenamiento', 'gimnasio', 'rutina de ejercicio']],
   hogar: ['Familia y hogar', 'home2', 'Lleva las tareas y pendientes de tu casa y tu familia.', 'Anota algo pendiente del hogar, por ejemplo "Pagar el recibo de luz".', ['hogar', 'casa', 'familia']],
-  relaciones: ['Relaciones', 'heart', 'Acuérdate de las personas importantes y de cada cuándo hablar con ellas.', 'Anota a una persona o un recordatorio, por ejemplo "Llamar a mamá".', ['relaciones', 'contactos', 'amigos', 'pareja']],
   viajes: ['Viajes', 'plane', 'Planea tus viajes y controla su presupuesto.', 'Anota un destino con su fecha y presupuesto.', ['viaje', 'viajes', 'vacaciones', 'destino']],
-  vehiculos: ['Vehículos', 'car', 'Controla el mantenimiento y los gastos de tus vehículos.', 'Anota un mantenimiento o gasto, por ejemplo "Cambio de aceite".', ['vehiculo', 'vehiculos', 'carro', 'moto', 'mantenimiento']],
-  mascotas: ['Mascotas', 'paw', 'Cuida a tus mascotas: vacunas, citas con el veterinario y cuidados.', 'Anota un cuidado, por ejemplo "Vacuna de Luna".', ['mascota', 'mascotas', 'perro', 'gato', 'veterinario']],
-  entretenimiento: ['Entretenimiento', 'film', 'Lleva tu lista de series, películas y planes de ocio.', 'Anota algo que quieras ver o hacer.', ['serie', 'series', 'pelicula', 'peliculas', 'ocio', 'entretenimiento']],
   objetivos: ['Objetivos', 'target', 'Define tus metas personales y mide su avance.', 'Escribe una meta y su progreso en porcentaje.', ['objetivo', 'objetivos', 'meta', 'metas']],
 };
 Object.entries(MODULE_HELP).forEach(([key, [label, icon, intro, example, keywords]]) => {

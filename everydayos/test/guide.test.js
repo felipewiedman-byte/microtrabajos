@@ -38,7 +38,6 @@ const asks = [
   ['para qué sirve el calendario', 'calendario'],
   ['quiero agregar un hábito', 'habitos'],
   ['donde veo mis graficas', 'estadisticas'],
-  ['mi perro necesita una vacuna', 'mascotas'],
   ['como subo un documento', 'documentos'],
 ];
 asks.forEach(([q, section]) => t(`asistente: "${q}" lleva a ${section}`, () => {

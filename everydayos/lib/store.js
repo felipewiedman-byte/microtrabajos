@@ -14,8 +14,8 @@ const schedule = require('./schedule');
 // únicamente en "Mis compras".
 
 const MODULE_ITEM_TYPES = new Set([
-  'fitness', 'habitos', 'trabajo', 'hogar', 'relaciones',
-  'viajes', 'vehiculos', 'mascotas', 'entretenimiento', 'objetivos',
+  'fitness', 'habitos', 'trabajo', 'hogar',
+  'viajes', 'objetivos',
 ]);
 
 function truncate(text, max) {

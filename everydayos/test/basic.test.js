@@ -122,6 +122,7 @@ async function run() {
   await render('tareas.ejs', {
     user: fakeUser,
     flash: null,
+    taskTotal: 4, doneTotal: 1, hiddenDone: 0, extraAreas: [],
     tasks: [
       { id: 1, title: 'Pagar arriendo', is_done: 0, priority: 'alta', area: 'Hogar', due_date: '2026-12-05' },
       { id: 2, title: 'Factura vencida', is_done: 0, priority: 'alta', area: 'Finanzas', due_date: '2026-11-20' },
@@ -131,7 +132,7 @@ async function run() {
   });
   console.log('ok - tareas.ejs renders');
 
-  await render('tareas.ejs', { user: fakeUser, flash: null, tasks: [] });
+  await render('tareas.ejs', { user: fakeUser, flash: null, tasks: [], taskTotal: 0, doneTotal: 0, hiddenDone: 0, extraAreas: [] });
   console.log('ok - tareas.ejs renders with empty state');
 
   await render('calendario.ejs', {
@@ -144,6 +145,7 @@ async function run() {
   await render('finanzas.ejs', {
     user: fakeUser,
     flash: null,
+    catTotals: { Comida: 50000 }, totalTx: 1, showAll: false,
     balance: 50000,
     income: 100000,
     expense: 50000,
@@ -166,6 +168,7 @@ async function run() {
   await render('finanzas.ejs', {
     user: fakeUser,
     flash: null,
+    catTotals: {}, totalTx: 0, showAll: false,
     balance: 0,
     income: 0,
     expense: 0,

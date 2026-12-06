@@ -100,7 +100,7 @@ const SCHEDULE = JSON.stringify([
     assert.strictEqual(into('module_items').length, 1);
   });
   await t('hogar/viajes/etc. también guardan el ítem del módulo', async () => {
-    for (const type of ['hogar', 'viajes', 'mascotas', 'objetivos', 'trabajo']) {
+    for (const type of ['hogar', 'viajes', 'objetivos', 'trabajo']) {
       calls.length = 0;
       await store.unlockProductContent(7, P({ type }));
       assert.strictEqual(into('module_items')[0].params[1], type);
