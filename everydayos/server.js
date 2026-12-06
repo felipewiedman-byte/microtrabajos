@@ -139,7 +139,11 @@ app.post('/logout', (req, res) => {
 app.get('/dashboard', requireAuth, async (req, res, next) => {
   try {
     const stats = await computeDashboard(req.session.userId);
-    res.render('dashboard', { user: res.locals.user, stats });
+    const today = duesLib.localToday();
+    const dueRows = await db.query('SELECT id, title, category, amount, due_date, pay_url FROM dues WHERE user_id = ? AND is_paid = 0 ORDER BY due_date ASC, id ASC LIMIT 4', [req.session.userId]);
+    const [dueCount] = await db.query('SELECT COUNT(*) AS n FROM dues WHERE user_id = ?', [req.session.userId]);
+    const upcomingDues = dueRows.map((d) => { const iso = String(d.due_date).slice(0, 10); return Object.assign({}, d, { iso, days: duesLib.daysBetween(today, iso), label: duesLib.dueLabel(iso, today) }); });
+    res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues: Number(dueCount.n) > 0 });
   } catch (err) { next(err); }
 });
 
