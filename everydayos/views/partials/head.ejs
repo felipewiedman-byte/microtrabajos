@@ -29,6 +29,8 @@
   @keyframes glowPulse { 0%,100% { box-shadow:0 0 0 0 rgba(99,102,241,.35), 0 8px 24px -8px rgba(99,102,241,.25); } 50% { box-shadow:0 0 0 6px rgba(99,102,241,.08), 0 10px 30px -6px rgba(99,102,241,.35); } }
   @keyframes countPop { from { opacity:0; transform:scale(.85); } to { opacity:1; transform:scale(1); } }
   @keyframes gradientShift { 0% { background-position:0% 50%; } 50% { background-position:100% 50%; } 100% { background-position:0% 50%; } }
+  @keyframes ringPop { 0% { opacity:0; transform:scale(.6) rotate(-90deg); } 70% { transform:scale(1.05) rotate(0deg); } 100% { opacity:1; transform:scale(1) rotate(0deg); } }
+  .habit-ring { background:conic-gradient(var(--ring-color) calc(var(--ring-pct) * 3.6deg), #eef1f7 0deg); opacity:0; animation: ringPop .7s cubic-bezier(.2,.9,.3,1.1) forwards; }
   .fade-up { opacity:0; animation: fadeUp .55s ease forwards; }
   .fade-d1 { animation-delay: .06s; } .fade-d2 { animation-delay: .12s; } .fade-d3 { animation-delay: .18s; }
   .fade-d4 { animation-delay: .24s; } .fade-d5 { animation-delay: .3s; } .fade-d6 { animation-delay: .36s; }

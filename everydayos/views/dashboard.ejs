@@ -39,7 +39,8 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 mb-4 fade-up fade-d1">
+  <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 mt-1 fade-up fade-d1">Accesos rápidos</p>
+  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 mb-6 fade-up fade-d1">
     <% const quickActions = [
       { href: '/tareas', label: 'Nueva tarea', icon: '<path d="M5 12l4 4 10-10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>', color: '#246bfd' },
       { href: '/calendario', label: 'Nuevo evento', icon: '<rect x="4" y="6" width="16" height="14" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M4 10h16M8 4v4M16 4v4" stroke="#fff" stroke-width="1.6"/>', color: '#8b5cf6' },
@@ -59,7 +60,8 @@
     <% }); %>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
+  <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 fade-up fade-d2">Tus métricas</p>
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-3 border border-slate-100 fade-up fade-d2">
     <div class="flex items-center justify-between mb-3">
       <h3 class="font-bold text-[14.5px]">Resumen de hoy</h3>
       <a href="/estadisticas" class="text-[11.5px] text-[#246bfd] font-bold">Ver detalle →</a>
@@ -92,7 +94,7 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up fade-d2">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 fade-up fade-d2">
     <div class="vivid-card bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all" style="--vc-grad:linear-gradient(135deg,#10b981,#06b6d4)">
       <div class="flex items-center gap-2.5 mb-3 relative z-10">
         <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-md" style="background:linear-gradient(135deg,#10b981,#06b6d4)">
@@ -116,14 +118,14 @@
         </span>
         <span class="text-slate-500 text-[12px] font-semibold leading-tight">Objetivo actual</span>
       </div>
-      <p class="text-[14px] font-extrabold text-slate-900 truncate relative z-10"><%= stats.objectiveItem ? stats.objectiveItem.title : 'Sin objetivo activo' %></p>
+      <p class="text-[14px] font-extrabold text-slate-900 truncate relative z-10"><%= stats.objectiveItem ? stats.objectiveItem.title : 'Aún sin definir' %></p>
       <% if (stats.objectiveItem && stats.objectiveItem.number_value !== null) { %>
         <div class="mt-2 flex items-center gap-2 relative z-10">
           <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full" style="background:linear-gradient(90deg,#6366f1,#a855f7);width:<%= Math.min(stats.objectiveItem.number_value, 100) %>%"></div></div>
           <span class="text-[11px] font-bold text-slate-400"><%= stats.objectiveItem.number_value %>%</span>
         </div>
       <% } else { %>
-        <p class="mt-2 text-[11px] text-slate-400 relative z-10">Crea uno en Objetivos</p>
+        <a href="/estudios" class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#6366f1] relative z-10">+ Crear objetivo →</a>
       <% } %>
     </div>
 
@@ -135,7 +137,11 @@
         <span class="text-slate-500 text-[12px] font-semibold leading-tight">Racha de hábitos</span>
       </div>
       <p class="text-[20px] font-extrabold text-slate-900 relative z-10 count-pop"><%= stats.habitStreak %> <span class="text-slate-400 text-[13px] font-semibold">día<%= stats.habitStreak === 1 ? '' : 's' %></span></p>
-      <p class="mt-2 text-[11px] text-slate-400 relative z-10"><%= stats.habitStreak ? '🔥 Sigue así, no la rompas' : 'Registra un hábito hoy' %></p>
+      <% if (stats.habitStreak) { %>
+        <p class="mt-2 text-[11px] text-slate-400 relative z-10">🔥 Sigue así, no la rompas</p>
+      <% } else { %>
+        <a href="/habitos" class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#f59e0b] relative z-10">+ Registrar hábito →</a>
+      <% } %>
     </div>
 
     <div class="vivid-card bg-white rounded-2xl shadow-sm p-4 border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all" style="--vc-grad:linear-gradient(135deg,#ec4899,#f43f5e)">
@@ -145,12 +151,13 @@
         </span>
         <span class="text-slate-500 text-[12px] font-semibold leading-tight">Tu actividad</span>
       </div>
-      <p class="text-[20px] font-extrabold text-slate-900 relative z-10 count-pop"><%= stats.activityChangePct === null ? '—' : (stats.activityChangePct >= 0 ? '+' : '') + stats.activityChangePct + '%' %></p>
-      <p class="mt-2 text-[11px] text-slate-400 relative z-10">vs. semana anterior</p>
+      <p class="text-[20px] font-extrabold text-slate-900 relative z-10 count-pop"><%= stats.activityChangePct === null ? '✨ Nuevo' : (stats.activityChangePct >= 0 ? '+' : '') + stats.activityChangePct + '%' %></p>
+      <p class="mt-2 text-[11px] text-slate-400 relative z-10"><%= stats.activityChangePct === null ? 'Aún no hay semana anterior para comparar' : 'vs. semana anterior' %></p>
     </div>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-4 fade-up fade-d3 items-stretch">
+  <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 fade-up fade-d3">Tu día a día</p>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-6 fade-up fade-d3 items-stretch">
     <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 flex flex-col">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-bold text-[15px]">Tu día</h3>
@@ -181,10 +188,10 @@
         <a href="/habitos" class="text-[11.5px] text-indigo-600 font-bold">Ver todos →</a>
       </div>
       <div class="flex-1 grid grid-cols-4 gap-2">
-        <% ringData.forEach(function(r){ %>
+        <% ringData.forEach(function(r, i){ %>
           <div class="flex flex-col items-center">
-            <div class="w-[58px] h-[58px] rounded-full flex items-center justify-center text-[11px] font-extrabold text-slate-900 shadow-md" style="background:conic-gradient(<%= r.color %> <%= r.pct*3.6 %>deg, #eef1f7 0deg); box-shadow:0 0 0 3px #fff, 0 2px 10px -2px <%= r.color %>66;">
-              <div class="w-[46px] h-[46px] rounded-full bg-white flex items-center justify-center"><%= r.pct %>%</div>
+            <div class="habit-ring w-[58px] h-[58px] rounded-full flex items-center justify-center text-[11px] font-extrabold text-slate-900 shadow-md" style="--ring-color:<%= r.color %>; --ring-pct:<%= r.pct %>; animation-delay:<%= i * 120 %>ms; box-shadow:0 0 0 3px #fff, 0 2px 10px -2px <%= r.color %>66;">
+              <div class="w-[46px] h-[46px] rounded-full bg-white flex items-center justify-center count-pop"><%= r.pct %>%</div>
             </div>
             <p class="mt-1.5 text-[9.5px] font-semibold text-slate-500 text-center"><%= r.label %></p>
           </div>
@@ -223,7 +230,8 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d4">
+  <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 fade-up fade-d4">Actividad</p>
+  <div class="bg-white rounded-2xl shadow-sm p-4 mb-3 border border-slate-100 fade-up fade-d4">
     <div class="flex items-center justify-between mb-3">
       <h3 class="font-bold text-[14.5px]">Actividad reciente</h3>
     </div>
