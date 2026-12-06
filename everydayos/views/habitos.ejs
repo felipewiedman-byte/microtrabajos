@@ -133,6 +133,9 @@
               <form method="post" action="/habitos/<%= it.id %>/delete"><button class="text-[11px] text-slate-400 hover:text-rose-600 font-semibold px-2" type="submit">Eliminar</button></form>
             </div>
           <% }); %>
+          <% if (typeof hiddenItems !== 'undefined' && hiddenItems > 0) { %>
+            <a href="/habitos?todo=1" class="block text-center text-[12px] font-semibold text-[#2457d6] hover:bg-blue-50 rounded-md py-2 mt-2 transition">Ver los <%= hiddenItems %> registros anteriores</a>
+          <% } %>
         </div>
       <% } %>
     </div>

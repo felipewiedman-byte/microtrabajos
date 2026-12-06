@@ -718,11 +718,22 @@ app.post('/trabajo/:id/status', requireAuth, async (req, res) => {
 // ---------- Hábitos (vista dedicada) ----------
 app.get('/habitos', requireAuth, async (req, res, next) => {
   try {
-    const items = await db.query(
-      "SELECT * FROM module_items WHERE user_id = ? AND module = 'habitos' ORDER BY item_date DESC, id DESC",
-      [req.session.userId]
-    );
-    const dates = new Set(items.map((h) => h.item_date).filter(Boolean));
+    const uid = req.session.userId;
+    const showAll = req.query.todo === '1';
+    const [items, dateRows, nameRows] = await Promise.all([
+      db.query(
+        "SELECT * FROM module_items WHERE user_id = ? AND module = 'habitos' ORDER BY item_date DESC, id DESC" + (showAll ? '' : ' LIMIT 150'),
+        [uid]
+      ),
+      // una fila por día con registros: sirve para rachas (todo el historial) y para los conteos de la semana
+      db.query("SELECT item_date d, COUNT(*) n FROM module_items WHERE user_id = ? AND module = 'habitos' AND item_date IS NOT NULL GROUP BY item_date", [uid]),
+      db.query("SELECT COALESCE(NULLIF(category, ''), title) name, COUNT(*) count, MAX(item_date) lastDate, MAX(id) maxId FROM module_items WHERE user_id = ? AND module = 'habitos' GROUP BY name", [uid]),
+    ]);
+    const totalItems = nameRows.reduce((t, r) => t + Number(r.count), 0);
+    const hiddenItems = Math.max(totalItems - items.length, 0);
+    const dates = new Set(dateRows.map((r) => r.d));
+    const weekMap = {};
+    dateRows.forEach((r) => { weekMap[r.d] = Number(r.n); });
 
     function streakFrom(startDate) {
       let streak = 0;
@@ -760,7 +771,7 @@ app.get('/habitos', requireAuth, async (req, res, next) => {
       d.setDate(d.getDate() - i);
       last7.push({ key: d.toISOString().slice(0, 10), label: weekdayNames7[d.getDay() === 0 ? 6 : d.getDay() - 1] });
     }
-    const weekCounts = last7.map((d) => items.filter((h) => h.item_date === d.key).length);
+    const weekCounts = last7.map((d) => weekMap[d.key] || 0);
     const weekCompletionPct = Math.round((last7.filter((d) => dates.has(d.key)).length / 7) * 100);
 
     const prevWeek = [];
@@ -779,14 +790,9 @@ app.get('/habitos', requireAuth, async (req, res, next) => {
       calendarDays.push({ key, day: d.getDate(), filled: dates.has(key) });
     }
 
-    const habitNames = {};
-    items.forEach((h) => {
-      const name = h.category || h.title;
-      if (!habitNames[name]) habitNames[name] = { name, count: 0, lastDate: h.item_date };
-      habitNames[name].count++;
-      if (h.item_date && (!habitNames[name].lastDate || h.item_date > habitNames[name].lastDate)) habitNames[name].lastDate = h.item_date;
-    });
-    const habitList = Object.values(habitNames).sort((a, b) => b.count - a.count);
+    // empates: primero el de registro más reciente (igual que al recorrer la lista por fecha descendente)
+    const habitList = nameRows.map((r) => ({ name: r.name, count: Number(r.count), lastDate: r.lastDate, maxId: r.maxId }))
+      .sort((a, b) => b.count - a.count || String(b.lastDate || '').localeCompare(String(a.lastDate || '')) || b.maxId - a.maxId);
 
     res.render('habitos', {
       user: res.locals.user,
@@ -799,6 +805,7 @@ app.get('/habitos', requireAuth, async (req, res, next) => {
       prevWeekCompletionPct,
       calendarDays,
       habitList,
+      hiddenItems,
       flash: req.query.flash || null,
     });
   } catch (err) { next(err); }
