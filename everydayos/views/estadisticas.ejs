@@ -18,7 +18,7 @@
     <div class="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-3">
       <div class="kpi-dark rounded-lg p-3.5" style="--kpi-accent:#10b981">
         <p class="text-white text-[11px] font-semibold mb-1 opacity-80">Tareas completadas</p>
-        <p class="text-[22px] font-extrabold text-white count-pop"><%= stats.tasks.length - stats.pendingTasks.length %> <span class="text-[13px] text-white font-semibold opacity-60">/ <%= stats.tasks.length %></span></p>
+        <p class="text-[22px] font-extrabold text-white count-pop"><%= stats.taskDoneCount %> <span class="text-[13px] text-white font-semibold opacity-60">/ <%= stats.taskTotal %></span></p>
       </div>
       <div class="kpi-dark rounded-lg p-3.5" style="--kpi-accent:#f59e0b">
         <p class="text-white text-[11px] font-semibold mb-1 opacity-80">Racha de hábitos</p>
@@ -57,7 +57,7 @@
       <div class="flex items-center gap-4">
         <div class="w-[90px] h-[90px] relative shrink-0"><canvas id="taskStatusDonut"></canvas></div>
         <div class="flex-1 flex flex-col gap-1.5 text-[11.5px]">
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Completadas: <b><%= stats.tasks.length - stats.pendingTasks.length %></b></div>
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Completadas: <b><%= stats.taskDoneCount %></b></div>
           <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Vencidas: <b><%= stats.overdueTasks.length %></b></div>
           <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>Pendientes: <b><%= Math.max(stats.pendingTasks.length - stats.overdueTasks.length, 0) %></b></div>
         </div>
@@ -160,7 +160,7 @@
     data: {
       datasets: [{
         data: [
-          <%= stats.tasks.length - stats.pendingTasks.length %>,
+          <%= stats.taskDoneCount %>,
           <%= stats.overdueTasks.length %>,
           <%= Math.max(stats.pendingTasks.length - stats.overdueTasks.length, 0) %>
         ],

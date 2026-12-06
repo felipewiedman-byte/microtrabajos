@@ -38,14 +38,21 @@ async function recentTransactions(userId) {
 }
 
 async function computeDashboard(userId) {
-  const [tasks, events, transactions, habitEntries, projectItems, objectiveItems] = await Promise.all([
-    db.query('SELECT * FROM tasks WHERE user_id = ? ORDER BY due_date IS NULL, due_date ASC, id DESC', [userId]),
-    db.query('SELECT * FROM events WHERE user_id = ? ORDER BY event_date ASC, event_time ASC', [userId]),
+  // ventana de fechas (400 días): lo que Mi espacio muestra (calendario, semana, agenda) vive en los últimos/próximos meses.
+  // El total histórico sale de un conteo en SQL, no de cargar todas las filas.
+  const winFrom = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
+  const [tasks, taskCounts, events, transactions, habitEntries, projectItems, objectiveItems, feed] = await Promise.all([
+    // pendientes (todas) + hechas dentro de la ventana
+    db.query('SELECT * FROM tasks WHERE user_id = ? AND (is_done = 0 OR due_date >= ?) ORDER BY due_date IS NULL, due_date ASC, id DESC LIMIT 2000', [userId, winFrom]),
+    db.query('SELECT COUNT(*) total, COALESCE(SUM(is_done = 1), 0) done FROM tasks WHERE user_id = ?', [userId]),
+    db.query('SELECT * FROM events WHERE user_id = ? AND event_date >= ? ORDER BY event_date ASC, event_time ASC LIMIT 1000', [userId, winFrom]),
     recentTransactions(userId),
     // Solo se usa la fecha, y la racha mira a lo sumo 365 días: ventana de 370 días en vez de todo el historial.
     db.query("SELECT item_date FROM module_items WHERE user_id = ? AND module = 'habitos' AND item_date >= ?", [userId, new Date(Date.now() - 370 * 86400000).toISOString().slice(0, 10)]),
     db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'trabajo' ORDER BY item_date IS NULL, item_date DESC, id DESC LIMIT 4", [userId]),
     db.query("SELECT * FROM module_items WHERE user_id = ? AND module = 'objetivos' ORDER BY id DESC LIMIT 1", [userId]),
+    // Actividad reciente: solo las 5 más nuevas de tareas hechas y eventos (el resto se descartaba igual)
+    db.query("(SELECT 'task' kind, CONCAT('Tarea completada: ', title) label, created_at at FROM tasks WHERE user_id = ? AND is_done = 1 ORDER BY created_at DESC, id DESC LIMIT 5) UNION ALL (SELECT 'event' kind, CONCAT('Evento: ', title) label, created_at at FROM events WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 5)", [userId, userId]),
   ]);
 
   const today = todayKey();
@@ -119,8 +126,7 @@ async function computeDashboard(userId) {
   const objectiveItem = objectiveItems[0] || null;
 
   const recentActivity = [
-    ...tasks.filter((t) => t.is_done).map((t) => ({ kind: 'task', label: 'Tarea completada: ' + t.title, at: t.created_at })),
-    ...events.map((e) => ({ kind: 'event', label: 'Evento: ' + e.title, at: e.created_at })),
+    ...feed.map((f) => ({ kind: f.kind, label: f.label, at: f.at })),
     ...transactions.slice(0, 20).map((t) => ({ kind: 'tx', label: (t.type === 'ingreso' ? 'Ingreso: ' : 'Gasto: ') + t.category, at: t.created_at })),
   ]
     .filter((a) => a.at)
@@ -163,8 +169,8 @@ async function computeDashboard(userId) {
     const day = tasks.filter((t) => t.due_date === k);
     weekTasks.push({ label: dayShort[d.getDay()], done: day.filter((t) => t.is_done).length, pending: day.filter((t) => !t.is_done).length });
   }
-  const taskTotal = tasks.length;
-  const taskDoneCount = tasks.filter((t) => t.is_done).length;
+  const taskTotal = Number(taskCounts[0].total) || 0;
+  const taskDoneCount = Number(taskCounts[0].done) || 0;
   const completionPct = taskTotal ? Math.round(taskDoneCount / taskTotal * 100) : 0;
   const savingsPct = income > 0 ? Math.round((income - expense) / income * 100) : null;
   const in7 = new Date(); in7.setDate(in7.getDate() + 7);
@@ -173,7 +179,7 @@ async function computeDashboard(userId) {
 
   return {
     weekTasks, completionPct, taskDoneCount, taskTotal, savingsPct, events7,
-    tasks,
+    pendingCount: pendingTasks.length,
     todaysTasks,
     overdueTasks,
     pendingTasks,
