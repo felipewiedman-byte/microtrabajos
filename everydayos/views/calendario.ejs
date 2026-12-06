@@ -54,7 +54,8 @@
     </div>
   </div>
 
-  <div class="vivid-card rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1" style="--vc-tint:#e9f0ff;--vc-grad:linear-gradient(135deg,#246bfd,#8b5cf6)">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 mb-4 items-stretch">
+  <div class="lg:col-span-7 vivid-card rounded-xl shadow-sm p-4 border border-slate-100 fade-up fade-d1" style="--vc-tint:#e9f0ff;--vc-grad:linear-gradient(135deg,#246bfd,#8b5cf6)">
     <div class="relative z-10 flex items-center justify-between mb-3">
       <h3 class="font-bold text-[15px]" id="monthTitle">Vista mensual</h3>
       <div class="flex items-center gap-1.5">
@@ -73,11 +74,21 @@
     <div id="monthGrid" class="relative z-10 grid grid-cols-7 gap-1"></div>
   </div>
 
-  <div class="vivid-card rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1" style="--vc-tint:#fdecf1;--vc-grad:linear-gradient(135deg,#ec4899,#f59e0b)">
-    <div class="relative z-10 flex items-center justify-between mb-3">
-      <h3 class="font-bold text-[15px]">Eventos por día de la semana</h3>
+  <div class="lg:col-span-5 flex flex-col gap-3">
+    <section class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex-1" aria-labelledby="cal-prox">
+      <div class="flex items-center justify-between mb-2"><h3 id="cal-prox" class="font-bold text-[14.5px]">Lo que viene</h3><span class="text-[10.5px] font-semibold text-slate-400">próximos 7 días</span></div>
+      <% if (!thisWeek.length) { %><p class="text-[12.5px] text-slate-500 py-3">No tienes nada en los próximos 7 días.</p><% } else { %>
+      <ul class="flex flex-col gap-1 max-h-[230px] overflow-y-auto pr-1">
+        <% thisWeek.slice(0, 12).forEach(function (e) { const d = new Date(e.event_date); %>
+          <li class="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 hover:bg-slate-50"><span class="w-9 text-center leading-none shrink-0"><span class="block text-[9px] font-bold text-indigo-500 uppercase"><%= d.toLocaleDateString('es-CO', { weekday: 'short' }) %></span><span class="block text-[16px] font-extrabold"><%= d.getDate() %></span></span><span class="flex-1 min-w-0"><span class="block truncate text-[12.5px] font-semibold text-slate-800"><%= e.title %></span><span class="block text-[10.5px] text-slate-400"><%= e.category || 'General' %><% if (e.event_time) { %> · <%= e.event_time.slice(0,5) %><% } %></span></span></li>
+        <% }); %>
+      </ul><% } %>
+    </section>
+    <div class="vivid-card rounded-xl shadow-sm p-4 border border-slate-100 fade-up fade-d1" style="--vc-tint:#fdecf1;--vc-grad:linear-gradient(135deg,#ec4899,#f59e0b)">
+      <h3 class="relative z-10 font-bold text-[14px] mb-2">Eventos por día de la semana</h3>
+      <div class="relative z-10 h-[130px]"><canvas id="weekChart" role="img" aria-label="Cantidad de eventos por día de la semana"></canvas></div>
     </div>
-    <div class="relative z-10"><canvas id="weekChart" height="90"></canvas></div>
+  </div>
   </div>
 
   <div class="vivid-card rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2" style="--vc-tint:#f1eefd;--vc-grad:linear-gradient(135deg,#8b5cf6,#6366f1)">
@@ -114,21 +125,100 @@
   <% if (!events.length) { %>
 <%- include('partials/empty', { icon: 'calendar', title: 'Tu calendario todavía está vacío', text: 'Añade una cita, un evento o una actividad y aparecerá aquí, ordenado por fecha.', example: 'Cita con el dentista, viernes a las 3:00 p. m.', action: 'Añadir mi primer evento' }) %>
   <% } else { %>
-  <div class="vivid-card rounded-xl shadow-sm px-4 divide-y divide-slate-100 border border-slate-100 fade-up fade-d3" style="--vc-tint:#e5f8ee;--vc-grad:linear-gradient(135deg,#10b981,#06b6d4)">
-    <% events.forEach(function(e) { %>
-      <div class="relative z-10 flex items-center gap-3.5 py-3">
-        <div class="w-11 h-11 rounded-xl bg-indigo-50 flex flex-col items-center justify-center shrink-0">
-          <span class="text-[10px] text-indigo-600 uppercase font-bold"><%= new Date(e.event_date).toLocaleDateString('es-CO', {month:'short'}) %></span>
-          <span class="text-[17px] font-extrabold"><%= new Date(e.event_date).getDate() %></span>
-        </div>
-        <div class="flex-1 min-w-0">
-          <p class="text-[13.5px] font-semibold"><%= e.title %></p>
-          <p class="mt-0.5 text-[11px] text-slate-400"><%= e.category || 'General' %><% if (e.event_time) { %> · <%= e.event_time.slice(0,5) %><% } %></p>
-        </div>
-        <form method="post" action="/calendario/<%= e.id %>/delete"><button class="text-[12px] text-slate-400 hover:text-rose-600 font-semibold px-2" type="submit">Eliminar</button></form>
+  <%
+    const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    const iso = function (e) { return new Date(e.event_date).toISOString().slice(0, 10); };
+    const byMonth = {};
+    events.forEach(function (e) { const k = iso(e).slice(0, 7); (byMonth[k] = byMonth[k] || []).push(e); });
+    const monthKeys = Object.keys(byMonth).sort();
+    const cats = Array.from(new Set(events.map(function (e) { return e.category || 'General'; })));
+    const curMonth = todayISO.slice(0, 7);
+  %>
+  <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 mb-4" aria-labelledby="cal-all">
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+      <h3 id="cal-all" class="font-bold text-[15px] mr-auto">Todos tus eventos <span class="text-slate-400 font-semibold text-[12px]">(<%= events.length %>)</span></h3>
+      <div class="flex gap-1 bg-slate-100 rounded-lg p-0.5" role="group" aria-label="Mostrar">
+        <button type="button" class="ev-scope px-3 py-1 rounded-md text-[11.5px] font-bold bg-white shadow-sm" data-scope="next">Próximos</button>
+        <button type="button" class="ev-scope px-3 py-1 rounded-md text-[11.5px] font-bold text-slate-500" data-scope="past">Pasados</button>
+        <button type="button" class="ev-scope px-3 py-1 rounded-md text-[11.5px] font-bold text-slate-500" data-scope="all">Todos</button>
       </div>
-    <% }); %>
-  </div>
+      <label class="sr-only" for="ev-q">Buscar evento</label>
+      <input id="ev-q" type="search" placeholder="Buscar evento…" class="rounded-lg border border-slate-200 px-3 py-1.5 text-[12.5px] w-full sm:w-52 focus:outline-none focus:ring-2 focus:ring-[#246bfd]/30">
+    </div>
+    <div class="flex flex-wrap gap-1.5 mb-4" role="group" aria-label="Filtrar por categoría">
+      <button type="button" class="ev-cat px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#246bfd] text-white" data-cat="">Todas</button>
+      <% cats.forEach(function (c) { %><button type="button" class="ev-cat px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200" data-cat="<%= c %>"><%= c %></button><% }); %>
+    </div>
+    <div id="ev-groups" class="flex flex-col gap-5">
+      <% monthKeys.forEach(function (mk) {
+           const list = byMonth[mk]; const y = mk.slice(0, 4), mi = Number(mk.slice(5, 7)) - 1;
+           const series = {};
+           list.forEach(function (e) { const k = (e.category || 'General') + '|' + e.title + '|' + (e.event_time || ''); (series[k] = series[k] || []).push(e); });
+      %>
+      <div class="ev-month" data-month="<%= mk %>" data-past="<%= mk < curMonth ? 1 : 0 %>" data-cur="<%= mk === curMonth ? 1 : 0 %>">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 capitalize"><%= MES[mi] %> <%= y %> <span class="normal-case font-semibold">· <%= list.length %></span></p>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+          <% Object.keys(series).forEach(function (k) { const grp = series[k], f = grp[0], many = grp.length > 1; %>
+            <article class="ev-card rounded-xl border border-slate-100 bg-slate-50/70 p-3" data-cat="<%= f.category || 'General' %>" data-title="<%= String(f.title).toLowerCase() %>" data-last="<%= iso(grp[grp.length - 1]) %>" data-first="<%= iso(f) %>">
+              <div class="flex items-start gap-2.5">
+                <% if (!many) { const d = new Date(f.event_date); %>
+                  <div class="w-10 h-10 rounded-lg bg-white shadow-sm flex flex-col items-center justify-center shrink-0 leading-none"><span class="text-[8.5px] font-bold text-indigo-500 uppercase"><%= d.toLocaleDateString('es-CO', { month: 'short' }) %></span><span class="text-[15px] font-extrabold"><%= d.getDate() %></span></div>
+                <% } else { %>
+                  <div class="w-10 h-10 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 text-[13px] font-extrabold" title="Se repite"><%= grp.length %>×</div>
+                <% } %>
+                <div class="flex-1 min-w-0">
+                  <p class="text-[13px] font-bold text-slate-800 leading-snug"><%= f.title %></p>
+                  <p class="text-[10.5px] text-slate-400 mt-0.5"><%= f.category || 'General' %><% if (f.event_time) { %> · <%= f.event_time.slice(0,5) %><% } %><% if (many) { %> · <%= grp.length %> fechas<% } %></p>
+                </div>
+                <% if (!many) { %><form method="post" action="/calendario/<%= f.id %>/delete"><button class="text-[11px] text-slate-400 hover:text-rose-600 font-semibold px-1" type="submit" aria-label="Eliminar «<%= f.title %>»">✕</button></form><% } %>
+              </div>
+              <% if (many) { %>
+                <div class="flex flex-wrap gap-1 mt-2">
+                  <% grp.forEach(function (e) { %>
+                    <form method="post" action="/calendario/<%= e.id %>/delete" class="inline-flex items-center gap-0.5 bg-white rounded-md pl-1.5 pr-0.5 py-0.5 text-[11px] font-bold shadow-sm ev-day" data-d="<%= iso(e) %>">
+                      <span><%= new Date(e.event_date).getDate() %></span><button type="submit" class="text-slate-300 hover:text-rose-600 px-1" aria-label="Eliminar el día <%= new Date(e.event_date).getDate() %> de «<%= f.title %>»">×</button>
+                    </form>
+                  <% }); %>
+                </div>
+              <% } %>
+            </article>
+          <% }); %>
+        </div>
+      </div>
+      <% }); %>
+    </div>
+    <p id="ev-none" class="hidden text-center text-[12.5px] text-slate-500 py-6">No hay eventos con ese filtro.</p>
+  </section>
+  <script>
+  (function () {
+    var today = '<%= todayISO %>', scope = 'next', cat = '', q = '';
+    var months = [].slice.call(document.querySelectorAll('.ev-month'));
+    function apply() {
+      var any = false;
+      months.forEach(function (m) {
+        var shown = 0;
+        m.querySelectorAll('.ev-card').forEach(function (c) {
+          var last = c.getAttribute('data-last'), first = c.getAttribute('data-first');
+          var okScope = scope === 'all' || (scope === 'next' ? last >= today : first < today);
+          var ok = okScope && (!cat || c.getAttribute('data-cat') === cat) && (!q || c.getAttribute('data-title').indexOf(q) !== -1);
+          c.classList.toggle('hidden', !ok); if (ok) shown++;
+        });
+        m.classList.toggle('hidden', !shown); if (shown) any = true;
+      });
+      document.getElementById('ev-none').classList.toggle('hidden', any);
+    }
+    document.querySelectorAll('.ev-scope').forEach(function (b) { b.addEventListener('click', function () {
+      scope = b.getAttribute('data-scope');
+      document.querySelectorAll('.ev-scope').forEach(function (x) { var on = x === b; x.classList.toggle('bg-white', on); x.classList.toggle('shadow-sm', on); x.classList.toggle('text-slate-500', !on); });
+      apply(); }); });
+    document.querySelectorAll('.ev-cat').forEach(function (b) { b.addEventListener('click', function () {
+      cat = b.getAttribute('data-cat');
+      document.querySelectorAll('.ev-cat').forEach(function (x) { var on = x === b; x.classList.toggle('bg-[#246bfd]', on); x.classList.toggle('text-white', on); x.classList.toggle('bg-slate-100', !on); x.classList.toggle('text-slate-600', !on); });
+      apply(); }); });
+    document.getElementById('ev-q').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); apply(); });
+    apply();
+  })();
+  </script>
   <% } %>
   </div>
 </div>
@@ -156,7 +246,7 @@
         const key = view.getFullYear() + '-' + String(view.getMonth()+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
         const dayEvents = eventsByDate[key] || [];
         const cell = document.createElement('div');
-        cell.className = 'rounded-lg p-1 min-h-[52px] border text-left ' + (key === todayKey ? 'border-[#246bfd] bg-indigo-50' : (dayEvents.length ? 'border-slate-100 bg-amber-50/40' : 'border-slate-100 bg-slate-50'));
+        cell.className = 'rounded-lg p-1 min-h-[72px] border text-left ' + (key === todayKey ? 'border-[#246bfd] bg-indigo-50' : (dayEvents.length ? 'border-slate-100 bg-amber-50/40' : 'border-slate-100 bg-slate-50'));
         const num = document.createElement('div');
         num.className = 'text-[10.5px] font-bold ' + (key === todayKey ? 'text-[#246bfd]' : 'text-slate-600');
         num.textContent = day;
@@ -190,6 +280,7 @@
       datasets: [{ data: <%- safeJson(weekdayCounts) %>, backgroundColor: '#246bfd', borderRadius: 6, maxBarThickness: 30 }]
     },
     options: {
+      responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
         y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
