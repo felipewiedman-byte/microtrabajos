@@ -148,8 +148,8 @@
   new Chart(document.getElementById('docsCategoryChart'), {
     type: 'bar',
     data: {
-      labels: <%- JSON.stringify(categoryRows.map(r => r.category)) %>,
-      datasets: [{ data: <%- JSON.stringify(categoryRows.map(r => r.c)) %>, backgroundColor: '#246bfd', borderRadius: 8, maxBarThickness: 44 }]
+      labels: <%- safeJson(categoryRows.map(r => r.category)) %>,
+      datasets: [{ data: <%- safeJson(categoryRows.map(r => r.c)) %>, backgroundColor: '#246bfd', borderRadius: 8, maxBarThickness: 44 }]
     },
     options: {
       indexAxis: 'y',

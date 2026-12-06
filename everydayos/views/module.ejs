@@ -104,8 +104,8 @@
   new Chart(document.getElementById('catBarChart'), {
     type: 'bar',
     data: {
-      labels: <%- JSON.stringify(catEntries.map(c => c[0])) %>,
-      datasets: [{ data: <%- JSON.stringify(catEntries.map(c => c[1])) %>, backgroundColor: '#246bfd', borderRadius: 8, maxBarThickness: 44 }]
+      labels: <%- safeJson(catEntries.map(c => c[0])) %>,
+      datasets: [{ data: <%- safeJson(catEntries.map(c => c[1])) %>, backgroundColor: '#246bfd', borderRadius: 8, maxBarThickness: 44 }]
     },
     options: {
       plugins: { legend: { display: false } },

@@ -56,8 +56,8 @@
   new Chart(document.getElementById('salesChart'), {
     type: 'line',
     data: {
-      labels: <%- JSON.stringify(salesByDay.map(r => r.d)) %>,
-      datasets: [{ data: <%- JSON.stringify(salesByDay.map(r => r.total/100)) %>, borderColor: '#246bfd', backgroundColor: 'rgba(36,107,253,.12)', fill: true, tension: .35, pointRadius: 3 }]
+      labels: <%- safeJson(salesByDay.map(r => r.d)) %>,
+      datasets: [{ data: <%- safeJson(salesByDay.map(r => r.total/100)) %>, borderColor: '#246bfd', backgroundColor: 'rgba(36,107,253,.12)', fill: true, tension: .35, pointRadius: 3 }]
     },
     options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
   });

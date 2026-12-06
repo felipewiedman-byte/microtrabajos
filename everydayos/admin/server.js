@@ -9,7 +9,7 @@ const db = require('../lib/db');
 const settings = require('../lib/settings');
 const notify = require('../lib/notify');
 const storage = require('../lib/storage');
-const { securityHeaders, csrf, rateLimit } = require('../lib/security');
+const { securityHeaders, csrf, rateLimit, safeJson } = require('../lib/security');
 const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('../lib/session-store');
 const { requireAdminAuth, redirectIfAdminAuthed, anyAdminExists, createAdmin, verifyAdminLogin, getAdminById } = require('./lib/admin-auth');
 
@@ -30,6 +30,7 @@ const PORT = process.env.ADMIN_PORT || 3101;
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(securityHeaders);
+app.locals.safeJson = safeJson;
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));

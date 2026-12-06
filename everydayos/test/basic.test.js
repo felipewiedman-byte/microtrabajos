@@ -3,7 +3,7 @@ const path = require('path');
 const ejs = require('ejs');
 
 function render(file, data) {
-  return ejs.renderFile(path.join(__dirname, '..', 'views', file), data, { views: [path.join(__dirname, '..', 'views')] });
+  return ejs.renderFile(path.join(__dirname, '..', 'views', file), Object.assign({ safeJson: require('../lib/security').safeJson }, data), { views: [path.join(__dirname, '..', 'views')] });
 }
 
 const fakeUser = { name: 'Ana Pérez', plan: 'free' };
@@ -368,4 +368,12 @@ run().catch((err) => {
   ok(out.includes('<form method="post" action="/a"><input type="hidden" name="_csrf" value="TKN">'), 'csrf: campo oculto en form POST');
   ok(!out.includes('action="/b"><input'), 'csrf: no toca forms GET');
   ok(out.includes('action="/c?_csrf=TKN"'), 'csrf: multipart lleva token en la URL');
+}
+
+{
+  const { safeJson } = require('../lib/security');
+  const out = safeJson({ a: '</script><script>alert(1)</script>', b: 'x&y\u2028' });
+  if (out.includes('<') || out.includes('>') || out.includes('\u2028')) { console.error('FAIL - safeJson no escapa'); process.exit(1); }
+  if (JSON.parse(out).a !== '</script><script>alert(1)</script>') { console.error('FAIL - safeJson altera el valor'); process.exit(1); }
+  console.log('ok - safeJson escapa </script> y conserva el valor');
 }

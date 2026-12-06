@@ -141,8 +141,8 @@
   new Chart(document.getElementById('habitsWeekChart'), {
     type: 'bar',
     data: {
-      labels: <%- JSON.stringify(stats.weekdayNames7) %>,
-      datasets: [{ data: <%- JSON.stringify(stats.habitsByWeekday) %>, backgroundColor: (ctx) => { const g = ctx.chart.ctx.createLinearGradient(0,0,0,200); g.addColorStop(0,'#06b6d4'); g.addColorStop(1,'#6366f1'); return g; }, borderRadius: 8, maxBarThickness: 40 }]
+      labels: <%- safeJson(stats.weekdayNames7) %>,
+      datasets: [{ data: <%- safeJson(stats.habitsByWeekday) %>, backgroundColor: (ctx) => { const g = ctx.chart.ctx.createLinearGradient(0,0,0,200); g.addColorStop(0,'#06b6d4'); g.addColorStop(1,'#6366f1'); return g; }, borderRadius: 8, maxBarThickness: 40 }]
     },
     options: {
       animation: { duration: 1400, easing: 'easeOutQuart', delay: (ctx) => ctx.dataIndex * 90 },
@@ -181,8 +181,8 @@
   new Chart(document.getElementById('categoriesChart'), {
     type: 'bar',
     data: {
-      labels: <%- JSON.stringify(stats.topCategories.map(c => c.category)) %>,
-      datasets: [{ data: <%- JSON.stringify(stats.topCategories.map(c => c.total)) %>, backgroundColor: (ctx) => { const g = ctx.chart.ctx.createLinearGradient(0,0,200,0); g.addColorStop(0,'#f59e0b'); g.addColorStop(1,'#f43f5e'); return g; }, borderRadius: 8, maxBarThickness: 40 }]
+      labels: <%- safeJson(stats.topCategories.map(c => c.category)) %>,
+      datasets: [{ data: <%- safeJson(stats.topCategories.map(c => c.total)) %>, backgroundColor: (ctx) => { const g = ctx.chart.ctx.createLinearGradient(0,0,200,0); g.addColorStop(0,'#f59e0b'); g.addColorStop(1,'#f43f5e'); return g; }, borderRadius: 8, maxBarThickness: 40 }]
     },
     options: {
       indexAxis: 'y',

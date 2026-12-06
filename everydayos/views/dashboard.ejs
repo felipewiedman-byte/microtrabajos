@@ -284,9 +284,9 @@
   new Chart(document.getElementById('miniTrendChart'), {
     type: 'line',
     data: {
-      labels: <%- JSON.stringify(stats.monthlyTrend.map(m => m.label)) %>,
+      labels: <%- safeJson(stats.monthlyTrend.map(m => m.label)) %>,
       datasets: [{
-        data: <%- JSON.stringify(stats.monthlyTrend.map(m => m.balance)) %>,
+        data: <%- safeJson(stats.monthlyTrend.map(m => m.balance)) %>,
         borderColor: '#246bfd', borderWidth: 2.5, tension: 0.4, pointRadius: 0,
         fill: true, backgroundColor: (ctx) => { const g = ctx.chart.ctx.createLinearGradient(0,0,0,100); g.addColorStop(0,'rgba(36,107,253,.22)'); g.addColorStop(1,'rgba(36,107,253,0)'); return g; }
       }]
@@ -318,8 +318,8 @@
   new Chart(document.getElementById('weekMiniChart'), {
     type: 'bar',
     data: {
-      labels: <%- JSON.stringify(stats.weekdayNames7) %>,
-      datasets: [{ data: <%- JSON.stringify(stats.habitsByWeekday) %>, backgroundColor: '#f59e0b', borderRadius: 4, maxBarThickness: 16 }]
+      labels: <%- safeJson(stats.weekdayNames7) %>,
+      datasets: [{ data: <%- safeJson(stats.habitsByWeekday) %>, backgroundColor: '#f59e0b', borderRadius: 4, maxBarThickness: 16 }]
     },
     options: {
       responsive: true, maintainAspectRatio: false,

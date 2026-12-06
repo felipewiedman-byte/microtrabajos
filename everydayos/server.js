@@ -13,7 +13,7 @@ const settings = require('./lib/settings');
 const payments = require('./lib/payments');
 const store = require('./lib/store');
 const notify = require('./lib/notify');
-const { securityHeaders, csrf, rateLimit } = require('./lib/security');
+const { securityHeaders, csrf, rateLimit, safeJson } = require('./lib/security');
 const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('./lib/session-store');
 
 const app = express();
@@ -22,6 +22,7 @@ const PORT = process.env.PORT || 3100;
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(securityHeaders);
+app.locals.safeJson = safeJson;
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));

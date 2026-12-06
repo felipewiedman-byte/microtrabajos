@@ -136,8 +136,8 @@
   new Chart(document.getElementById('weekChart'), {
     type: 'bar',
     data: {
-      labels: <%- JSON.stringify(weekdayNames7) %>,
-      datasets: [{ data: <%- JSON.stringify(weekCounts) %>, backgroundColor: (ctx) => { const g = ctx.chart.ctx.createLinearGradient(0,0,0,140); g.addColorStop(0,'#f59e0b'); g.addColorStop(1,'#ec4899'); return g; }, borderRadius: 8, maxBarThickness: 30 }]
+      labels: <%- safeJson(weekdayNames7) %>,
+      datasets: [{ data: <%- safeJson(weekCounts) %>, backgroundColor: (ctx) => { const g = ctx.chart.ctx.createLinearGradient(0,0,0,140); g.addColorStop(0,'#f59e0b'); g.addColorStop(1,'#ec4899'); return g; }, borderRadius: 8, maxBarThickness: 30 }]
     },
     options: {
       responsive: true, maintainAspectRatio: false,

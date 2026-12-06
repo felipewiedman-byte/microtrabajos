@@ -184,10 +184,10 @@
   new Chart(document.getElementById('healthChart'), {
     type: 'line',
     data: {
-      labels: <%- JSON.stringify(logLabels) %>,
+      labels: <%- safeJson(logLabels) %>,
       datasets: [
-        { label: 'Peso (kg)', data: <%- JSON.stringify(weightSeries) %>, borderColor: '#246bfd', backgroundColor: 'rgba(36,87,214,0.08)', fill: true, tension: 0.4, pointRadius: 3, spanGaps: true, yAxisID: 'y' },
-        { label: 'Sueño (h)', data: <%- JSON.stringify(sleepSeries) %>, borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.08)', fill: true, tension: 0.4, pointRadius: 3, spanGaps: true, yAxisID: 'y1' },
+        { label: 'Peso (kg)', data: <%- safeJson(weightSeries) %>, borderColor: '#246bfd', backgroundColor: 'rgba(36,87,214,0.08)', fill: true, tension: 0.4, pointRadius: 3, spanGaps: true, yAxisID: 'y' },
+        { label: 'Sueño (h)', data: <%- safeJson(sleepSeries) %>, borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.08)', fill: true, tension: 0.4, pointRadius: 3, spanGaps: true, yAxisID: 'y1' },
       ]
     },
     options: {

@@ -91,4 +91,14 @@ function rateLimit({ windowMs = 15 * 60 * 1000, max = 10 } = {}) {
   };
 }
 
-module.exports = { securityHeaders, csrf, rateLimit, injectToken };
+// JSON seguro para incrustar en <script> dentro de una vista (<%- safeJson(x) %>):
+// escapa < > & y los separadores de línea U+2028/2029, de modo que un valor
+// escrito por el usuario (p. ej. una categoría) nunca pueda cerrar el <script>.
+function safeJson(value) {
+  const json = JSON.stringify(value);
+  return (json === undefined ? 'null' : json)
+    .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+}
+
+module.exports = { securityHeaders, csrf, rateLimit, injectToken, safeJson };

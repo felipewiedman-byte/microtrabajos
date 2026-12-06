@@ -231,8 +231,8 @@
   new Chart(document.getElementById('studyChart'), {
     type: 'bar',
     data: {
-      labels: <%- JSON.stringify(weekdayNames7) %>,
-      datasets: [{ data: <%- JSON.stringify(minutesByWeekday) %>, backgroundColor: '#246bfd', borderRadius: 8, maxBarThickness: 44 }]
+      labels: <%- safeJson(weekdayNames7) %>,
+      datasets: [{ data: <%- safeJson(minutesByWeekday) %>, backgroundColor: '#246bfd', borderRadius: 8, maxBarThickness: 44 }]
     },
     options: {
       plugins: { legend: { display: false } },

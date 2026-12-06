@@ -82,7 +82,7 @@
     </div>
 
     <script>
-      const SCHEDULE_TYPES = <%- JSON.stringify(scheduleTypes || []) %>;
+      const SCHEDULE_TYPES = <%- safeJson(scheduleTypes || []) %>;
       function toggleSchedule() {
         const type = document.getElementById('type-select').value;
         document.getElementById('schedule-block').style.display = SCHEDULE_TYPES.includes(type) ? 'block' : 'none';

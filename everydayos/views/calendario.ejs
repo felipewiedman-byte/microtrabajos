@@ -135,7 +135,7 @@
 </div>
 <script>
   (function () {
-    const events = <%- JSON.stringify(events.map(e => ({ date: e.event_date, title: e.title, category: e.category }))) %>;
+    const events = <%- safeJson(events.map(e => ({ date: e.event_date, title: e.title, category: e.category }))) %>;
     const eventsByDate = {};
     events.forEach(e => { const k = String(e.date).slice(0,10); (eventsByDate[k] = eventsByDate[k] || []).push(e); });
     const catColor = (c) => {
@@ -187,8 +187,8 @@
   new Chart(document.getElementById('weekChart'), {
     type: 'bar',
     data: {
-      labels: <%- JSON.stringify(weekdayNames) %>,
-      datasets: [{ data: <%- JSON.stringify(weekdayCounts) %>, backgroundColor: '#246bfd', borderRadius: 6, maxBarThickness: 30 }]
+      labels: <%- safeJson(weekdayNames) %>,
+      datasets: [{ data: <%- safeJson(weekdayCounts) %>, backgroundColor: '#246bfd', borderRadius: 6, maxBarThickness: 30 }]
     },
     options: {
       plugins: { legend: { display: false } },

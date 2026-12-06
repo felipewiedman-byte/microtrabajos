@@ -196,8 +196,8 @@
     new Chart(evolCtx, {
       type: 'line',
       data: {
-        labels: <%- JSON.stringify(monthlySeries.map(m => m.label)) %>,
-        datasets: [{ label: 'Balance', data: <%- JSON.stringify(monthlySeries.map(m => m.balance)) %>, borderColor: '#6366f1', backgroundColor: evolGrad, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#6366f1', pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2.5 }]
+        labels: <%- safeJson(monthlySeries.map(m => m.label)) %>,
+        datasets: [{ label: 'Balance', data: <%- safeJson(monthlySeries.map(m => m.balance)) %>, borderColor: '#6366f1', backgroundColor: evolGrad, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#6366f1', pointBorderColor: '#fff', pointBorderWidth: 1.5, borderWidth: 2.5 }]
       },
       options: {
         responsive: true, maintainAspectRatio: false,
@@ -213,7 +213,7 @@
 
   new Chart(document.getElementById('catDonut'), {
     type: 'doughnut',
-    data: { labels: <%- JSON.stringify(catLabels) %>, datasets: [{ data: <%- JSON.stringify(catData) %>, backgroundColor: <%- JSON.stringify(catColors) %>, borderWidth: 3, borderColor: '#fff', hoverOffset: 8 }] },
+    data: { labels: <%- safeJson(catLabels) %>, datasets: [{ data: <%- safeJson(catData) %>, backgroundColor: <%- safeJson(catColors) %>, borderWidth: 3, borderColor: '#fff', hoverOffset: 8 }] },
     options: { cutout: '68%', responsive: true, maintainAspectRatio: false, animation: { duration: 1500, easing: 'easeOutBack', animateScale: true }, plugins: { legend: { display: false }, tooltip: { padding: 10, cornerRadius: 8 } } }
   });
 
