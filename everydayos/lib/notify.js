@@ -290,6 +290,28 @@ async function processDebtDues() {
   }
 }
 
+// Plan guiado: un correo por la mañana (7 a 10 h) con lo que toca hoy en cada plan activo.
+async function processPlanDigest() {
+  const host = await settings.getSetting('smtp_host');
+  if (!host) return;
+  const hour = new Date().getHours();
+  if (hour < 7 || hour >= 10) return;
+  const plans = require('./plans');
+  const { localToday } = require('./dues');
+  const today = localToday();
+  const rows = await db.query(
+    `SELECT DISTINCT u.user_id FROM user_plans u LEFT JOIN user_prefs p ON p.user_id = u.user_id
+      WHERE u.status = 'activo' AND COALESCE(p.email_plans, 1) = 1 AND (p.last_plan_mail IS NULL OR p.last_plan_mail < ?) LIMIT 500`, [today]);
+  for (const r of rows) {
+    try {
+      await db.query('INSERT INTO user_prefs (user_id, last_plan_mail) VALUES (?, ?) ON DUPLICATE KEY UPDATE last_plan_mail = VALUES(last_plan_mail)', [r.user_id, today]);
+      const lines = await plans.digestText(r.user_id, today);
+      if (!lines.length) continue;
+      await sendEmail(r.user_id, 'Tu plan de hoy', (row) => `Hola ${row.name || ''},\n\nEsto es lo que te toca hoy:\n\n${lines.join('\n')}\n\nMárcalo cuando lo hagas: menú «Mis planes». Puedes apagar este aviso en el menú «Avisos».\n\n— NEXORA`);
+    } catch (err) { console.error('[notify] error plan diario', r.user_id, err.message); }
+  }
+}
+
 function startScheduler() {
   configureWebPush().catch(() => {});
   let tick = 0;
@@ -298,6 +320,7 @@ function startScheduler() {
       processBudgetAlerts().catch((err) => console.error('[notify] presupuestos error', err.message));
       processSavingsAlerts().catch((err) => console.error('[notify] metas error', err.message));
       processDebtDues().catch((err) => console.error('[notify] cuotas error', err.message));
+      processPlanDigest().catch((err) => console.error('[notify] planes error', err.message));
     }
     processDueReminders().catch((err) => console.error('[notify] scheduler error', err.message));
     processDueDues().catch((err) => console.error('[notify] facturas error', err.message));
@@ -306,4 +329,4 @@ function startScheduler() {
   }, 60 * 1000);
 }
 
-module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, processBudgetAlerts, processSavingsAlerts, processDebtDues, sendEmail, configureWebPush };
+module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, processBudgetAlerts, processSavingsAlerts, processDebtDues, processPlanDigest, sendEmail, configureWebPush };

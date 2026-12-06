@@ -186,6 +186,15 @@ const PAGES = {
     faq: [{ q: '¿Los intereses se suman solos al saldo?', a: 'No. El saldo baja con tus pagos; si el banco te cobra intereses o cargos, usa “Corregir saldo” para ponerlo igual al del banco.' }, { q: '¿Qué significa que la cuota no alcanza?', a: 'Que la cuota es menor o igual a los intereses del mes: la deuda nunca bajaría. Te decimos la cuota mínima para que baje.' }],
     keywords: ['deuda', 'deudas', 'cuota', 'cuotas', 'prestamo', 'credito', 'tarjeta', 'debo'],
   },
+  planes: {
+    label: 'Mis planes', icon: 'target', path: '/planes',
+    intro: 'Aquí viven los planes guiados que activas desde la Tienda (retos de ahorro, rutinas de ejercicio, hábitos, estudio). Cada día te decimos qué toca.',
+    does: ['Ver qué te toca hoy en cada plan.', 'Marcar el día como hecho y que se registre en su sección.', 'Ponerte al día con los días que se te pasaron.'],
+    steps: [{ sel: '@list', title: 'Tu plan de hoy', text: 'Lee lo que toca y pulsa “Ya lo hice” cuando lo cumplas.' }],
+    tips: ['Si un día se te pasa, puedes marcarlo después en “Días que te faltan por marcar”.', 'Cada mañana te llega un correo con lo de hoy (puedes apagarlo en Avisos).'],
+    faq: [{ q: '¿Qué pasa si marco un día por error?', a: 'Pulsa “Deshacer” en el día de hoy: se borra también lo que se registró en Ahorro, Fitness, Hábitos o Aprendizaje.' }, { q: '¿Puedo cambiar el valor del plan?', a: 'Sí, antes de marcar el primer día, en “Ajustar el plan a mi medida”.' }],
+    keywords: ['plan', 'planes', 'reto', 'retos', 'rutina', 'hoy', 'que toca', 'comprado'],
+  },
   ahorro: {
     label: 'Ahorro', icon: 'chart', path: '/ahorro',
     intro: 'Define una meta (vacaciones, moto, fondo de emergencia), abona lo que vayas ahorrando y mira cuánto te falta y si vas a tiempo.',

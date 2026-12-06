@@ -27,6 +27,12 @@ async function unlockProductContent(userId, product) {
   const title = product.title;
   const body = product.content_body || '';
 
+  // Plan guiado: se activa solo en la sección correspondiente (ver lib/plans.js).
+  if (product.pack_key) {
+    const planId = await require('./plans').activate(userId, product, require('./dues').localToday());
+    if (planId) return;
+  }
+
   if (product.type === 'nutricion') {
     await db.query(
       'INSERT INTO recipes (user_id, title, category, instructions) VALUES (?, ?, ?, ?)',

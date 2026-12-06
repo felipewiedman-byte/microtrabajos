@@ -152,7 +152,8 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
     const dueRows = await db.query('SELECT id, title, category, amount, due_date, pay_url FROM dues WHERE user_id = ? AND is_paid = 0 ORDER BY due_date ASC, id ASC LIMIT 4', [req.session.userId]);
     const [dueCount] = await db.query('SELECT COUNT(*) AS n FROM dues WHERE user_id = ?', [req.session.userId]);
     const upcomingDues = dueRows.map((d) => { const iso = String(d.due_date).slice(0, 10); return Object.assign({}, d, { iso, days: duesLib.daysBetween(today, iso), label: duesLib.dueLabel(iso, today) }); });
-    res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues: Number(dueCount.n) > 0 });
+    const todayPlans = (await require('./lib/plans').view(req.session.userId, today)).filter((p) => p.status === 'activo' && p.cur && !p.cur.rest).slice(0, 4);
+    res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues: Number(dueCount.n) > 0, todayPlans });
   } catch (err) { next(err); }
 });
 
@@ -413,19 +414,19 @@ app.post('/familia/miembro/:uid/quitar', requireAuth, async (req, res, next) => 
 app.get('/avisos', requireAuth, async (req, res, next) => {
   try {
     const [pref, smtp, u] = await Promise.all([
-      db.query('SELECT weekly_email, email_dues, email_family, email_budget, email_savings FROM user_prefs WHERE user_id = ?', [req.session.userId]),
+      db.query('SELECT weekly_email, email_dues, email_family, email_budget, email_savings, email_plans FROM user_prefs WHERE user_id = ?', [req.session.userId]),
       require('./lib/settings').getSetting('smtp_host'),
       db.query('SELECT email FROM users WHERE id = ?', [req.session.userId]),
     ]);
-    const p = pref[0] || { weekly_email: 0, email_dues: 1, email_family: 1, email_budget: 1, email_savings: 1 };
-    res.render('avisos', { user: res.locals.user, email: u[0] ? u[0].email : '', prefs: { weekly: !!p.weekly_email, dues: !!p.email_dues, family: !!p.email_family, budget: !!p.email_budget, savings: !!p.email_savings }, smtpOk: !!smtp, flash: req.query.flash || null });
+    const p = pref[0] || { weekly_email: 0, email_dues: 1, email_family: 1, email_budget: 1, email_savings: 1, email_plans: 1 };
+    res.render('avisos', { user: res.locals.user, email: u[0] ? u[0].email : '', prefs: { weekly: !!p.weekly_email, dues: !!p.email_dues, family: !!p.email_family, budget: !!p.email_budget, savings: !!p.email_savings, plans: !!p.email_plans }, smtpOk: !!smtp, flash: req.query.flash || null });
   } catch (err) { next(err); }
 });
 app.post('/avisos', requireAuth, async (req, res, next) => {
   try {
     const b = req.body || {};
-    await db.query('INSERT INTO user_prefs (user_id, weekly_email, email_dues, email_family, email_budget, email_savings) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE weekly_email = VALUES(weekly_email), email_dues = VALUES(email_dues), email_family = VALUES(email_family), email_budget = VALUES(email_budget), email_savings = VALUES(email_savings)',
-      [req.session.userId, b.weekly ? 1 : 0, b.dues ? 1 : 0, b.family ? 1 : 0, b.budget ? 1 : 0, b.savings ? 1 : 0]);
+    await db.query('INSERT INTO user_prefs (user_id, weekly_email, email_dues, email_family, email_budget, email_savings, email_plans) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE weekly_email = VALUES(weekly_email), email_dues = VALUES(email_dues), email_family = VALUES(email_family), email_budget = VALUES(email_budget), email_savings = VALUES(email_savings), email_plans = VALUES(email_plans)',
+      [req.session.userId, b.weekly ? 1 : 0, b.dues ? 1 : 0, b.family ? 1 : 0, b.budget ? 1 : 0, b.savings ? 1 : 0, b.plans ? 1 : 0]);
     res.redirect('/avisos?flash=' + encodeURIComponent('Listo, guardamos tus avisos por correo.'));
   } catch (err) { next(err); }
 });
@@ -481,6 +482,34 @@ app.post('/ahorro/:id/delete', requireAuth, async (req, res, next) => {
     await db.query('DELETE FROM savings_goals WHERE id = ? AND user_id = ?', [Number(req.params.id) || 0, req.session.userId]);
     ahorroBack(res, 'Meta eliminada.');
   } catch (err) { next(err); }
+});
+
+// ---------- Planes guiados (se activan al comprar) ----------
+const plansLib = require('./lib/plans');
+const packsLib = require('./lib/packs');
+const planesBack = (res, msg, err) => res.redirect('/planes?' + (err ? 'error=' : 'flash=') + encodeURIComponent(msg));
+app.get('/planes', requireAuth, async (req, res, next) => {
+  try {
+    const plans = await plansLib.view(req.session.userId, duesLib.localToday());
+    res.render('planes', { user: res.locals.user, plans, money: packsLib.money, flash: req.query.flash || null, error: req.query.error || null });
+  } catch (err) { next(err); }
+});
+app.post('/planes/:id/dia', requireAuth, async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    const r = b.undo ? await plansLib.uncheck(req.session.userId, Number(req.params.id) || 0, b.day) : await plansLib.check(req.session.userId, Number(req.params.id) || 0, b.day, duesLib.localToday());
+    if (r.error) return planesBack(res, r.error, true);
+    planesBack(res, b.undo ? 'Listo, desmarcamos ese día.' : r.finished ? '¡Terminaste el plan completo! Felicitaciones.' : r.amount ? '¡Hecho! Registramos ' + packsLib.money(r.amount) + ' en tu meta de Ahorro.' : '¡Hecho! Un día más.');
+  } catch (err) { next(err); }
+});
+app.post('/planes/:id/ajustar', requireAuth, async (req, res, next) => {
+  try {
+    const r = await plansLib.setParams(req.session.userId, Number(req.params.id) || 0, req.body || {});
+    planesBack(res, r.error || 'Plan ajustado. Ya puedes empezar.', !!r.error);
+  } catch (err) { next(err); }
+});
+app.post('/planes/:id/abandonar', requireAuth, async (req, res, next) => {
+  try { await plansLib.abandon(req.session.userId, Number(req.params.id) || 0); planesBack(res, 'Plan cerrado. Lo registrado hasta hoy se queda en tus secciones.'); } catch (err) { next(err); }
 });
 
 // ---------- Deudas y cuotas ----------
@@ -1492,9 +1521,11 @@ app.get('/tienda/:id', requireAuth, async (req, res, next) => {
     );
     if (!product) return next();
     const ss = res.locals.siteSettings;
+    const pack = product.pack_key ? require('./lib/packs').get(product.pack_key) : null;
     res.render('tienda-producto', {
       user: res.locals.user,
       product,
+      pack,
       mpEnabled: !!ss.mercadopago_access_token,
       ppEnabled: !!(ss.paypal_client_id && ss.paypal_secret),
       error: req.query.error || null,
@@ -1509,7 +1540,7 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
 
     if (product.is_free || Number(product.price_cents) === 0) {
       await store.grantPurchase(req.session.userId, product, null);
-      return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Listo! Ya está activo.'));
+      return res.redirect((product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product.pack_key ? '¡Listo! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Listo! Ya está activo.'));
     }
 
     const provider = req.body.provider;
@@ -1577,7 +1608,7 @@ app.get('/checkout/retorno/mercadopago', requireAuth, async (req, res, next) => 
         await db.query("UPDATE orders SET status = 'pagado', provider_ref = ?, paid_at = NOW() WHERE id = ?", [String(payment_id), orderId]);
         const [product] = await db.query('SELECT * FROM products WHERE id = ?', [order.product_id]);
         if (product) await store.grantPurchase(req.session.userId, product, orderId);
-        return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Pago confirmado! Ya está activo.'));
+        return res.redirect((product && product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
       }
     }
     return res.redirect('/tienda?error=' + encodeURIComponent(`El pago quedó en estado: ${status || 'pendiente'}`));
@@ -1602,7 +1633,7 @@ app.get('/checkout/retorno/paypal', requireAuth, async (req, res, next) => {
       await db.query("UPDATE orders SET status = 'pagado', paid_at = NOW() WHERE id = ?", [orderId]);
       const [product] = await db.query('SELECT * FROM products WHERE id = ?', [order.product_id]);
       if (product) await store.grantPurchase(req.session.userId, product, orderId);
-      return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Pago confirmado! Ya está activo.'));
+      return res.redirect((product && product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
     }
     return res.redirect('/tienda?error=' + encodeURIComponent('El pago no se completó'));
   } catch (err) { next(err); }

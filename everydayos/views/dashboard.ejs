@@ -168,6 +168,20 @@
     </section>
   </div>
 
+  <% const _tp = typeof todayPlans !== 'undefined' ? todayPlans : []; if (_tp.length) { %>
+  <section class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 mb-3 fade-up fade-d3" aria-labelledby="dash-plans">
+    <div class="flex items-center justify-between mb-3"><h3 id="dash-plans" class="font-bold text-[14.5px]">Tu plan de hoy</h3><a href="/planes" class="text-[11.5px] text-[#246bfd] font-bold">Ver planes →</a></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <% _tp.forEach(function (p) { %>
+        <a href="/planes" class="nx-lift rounded-xl p-3 flex items-center gap-3" style="background:<%= p.cur.done ? '#e5f8ee' : '#e9f0ff' %>">
+          <span class="text-[22px]" aria-hidden="true"><%= p.emoji %></span>
+          <span class="min-w-0 flex-1"><span class="block text-[12.5px] font-bold truncate"><%= p.cur.title %></span><span class="block text-[11px] font-semibold text-slate-500 truncate"><%= p.title %> · día <%= p.cur.n %> de <%= p.days %><%= p.cur.done ? ' · ✓ hecho' : '' %></span></span>
+        </a>
+      <% }); %>
+    </div>
+  </section>
+  <% } %>
+
   <% const _dues = typeof upcomingDues !== 'undefined' ? upcomingDues : []; const _hasDues = typeof hasDues !== 'undefined' && hasDues; %>
   <section class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 mb-3 fade-up fade-d3" aria-labelledby="dash-dues">
     <div class="flex items-center justify-between mb-3">

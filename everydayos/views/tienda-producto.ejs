@@ -21,6 +21,12 @@
       <div class="p-5">
         <p class="text-[19px] font-extrabold"><%= product.title %></p>
         <p class="mt-1.5 text-[13px] text-slate-500 leading-relaxed"><%= product.description %></p>
+        <% if (pack) { %>
+          <div class="mt-3 rounded-xl p-3.5 text-[12.5px] leading-relaxed" style="background:#eaf2ff;color:#1e3a8a">
+            <p class="font-bold">Plan guiado · <%= pack.days %> días</p>
+            <p>Se activa solo al comprarlo y aparece en <b>Mis planes</b>: cada día te decimos qué hacer y lo registramos en <%= pack.section %>.</p>
+          </div>
+        <% } %>
 
         <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
           <p class="text-[22px] font-extrabold shrink-0">
@@ -61,6 +67,9 @@
           <% } %>
         </div>
 
+        <% if (product.owned && pack) { %>
+          <div class="mt-4"><a href="/planes" class="inline-flex items-center gap-1.5 bg-[#246bfd] text-white font-bold text-[12.5px] px-4 py-2.5 rounded-lg shadow-sm">Ir a mi plan de hoy →</a></div>
+        <% } %>
         <% if (product.owned && product.content_body) { %>
           <div class="mt-4 pt-4 border-t border-slate-100">
             <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-2">Contenido</p>

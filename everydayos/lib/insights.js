@@ -28,6 +28,7 @@ function intent(raw, today = localToday()) {
   const q = norm(raw);
   if (!q) return null;
   const r = range(q, today);
+  if (/(que toca|que me toca|plan de hoy|mi plan|mis planes|que hago hoy|reto de hoy)/.test(q)) return { kind: 'planes' };
   if (/(deuda|deudas|cuota|cuotas|prestamo|cuanto debo|cuanto le debo)/.test(q)) return { kind: 'deudas' };
   if (/(factura|vencim|vence|vencen|por pagar|que debo|pagos)/.test(q)) return { kind: 'facturas' };
   if (/(tarea|pendiente|por hacer|atrasad)/.test(q) && /(cuant|que|cual|tengo|hay|mis)/.test(q)) return { kind: 'tareas', today: /\bhoy\b/.test(q), overdue: /atrasad|vencid/.test(q) };
@@ -63,6 +64,11 @@ async function run(db, userId, it, today = localToday()) {
     let streak = 0, d = days.has(today) ? today : add(today, -1);
     while (days.has(d)) { streak++; d = add(d, -1); }
     return out(streak ? `Llevas una racha de ${streak} día${streak === 1 ? '' : 's'} seguidos registrando hábitos.` : 'Tu racha está en 0: no registraste hábitos hoy ni ayer. ¡Retómala hoy!', '/habitos', 'Ver Hábitos');
+  }
+  if (it.kind === 'planes') {
+    const lines = await require('./plans').digestText(userId, today);
+    if (!lines.length) return out('No tienes nada pendiente en tus planes hoy. Si quieres un plan guiado (ahorro, ejercicio, hábitos…), míralos en la Tienda.', '/planes', 'Ir a Mis planes');
+    return out('Hoy te toca: ' + lines.map((l) => l.replace(/^• /, '')).join(' · '), '/planes', 'Abrir Mis planes');
   }
   if (it.kind === 'deudas') {
     const debts = require('./debts');

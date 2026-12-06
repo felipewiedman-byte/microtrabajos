@@ -409,6 +409,32 @@ const MIGRATIONS = [
     CONSTRAINT fk_sd_goal FOREIGN KEY (goal_id) REFERENCES savings_goals(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS user_plans (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    pack_key VARCHAR(60) NOT NULL,
+    product_id INT NULL,
+    title VARCHAR(160) NOT NULL,
+    start_date DATE NOT NULL,
+    params TEXT NULL,
+    status VARCHAR(12) NOT NULL DEFAULT 'activo',
+    goal_id INT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_up_user_product (user_id, product_id),
+    INDEX idx_up_user (user_id, status),
+    CONSTRAINT fk_up_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS plan_checks (
+    plan_id INT NOT NULL,
+    day_idx SMALLINT NOT NULL,
+    done_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ref_kind VARCHAR(12) NULL,
+    ref_id INT NULL,
+    PRIMARY KEY (plan_id, day_idx),
+    CONSTRAINT fk_pc_plan FOREIGN KEY (plan_id) REFERENCES user_plans(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS debts (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -476,6 +502,7 @@ const USER_COLUMNS = [
 const PRODUCT_COLUMNS = [
   { name: 'schedule_json', ddl: 'ADD COLUMN schedule_json TEXT NULL' },
   { name: 'finance_amount_cents', ddl: 'ADD COLUMN finance_amount_cents INT NULL' },
+  { name: 'pack_key', ddl: 'ADD COLUMN pack_key VARCHAR(60) NULL' },
 ];
 
 // Columnas agregadas después de crear la tabla: se añaden solas si faltan (migración aditiva).
@@ -484,6 +511,8 @@ const EXTRA_COLUMNS = [
   { table: 'user_prefs', name: 'email_family', ddl: 'ADD COLUMN email_family TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'user_prefs', name: 'email_savings', ddl: 'ADD COLUMN email_savings TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'user_prefs', name: 'email_budget', ddl: 'ADD COLUMN email_budget TINYINT(1) NOT NULL DEFAULT 1' },
+  { table: 'user_prefs', name: 'email_plans', ddl: 'ADD COLUMN email_plans TINYINT(1) NOT NULL DEFAULT 1' },
+  { table: 'user_prefs', name: 'last_plan_mail', ddl: 'ADD COLUMN last_plan_mail DATE NULL' },
   { table: 'household_items', name: 'notified', ddl: 'ADD COLUMN notified TINYINT(1) NOT NULL DEFAULT 0' },
   { table: 'household_items', name: 'reminded_for', ddl: 'ADD COLUMN reminded_for DATE NULL' },
 ];
