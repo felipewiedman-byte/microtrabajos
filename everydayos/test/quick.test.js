@@ -34,3 +34,5 @@ assert.strictEqual(it('cuanto he ahorrado').kind, 'balance');
 assert.strictEqual(it('como registro un gasto'), null, 'las preguntas de ayuda siguen yendo a la guía');
 assert.strictEqual(it('hola'), null);
 ok('insights: intención de preguntas sobre datos y fechas relativas');
+assert.strictEqual(it('como van mis metas de ahorro').kind, 'metas');
+ok('insights: preguntas sobre metas de ahorro');

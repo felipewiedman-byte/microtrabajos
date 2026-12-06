@@ -177,6 +177,15 @@ const PAGES = {
     faq: [{ q: '¿Mis datos personales se comparten?', a: 'No. Solo lo que anotas dentro de Hogar lo ven los miembros.' }, { q: '¿Cómo se calcula quién debe?', a: 'Se suma lo que cada persona puso este mes en gastos del hogar y se reparte en partes iguales.' }],
     keywords: ['familia', 'pareja', 'compartir', 'casa', 'compras', 'mercado', 'deudas'],
   },
+  ahorro: {
+    label: 'Ahorro', icon: 'chart', path: '/ahorro',
+    intro: 'Define una meta (vacaciones, moto, fondo de emergencia), abona lo que vayas ahorrando y mira cuánto te falta y si vas a tiempo.',
+    does: ['Crear metas con valor y fecha límite opcional.', 'Abonar o retirar y ver el historial.', 'Saber cuánto ahorrar al mes para llegar a tiempo.'],
+    steps: [{ sel: '@form', title: 'Crea tu primera meta', text: 'Ponle nombre, el valor que quieres juntar y, si quieres, una fecha.' }, { sel: '@list', title: 'Abona', text: 'Cada abono mueve la barra de progreso.' }],
+    tips: ['Con fecha límite te decimos cuánto ahorrar cada mes.', 'Te avisamos por correo al llegar a la mitad y al cumplirla.'],
+    faq: [{ q: '¿Esto descuenta de mis finanzas?', a: 'No: las metas son un registro aparte. Tus gastos e ingresos de Finanzas no cambian.' }, { q: '¿Cómo sé si voy atrasado?', a: 'Comparamos tu avance con el tiempo transcurrido desde que creaste la meta hasta su fecha límite.' }],
+    keywords: ['ahorro', 'ahorrar', 'meta', 'metas', 'alcancia', 'objetivo de ahorro'],
+  },
   avisos: {
     label: 'Avisos', icon: 'bot', path: '/avisos',
     intro: 'Elige qué te llega a tu correo: facturas por vencer, presupuestos, novedades de tu familia y tu resumen semanal.',

@@ -317,6 +317,7 @@ const MIGRATIONS = [
     email_dues TINYINT(1) NOT NULL DEFAULT 1,
     email_family TINYINT(1) NOT NULL DEFAULT 1,
     email_budget TINYINT(1) NOT NULL DEFAULT 1,
+    email_savings TINYINT(1) NOT NULL DEFAULT 1,
     CONSTRAINT fk_user_prefs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
@@ -382,6 +383,32 @@ const MIGRATIONS = [
     CONSTRAINT fk_ba_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS savings_goals (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    title VARCHAR(120) NOT NULL,
+    target DECIMAL(14,2) NOT NULL,
+    deadline DATE NULL,
+    last_milestone SMALLINT NOT NULL DEFAULT 0,
+    behind_month CHAR(7) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_sg_user (user_id),
+    CONSTRAINT fk_sg_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS savings_deposits (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    goal_id INT NOT NULL,
+    user_id INT NOT NULL,
+    amount DECIMAL(14,2) NOT NULL,
+    note VARCHAR(120) NULL,
+    dep_date DATE NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_sd_goal (goal_id),
+    INDEX idx_sd_user_date (user_id, dep_date),
+    CONSTRAINT fk_sd_goal FOREIGN KEY (goal_id) REFERENCES savings_goals(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS guide_progress (
     user_id INT NOT NULL,
     item_key VARCHAR(80) NOT NULL,
@@ -426,6 +453,7 @@ const PRODUCT_COLUMNS = [
 const EXTRA_COLUMNS = [
   { table: 'user_prefs', name: 'email_dues', ddl: 'ADD COLUMN email_dues TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'user_prefs', name: 'email_family', ddl: 'ADD COLUMN email_family TINYINT(1) NOT NULL DEFAULT 1' },
+  { table: 'user_prefs', name: 'email_savings', ddl: 'ADD COLUMN email_savings TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'user_prefs', name: 'email_budget', ddl: 'ADD COLUMN email_budget TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'household_items', name: 'notified', ddl: 'ADD COLUMN notified TINYINT(1) NOT NULL DEFAULT 0' },
   { table: 'household_items', name: 'reminded_for', ddl: 'ADD COLUMN reminded_for DATE NULL' },

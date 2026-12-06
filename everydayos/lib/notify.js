@@ -221,11 +221,54 @@ async function processBudgetAlerts() {
   }
 }
 
+// Metas de ahorro: correo al llegar al 50 %, otro al cumplirla y, si vas atrasado, uno por mes.
+async function processSavingsAlerts() {
+  const host = await settings.getSetting('smtp_host');
+  if (!host) return;
+  const hour = new Date().getHours();
+  if (hour < 7 || hour >= 21) return;
+  const savings = require('./savings');
+  const { localToday } = require('./dues');
+  const today = localToday(), month = today.slice(0, 7);
+  const rows = await db.query(
+    `SELECT g.id, g.user_id, g.title, g.target, g.deadline, DATE(g.created_at) AS created, g.last_milestone, g.behind_month, COALESCE(p.email_savings, 1) AS ok, COALESCE(SUM(d.amount), 0) AS saved
+       FROM savings_goals g LEFT JOIN savings_deposits d ON d.goal_id = g.id LEFT JOIN user_prefs p ON p.user_id = g.user_id
+      GROUP BY g.id, p.email_savings LIMIT 1000`);
+  for (const g of rows) {
+    const pr = savings.progress({ target: g.target, deadline: g.deadline, created: g.created }, g.saved, today);
+    let milestone = pr.status === 'done' ? 100 : pr.pct >= 50 ? 50 : 0;
+    const bn = Number(g.last_milestone) || 0;
+    let subject = null, text = null, set = null;
+    if (milestone > bn) {
+      set = { last_milestone: milestone };
+      if (Number(g.ok)) {
+        subject = milestone === 100 ? `¡Cumpliste tu meta “${g.title}”!` : `Vas por la mitad de tu meta “${g.title}”`;
+        text = milestone === 100 ? `Tu meta “${g.title}”: llegaste a ${savings.money(g.target)}. ¡Felicitaciones, lo lograste!` : `Tu meta “${g.title}”: ya llevas ${savings.money(pr.saved)} de ${savings.money(g.target)} (${pr.pct} %). ${pr.text}`;
+      }
+    } else if (pr.status === 'behind' && g.behind_month !== month) {
+      set = { behind_month: month };
+      if (Number(g.ok)) { subject = `Tu meta “${g.title}” va atrasada`; text = `Tu meta “${g.title}”: llevas ${savings.money(pr.saved)} de ${savings.money(g.target)} (${pr.pct} %). ${pr.text}`; }
+    } else if (milestone < bn) {
+      set = { last_milestone: milestone }; // retiraste y bajaste del hito: permite avisar de nuevo al volver a subir
+    }
+    if (!set) continue;
+    const col = Object.keys(set)[0];
+    await db.query(`UPDATE savings_goals SET ${col} = ? WHERE id = ?`, [set[col], g.id]);
+    if (!subject) continue;
+    try {
+      await sendEmail(g.user_id, subject, (row) => `Hola ${row.name || ''},\n\n${text}\n\nVer tus metas: menú «Ahorro». Puedes apagar estos avisos en el menú «Avisos».\n\n— NEXORA`);
+    } catch (err) { console.error('[notify] error aviso de meta', g.id, err.message); }
+  }
+}
+
 function startScheduler() {
   configureWebPush().catch(() => {});
   let tick = 0;
   setInterval(() => {
-    if (tick++ % 10 === 0) processBudgetAlerts().catch((err) => console.error('[notify] presupuestos error', err.message));
+    if (tick++ % 10 === 0) {
+      processBudgetAlerts().catch((err) => console.error('[notify] presupuestos error', err.message));
+      processSavingsAlerts().catch((err) => console.error('[notify] metas error', err.message));
+    }
     processDueReminders().catch((err) => console.error('[notify] scheduler error', err.message));
     processDueDues().catch((err) => console.error('[notify] facturas error', err.message));
     processWeeklyDigest().catch((err) => console.error('[notify] resumen semanal error', err.message));
@@ -233,4 +276,4 @@ function startScheduler() {
   }, 60 * 1000);
 }
 
-module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, processBudgetAlerts, sendEmail, configureWebPush };
+module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, processBudgetAlerts, processSavingsAlerts, sendEmail, configureWebPush };

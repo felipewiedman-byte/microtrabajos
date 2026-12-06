@@ -33,6 +33,7 @@ function intent(raw, today = localToday()) {
   if (/(racha|habito)/.test(q) && /(cuant|como|mi|llevo|va)/.test(q)) return { kind: 'habitos' };
   if (/(estudi|aprend)/.test(q) && /(cuant|minut|hora|llevo)/.test(q)) return { kind: 'estudio', range: r };
   if (/(dorm|sueno)/.test(q) && /(cuant|promedio|como|mi)/.test(q)) return { kind: 'sueno', range: r };
+  if (/(meta|metas|alcancia)/.test(q)) return { kind: 'metas' };
   if (/(ahorr|balance|me quedo|me queda|sobra)/.test(q)) return { kind: 'balance', range: r };
   if (/(ingres|gane|cobre|recibi|salario)/.test(q) && /(cuant|total|mis|cual)/.test(q)) return { kind: 'ingresos', range: r };
   if (/(gast|gaste|gasto|pague|invert)/.test(q) && /(cuant|total|mis|cual|en que|mas)/.test(q)) return { kind: 'gastos', range: r, q, top: /(en que|mas|principal|mayor)/.test(q) };
@@ -61,6 +62,13 @@ async function run(db, userId, it, today = localToday()) {
     let streak = 0, d = days.has(today) ? today : add(today, -1);
     while (days.has(d)) { streak++; d = add(d, -1); }
     return out(streak ? `Llevas una racha de ${streak} día${streak === 1 ? '' : 's'} seguidos registrando hábitos.` : 'Tu racha está en 0: no registraste hábitos hoy ni ayer. ¡Retómala hoy!', '/habitos', 'Ver Hábitos');
+  }
+  if (it.kind === 'metas') {
+    const savings = require('./savings');
+    const rows = await db.query('SELECT g.title, g.target, g.deadline, DATE(g.created_at) AS created, COALESCE(SUM(d.amount), 0) AS saved FROM savings_goals g LEFT JOIN savings_deposits d ON d.goal_id = g.id WHERE g.user_id = ? GROUP BY g.id ORDER BY g.id DESC LIMIT 5', [userId]);
+    if (!rows.length) return out('Aún no tienes metas de ahorro. Crea una con el valor que quieres juntar y ve cómo avanza.', '/ahorro', 'Crear una meta');
+    const lines = rows.map((r) => { const p = savings.progress({ target: r.target, deadline: r.deadline, created: r.created }, r.saved, today); return `${r.title}: ${money(p.saved)} de ${money(r.target)} (${p.pct} %${p.status === 'behind' ? ', atrasada' : p.status === 'done' ? ', cumplida' : ''})`; });
+    return out(`Llevas ${money(rows.reduce((s, r) => s + Number(r.saved), 0))} ahorrados en tus metas. ${lines.join('; ')}.`, '/ahorro', 'Ver mis metas');
   }
   const { from, to, label } = it.range || {};
   if (it.kind === 'estudio') {
