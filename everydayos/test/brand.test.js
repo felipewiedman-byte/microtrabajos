@@ -1,0 +1,10 @@
+const assert = require('assert');
+const b = require('../lib/brand');
+const ok = (m) => console.log('ok - ' + m);
+assert.strictEqual(b.clean('  Mi <b>"Empresa"</b> & Co  '), 'Mi bEmpresa/b Co');
+assert.strictEqual(b.clean('x'.repeat(100)).length, 40);
+assert.strictEqual(b.clean(''), '');
+assert.strictEqual(b.apply('Hola NEXORA, bienvenido a NEXORA', 'Acme'), 'Hola Acme, bienvenido a Acme');
+assert.strictEqual(b.apply('Hola NEXORA', 'NEXORA'), 'Hola NEXORA');
+assert.strictEqual(b.apply('Hola NEXORA', ''), 'Hola NEXORA');
+ok('brand: nombre limpio (sin HTML ni comillas) y reemplazo en todo el texto');

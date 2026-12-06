@@ -41,6 +41,14 @@ app.use(securityHeaders);
 app.locals.safeJson = safeJson;
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
+const brand = require('./lib/brand');
+// guide.js lleva un texto con el nombre de la marca: se sirve ya reemplazado.
+app.get('/js/guide.js', async (req, res, next) => {
+  try {
+    const src = await fs.promises.readFile(path.join(__dirname, 'public', 'js', 'guide.js'), 'utf8');
+    res.type('application/javascript').set('Cache-Control', 'public, max-age=300').send(brand.apply(src, await brand.getName()));
+  } catch (err) { next(err); }
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 warnIfDefaultSecret('SESSION_SECRET', process.env.SESSION_SECRET);
@@ -105,6 +113,7 @@ app.use(async (req, res, next) => {
   }
   next();
 });
+app.use(brand.middleware());
 
 app.get('/', (req, res) => (req.session.userId ? res.redirect('/dashboard') : res.render('landing')));
 

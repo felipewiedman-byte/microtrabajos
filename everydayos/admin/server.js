@@ -34,6 +34,7 @@ app.locals.safeJson = safeJson;
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+app.use(require('../lib/brand').middleware());
 
 warnIfDefaultSecret('ADMIN_SESSION_SECRET', process.env.ADMIN_SESSION_SECRET);
 if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
@@ -163,7 +164,8 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
       resolveUploadedUrl(files.seo_image_file && files.seo_image_file[0], req.body.seo_image),
     ]);
     await settings.setSettings({
-      site_name: req.body.site_name || '',
+      site_name: require('../lib/brand').clean(req.body.site_name),
+      mail_from_name: require('../lib/brand').clean(req.body.mail_from_name),
       logo_url: logoUrl || '',
       favicon_url: faviconUrl || '',
       seo_title: req.body.seo_title || '',

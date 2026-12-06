@@ -2,6 +2,7 @@ const webpush = require('web-push');
 const nodemailer = require('nodemailer');
 const db = require('./db');
 const settings = require('./settings');
+const brand = require('./brand');
 
 let vapidReady = false;
 
@@ -23,7 +24,7 @@ async function sendPush(userId, title) {
   for (const s of subs) {
     const subscription = { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } };
     try {
-      await webpush.sendNotification(subscription, JSON.stringify({ title: 'NEXORA', body: title }));
+      await webpush.sendNotification(subscription, JSON.stringify({ title: await brand.getName(), body: title }));
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) {
         await db.query('DELETE FROM push_subscriptions WHERE id = ?', [s.id]);
@@ -36,8 +37,8 @@ async function sendPush(userId, title) {
 async function fromHeader(from, user) {
   const addr = (from || user || '').trim();
   if (/</.test(addr)) return addr;
-  const brand = ((await settings.getSetting('site_name')) || 'NEXORA').replace(/["<>\r\n]/g, '').trim() || 'NEXORA';
-  return `"${brand}" <${addr}>`;
+  const name = brand.clean(await settings.getSetting('mail_from_name')) || (await brand.getName());
+  return `"${name}" <${addr}>`;
 }
 
 // Envía un correo de texto a un usuario con el SMTP configurado en el panel de administración.
@@ -51,7 +52,8 @@ async function sendEmail(userId, subject, buildText) {
   const rows = await db.query('SELECT email, name FROM users WHERE id = ?', [userId]);
   if (!rows.length) return false;
   const transporter = nodemailer.createTransport({ host, port: Number(port) || 587, secure: Number(port) === 465, auth: { user, pass } });
-  await transporter.sendMail({ from: await fromHeader(from, user), to: rows[0].email, subject, text: await buildText(rows[0]) });
+  const bn = await brand.getName();
+  await transporter.sendMail({ from: await fromHeader(from, user), to: rows[0].email, subject: brand.apply(subject, bn), text: brand.apply(await buildText(rows[0]), bn) });
   return true;
 }
 
@@ -99,7 +101,7 @@ async function sendEmailReminder(userId, title) {
     from: await fromHeader(from, user),
     to: rows[0].email,
     subject: `Recordatorio — ${title}`,
-    text: `Hola ${rows[0].name || ''},\n\nTienes esto programado: ${title}\n\n— NEXORA`,
+    text: brand.apply(`Hola ${rows[0].name || ''},\n\nTienes esto programado: ${title}\n\n— NEXORA`, await brand.getName()),
   });
 }
 

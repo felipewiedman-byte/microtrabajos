@@ -9,7 +9,7 @@
     "start": "node server.js",
     "start:admin": "node admin/server.js",
     "dev": "node --watch server.js",
-    "test": "node test/basic.test.js && node test/logic.test.js && node test/guide.test.js && node test/dues.test.js && node test/weekly.test.js && node test/quick.test.js && node test/household.test.js"
+    "test": "node test/basic.test.js && node test/logic.test.js && node test/guide.test.js && node test/dues.test.js && node test/weekly.test.js && node test/quick.test.js && node test/household.test.js && node test/brand.test.js"
   },
   "engines": {
     "node": ">=18.17"

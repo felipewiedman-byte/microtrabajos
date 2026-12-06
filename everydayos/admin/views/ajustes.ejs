@@ -15,8 +15,9 @@
       <h3 class="font-bold text-[14.5px] mb-3">Marca</h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Nombre del sitio</label>
-          <input type="text" name="site_name" value="<%= settings.site_name %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Nombre del sitio y de la empresa</label>
+          <input type="text" name="site_name" maxlength="40" value="<%= settings.site_name %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <p class="text-[11.5px] text-slate-400 mt-1">Al guardar, este nombre reemplaza a NEXORA en toda la web, los correos y los avisos (puede tardar unos segundos en verse).</p>
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Logo</label>
@@ -171,6 +172,11 @@
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Contraseña / API key</label>
           <input type="password" name="smtp_pass" value="<%= settings.smtp_pass %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Nombre con el que llegan los correos</label>
+          <input type="text" name="mail_from_name" maxlength="40" value="<%= settings.mail_from_name %>" placeholder="<%= settings.site_name || 'NEXORA' %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <p class="text-[11.5px] text-slate-400 mt-1">Es el nombre que se ve en la bandeja de entrada. Si lo dejas vacío se usa el nombre del sitio. Con Gmail, la dirección de tu cuenta siempre aparece al abrir el correo; para ocultarla necesitas un correo propio con un dominio.</p>
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Remitente</label>

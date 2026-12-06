@@ -22,6 +22,7 @@ const DEFAULTS = {
   smtp_user: '',
   smtp_pass: '',
   smtp_from: '',
+  mail_from_name: '',
   telegram_bot_token: '',
   telegram_bot_username: '',
   telegram_offset: '',

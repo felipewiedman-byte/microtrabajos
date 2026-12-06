@@ -4,6 +4,7 @@
 const db = require('./db');
 const settings = require('./settings');
 const quick = require('./quick');
+const brand = require('./brand');
 const { localToday } = require('./dues');
 
 const API = () => process.env.TELEGRAM_API_BASE || 'https://api.telegram.org';
@@ -104,7 +105,7 @@ async function processUpdate(token, u) {
   let reply;
   try { reply = await handleText(m.chat.id, m.text); }
   catch (err) { console.error('[telegram] error', err.message); reply = 'Tuve un problema anotando eso. Inténtalo de nuevo en un momento.'; }
-  await call(token, 'sendMessage', { chat_id: m.chat.id, text: reply }).catch((e) => console.error('[telegram] envío', e.message));
+  await call(token, 'sendMessage', { chat_id: m.chat.id, text: brand.apply(reply, await brand.getName()) }).catch((e) => console.error('[telegram] envío', e.message));
 }
 
 let running = false;
