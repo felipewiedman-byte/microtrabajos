@@ -39,9 +39,16 @@
           <span class="text-[10.5px] text-slate-400 font-semibold shrink-0 ml-2">Obtenido <%= new Date(p.purchased_at).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></span>
         </div>
         <p class="text-[12.5px] text-slate-500 mb-3"><%= p.description %></p>
-        <% if (sectionHref[p.type]) { %>
-          <a href="<%= sectionHref[p.type] %>" class="inline-flex items-center gap-1.5 text-[12px] font-bold text-indigo-600">
-            Ver en <%= sectionLabel[p.type] %>
+        <%
+          // Si el producto tenía horario (días+hora), su contenido se creó
+          // como eventos reales en el Calendario, no en el módulo del tipo.
+          const hasSchedule = !!p.schedule_json;
+          const href = hasSchedule ? '/calendario' : sectionHref[p.type];
+          const label = hasSchedule ? 'Calendario' : sectionLabel[p.type];
+        %>
+        <% if (href) { %>
+          <a href="<%= href %>" class="inline-flex items-center gap-1.5 text-[12px] font-bold text-indigo-600">
+            Ver en <%= label %>
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2"/></svg>
           </a>
         <% } else if (p.content_body) { %>
