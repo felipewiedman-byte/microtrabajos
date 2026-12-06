@@ -43,6 +43,79 @@
     setTimeout(function () { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 300); }, 4200);
   };
 
+
+  /* ---------- confirmaciones (modal) ---------- */
+  window.nxConfirm = function (opts) {
+    return new Promise(function (resolve) {
+      var prev = document.activeElement;
+      var shield = el('div', { class: 'nx-shield', style: 'background:rgba(11,31,77,.55);z-index:9600' });
+      var box = el('div', { class: 'nx-bubble nx-center', style: 'z-index:9601;width:min(420px,calc(100vw - 28px))', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'nx-c-t', 'aria-describedby': 'nx-c-x' },
+        '<h2 class="nx-title" id="nx-c-t" style="padding-right:0">' + esc(opts.title || '¿Seguro?') + '</h2><p class="nx-text" id="nx-c-x">' + esc(opts.text || '') + '</p>' +
+        '<div class="nx-actions" style="justify-content:flex-end"><button class="nx-btn nx-ghost" type="button" data-r="0">Cancelar</button>' +
+        '<button class="nx-btn nx-primary" type="button" data-r="1" style="' + (opts.danger ? 'background:#e11d48' : '') + '">' + esc(opts.confirmLabel || 'Aceptar') + '</button></div>');
+      document.body.appendChild(shield); document.body.appendChild(box);
+      function close(v) { document.removeEventListener('keydown', onKey, true); shield.remove(); box.remove(); if (prev && prev.focus) prev.focus(); resolve(v); }
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(false); }
+        else if (e.key === 'Tab') { var f = box.querySelectorAll('button'); if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } }
+      }
+      document.addEventListener('keydown', onKey, true);
+      shield.addEventListener('click', function () { close(false); });
+      box.addEventListener('click', function (e) { var b = e.target.closest('[data-r]'); if (b) close(b.getAttribute('data-r') === '1'); });
+      box.querySelector('[data-r="0"]').focus(); // el foco empieza en "Cancelar": evita borrar sin querer
+    });
+  };
+
+  /* Eliminar: siempre pide confirmación con un texto claro. */
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f || f.__nxOk || !/\/delete$/.test(f.getAttribute('action') || '') && !f.hasAttribute('data-confirm')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var label = (f.querySelector('button') || {}).textContent || '';
+    window.nxConfirm({
+      title: f.getAttribute('data-confirm-title') || '¿Eliminar esto?',
+      text: f.getAttribute('data-confirm') || 'Se eliminará de forma definitiva y no se puede deshacer.',
+      confirmLabel: /✕/.test(label) ? 'Sí, eliminar' : 'Sí, ' + (label.trim().toLowerCase() || 'eliminar'), danger: true
+    }).then(function (ok) { if (ok) { f.__nxOk = true; if (f.requestSubmit) f.requestSubmit(); else HTMLFormElement.prototype.submit.call(f); } });
+  }, true);
+
+  /* Evitar registros duplicados: el botón se bloquea mientras se guarda. */
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (e.defaultPrevented || !f || (f.method || '').toLowerCase() !== 'post' || f.hasAttribute('data-nolock')) return;
+    var multipart = /multipart/i.test(f.enctype || '');
+    f.querySelectorAll('button[type=submit], button:not([type]), input[type=submit]').forEach(function (b) {
+      if (b.tagName === 'BUTTON') { b.setAttribute('data-nx-label', b.innerHTML); b.textContent = multipart ? 'Subiendo…' : 'Guardando…'; }
+      b.disabled = true; b.setAttribute('aria-busy', 'true'); b.style.opacity = '.7';
+    });
+  });
+  window.addEventListener('pageshow', function (ev) { // volver atrás: restaurar botones
+    if (!ev.persisted) return;
+    document.querySelectorAll('[data-nx-label]').forEach(function (b) { b.innerHTML = b.getAttribute('data-nx-label'); b.disabled = false; b.removeAttribute('aria-busy'); b.style.opacity = ''; });
+  });
+
+  /* Mensajes de validación en lenguaje cotidiano. */
+  document.addEventListener('invalid', function (e) {
+    var t = e.target; if (!t || !t.setCustomValidity) return;
+    var v = t.validity, msg = '';
+    if (v.valueMissing) msg = t.type === 'checkbox' ? 'Marca esta casilla para continuar.' : 'Este dato es necesario para guardar.';
+    else if (v.typeMismatch) msg = t.type === 'email' ? 'Escribe un correo válido, por ejemplo nombre@correo.com.' : 'Revisa que esté bien escrito.';
+    else if (v.rangeUnderflow) msg = 'El valor es demasiado bajo.';
+    else if (v.rangeOverflow) msg = 'El valor es demasiado alto.';
+    else if (v.badInput) msg = 'Escribe solo números.';
+    else if (v.tooShort) msg = 'Es demasiado corto.';
+    if (msg) t.setCustomValidity(msg);
+  }, true);
+  document.addEventListener('input', function (e) { if (e.target && e.target.setCustomValidity) e.target.setCustomValidity(''); }, true);
+
+  /* Avisos de "guardado": se muestran como notificación elegante. */
+  function flashToToasts() {
+    document.querySelectorAll('div.mb-4.bg-emerald-50.border-emerald-200, div.mb-4.bg-rose-50.border-rose-200').forEach(function (n) {
+      var txt = n.textContent.trim(); if (!txt) return;
+      window.nxToast(txt, n.className.indexOf('rose') !== -1 ? 'err' : 'ok'); n.remove();
+    });
+  }
+
   /* ---------- localizar elementos de un paso ---------- */
   function mainForm() {
     var pref = document.querySelector('form[data-main]'); if (visible(pref)) return pref;
@@ -250,6 +323,7 @@
   /* ---------- arranque ---------- */
   function boot() {
     mountButton();
+    flashToToasts();
     fetch('/api/guide', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (srv) {
       if (srv && srv.done) { srv.done.forEach(function (k) { done.add(k); }); saveLocal(); }
       var wantsTour = /[?&]tour=1\b/.test(location.search);

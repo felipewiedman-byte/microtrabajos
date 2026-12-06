@@ -108,6 +108,7 @@
         </div>
       </a>
     <% }); %>
+    <p class="nx-formintro">Guarda una receta con su nombre e instrucciones. Después podrás ponerla en tu plan semanal.</p>
     <form data-main method="post" action="/nutricion/recetas" class="rounded-xl border-2 border-dashed p-3 flex flex-col gap-2 justify-center" style="background:#e5f8ee;border-color:#a7e8c6">
       <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Nueva receta</p>
       <input type="text" name="title" required placeholder="Nombre" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
@@ -145,6 +146,7 @@
           </div>
         <% }); %>
       </div>
+      <p class="nx-formintro">Crea una lista de compras (por ejemplo “Supermercado de la semana”) y agrega los productos dentro de ella.</p>
       <form method="post" action="/nutricion/compras" class="flex gap-2">
         <input type="text" name="title" required placeholder="Nueva lista (ej: Mercado semanal)" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[12.5px]">
         <button class="bg-[#246bfd] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear</button>
@@ -153,6 +155,7 @@
 
     <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
       <h3 class="font-bold text-[15px] mb-3">Registro de comidas</h3>
+      <p class="nx-formintro">Anota qué comiste hoy para llevar el control de tus comidas.</p>
       <form method="post" action="/nutricion/registro" class="bg-slate-50 rounded-xl p-3 mb-3 grid grid-cols-2 gap-2">
         <select name="mealType" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2 sm:col-span-1">
           <% mealTypes.forEach(function(mt) { %><option value="<%= mt %>"><%= MEAL_LABEL[mt] %></option><% }); %>

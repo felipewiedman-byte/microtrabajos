@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: title + ' — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900" style="background:#f4f7fd">
+<main class="min-h-screen flex items-center justify-center p-6">
+  <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-8 lg:p-10 max-w-lg w-full text-center">
+    <div class="mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-4" style="background:#eef3ff;color:#246bfd">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <p class="text-[12px] font-extrabold uppercase tracking-wider text-[#246bfd]">Error <%= status %></p>
+    <h1 class="text-[22px] font-extrabold mt-1"><%= title %></h1>
+    <p class="text-[14.5px] text-slate-500 mt-2 leading-relaxed"><%= text %></p>
+    <div class="mt-6 flex flex-wrap gap-2 justify-center">
+      <a href="<%= loggedIn ? '/dashboard' : '/login' %>" class="nx-btn nx-primary" style="text-decoration:none;line-height:20px"><%= loggedIn ? 'Ir a Mi espacio' : 'Iniciar sesión' %></a>
+      <a href="javascript:history.back()" class="nx-btn nx-ghost" style="text-decoration:none;line-height:20px">Volver atrás</a>
+      <% if (loggedIn) { %><a href="/ayuda" class="nx-btn nx-ghost" style="text-decoration:none;line-height:20px">Centro de ayuda</a><% } %>
+    </div>
+  </div>
+</main>
+</body>
+</html>

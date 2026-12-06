@@ -21,6 +21,19 @@ const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('./lib
 const app = express();
 const PORT = process.env.PORT || 3100;
 
+// Un handler async que falla no debe dejar la página colgada: su error pasa al
+// manejador de errores (que muestra un mensaje amable).
+['get', 'post', 'put', 'patch', 'delete'].forEach((m) => {
+  const orig = app[m].bind(app);
+  app[m] = (...args) => {
+    if (m === 'get' && args.length === 1) return orig(...args); // app.get('ajuste')
+    return orig(...args.map((h) => (typeof h === 'function' && h.length < 4
+      ? (req, res, next) => Promise.resolve(h(req, res, next)).catch(next)
+      : h)));
+  };
+});
+
+
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(securityHeaders);
@@ -40,6 +53,36 @@ app.use(session({
 }));
 app.use(csrf());
 const authLimiter = rateLimit({ max: 10 });
+
+// Avisos de una sola vez guardados en la sesión (no viajan en la URL: nadie puede
+// fabricar un enlace con un mensaje falso). Las rutas siguen usando
+// res.redirect('/x?flash=...'); aquí se mueve el aviso a la sesión.
+app.use((req, res, next) => {
+  const orig = res.redirect.bind(res);
+  res.redirect = function (a, b) {
+    let status = 302, url = a;
+    if (typeof a === 'number') { status = a; url = b; }
+    try {
+      const u = new URL(url, 'http://local');
+      if (u.searchParams.has('flash') || u.searchParams.has('error')) {
+        req.session.nxFlash = { flash: u.searchParams.get('flash'), error: u.searchParams.get('error') };
+        u.searchParams.delete('flash'); u.searchParams.delete('error');
+        url = u.pathname + u.search;
+      }
+    } catch { /* URL no válida: se deja tal cual */ }
+    return orig(status, url);
+  };
+  if (req.method === 'GET') {
+    delete req.query.flash; delete req.query.error; // ignora avisos falsificados en la URL
+    if (req.session && req.session.nxFlash) {
+      const f = req.session.nxFlash; delete req.session.nxFlash;
+      if (f.flash) req.query.flash = f.flash;
+      if (f.error) req.query.error = f.error;
+    }
+  }
+  next();
+});
+
 
 app.use(async (req, res, next) => {
   res.locals.user = null;
@@ -229,7 +272,7 @@ app.post('/trabajo', requireAuth, async (req, res) => {
     'INSERT INTO module_items (user_id, module, title, category, item_date, number_value, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [req.session.userId, 'trabajo', title.trim(), (category || '').trim() || null, itemDate || null, numberValue === '' ? null : numberValue, PROJECT_STATUSES.includes(status) ? status : 'pendiente', (notes || '').trim() || null]
   );
-  res.redirect('/trabajo?flash=' + encodeURIComponent('Proyecto añadido'));
+  res.redirect('/trabajo?flash=' + encodeURIComponent('¡Proyecto creado! Aparece en la columna “Por hacer”.'));
 });
 
 app.post('/trabajo/:id/status', requireAuth, async (req, res) => {
@@ -386,7 +429,7 @@ app.post('/nutricion/recetas', requireAuth, async (req, res) => {
     'INSERT INTO recipes (user_id, title, category, image_url, prep_minutes, servings, instructions) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [req.session.userId, title.trim(), (category || '').trim() || null, (imageUrl || '').trim() || null, prepMinutes || null, servings || null, (instructions || '').trim() || null]
   );
-  res.redirect('/nutricion?flash=' + encodeURIComponent('Receta creada'));
+  res.redirect('/nutricion?flash=' + encodeURIComponent('¡Receta guardada! Ya puedes agregarla a tu plan semanal.'));
 });
 
 app.post('/nutricion/recetas/:id/delete', requireAuth, async (req, res) => {
@@ -550,7 +593,7 @@ app.post('/estudios/cursos', requireAuth, async (req, res) => {
   const { title, category } = req.body;
   if (!title || !title.trim()) return res.redirect('/estudios');
   await db.query('INSERT INTO courses (user_id, title, category) VALUES (?, ?, ?)', [req.session.userId, title.trim(), (category || '').trim() || null]);
-  res.redirect('/estudios?flash=' + encodeURIComponent('Curso creado'));
+  res.redirect('/estudios?flash=' + encodeURIComponent('¡Curso creado! Agrega lecciones para ir marcando tu avance.'));
 });
 
 app.post('/estudios/cursos/:id/progreso', requireAuth, async (req, res) => {
@@ -599,7 +642,7 @@ app.post('/estudios/sesiones', requireAuth, async (req, res) => {
     'INSERT INTO study_sessions (user_id, course_id, session_date, minutes, notes) VALUES (?, ?, ?, ?, ?)',
     [req.session.userId, courseId || null, sessionDate || new Date().toISOString().slice(0, 10), mins, (notes || '').trim() || null]
   );
-  res.redirect('/estudios?flash=' + encodeURIComponent('Sesión de estudio registrada'));
+  res.redirect('/estudios?flash=' + encodeURIComponent('¡Sesión registrada! Sigue así.'));
 });
 
 app.post('/estudios/sesiones/:id/delete', requireAuth, async (req, res) => {
@@ -638,7 +681,7 @@ app.post('/estudios/objetivos', requireAuth, async (req, res) => {
     'INSERT INTO learning_goals (user_id, course_id, title, description, start_date, due_date) VALUES (?, ?, ?, ?, ?, ?)',
     [req.session.userId, courseId || null, title.trim(), (description || '').trim() || null, startDate || null, dueDate || null]
   );
-  res.redirect('/estudios?flash=' + encodeURIComponent('Objetivo creado'));
+  res.redirect('/estudios?flash=' + encodeURIComponent('¡Objetivo creado! Actualiza su progreso cuando avances.'));
 });
 
 app.post('/estudios/objetivos/:id/progreso', requireAuth, async (req, res) => {
@@ -773,10 +816,10 @@ app.post('/documentos', requireAuth, (req, res) => {
           filePath, req.file ? req.file.originalname : null, req.file ? req.file.mimetype : null, req.file ? req.file.size : null,
         ]
       );
-      res.redirect('/documentos?flash=' + encodeURIComponent('Documento añadido'));
+      res.redirect('/documentos?flash=' + encodeURIComponent('¡Documento guardado! Lo encuentras abajo, en tu lista.'));
     } catch (error) {
       if (req.file) await fs.promises.unlink(req.file.path).catch(() => {});
-      res.redirect('/documentos?flash=' + encodeURIComponent('No se pudo guardar el documento'));
+      res.redirect('/documentos?flash=' + encodeURIComponent('No pudimos guardar el documento. Revisa que el archivo sea válido e inténtalo de nuevo.'));
     }
   });
 });
@@ -826,7 +869,7 @@ app.post('/tareas', requireAuth, async (req, res) => {
     'INSERT INTO tasks (user_id, title, due_date, priority, area) VALUES (?, ?, ?, ?, ?)',
     [req.session.userId, title.trim(), dueDate || null, priority || 'media', (area || '').trim() || null]
   );
-  res.redirect('/tareas?flash=' + encodeURIComponent('Tarea añadida'));
+  res.redirect('/tareas?flash=' + encodeURIComponent('¡Tarea añadida! Ya aparece en tu lista.'));
 });
 
 app.post('/tareas/:id/toggle', requireAuth, async (req, res) => {
@@ -860,7 +903,7 @@ app.post('/calendario', requireAuth, async (req, res) => {
     'INSERT INTO events (user_id, title, event_date, event_time, category) VALUES (?, ?, ?, ?, ?)',
     [req.session.userId, title.trim(), eventDate, eventTime || null, (category || '').trim() || null]
   );
-  res.redirect('/calendario?flash=' + encodeURIComponent('Evento añadido'));
+  res.redirect('/calendario?flash=' + encodeURIComponent('¡Evento agendado! Ya está en tu calendario.'));
 });
 
 app.post('/calendario/:id/delete', requireAuth, async (req, res) => {
@@ -931,7 +974,7 @@ app.post('/finanzas/presupuesto', requireAuth, async (req, res) => {
     'INSERT INTO budgets (user_id, category, monthly_limit) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE monthly_limit = VALUES(monthly_limit)',
     [req.session.userId, category.trim(), limit]
   );
-  res.redirect('/finanzas?flash=' + encodeURIComponent('Presupuesto guardado'));
+  res.redirect('/finanzas?flash=' + encodeURIComponent('¡Presupuesto guardado! Te mostraremos cuánto llevas gastado.'));
 });
 
 app.post('/finanzas/presupuesto/:id/delete', requireAuth, async (req, res) => {
@@ -949,7 +992,7 @@ app.post('/finanzas', requireAuth, async (req, res) => {
     'INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, ?, ?, ?, ?, ?)',
     [req.session.userId, type, amt, category.trim(), (description || '').trim() || null, txDate || new Date().toISOString().slice(0, 10)]
   );
-  res.redirect('/finanzas?flash=' + encodeURIComponent('Movimiento registrado'));
+  res.redirect('/finanzas?flash=' + encodeURIComponent('¡Movimiento registrado! Ya puedes verlo en tus movimientos y estadísticas.'));
 });
 
 app.post('/finanzas/:id/delete', requireAuth, async (req, res) => {
@@ -995,7 +1038,7 @@ app.post('/salud/registro', requireAuth, async (req, res) => {
       (notes || '').trim() || null,
     ]
   );
-  res.redirect('/salud?flash=' + encodeURIComponent('Registro de bienestar guardado'));
+  res.redirect('/salud?flash=' + encodeURIComponent('¡Registro guardado! Verás tu evolución en las gráficas.'));
 });
 
 app.post('/salud/registro/:id/delete', requireAuth, async (req, res) => {
@@ -1010,7 +1053,7 @@ app.post('/salud/citas', requireAuth, async (req, res) => {
     'INSERT INTO medical_appointments (user_id, title, specialty, appt_date, appt_time, notes) VALUES (?, ?, ?, ?, ?, ?)',
     [req.session.userId, title.trim(), (specialty || '').trim() || null, apptDate, apptTime || null, (notes || '').trim() || null]
   );
-  res.redirect('/salud?flash=' + encodeURIComponent('Cita médica añadida'));
+  res.redirect('/salud?flash=' + encodeURIComponent('¡Cita agendada! La verás en “Próximas”.'));
 });
 
 app.post('/salud/citas/:id/delete', requireAuth, async (req, res) => {
@@ -1250,7 +1293,7 @@ app.post('/:mod', requireAuth, async (req, res, next) => {
     'INSERT INTO module_items (user_id, module, title, category, item_date, number_value, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [req.session.userId, req.params.mod, title.trim(), (category || '').trim() || null, itemDate || null, (numberValue === '' || numberValue === undefined) ? null : numberValue, (notes || '').trim() || null]
   );
-  res.redirect('/' + req.params.mod + '?flash=' + encodeURIComponent('Registro añadido'));
+  res.redirect('/' + req.params.mod + '?flash=' + encodeURIComponent('¡Registro guardado! Ya aparece en tu historial.'));
 });
 
 app.post('/:mod/:id/delete', requireAuth, async (req, res, next) => {
@@ -1259,9 +1302,16 @@ app.post('/:mod/:id/delete', requireAuth, async (req, res, next) => {
   res.redirect('/' + req.params.mod);
 });
 
+function friendly(req, res, status, title, text) {
+  if (req.xhr || (req.get('accept') || '').includes('application/json') || req.is('json')) return res.status(status).json({ error: text });
+  return res.status(status).render('error', { status, title, text, loggedIn: !!(req.session && req.session.userId), siteSettings: res.locals.siteSettings || settings.DEFAULTS });
+}
+app.use((req, res) => friendly(req, res, 404, 'No encontramos esa página', 'Puede que el enlace esté mal escrito o que la página ya no exista.'));
 app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).send('Error interno: ' + err.message);
+  const id = crypto.randomBytes(3).toString('hex');
+  console.error('[error ' + id + ']', req.method, req.originalUrl, err);
+  if (res.headersSent) return next(err);
+  friendly(req, res, 500, 'Algo salió mal de nuestro lado', 'No se pudo completar lo que pediste. Tus datos están a salvo. Inténtalo de nuevo en un momento; si sigue pasando, cuéntanos con este código: ' + id + '.');
 });
 
 db.ping()

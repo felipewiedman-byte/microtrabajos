@@ -100,3 +100,13 @@
 /* Los hijos de una grilla pueden encogerse: evita que una gráfica (canvas) ensanche la columna y cause desborde horizontal. */
 .grid > * { min-width: 0; }
 canvas { max-width: 100%; }
+
+/* ---------- Transición suave al entrar a una página ---------- */
+@keyframes nxPageIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+body { animation: nxPageIn .28s ease both; }
+@media (prefers-reduced-motion: reduce) { body { animation:none !important; } }
+/* Foco visible en todo elemento interactivo (teclado) */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid #93b4ff; outline-offset:2px; }
+/* Tooltips dentro de tarjetas con overflow oculto: se muestran debajo y alineados a la izquierda. */
+.vivid-card [data-tip]::after { top:calc(100% + 8px); bottom:auto; left:0; transform:none; }
+.vivid-card [data-tip]:hover::after, .vivid-card [data-tip]:focus-visible::after { transform:none; }

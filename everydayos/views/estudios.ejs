@@ -90,6 +90,7 @@
       <% }); %>
     </div>
     <% } %>
+    <p class="nx-formintro">Define una meta de aprendizaje y, si quieres, una fecha límite. Luego irás actualizando su avance.</p>
     <form method="post" action="/estudios/objetivos" class="relative z-10 bg-slate-50 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
       <input type="text" name="title" required placeholder="Nombre del objetivo" class="rounded-lg border border-slate-200 px-2.5 py-2 text-[12px] lg:col-span-2">
       <select name="courseId" class="rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
@@ -154,6 +155,7 @@
         </form>
       </div>
     <% }); %>
+    <p class="nx-formintro">Escribe el nombre de un curso que estés haciendo o quieras hacer. Después podrás agregarle lecciones y marcar tu progreso.</p>
     <form data-main method="post" action="/estudios/cursos" class="rounded-xl border-2 border-dashed p-4 flex flex-col gap-2 justify-center" style="background:#e9f0ff;border-color:#c7d7ff">
       <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Nuevo curso</p>
       <input type="text" name="title" required placeholder="Nombre del curso" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
@@ -165,6 +167,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mb-4 fade-up fade-d2">
     <div class="vivid-card rounded-xl shadow-sm p-4 border border-slate-100" style="--vc-tint:#e5f8ee;--vc-grad:linear-gradient(135deg,#10b981,#06b6d4)">
       <h3 class="font-bold text-[15px] mb-3 relative z-10">Registrar sesión de estudio</h3>
+      <p class="nx-formintro">Anota cuánto tiempo estudiaste hoy para ver tu constancia.</p>
       <form method="post" action="/estudios/sesiones" class="relative z-10 bg-slate-50 rounded-xl p-3 mb-3 grid grid-cols-2 gap-2">
         <select name="courseId" class="rounded-lg border border-slate-200 px-2 py-2 text-[12px] col-span-2">
           <option value="">Sin curso asociado</option>
