@@ -109,4 +109,4 @@ async function grantPurchase(userId, product, orderId) {
   return result.affectedRows > 0;
 }
 
-module.exports = { unlockProductContent, grantPurchase };
+module.exports = { unlockProductContent, grantPurchase, MODULE_ITEM_TYPES, truncate };
