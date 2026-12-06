@@ -1,4 +1,4 @@
-<div class="flex items-center justify-between gap-4 mb-7 flex-wrap relative z-20">
+<div class="flex items-center justify-between gap-4 mb-4 lg:mb-7 flex-wrap relative z-20">
   <div>
     <h1 class="text-[22px] font-extrabold text-slate-900"><%= title %></h1>
     <p class="mt-1 text-slate-500 text-[13px]"><%= subtitle %></p>
@@ -21,13 +21,23 @@
       </button>
       <div id="nexora-notif-panel" class="hidden absolute top-[calc(100%+6px)] right-0 w-80 bg-white rounded-xl shadow-xl border border-slate-100 max-h-80 overflow-y-auto"></div>
     </div>
-    <a href="/perfil" title="Mi perfil" class="flex items-center gap-1.5 shrink-0">
+    <a href="/perfil" title="Mi perfil" class="hidden lg:flex items-center gap-1.5 shrink-0">
       <%- include('avatar', { user, avCls: 'w-9 h-9', avFs: 11.5 }) %>
       <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </a>
   </div>
 </div>
 <script>
+// En móvil la campana va en la franja azul superior (donde ya está la foto), para no gastar una fila.
+(function () {
+  if (window.innerWidth >= 1024) return;
+  var bar = document.querySelector('header.lg\\:hidden'), w = document.getElementById('nexora-notif-wrap');
+  if (!bar || !w) return;
+  var right = document.createElement('div'); right.className = 'flex items-center gap-2';
+  var av = bar.lastElementChild; bar.appendChild(right); right.appendChild(w); right.appendChild(av);
+  var b = document.getElementById('nexora-notif-btn'); if (b) b.className = b.className.replace('w-10 h-10', 'w-8 h-8');
+  var pn = document.getElementById('nexora-notif-panel'); if (pn) pn.className = pn.className.replace('w-80', 'w-[min(20rem,calc(100vw-1.5rem))]');
+})();
 (function() {
   const input = document.getElementById('nexora-search-input');
   const resultsBox = document.getElementById('nexora-search-results');
