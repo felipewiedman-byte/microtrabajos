@@ -12,19 +12,19 @@
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
-    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
+    <div class="tint-tile rounded-xl p-3.5 nx-lift text-center" style="--tint-bg:#fff3df">
       <p class="text-[18px] font-extrabold text-slate-900"><%= totalDocs %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Documentos</p>
     </div>
-    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
+    <div class="tint-tile rounded-xl p-3.5 nx-lift text-center" style="--tint-bg:#e6f0ff">
       <p class="text-[18px] font-extrabold text-slate-900"><%= folders.length %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Carpetas</p>
     </div>
-    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
+    <div class="tint-tile rounded-xl p-3.5 nx-lift text-center" style="--tint-bg:#e5f8ee">
       <p class="text-[18px] font-extrabold text-slate-900"><%= (totalBytes / (1024*1024)).toFixed(1) %> MB</p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Almacenado</p>
     </div>
-    <div class="bg-white rounded-xl shadow-sm p-3.5 border border-slate-100 text-center">
+    <div class="tint-tile rounded-xl p-3.5 nx-lift text-center" style="--tint-bg:#fde9ee">
       <p class="text-[18px] font-extrabold <%= expiringSoonCount > 0 ? 'text-amber-600' : 'text-slate-900' %>"><%= expiringSoonCount %></p>
       <p class="text-[10.5px] text-slate-400 font-semibold mt-0.5">Vencen en 30 días</p>
     </div>

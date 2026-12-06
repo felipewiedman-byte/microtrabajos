@@ -92,7 +92,7 @@
   <div class="flex items-center justify-between mb-3 fade-up fade-d1">
     <h3 class="font-bold text-[15px]">Tus recetas</h3>
   </div>
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up fade-d1">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4 fade-up fade-d1">
     <% recipes.forEach(function(r) { %>
       <a href="/nutricion/recetas/<%= r.id %>" class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition">
         <% if (r.image_url) { %>
@@ -108,9 +108,9 @@
         </div>
       </a>
     <% }); %>
-    <p class="nx-formintro">Guarda una receta con su nombre e instrucciones. Después podrás ponerla en tu plan semanal.</p>
     <form data-main method="post" action="/nutricion/recetas" class="rounded-xl border-2 border-dashed p-3 flex flex-col gap-2 justify-center" style="background:#e5f8ee;border-color:#a7e8c6">
       <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Nueva receta</p>
+      <p class="nx-formintro" style="margin:0">Guarda una receta y ponla luego en tu plan semanal.</p>
       <input type="text" name="title" required placeholder="Nombre" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
       <input type="text" name="category" placeholder="Categoría" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
       <input type="number" name="prepMinutes" placeholder="Minutos" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">

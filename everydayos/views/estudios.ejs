@@ -155,9 +155,9 @@
         </form>
       </div>
     <% }); %>
-    <p class="nx-formintro">Escribe el nombre de un curso que estés haciendo o quieras hacer. Después podrás agregarle lecciones y marcar tu progreso.</p>
     <form data-main method="post" action="/estudios/cursos" class="rounded-xl border-2 border-dashed p-4 flex flex-col gap-2 justify-center" style="background:#e9f0ff;border-color:#c7d7ff">
       <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Nuevo curso</p>
+      <p class="nx-formintro" style="margin:0">Escribe el nombre de un curso que estés haciendo o quieras hacer. Luego agrégale lecciones y marca tu progreso.</p>
       <input type="text" name="title" required placeholder="Nombre del curso" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
       <input type="text" name="category" placeholder="Categoría" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[12px]">
       <button class="bg-[#246bfd] text-white font-semibold text-[11.5px] px-3 py-2 rounded-lg" type="submit">Crear</button>

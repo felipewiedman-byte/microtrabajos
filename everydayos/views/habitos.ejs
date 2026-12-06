@@ -60,16 +60,8 @@
     </div>
   </div>
 
-  <div class="vivid-card rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2" style="--vc-tint:#fdecf1;--vc-grad:linear-gradient(135deg,#ec4899,#f59e0b)">
-    <h3 class="font-bold text-[15px] mb-3 relative z-10">Calendario de constancia (últimos 35 días)</h3>
-    <div class="relative z-10 grid grid-cols-7 gap-1.5">
-      <% calendarDays.forEach(function(d) { %>
-        <div class="aspect-square rounded-md flex items-center justify-center text-[9.5px] font-semibold transition-transform hover:scale-110 <%= d.filled ? 'text-white shadow-sm' : 'bg-slate-100 text-slate-400' %>" style="<%= d.filled ? 'background:linear-gradient(135deg,#f59e0b,#ec4899)' : '' %>" title="<%= d.key %>"><%= d.day %></div>
-      <% }); %>
-    </div>
-  </div>
-
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-3 mb-4 fade-up fade-d3">
+    <div class="flex flex-col gap-3">
     <div class="vivid-card rounded-xl shadow-sm p-4 border border-slate-100" style="--vc-tint:#e5f8ee;--vc-grad:linear-gradient(135deg,#10b981,#06b6d4)">
       <h3 class="font-bold text-[14.5px] mb-3 relative z-10">Tus hábitos</h3>
       <% if (!habitList.length) { %>
@@ -92,6 +84,17 @@
           <% }); %>
         </div>
       <% } %>
+    </div>
+
+  <div class="vivid-card rounded-xl shadow-sm p-4 border border-slate-100 fade-up fade-d2" style="--vc-tint:#fdecf1;--vc-grad:linear-gradient(135deg,#ec4899,#f59e0b)">
+    <h3 class="font-bold text-[15px] mb-3 relative z-10">Calendario de constancia (últimos 35 días)</h3>
+    <div class="relative z-10 grid grid-cols-7 gap-1">
+      <% calendarDays.forEach(function(d) { %>
+        <div class="h-8 rounded-md flex items-center justify-center text-[9.5px] font-semibold transition-transform hover:scale-110 <%= d.filled ? 'text-white shadow-sm' : 'bg-slate-100 text-slate-400' %>" style="<%= d.filled ? 'background:linear-gradient(135deg,#f59e0b,#ec4899)' : '' %>" title="<%= d.key %>"><%= d.day %></div>
+      <% }); %>
+    </div>
+  </div>
+
     </div>
 
     <div class="vivid-card rounded-xl shadow-sm p-4 border border-slate-100" style="--vc-tint:#e9f0ff;--vc-grad:linear-gradient(135deg,#246bfd,#8b5cf6)">
