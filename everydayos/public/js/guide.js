@@ -321,7 +321,21 @@
   document.querySelectorAll('[data-tip]').forEach(function (n) { if (!n.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT)$/.test(n.tagName)) n.setAttribute('tabindex', '0'); if (!n.getAttribute('aria-label') && !n.textContent.trim()) n.setAttribute('aria-label', n.getAttribute('data-tip')); });
 
   /* ---------- arranque ---------- */
+  // Accesibilidad: da nombre a campos y gráficas que no lo tengan (lectores de pantalla).
+  var FIELD_NAMES = { priority: 'Prioridad', type: 'Tipo de movimiento', itemDate: 'Fecha', status: 'Estado', logDate: 'Fecha', mood: 'Estado de ánimo', folderId: 'Carpeta', mealType: 'Tipo de comida', courseId: 'Curso', dueDate: 'Fecha límite', sessionDate: 'Fecha de la sesión' };
+  function a11yFix() {
+    document.querySelectorAll('input:not([type=hidden]):not([type=submit]),select,textarea').forEach(function (e) {
+      if (e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.getAttribute('placeholder') || e.getAttribute('title') || e.closest('label') || (e.id && document.querySelector('label[for="' + e.id + '"]'))) return;
+      var l = e.previousElementSibling && e.previousElementSibling.tagName === 'LABEL' ? e.previousElementSibling.textContent.trim() : '';
+      var n = l || FIELD_NAMES[e.name]; if (n) e.setAttribute('aria-label', n);
+    });
+    document.querySelectorAll('canvas:not([aria-label])').forEach(function (c) {
+      var box = c.closest('section,article,.rounded-2xl,.vivid-card,div'); var h = box && box.querySelector('h2,h3,h4,p');
+      c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Gráfica: ' + ((h && h.textContent.trim().slice(0, 60)) || 'resumen de tus datos'));
+    });
+  }
   function boot() {
+    a11yFix();
     mountButton();
     flashToToasts();
     fetch('/api/guide', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (srv) {
