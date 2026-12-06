@@ -8,6 +8,7 @@ const DEFAULTS = {
   seo_description: 'Tareas, calendario, finanzas, hábitos, alimentación y más en una sola app.',
   seo_keywords: 'organizador personal, tareas, habitos, finanzas personales',
   seo_image: '',
+  brand_color: '#246bfd',
   mercadopago_public_key: '',
   mercadopago_access_token: '',
   paypal_client_id: '',

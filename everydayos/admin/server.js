@@ -107,6 +107,7 @@ app.post('/ajustes', requireAdminAuth, async (req, res, next) => {
       seo_description: req.body.seo_description || '',
       seo_keywords: req.body.seo_keywords || '',
       seo_image: req.body.seo_image || '',
+      brand_color: /^#[0-9a-fA-F]{6}$/.test(req.body.brand_color || '') ? req.body.brand_color : '#246bfd',
       mercadopago_public_key: req.body.mercadopago_public_key || '',
       mercadopago_access_token: req.body.mercadopago_access_token || '',
       paypal_client_id: req.body.paypal_client_id || '',
@@ -168,6 +169,27 @@ app.post('/productos/:id/eliminar', requireAdminAuth, async (req, res, next) => 
   try {
     await db.query('DELETE FROM products WHERE id = ?', [req.params.id]);
     res.redirect('/productos?flash=' + encodeURIComponent('Producto eliminado'));
+  } catch (err) { next(err); }
+});
+
+app.get('/usuarios', requireAdminAuth, async (req, res, next) => {
+  try {
+    const users = await db.query('SELECT id, name, email, plan, is_suspended, created_at FROM users ORDER BY created_at DESC');
+    res.render('usuarios', { users, flash: req.query.flash || null });
+  } catch (err) { next(err); }
+});
+
+app.post('/usuarios/:id/suspender', requireAdminAuth, async (req, res, next) => {
+  try {
+    await db.query('UPDATE users SET is_suspended = NOT is_suspended WHERE id = ?', [req.params.id]);
+    res.redirect('/usuarios');
+  } catch (err) { next(err); }
+});
+
+app.post('/usuarios/:id/eliminar', requireAdminAuth, async (req, res, next) => {
+  try {
+    await db.query('DELETE FROM users WHERE id = ?', [req.params.id]);
+    res.redirect('/usuarios?flash=' + encodeURIComponent('Usuario eliminado'));
   } catch (err) { next(err); }
 });
 

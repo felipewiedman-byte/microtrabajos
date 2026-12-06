@@ -32,7 +32,11 @@ app.use(async (req, res, next) => {
   res.locals.user = null;
   if (req.session.userId) {
     try {
-      res.locals.user = await getUserById(req.session.userId);
+      const u = await getUserById(req.session.userId);
+      if (u && u.is_suspended) {
+        return req.session.destroy(() => res.redirect('/login?suspended=1'));
+      }
+      res.locals.user = u;
     } catch {
       res.locals.user = null;
     }
@@ -47,11 +51,12 @@ app.use(async (req, res, next) => {
 
 app.get('/', (req, res) => res.redirect(req.session.userId ? '/dashboard' : '/login'));
 
-app.get('/login', redirectIfAuthed, (req, res) => res.render('login', { error: null }));
+app.get('/login', redirectIfAuthed, (req, res) => res.render('login', { error: req.query.suspended ? 'Esta cuenta está suspendida. Contacta a soporte.' : null }));
 app.post('/login', redirectIfAuthed, async (req, res) => {
   try {
     const user = await verifyLogin(req.body.email, req.body.password);
     if (!user) return res.render('login', { error: 'Correo o contraseña incorrectos' });
+    if (user.is_suspended) return res.render('login', { error: 'Esta cuenta está suspendida. Contacta a soporte.' });
     req.session.userId = user.id;
     res.redirect('/dashboard');
   } catch (err) {

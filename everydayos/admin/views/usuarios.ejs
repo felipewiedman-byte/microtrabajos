@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head><%- include('partials/head', { pageTitle: 'Usuarios — Panel NEXORA' }) %></head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'usuarios', admin }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1300px]">
+  <h1 class="text-[22px] font-extrabold mb-5">Usuarios de NEXORA</h1>
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+
+  <% if (!users.length) { %>
+    <div class="bg-white rounded-xl shadow-sm p-10 text-center border border-slate-100">
+      <p class="text-slate-400 text-[13px]">Todavía no hay usuarios registrados.</p>
+    </div>
+  <% } else { %>
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-x-auto">
+    <table class="w-full text-[12.5px]">
+      <thead>
+        <tr class="text-left text-slate-400 text-[10.5px] uppercase font-bold border-b border-slate-100">
+          <th class="px-4 py-3">Nombre</th>
+          <th class="px-4 py-3">Correo</th>
+          <th class="px-4 py-3">Plan</th>
+          <th class="px-4 py-3">Registrado</th>
+          <th class="px-4 py-3">Estado</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        <% users.forEach(function(u) { %>
+        <tr>
+          <td class="px-4 py-3 font-semibold"><%= u.name %></td>
+          <td class="px-4 py-3 text-slate-500"><%= u.email %></td>
+          <td class="px-4 py-3 text-slate-500"><%= u.plan %></td>
+          <td class="px-4 py-3 text-slate-500"><%= new Date(u.created_at).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'numeric'}) %></td>
+          <td class="px-4 py-3">
+            <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full <%= u.is_suspended ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700' %>"><%= u.is_suspended ? 'Suspendido' : 'Activo' %></span>
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <form method="post" action="/usuarios/<%= u.id %>/suspender" class="inline">
+              <button class="text-[12px] font-bold text-amber-600 mr-3" type="submit"><%= u.is_suspended ? 'Reactivar' : 'Suspender' %></button>
+            </form>
+            <form method="post" action="/usuarios/<%= u.id %>/eliminar" class="inline" onsubmit="return confirm('¿Eliminar esta cuenta y todos sus datos? Esta acción no se puede deshacer.')">
+              <button class="text-[12px] font-bold text-rose-500" type="submit">Eliminar</button>
+            </form>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+  </div>
+</div>
+</body>
+</html>

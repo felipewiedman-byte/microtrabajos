@@ -276,11 +276,26 @@ const DOCUMENT_UPLOAD_COLUMNS = [
   { name: 'file_size', ddl: 'ADD COLUMN file_size INT NULL' },
 ];
 
+// Columna aditiva para que el panel de administración pueda suspender el
+// acceso de un usuario sin borrar su cuenta ni sus datos.
+const USER_COLUMNS = [
+  { name: 'is_suspended', ddl: "ADD COLUMN is_suspended TINYINT(1) NOT NULL DEFAULT 0" },
+];
+
 async function migrate() {
   const conn = await getPool().getConnection();
   try {
     for (const sql of MIGRATIONS) {
       await conn.query(sql);
+    }
+    for (const col of USER_COLUMNS) {
+      const [rows] = await conn.query(
+        'SELECT COUNT(*) AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
+        ['users', col.name]
+      );
+      if (rows[0].c === 0) {
+        await conn.query(`ALTER TABLE users ${col.ddl}`);
+      }
     }
     for (const col of DOCUMENT_UPLOAD_COLUMNS) {
       const [rows] = await conn.query(

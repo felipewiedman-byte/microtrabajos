@@ -58,3 +58,19 @@
     *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   }
 </style>
+<% if (_ss.brand_color && _ss.brand_color !== '#246bfd') { %>
+<style>
+  /*
+    Reemplaza el azul de marca por defecto (#246bfd y sus variantes más oscuras
+    #2457d6/#1455d9 usadas en hover y estado activo) por el color elegido en el
+    panel de administración. Las tarjetas de color de cada módulo no se tocan:
+    solo botones primarios, enlaces y el resaltado del menú.
+  */
+  :root { --brand: <%= _ss.brand_color %>; }
+  .bg-\[\#246bfd\], .bg-\[\#2457d6\] { background-color: var(--brand) !important; }
+  .text-\[\#246bfd\] { color: var(--brand) !important; }
+  .border-\[\#246bfd\] { border-color: var(--brand) !important; }
+  .hover\:bg-\[\#1455d9\]:hover, .hover\:bg-\[\#2457d6\]:hover { background-color: color-mix(in srgb, var(--brand) 82%, black) !important; }
+  .focus\:ring-\[\#246bfd\]\/30:focus, .focus-within\:ring-\[\#246bfd\]\/30:focus-within { --tw-ring-color: color-mix(in srgb, var(--brand) 30%, transparent) !important; }
+</style>
+<% } %>

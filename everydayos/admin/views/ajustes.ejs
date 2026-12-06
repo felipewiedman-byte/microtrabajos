@@ -25,6 +25,13 @@
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">URL del favicon (ícono del navegador)</label>
           <input type="text" name="favicon_url" value="<%= settings.favicon_url %>" placeholder="https://.../favicon.png" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
         </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Color principal de marca</label>
+          <div class="flex items-center gap-2">
+            <input type="color" name="brand_color" value="<%= settings.brand_color %>" class="w-12 h-10 rounded-lg border border-slate-200 p-1">
+            <span class="text-[12px] text-slate-400">Reemplaza el azul de botones, enlaces y menú activo en NEXORA</span>
+          </div>
+        </div>
       </div>
     </div>
 
