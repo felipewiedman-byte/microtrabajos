@@ -18,9 +18,10 @@
     ];
   %>
 
-  <div class="nx-hero-live relative rounded-xl overflow-hidden mb-3 fade-up" style="height:210px;background:linear-gradient(90deg,#071a43 0%,rgba(7,26,67,.6) 42%,rgba(7,26,67,.1) 72%),url('<%= user.banner_path ? '/perfil/img/banner/' + user.banner_path : 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1400&q=70' %>') center/cover;">
-    <div class="relative z-10 h-full flex items-center gap-6 px-7 max-w-[720px]">
-      <a href="/perfil" title="Cambiar foto de perfil" class="shrink-0 rounded-full" style="box-shadow:0 0 0 4px rgba(255,255,255,.85),0 8px 24px rgba(0,0,0,.4)"><%- include('partials/avatar', { user, avCls: 'w-28 h-28', avFs: 34 }) %></a>
+  <div class="nx-hero-live relative rounded-xl overflow-hidden mb-3 fade-up" style="min-height:210px;background:linear-gradient(90deg,#071a43 0%,rgba(7,26,67,.6) 42%,rgba(7,26,67,.1) 72%),url('<%= user.banner_path ? '/perfil/img/banner/' + user.banner_path : 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1400&q=70' %>') center/cover;">
+    <div class="sm:hidden absolute inset-0" style="background:rgba(7,26,67,.72)"></div>
+    <div class="relative z-10 h-full flex items-center gap-3 sm:gap-6 px-4 sm:px-7 py-5 max-w-[720px]">
+      <a href="/perfil" title="Cambiar foto de perfil" class="shrink-0 rounded-full" style="box-shadow:0 0 0 4px rgba(255,255,255,.85),0 8px 24px rgba(0,0,0,.4)"><%- include('partials/avatar', { user, avCls: 'w-16 h-16 sm:w-28 sm:h-28', avFs: 26 }) %></a>
       <div class="min-w-0">
       <h2 class="text-white text-[26px] sm:text-[30px] font-extrabold tracking-tight">¡Hola, <%= firstName %>!</h2>
       <p class="mt-1.5 text-[#c7d2f0] text-[14px]">Organiza tu día, cumple tus metas y disfruta la vida</p>
@@ -42,7 +43,7 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mb-3 fade-up fade-d1">
+  <div class="flex lg:grid lg:grid-cols-7 gap-2 mb-3 fade-up fade-d1 overflow-x-auto lg:overflow-visible" style="scrollbar-width:none;-ms-overflow-style:none">
     <% const quickActions = [
       { href: '/tareas', label: 'Nueva tarea', icon: '<path d="M5 12l4 4 10-10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>', color: '#1d4ed8', tint: '#e9f0ff' },
       { href: '/calendario', label: 'Nuevo evento', icon: '<rect x="4" y="6" width="16" height="14" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M4 10h16M8 4v4M16 4v4" stroke="#fff" stroke-width="1.6"/>', color: '#6d28d9', tint: '#f3eeff' },
@@ -53,7 +54,7 @@
       { href: '/modulos', label: 'Ver todo', icon: '<circle cx="5" cy="12" r="1.5" fill="#fff"/><circle cx="12" cy="12" r="1.5" fill="#fff"/><circle cx="19" cy="12" r="1.5" fill="#fff"/>', color: '#475569', tint: '#eef1f5' },
     ]; %>
     <% quickActions.forEach(function(qa) { %>
-      <a href="<%= qa.href %>" class="tint-tile rounded-lg px-3 py-2 flex items-center gap-2 min-w-0" style="--tint-bg:<%= qa.color %>;--tint-hover:color-mix(in srgb, <%= qa.color %> 82%, #000)">
+      <a href="<%= qa.href %>" class="tint-tile rounded-lg px-3 py-2 flex items-center gap-2 min-w-0 shrink-0 lg:shrink whitespace-nowrap" style="--tint-bg:<%= qa.color %>;--tint-hover:color-mix(in srgb, <%= qa.color %> 82%, #000)">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none"><%- qa.icon %></svg>
         <span class="text-[12px] font-semibold text-white leading-tight truncate"><%= qa.label %></span>
       </a>
@@ -64,9 +65,9 @@
   <section class="mb-3 fade-up fade-d1" aria-labelledby="dash-store" id="storeStrip">
     <h2 id="dash-store" class="sr-only">Novedades en la Tienda</h2>
     <div class="relative">
-      <button type="button" id="stPrev" aria-label="Anterior" class="absolute left-1 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full flex items-center justify-center text-white shadow-md" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <button type="button" id="stNext" aria-label="Siguiente" class="absolute right-1 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full flex items-center justify-center text-white shadow-md" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-    <div id="stTrack" class="flex gap-3 overflow-x-auto" style="scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none;scroll-behavior:smooth">
+      <button type="button" id="stPrev" aria-label="Anterior" class="hidden md:flex absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full items-center justify-center text-white shadow-md" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button type="button" id="stNext" aria-label="Siguiente" class="hidden md:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full items-center justify-center text-white shadow-md" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div id="stTrack" class="flex gap-3 overflow-x-auto" style="scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none">
       <% storeItems.forEach(function (p) { const key = typeMeta[p.type] ? p.type : 'otro', meta = typeMeta[key]; const free = p.is_free || Number(p.price_cents) === 0; %>
         <a href="/tienda/<%= p.id %>" class="st-card shrink-0 bg-white rounded-xl border border-slate-200 overflow-hidden flex" style="width:340px;scroll-snap-align:start">
           <span class="relative w-28 shrink-0 text-white flex flex-col items-center justify-center text-center px-2" style="background:<%= p.image_url ? 'url(' + p.image_url + ') center/cover' : 'linear-gradient(135deg,' + meta.c1 + ',' + meta.c2 + ')' %>">
@@ -91,17 +92,36 @@
   (function () {
     var tr = document.getElementById('stTrack'), box = document.getElementById('storeStrip');
     if (!tr) return;
+    var anim = 0;
+    // Desplazamiento suave propio: no depende de scroll-behavior ni de la preferencia de movimiento del sistema
+    function glide(to, ms) {
+      cancelAnimationFrame(anim);
+      var from = tr.scrollLeft, dist = to - from, t0 = null;
+      tr.style.scrollSnapType = 'none'; tr.style.scrollBehavior = 'auto';
+      function ease(p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+      function frame(ts) {
+        if (t0 === null) t0 = ts;
+        var p = Math.min(1, (ts - t0) / ms);
+        tr.scrollLeft = from + dist * ease(p);
+        if (p < 1) anim = requestAnimationFrame(frame); else tr.style.scrollSnapType = 'x mandatory';
+      }
+      anim = requestAnimationFrame(frame);
+    }
     var step = function () { var c = tr.querySelector('.st-card'); return c ? c.getBoundingClientRect().width + 12 : 300; };
     var go = function (dir) {
       var max = tr.scrollWidth - tr.clientWidth;
-      if (dir > 0 && tr.scrollLeft >= max - 4) tr.scrollTo({ left: 0 }); else if (dir < 0 && tr.scrollLeft <= 4) tr.scrollTo({ left: max }); else tr.scrollBy({ left: dir * step() });
+      if (dir > 0 && tr.scrollLeft >= max - 4) glide(0, 900);
+      else if (dir < 0 && tr.scrollLeft <= 4) glide(max, 900);
+      else glide(Math.max(0, Math.min(max, tr.scrollLeft + dir * step())), 650);
     };
-    document.getElementById('stNext').addEventListener('click', function () { go(1); });
-    document.getElementById('stPrev').addEventListener('click', function () { go(-1); });
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) tr.style.scrollBehavior = 'auto';
-    var paused = false, timer = setInterval(function () { if (!paused && !document.hidden) go(1); }, 3800);
-    ['mouseenter', 'focusin', 'touchstart'].forEach(function (e) { box.addEventListener(e, function () { paused = true; }, { passive: true }); });
-    ['mouseleave', 'focusout'].forEach(function (e) { box.addEventListener(e, function () { paused = false; }); });
+    var nx = document.getElementById('stNext'), pv = document.getElementById('stPrev');
+    if (nx) nx.addEventListener('click', function () { go(1); });
+    if (pv) pv.addEventListener('click', function () { go(-1); });
+    var hold = 0;
+    var stop = function () { hold = Date.now() + 8000; cancelAnimationFrame(anim); tr.style.scrollSnapType = 'x mandatory'; };
+    ['mouseenter', 'focusin', 'touchstart', 'wheel', 'pointerdown'].forEach(function (e) { box.addEventListener(e, stop, { passive: true }); });
+    box.addEventListener('mouseleave', function () { hold = Date.now() + 1500; });
+    setInterval(function () { if (Date.now() > hold && !document.hidden) go(1); }, 3800);
   })();
   </script>
   <% } %>
