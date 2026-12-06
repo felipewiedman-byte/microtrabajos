@@ -145,6 +145,19 @@ app.post('/logout', (req, res) => {
   req.session.destroy(() => res.redirect('/login'));
 });
 
+const packsLibShared = require('./lib/packs');
+app.locals.typeMeta = require('./lib/storemeta');
+function addPackInfo(products) {
+  products.forEach((p) => {
+    const pk = p.pack_key ? packsLibShared.get(p.pack_key) : null;
+    if (!pk) return;
+    const g = pk.goal ? pk.goal(packsLibShared.resolveParams(pk, {})) : null;
+    const span = pk.days >= 56 && pk.days % 7 === 0 ? Math.round(pk.days / 7) + ' semanas' : pk.days + ' días';
+    p.pk = { span, section: pk.section, figure: g ? packsLibShared.money(g.target) : span, label: g ? 'Meta en ' + span : 'Duración del plan' };
+  });
+  return products;
+}
+
 app.get('/dashboard', requireAuth, async (req, res, next) => {
   try {
     const stats = await computeDashboard(req.session.userId);
@@ -153,7 +166,12 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
     const [dueCount] = await db.query('SELECT COUNT(*) AS n FROM dues WHERE user_id = ?', [req.session.userId]);
     const upcomingDues = dueRows.map((d) => { const iso = String(d.due_date).slice(0, 10); return Object.assign({}, d, { iso, days: duesLib.daysBetween(today, iso), label: duesLib.dueLabel(iso, today) }); });
     const todayPlans = (await require('./lib/plans').view(req.session.userId, today)).filter((p) => p.status === 'activo' && p.cur && !p.cur.rest).slice(0, 4);
-    res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues: Number(dueCount.n) > 0, todayPlans });
+    const storeRows = await db.query(
+      `SELECT p.id, p.title, p.type, p.price_cents, p.currency, p.is_free, p.image_url, p.pack_key
+       FROM products p LEFT JOIN purchases purch ON purch.product_id = p.id AND purch.user_id = ?
+       WHERE p.status = 'activo' AND purch.id IS NULL ORDER BY p.created_at DESC LIMIT 12`, [req.session.userId]);
+    const storeItems = addPackInfo(storeRows);
+    res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues: Number(dueCount.n) > 0, todayPlans, storeItems });
   } catch (err) { next(err); }
 });
 
@@ -1508,14 +1526,7 @@ app.get('/tienda', requireAuth, async (req, res, next) => {
        ORDER BY p.created_at DESC`,
       [req.session.userId]
     );
-    const packsLib2 = require('./lib/packs');
-    products.forEach((p) => {
-      const pk = p.pack_key ? packsLib2.get(p.pack_key) : null;
-      if (!pk) return;
-      const g = pk.goal ? pk.goal(packsLib2.resolveParams(pk, {})) : null;
-      const span = pk.days >= 56 && pk.days % 7 === 0 ? Math.round(pk.days / 7) + ' semanas' : pk.days + ' días';
-      p.pk = { span, section: pk.section, figure: g ? packsLib2.money(g.target) : span, label: g ? 'Meta en ' + span : 'Duración del plan' };
-    });
+    addPackInfo(products);
     res.render('tienda', { user: res.locals.user, products, flash: req.query.flash || null, error: req.query.error || null });
   } catch (err) { next(err); }
 });
