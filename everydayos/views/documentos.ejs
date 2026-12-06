@@ -48,7 +48,7 @@
   <div class="flex flex-wrap gap-2 mb-4 fade-up fade-d1">
     <a href="/documentos" class="px-3 py-1.5 rounded-full text-[11.5px] font-semibold <%= !currentFolder ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-500' %>">Raíz</a>
     <% folders.forEach(function(f) { %>
-      <a href="/documentos?folder=<%= f.id %>" class="px-3 py-1.5 rounded-full text-[11.5px] font-semibold <%= currentFolder && currentFolder.id===f.id ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-500' %>">📁 <%= f.name %></a>
+      <a href="/documentos?folder=<%= f.id %>" class="px-3 py-1.5 rounded-full text-[11.5px] font-semibold <%= currentFolder && currentFolder.id===f.id ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-500' %>"><%= f.name %></a>
     <% }); %>
     <form method="post" action="/documentos/carpetas" class="flex gap-1.5">
       <input type="text" name="name" required placeholder="Nueva carpeta" class="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-[11.5px]">
@@ -59,7 +59,7 @@
   <% if (!q) { %>
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4 fade-up fade-d1">
     <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
-      <h3 class="font-bold text-[14px] mb-3">⭐ Favoritos</h3>
+      <h3 class="font-bold text-[14px] mb-3">Favoritos</h3>
       <% if (!favorites.length) { %><p class="text-slate-400 text-[12px]">Sin favoritos todavía.</p><% } %>
       <div class="flex flex-col divide-y divide-slate-100">
         <% favorites.forEach(function(d) { %>
@@ -70,7 +70,7 @@
       </div>
     </div>
     <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
-      <h3 class="font-bold text-[14px] mb-3">🕒 Recientes</h3>
+      <h3 class="font-bold text-[14px] mb-3">Recientes</h3>
       <% if (!recent.length) { %><p class="text-slate-400 text-[12px]">Sin documentos todavía.</p><% } %>
       <div class="flex flex-col divide-y divide-slate-100">
         <% recent.forEach(function(d) { %>
@@ -91,14 +91,14 @@
       <div data-organize data-page="12">
         <% documents.forEach(function(d) { %>
           <div data-item data-q="<%= String(JSON.stringify(d)).toLowerCase().slice(0,240) %>" class="flex items-center gap-3 py-3 border-b border-slate-100 last:border-0">
-            <span class="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 text-white text-[13px]">📄</span>
+            <span class="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 text-white text-[10px] font-bold">DOC</span>
             <div class="flex-1 min-w-0">
               <p class="text-[13px] font-semibold truncate"><%= d.title %></p>
               <p class="text-[10.5px] text-slate-400"><%= d.category || 'General' %><% if (d.expires_at) { %> · vence <%= new Date(d.expires_at).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><% } %></p>
             </div>
             <% if (d.file_path) { %><a href="/documentos/<%= d.id %>/descargar" class="text-[11px] font-semibold text-indigo-600">Descargar<% if (d.file_size) { %> (<%= Math.round(d.file_size/1024) %> KB)<% } %></a>
             <% } else if (d.file_url) { %><a href="<%= d.file_url %>" target="_blank" class="text-[11px] font-semibold text-indigo-600">Abrir enlace</a><% } %>
-            <form method="post" action="/documentos/<%= d.id %>/favorito"><button class="text-[13px]" type="submit"><%= d.is_favorite ? '⭐' : '☆' %></button></form>
+            <form method="post" action="/documentos/<%= d.id %>/favorito"><button class="text-[11px] font-semibold text-slate-500 hover:text-indigo-600" type="submit"><%= d.is_favorite ? 'Quitar de favoritos' : 'Favorito' %></button></form>
             <form method="post" action="/documentos/<%= d.id %>/delete"><button class="text-[11px] text-slate-400 hover:text-rose-600 font-semibold" type="submit">Eliminar</button></form>
           </div>
         <% }); %>
@@ -107,14 +107,14 @@
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         <% documents.forEach(function(d) { %>
           <div class="rounded-xl border border-slate-100 p-3 flex flex-col">
-            <div class="h-16 rounded-lg bg-indigo-50 flex items-center justify-center text-[22px] mb-2"><%= d.file_path ? '📎' : '📄' %></div>
+            <div class="h-16 rounded-lg bg-indigo-50 flex items-center justify-center text-[11px] font-bold tracking-widest text-indigo-400 mb-2"><%= d.file_path ? 'ARCHIVO' : 'DOC' %></div>
             <p class="text-[12.5px] font-semibold truncate"><%= d.title %></p>
             <p class="text-[10px] text-slate-400 mb-2"><%= d.category || 'General' %></p>
             <div class="flex items-center justify-between mt-auto">
               <% if (d.file_path) { %><a href="/documentos/<%= d.id %>/descargar" class="text-[10.5px] font-semibold text-indigo-600">Descargar</a>
               <% } else if (d.file_url) { %><a href="<%= d.file_url %>" target="_blank" class="text-[10.5px] font-semibold text-indigo-600">Abrir</a><% } else { %><span></span><% } %>
               <div class="flex items-center gap-1.5">
-                <form method="post" action="/documentos/<%= d.id %>/favorito"><button class="text-[13px]" type="submit"><%= d.is_favorite ? '⭐' : '☆' %></button></form>
+                <form method="post" action="/documentos/<%= d.id %>/favorito"><button class="text-[11px] font-semibold text-slate-500 hover:text-indigo-600" type="submit"><%= d.is_favorite ? 'Quitar de favoritos' : 'Favorito' %></button></form>
                 <form method="post" action="/documentos/<%= d.id %>/delete"><button class="text-[10px] text-slate-400 hover:text-rose-600" type="submit">✕</button></form>
               </div>
             </div>

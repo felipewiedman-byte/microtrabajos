@@ -26,7 +26,7 @@
       </div>
       <div class="kpi-dark rounded-lg p-3.5" style="--kpi-accent:<%= stats.activityChangePct === null ? '#246bfd' : (stats.activityChangePct >= 0 ? '#34d399' : '#fb7185') %>">
         <p class="text-white text-[11px] font-semibold mb-1 opacity-80">Actividad vs. semana anterior</p>
-        <p class="text-[22px] font-extrabold count-pop <%= stats.activityChangePct === null ? 'text-white' : (stats.activityChangePct >= 0 ? 'text-emerald-300' : 'text-rose-300') %>"><%= stats.activityChangePct === null ? '✨ Nuevo' : (stats.activityChangePct >= 0 ? '+' : '') + stats.activityChangePct + '%' %></p>
+        <p class="text-[22px] font-extrabold count-pop <%= stats.activityChangePct === null ? 'text-white' : (stats.activityChangePct >= 0 ? 'text-emerald-300' : 'text-rose-300') %>"><%= stats.activityChangePct === null ? 'Nuevo' : (stats.activityChangePct >= 0 ? '+' : '') + stats.activityChangePct + '%' %></p>
       </div>
       <div class="kpi-dark rounded-lg p-3.5" style="--kpi-accent:#246bfd">
         <p class="text-white text-[11px] font-semibold mb-1 opacity-80">Balance del mes</p>
@@ -36,7 +36,7 @@
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-3 mb-4 fade-up fade-d1">
-    <div class="rounded-xl shadow-sm p-4 hover:shadow-lg transition-shadow" style="background:#f1eefd">
+    <div class="rounded-xl shadow-sm p-4 hover:shadow-lg transition-shadow" style="background:#fff;border:1px solid #e2e8f0">
       <div class="flex items-center gap-2 mb-3">
         <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:linear-gradient(135deg,#6366f1,#06b6d4)">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M3 12h3l3-8 4 16 3-10 2 2h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -46,7 +46,7 @@
       </div>
       <canvas id="habitsWeekChart" height="90"></canvas>
     </div>
-    <div class="rounded-xl shadow-sm p-4 hover:shadow-lg transition-shadow" style="background:#e5f8f3">
+    <div class="rounded-xl shadow-sm p-4 hover:shadow-lg transition-shadow" style="background:#fff;border:1px solid #e2e8f0">
       <div class="flex items-center gap-2 mb-3">
         <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:linear-gradient(135deg,#10b981,#f43f5e)">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/></svg>
@@ -66,7 +66,7 @@
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-3 mb-4 fade-up fade-d2">
-    <div class="rounded-xl shadow-sm p-4 hover:shadow-lg transition-shadow" style="background:#fdecf1">
+    <div class="rounded-xl shadow-sm p-4 hover:shadow-lg transition-shadow" style="background:#fff;border:1px solid #e2e8f0">
       <div class="flex items-center gap-2 mb-3">
         <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:linear-gradient(135deg,#f43f5e,#f59e0b)">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M3 3v18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="7" y="12" width="3" height="6" fill="currentColor"/><rect x="12" y="8" width="3" height="10" fill="currentColor"/><rect x="17" y="5" width="3" height="13" fill="currentColor"/></svg>
@@ -79,7 +79,7 @@
         <canvas id="categoriesChart" height="90"></canvas>
       <% } %>
     </div>
-    <div class="rounded-xl shadow-sm p-4 hover:shadow-lg transition-shadow" style="background:#e5f8f3">
+    <div class="rounded-xl shadow-sm p-4 hover:shadow-lg transition-shadow" style="background:#fff;border:1px solid #e2e8f0">
       <div class="flex items-center gap-2 mb-3">
         <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:linear-gradient(135deg,#10b981,#4f46e5)">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 7l-5-5-5 5M7 17l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>

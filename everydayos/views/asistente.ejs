@@ -89,7 +89,7 @@
       .catch(function () { typing.remove(); bubble('<p>No pude responder en este momento. Revisa tu conexión e inténtalo de nuevo, o abre el <a class="font-bold text-[#246bfd] underline" href="/ayuda">Centro de ayuda</a>.</p>', false); });
   }
   form.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); });
-  bubble('<p>¡Hola! Soy tu guía en NEXORA. 👋</p><p class="mt-1 text-slate-600">Cuéntame qué quieres hacer y te explico cómo, paso a paso. Por ejemplo: <b>“no sé cómo organizar mis gastos”</b>.</p>', false);
+  bubble('<p>¡Hola! Soy tu guía en NEXORA.</p><p class="mt-1 text-slate-600">Cuéntame qué quieres hacer y te explico cómo, paso a paso. Por ejemplo: <b>“no sé cómo organizar mis gastos”</b>.</p>', false);
   setSugg(['No sé cómo organizar mis gastos', '¿Cómo creo una tarea?', '¿Para qué sirve el calendario?', '¿Dónde veo mis gráficas?', '¿Cómo agrego un hábito?']);
   var preset = new URLSearchParams(location.search).get('q');
   if (preset) { history.replaceState(null, '', location.pathname); ask(preset); } else input.focus();

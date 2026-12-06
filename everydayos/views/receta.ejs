@@ -24,7 +24,7 @@
     <div class="p-5">
       <div class="flex items-center gap-4 text-[12px] text-slate-500 font-semibold mb-3">
         <% if (recipe.prep_minutes) { %><span>⏱ <%= recipe.prep_minutes %> min</span><% } %>
-        <% if (recipe.servings) { %><span>🍽 <%= recipe.servings %> porciones</span><% } %>
+        <% if (recipe.servings) { %><span><%= recipe.servings %> porciones</span><% } %>
         <span><%= recipe.category || 'General' %></span>
       </div>
       <% if (recipe.instructions) { %>

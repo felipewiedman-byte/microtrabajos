@@ -1,0 +1,10 @@
+<%
+  const _pi = {
+    deposit: ['#2563eb', '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>'],
+    workout: ['#0d9488', '<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
+    habit:   ['#0d9488', '<path d="M12 3c3 4 6 6.5 6 10a6 6 0 01-12 0c0-3.5 3-6 6-10z"/>'],
+    study:   ['#7c3aed', '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13"/>'],
+    menu:    ['#f59e0b', '<path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>']
+  };
+  const _k = _pi[piEffect] || _pi.deposit;
+%><span class="inline-flex items-center justify-center rounded-lg shrink-0" style="width:<%= piSize || 36 %>px;height:<%= piSize || 36 %>px;background:<%= _k[0] %>14" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="<%= _k[0] %>" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><%- _k[1] %></svg></span>

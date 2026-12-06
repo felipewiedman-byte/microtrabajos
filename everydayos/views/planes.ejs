@@ -21,7 +21,7 @@
   <% active.concat(done).forEach(function (p) { %>
     <article class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 mb-3 fade-up" data-plan="<%= p.key %>">
       <div class="flex items-start gap-3">
-        <span class="text-[26px] leading-none" aria-hidden="true"><%= p.emoji %></span>
+        <%- include('partials/plan-icon', { piEffect: p.effect, piSize: 40 }) %>
         <div class="flex-1 min-w-0">
           <h3 class="text-[15px] font-extrabold"><%= p.title %></h3>
           <p class="text-[12px] text-slate-500">Se registra en <%= p.section %> · <%= p.days %> días · empezó el <%= p.start %></p>

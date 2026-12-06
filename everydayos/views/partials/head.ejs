@@ -94,9 +94,9 @@
   .gradient-text { background:linear-gradient(90deg,#4f46e5,#06b6d4,#ec4899); -webkit-background-clip:text; background-clip:text; color:transparent; background-size:200% auto; animation: gradientShift 6s ease infinite; }
   .glass-card { background:rgba(255,255,255,.7); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.6); }
   .kpi-dark { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); border-left:3px solid var(--kpi-accent,#246bfd); }
-  .vivid-card { position:relative; overflow:hidden; border-width:0 !important; background:var(--vc-tint,#fff) !important; }
-  .vivid-card::before { content:''; position:absolute; inset:0; opacity:.16; background:var(--vc-grad); pointer-events:none; }
-  .tint-tile { background:var(--tint-bg,#fff); border-width:0 !important; }
+  .vivid-card { position:relative; overflow:hidden; background:#fff !important; border:1px solid #e2e8f0 !important; }
+  .vivid-card::before { content:''; position:absolute; left:0; right:0; top:0; height:3px; background:var(--vc-grad); pointer-events:none; }
+  .tint-tile { background:#fff; border:1px solid #e2e8f0 !important; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   }
