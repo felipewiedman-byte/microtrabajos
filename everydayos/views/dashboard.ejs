@@ -36,8 +36,6 @@
       </div>
       </div>
     </div>
-    <a href="/perfil#banner" class="absolute bottom-4 right-5 z-10 inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11.5px] font-semibold rounded-lg px-3 py-1.5 backdrop-blur">
-      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4-4 4 4 3-3 5 5M4 4h16v16H4z"/></svg>Cambiar banner</a>
     <div class="hidden sm:flex absolute top-5 right-6 items-center gap-2 bg-white/95 rounded-xl px-3.5 py-2 shadow-lg text-[11.5px] font-semibold text-slate-700 max-w-[190px]">
       <svg class="w-4 h-4 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 21h8M12 17v4M5 4h14v3a7 7 0 01-14 0V4z"/></svg>
       “Pequeños pasos, grandes cambios”
@@ -49,8 +47,8 @@
     <div class="flex items-center gap-3 mb-2">
       <p id="dash-store" class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-auto">Novedades en la Tienda</p>
       <a href="/tienda" class="text-[12px] font-bold text-blue-700">Ver toda la tienda →</a>
-      <button type="button" id="stPrev" aria-label="Anterior" class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-600"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <button type="button" id="stNext" aria-label="Siguiente" class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-600"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" id="stPrev" aria-label="Anterior" class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button type="button" id="stNext" aria-label="Siguiente" class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
     <div id="stTrack" class="flex gap-3 overflow-x-auto" style="scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none;scroll-behavior:smooth">
       <% storeItems.forEach(function (p) { const key = typeMeta[p.type] ? p.type : 'otro', meta = typeMeta[key]; const free = p.is_free || Number(p.price_cents) === 0; %>
@@ -64,7 +62,7 @@
             <span class="mt-0.5 text-[13.5px] font-bold leading-snug" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden"><%= p.title %></span>
             <span class="mt-auto pt-2 flex items-center justify-between">
               <span class="text-[14px] font-extrabold"><% if (free) { %><span class="text-emerald-600">Gratis</span><% } else { %>$<%= (p.price_cents / 100).toLocaleString('es-CO') %><% } %></span>
-              <span class="text-[11.5px] font-bold text-white rounded-md px-2.5 py-1" style="background:#0a1530">Ver</span>
+              <span class="text-[11.5px] font-bold text-white rounded-md px-3 py-1" style="background:<%= meta.c2 %>">Ver</span>
             </span>
           </span>
         </a>
@@ -82,7 +80,7 @@
     };
     document.getElementById('stNext').addEventListener('click', function () { go(1); });
     document.getElementById('stPrev').addEventListener('click', function () { go(-1); });
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) tr.style.scrollBehavior = 'auto';
     var paused = false, timer = setInterval(function () { if (!paused && !document.hidden) go(1); }, 3800);
     ['mouseenter', 'focusin', 'touchstart'].forEach(function (e) { box.addEventListener(e, function () { paused = true; }, { passive: true }); });
     ['mouseleave', 'focusout'].forEach(function (e) { box.addEventListener(e, function () { paused = false; }); });

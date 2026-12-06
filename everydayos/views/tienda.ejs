@@ -59,7 +59,7 @@
             <% if (p.owned) { %>
               <span class="inline-flex items-center gap-1 text-[12px] font-bold text-emerald-600"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2"/></svg>Ya lo tienes</span>
             <% } else { %>
-              <a href="/tienda/<%= p.id %>" class="text-[12.5px] font-semibold text-white px-4 py-2 rounded-lg" style="background:#0a1530">Ver detalles</a>
+              <a href="/tienda/<%= p.id %>" class="text-[12.5px] font-semibold text-white px-4 py-2 rounded-lg" style="background:<%= meta.c2 %>">Ver detalles</a>
             <% } %>
           </div>
         </div>
