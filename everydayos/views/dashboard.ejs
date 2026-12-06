@@ -18,7 +18,7 @@
     ];
   %>
 
-  <div class="nx-hero-live relative rounded-xl overflow-hidden mb-4 fade-up" style="height:210px;background:linear-gradient(90deg,#071a43 0%,rgba(7,26,67,.6) 42%,rgba(7,26,67,.1) 72%),url('<%= user.banner_path ? '/perfil/img/banner/' + user.banner_path : 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1400&q=70' %>') center/cover;">
+  <div class="nx-hero-live relative rounded-xl overflow-hidden mb-3 fade-up" style="height:210px;background:linear-gradient(90deg,#071a43 0%,rgba(7,26,67,.6) 42%,rgba(7,26,67,.1) 72%),url('<%= user.banner_path ? '/perfil/img/banner/' + user.banner_path : 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1400&q=70' %>') center/cover;">
     <div class="relative z-10 h-full flex items-center gap-6 px-7 max-w-[720px]">
       <a href="/perfil" title="Cambiar foto de perfil" class="shrink-0 rounded-full" style="box-shadow:0 0 0 4px rgba(255,255,255,.85),0 8px 24px rgba(0,0,0,.4)"><%- include('partials/avatar', { user, avCls: 'w-28 h-28', avFs: 34 }) %></a>
       <div class="min-w-0">
@@ -42,8 +42,8 @@
     </div>
   </div>
 
-  <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 mt-1 fade-up fade-d1">Accesos rápidos</p>
-  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 mb-6 fade-up fade-d1">
+  <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 -mt-1 fade-up fade-d1">Accesos rápidos</p>
+  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 mb-3 fade-up fade-d1">
     <% const quickActions = [
       { href: '/tareas', label: 'Nueva tarea', icon: '<path d="M5 12l4 4 10-10" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>', color: '#246bfd', tint: '#e9f0ff' },
       { href: '/calendario', label: 'Nuevo evento', icon: '<rect x="4" y="6" width="16" height="14" rx="2" stroke="#fff" stroke-width="1.6"/><path d="M4 10h16M8 4v4M16 4v4" stroke="#fff" stroke-width="1.6"/>', color: '#8b5cf6', tint: '#f3eeff' },
@@ -54,18 +54,18 @@
       { href: '/modulos', label: 'Ver todo', icon: '<circle cx="5" cy="12" r="1.5" fill="#fff"/><circle cx="12" cy="12" r="1.5" fill="#fff"/><circle cx="19" cy="12" r="1.5" fill="#fff"/>', color: '#64748b', tint: '#eef1f5' },
     ]; %>
     <% quickActions.forEach(function(qa) { %>
-      <a href="<%= qa.href %>" class="tint-tile rounded-xl p-3 flex items-center gap-2.5 hover:shadow-md hover:-translate-y-0.5 transition-all" style="--tint-bg:<%= qa.tint %>;--tint-hover:color-mix(in srgb, <%= qa.color %> 26%, #fff)">
-        <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-white" style="border:1px solid <%= qa.color %>33">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><%- qa.icon.replace(/#fff/g, qa.color) %></svg>
+      <a href="<%= qa.href %>" class="tint-tile rounded-xl p-3 flex items-center gap-2.5 hover:shadow-md hover:-translate-y-0.5 transition-all" style="--tint-bg:<%= qa.color %>;--tint-hover:color-mix(in srgb, <%= qa.color %> 80%, #000)">
+        <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background:rgba(255,255,255,.2)">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><%- qa.icon %></svg>
         </span>
-        <span class="text-[11.5px] font-bold text-slate-700 leading-tight"><%= qa.label %></span>
+        <span class="text-[11.5px] font-bold text-white leading-tight"><%= qa.label %></span>
       </a>
     <% }); %>
   </div>
 
   <% if (typeof storeItems !== 'undefined' && storeItems.length) { %>
-  <section class="mb-5 fade-up fade-d1" aria-labelledby="dash-store" id="storeStrip">
-    <div class="flex items-center gap-3 mb-2">
+  <section class="mb-3 fade-up fade-d1" aria-labelledby="dash-store" id="storeStrip">
+    <div class="flex items-center gap-3 mb-1.5">
       <p id="dash-store" class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-auto">Novedades en la Tienda</p>
       <a href="/tienda" class="text-[12px] font-bold text-blue-700">Ver toda la tienda →</a>
       <button type="button" id="stPrev" aria-label="Anterior" class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background:#2563eb"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
