@@ -105,7 +105,7 @@ app.use(async (req, res, next) => {
   next();
 });
 
-app.get('/', (req, res) => res.redirect(req.session.userId ? '/dashboard' : '/login'));
+app.get('/', (req, res) => (req.session.userId ? res.redirect('/dashboard') : res.render('landing')));
 
 app.get('/login', redirectIfAuthed, (req, res) => res.render('login', { error: req.query.suspended ? 'Esta cuenta está suspendida. Contacta a soporte.' : null }));
 app.post('/login', authLimiter, redirectIfAuthed, async (req, res) => {

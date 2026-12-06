@@ -11,6 +11,8 @@ const fakeUser = { name: 'Ana Pérez', plan: 'free' };
 async function run() {
   await render('login.ejs', { error: null });
   console.log('ok - login.ejs renders');
+  await render('landing.ejs', {});
+  console.log('ok - landing.ejs renders');
 
   await render('register.ejs', { error: null });
   console.log('ok - register.ejs renders');
