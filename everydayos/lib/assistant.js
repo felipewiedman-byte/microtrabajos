@@ -9,7 +9,7 @@ const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-
 const HOW = /(como|donde|que|para que|no se|ayuda|explica|enseña|ensena|registro|registrar|anotar|agregar|añadir|anadir|crear|organizar|guardar|ver)/;
 
 const STOP = new Set(['donde', 'puedo', 'sirve', 'hacer', 'cuando', 'estas', 'tiene', 'tengo']);
-const SUGGESTIONS = ['No sé cómo organizar mis gastos', '¿Cómo creo una tarea?', '¿Para qué sirve el calendario?', '¿Dónde veo mis gráficas?', '¿Cómo agrego un hábito?'];
+const SUGGESTIONS = ['¿Cuánto gasté este mes?', '¿Qué facturas tengo pendientes?', '¿Cómo va mi racha de hábitos?', '¿Qué tareas tengo para hoy?', '¿Cómo creo una tarea?'];
 
 function score(question, key, page) {
   const q = ' ' + question + ' ';

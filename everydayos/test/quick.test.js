@@ -21,3 +21,16 @@ eq('/ayuda', { kind: 'ayuda' }); eq('hoy', { kind: 'hoy' }); eq('facturas', { ki
 eq('gasto 0 nada', { kind: 'unknown' });
 assert.strictEqual(p('x'.repeat(5000) + ' 100', T).kind !== undefined, true);
 ok('quick: parser entiende gastos, ingresos, tareas, comandos y rechaza lo ambiguo');
+
+// Asistente de datos: detección de intención (pura).
+const { intent } = require('../lib/insights');
+const it = (q) => intent(q, T);
+assert.strictEqual(it('¿Cuánto gasté este mes en comida?').kind, 'gastos');
+assert.strictEqual(it('cuanto gaste la semana pasada').range.from, '2026-11-23');
+assert.strictEqual(it('cuanto gaste el mes pasado').range.to, '2026-11-30');
+assert.strictEqual(it('¿Qué facturas tengo pendientes?').kind, 'facturas');
+assert.strictEqual(it('que tareas tengo para hoy').today, true);
+assert.strictEqual(it('cuanto he ahorrado').kind, 'balance');
+assert.strictEqual(it('como registro un gasto'), null, 'las preguntas de ayuda siguen yendo a la guía');
+assert.strictEqual(it('hola'), null);
+ok('insights: intención de preguntas sobre datos y fechas relativas');

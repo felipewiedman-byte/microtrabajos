@@ -161,7 +161,7 @@ const PAGES = {
   },
   asistente: {
     label: 'Asistente', icon: 'bot', path: '/asistente',
-    intro: 'Tu guía dentro de NEXORA: cuéntale qué quieres hacer y te explica cómo y te lleva a la sección correcta.',
+    intro: 'Tu guía dentro de NEXORA: te explica cómo hacer cada cosa y responde preguntas sobre tus datos, como cuánto gastaste este mes o qué facturas tienes.',
     does: ['Explicarte para qué sirve cada sección.', 'Llevarte directo a donde necesitas ir.'],
     steps: [{ sel: '@form', title: 'Pregunta lo que quieras', text: 'Escribe, por ejemplo: "no sé cómo organizar mis gastos".' }],
     tips: ['Usa las sugerencias de abajo si no sabes qué preguntar.'],

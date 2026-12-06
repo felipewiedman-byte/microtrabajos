@@ -188,9 +188,16 @@ app.get('/ayuda', requireAuth, (req, res) => {
   res.render('ayuda', { user: res.locals.user, kb: help.publicKB() });
 });
 
-app.post('/asistente/preguntar', requireAuth, (req, res) => {
-  const q = String((req.body && req.body.q) || '').slice(0, 300);
-  res.json(assistant.answer(q));
+app.post('/asistente/preguntar', requireAuth, async (req, res, next) => {
+  try {
+    const q = String((req.body && req.body.q) || '').slice(0, 300);
+    const it = require('./lib/insights').intent(q);
+    if (it) {
+      const r = await require('./lib/insights').run(db, req.session.userId, it);
+      return res.json(Object.assign({ suggestions: assistant.SUGGESTIONS }, r));
+    }
+    res.json(assistant.answer(q));
+  } catch (err) { next(err); }
 });
 
 app.get('/asistente', requireAuth, (req, res) => {
