@@ -186,9 +186,46 @@ async function processFamily() {
   }
 }
 
+// Presupuestos: un correo al llegar al 80 % y otro al pasar el 100 %, una vez por categoría y mes.
+// Cada 10 minutos y de 7:00 a 21:00; budget_alerts evita repetir (INSERT con clave única).
+async function processBudgetAlerts() {
+  const host = await settings.getSetting('smtp_host');
+  if (!host) return;
+  const hour = new Date().getHours();
+  if (hour < 7 || hour >= 21) return;
+  const budget = require('./budget');
+  const { localToday } = require('./dues');
+  const today = localToday();
+  const month = today.slice(0, 7);
+  const rows = await db.query(
+    `SELECT b.user_id, b.category, b.monthly_limit, COALESCE(SUM(t.amount), 0) AS spent, COALESCE(p.email_budget, 1) AS ok
+       FROM budgets b
+       LEFT JOIN transactions t ON t.user_id = b.user_id AND t.category = b.category AND t.type = 'gasto' AND t.tx_date >= ? AND t.tx_date < DATE_ADD(?, INTERVAL 1 MONTH)
+       LEFT JOIN user_prefs p ON p.user_id = b.user_id
+      GROUP BY b.id, p.email_budget
+     HAVING spent >= 0.8 * b.monthly_limit AND b.monthly_limit > 0
+      LIMIT 500`, [month + '-01', month + '-01']);
+  for (const r of rows) {
+    const level = budget.levelFor(r.spent, r.monthly_limit);
+    if (!level) continue;
+    let fresh = 0;
+    for (const lv of level === 100 ? [80, 100] : [80]) {
+      const res = await db.query('INSERT IGNORE INTO budget_alerts (user_id, category, month, level) VALUES (?, ?, ?, ?)', [r.user_id, r.category, month, lv]);
+      if (res.affectedRows === 1) fresh = lv;
+    }
+    if (!fresh || !Number(r.ok)) continue;
+    try {
+      const msg = budget.message(r.category, r.spent, r.monthly_limit, fresh, today);
+      await sendEmail(r.user_id, msg.subject, (row) => `Hola ${row.name || ''},\n\n${msg.text}\n\nVer tus finanzas: menú «Finanzas». Puedes apagar estos avisos en el menú «Avisos».\n\n— NEXORA`);
+    } catch (err) { console.error('[notify] error alerta de presupuesto', r.user_id, err.message); }
+  }
+}
+
 function startScheduler() {
   configureWebPush().catch(() => {});
+  let tick = 0;
   setInterval(() => {
+    if (tick++ % 10 === 0) processBudgetAlerts().catch((err) => console.error('[notify] presupuestos error', err.message));
     processDueReminders().catch((err) => console.error('[notify] scheduler error', err.message));
     processDueDues().catch((err) => console.error('[notify] facturas error', err.message));
     processWeeklyDigest().catch((err) => console.error('[notify] resumen semanal error', err.message));
@@ -196,4 +233,4 @@ function startScheduler() {
   }, 60 * 1000);
 }
 
-module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, sendEmail, configureWebPush };
+module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, processBudgetAlerts, sendEmail, configureWebPush };

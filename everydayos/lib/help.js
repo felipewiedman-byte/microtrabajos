@@ -179,7 +179,7 @@ const PAGES = {
   },
   avisos: {
     label: 'Avisos', icon: 'bot', path: '/avisos',
-    intro: 'Elige qué te llega a tu correo: facturas por vencer, novedades de tu familia y tu resumen semanal.',
+    intro: 'Elige qué te llega a tu correo: facturas por vencer, presupuestos, novedades de tu familia y tu resumen semanal.',
     does: ['Activar o apagar cada tipo de aviso.', 'Ver a qué correo te escribimos.'],
     steps: [{ sel: '@form', title: 'Elige tus avisos', text: 'Marca los que quieras y pulsa Guardar.' }],
     tips: ['Los avisos de facturas llegan el día que empieza tu aviso previo y no se repiten.', 'Las novedades de Familia se agrupan en un solo correo.'],

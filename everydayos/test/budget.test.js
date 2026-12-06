@@ -1,0 +1,15 @@
+const assert = require('assert');
+const b = require('../lib/budget');
+const ok = (m) => console.log('ok - ' + m);
+assert.strictEqual(b.levelFor(0, 400000), 0);
+assert.strictEqual(b.levelFor(319999, 400000), 0);
+assert.strictEqual(b.levelFor(320000, 400000), 80);
+assert.strictEqual(b.levelFor(399999, 400000), 80);
+assert.strictEqual(b.levelFor(400000, 400000), 100);
+assert.strictEqual(b.levelFor(500000, 400000), 100);
+assert.strictEqual(b.levelFor(100, 0), 0, 'tope 0 no alerta');
+const m80 = b.message('Comida', 340000, 400000, 80, '2026-12-20');
+assert.ok(/80 %/.test(m80.subject) && /\$60\.000/.test(m80.text) && /11 días/.test(m80.text));
+const m100 = b.message('Comida', 450000, 400000, 100, '2026-12-30');
+assert.ok(/Superaste/.test(m100.subject) && /\$50\.000/.test(m100.text) && /1 día\b/.test(m100.text));
+ok('budget: niveles 80 % y 100 %, y mensajes con montos y días que faltan');

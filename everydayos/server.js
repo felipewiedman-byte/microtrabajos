@@ -413,19 +413,19 @@ app.post('/familia/miembro/:uid/quitar', requireAuth, async (req, res, next) => 
 app.get('/avisos', requireAuth, async (req, res, next) => {
   try {
     const [pref, smtp, u] = await Promise.all([
-      db.query('SELECT weekly_email, email_dues, email_family FROM user_prefs WHERE user_id = ?', [req.session.userId]),
+      db.query('SELECT weekly_email, email_dues, email_family, email_budget FROM user_prefs WHERE user_id = ?', [req.session.userId]),
       require('./lib/settings').getSetting('smtp_host'),
       db.query('SELECT email FROM users WHERE id = ?', [req.session.userId]),
     ]);
-    const p = pref[0] || { weekly_email: 0, email_dues: 1, email_family: 1 };
-    res.render('avisos', { user: res.locals.user, email: u[0] ? u[0].email : '', prefs: { weekly: !!p.weekly_email, dues: !!p.email_dues, family: !!p.email_family }, smtpOk: !!smtp, flash: req.query.flash || null });
+    const p = pref[0] || { weekly_email: 0, email_dues: 1, email_family: 1, email_budget: 1 };
+    res.render('avisos', { user: res.locals.user, email: u[0] ? u[0].email : '', prefs: { weekly: !!p.weekly_email, dues: !!p.email_dues, family: !!p.email_family, budget: !!p.email_budget }, smtpOk: !!smtp, flash: req.query.flash || null });
   } catch (err) { next(err); }
 });
 app.post('/avisos', requireAuth, async (req, res, next) => {
   try {
     const b = req.body || {};
-    await db.query('INSERT INTO user_prefs (user_id, weekly_email, email_dues, email_family) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE weekly_email = VALUES(weekly_email), email_dues = VALUES(email_dues), email_family = VALUES(email_family)',
-      [req.session.userId, b.weekly ? 1 : 0, b.dues ? 1 : 0, b.family ? 1 : 0]);
+    await db.query('INSERT INTO user_prefs (user_id, weekly_email, email_dues, email_family, email_budget) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE weekly_email = VALUES(weekly_email), email_dues = VALUES(email_dues), email_family = VALUES(email_family), email_budget = VALUES(email_budget)',
+      [req.session.userId, b.weekly ? 1 : 0, b.dues ? 1 : 0, b.family ? 1 : 0, b.budget ? 1 : 0]);
     res.redirect('/avisos?flash=' + encodeURIComponent('Listo, guardamos tus avisos por correo.'));
   } catch (err) { next(err); }
 });

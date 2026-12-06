@@ -316,6 +316,7 @@ const MIGRATIONS = [
     last_digest DATE NULL,
     email_dues TINYINT(1) NOT NULL DEFAULT 1,
     email_family TINYINT(1) NOT NULL DEFAULT 1,
+    email_budget TINYINT(1) NOT NULL DEFAULT 1,
     CONSTRAINT fk_user_prefs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
@@ -371,6 +372,16 @@ const MIGRATIONS = [
     CONSTRAINT fk_hit_house FOREIGN KEY (household_id) REFERENCES households(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS budget_alerts (
+    user_id INT NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    month CHAR(7) NOT NULL,
+    level SMALLINT NOT NULL,
+    sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, category, month, level),
+    CONSTRAINT fk_ba_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS guide_progress (
     user_id INT NOT NULL,
     item_key VARCHAR(80) NOT NULL,
@@ -411,6 +422,15 @@ const PRODUCT_COLUMNS = [
   { name: 'finance_amount_cents', ddl: 'ADD COLUMN finance_amount_cents INT NULL' },
 ];
 
+// Columnas agregadas después de crear la tabla: se añaden solas si faltan (migración aditiva).
+const EXTRA_COLUMNS = [
+  { table: 'user_prefs', name: 'email_dues', ddl: 'ADD COLUMN email_dues TINYINT(1) NOT NULL DEFAULT 1' },
+  { table: 'user_prefs', name: 'email_family', ddl: 'ADD COLUMN email_family TINYINT(1) NOT NULL DEFAULT 1' },
+  { table: 'user_prefs', name: 'email_budget', ddl: 'ADD COLUMN email_budget TINYINT(1) NOT NULL DEFAULT 1' },
+  { table: 'household_items', name: 'notified', ddl: 'ADD COLUMN notified TINYINT(1) NOT NULL DEFAULT 0' },
+  { table: 'household_items', name: 'reminded_for', ddl: 'ADD COLUMN reminded_for DATE NULL' },
+];
+
 async function migrate() {
   const conn = await getPool().getConnection();
   try {
@@ -434,6 +454,13 @@ async function migrate() {
       if (rows[0].c === 0) {
         await conn.query(`ALTER TABLE documents ${col.ddl}`);
       }
+    }
+    for (const col of EXTRA_COLUMNS) {
+      const [rows] = await conn.query(
+        'SELECT COUNT(*) AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
+        [col.table, col.name]
+      );
+      if (rows[0].c === 0) await conn.query(`ALTER TABLE ${col.table} ${col.ddl}`);
     }
     for (const col of PRODUCT_COLUMNS) {
       const [rows] = await conn.query(
