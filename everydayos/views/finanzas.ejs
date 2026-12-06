@@ -12,8 +12,6 @@
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
   <%
-    const catTotals = {};
-    transactions.filter(t => t.type === 'gasto').forEach(t => { catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount); });
     const catEntries = Object.entries(catTotals).sort((a,b) => b[1]-a[1]).slice(0, 6);
     const catLabels = catEntries.length ? catEntries.map(c => c[0]) : ['Sin datos'];
     const catData = catEntries.length ? catEntries.map(c => c[1]) : [0];
@@ -168,7 +166,7 @@
     </form>
   </div>
 
-  <% if (!transactions.length) { %>
+  <% if (!totalTx) { %>
 <%- include('partials/empty', { icon: 'money', title: 'Todavía no has registrado movimientos', text: 'Comienza añadiendo tu primer ingreso o gasto. Con eso se llenan tus gráficas y tu balance.', example: 'Gasto · Supermercado · $50.000', action: 'Registrar mi primer movimiento' }) %>
   <% } else { %>
   <div class="bg-white rounded-xl shadow-sm px-4 pb-2 border border-slate-100 fade-up fade-d3" data-organize data-page="10">
@@ -185,6 +183,9 @@
       </div>
     <% }); %>
   </div>
+  <% if (!showAll && totalTx > transactions.length) { %>
+  <p class="mt-3 text-[12.5px] text-slate-500">Mostrando tus últimos <%= transactions.length %> de <%= totalTx %> movimientos. <a href="/finanzas?todo=1" class="font-semibold text-[#246bfd] hover:underline">Ver todo el historial</a></p>
+  <% } %>
   <% } %>
   </div>
 </div>

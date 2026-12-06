@@ -1312,11 +1312,25 @@ app.post('/documentos/:id/delete', requireAuth, async (req, res) => {
 // ---------- Tareas ----------
 app.get('/tareas', requireAuth, async (req, res, next) => {
   try {
-    const tasks = await db.query(
-      'SELECT * FROM tasks WHERE user_id = ? ORDER BY is_done ASC, due_date IS NULL, due_date ASC, id DESC',
-      [req.session.userId]
-    );
-    res.render('tareas', { user: res.locals.user, tasks, flash: req.query.flash || null });
+    const uid = req.session.userId;
+    // Pendientes: todas (siempre son pocas). Completadas: las 100 más recientes; "?todas=1" carga el historial.
+    // Los totales salen de un COUNT en SQL, no de contar filas traídas.
+    const showAllDone = req.query.todas === '1';
+    const ORDER = 'ORDER BY due_date IS NULL, due_date ASC, id DESC';
+    const [pending, done, [counts], areaRows] = await Promise.all([
+      db.query(`SELECT * FROM tasks WHERE user_id = ? AND is_done = 0 ${ORDER}`, [uid]),
+      showAllDone
+        ? db.query(`SELECT * FROM tasks WHERE user_id = ? AND is_done = 1 ${ORDER}`, [uid])
+        : db.query(`SELECT * FROM (SELECT * FROM tasks WHERE user_id = ? AND is_done = 1 ORDER BY due_date IS NULL ASC, due_date DESC, id DESC LIMIT 100) r ${ORDER}`, [uid]),
+      db.query('SELECT COUNT(*) AS total, COALESCE(SUM(is_done), 0) AS done FROM tasks WHERE user_id = ?', [uid]),
+      db.query("SELECT DISTINCT COALESCE(NULLIF(area, ''), 'Sin área') AS a FROM tasks WHERE user_id = ?", [uid]),
+    ]);
+    const tasks = pending.concat(done);
+    const known = new Set(tasks.map((t) => t.area || 'Sin área'));
+    const extraAreas = areaRows.map((r) => r.a).filter((a) => !known.has(a));
+    const taskTotal = Number(counts.total) || 0;
+    const doneTotal = Number(counts.done) || 0;
+    res.render('tareas', { user: res.locals.user, tasks, taskTotal, doneTotal, hiddenDone: Math.max(doneTotal - done.length, 0), extraAreas, flash: req.query.flash || null });
   } catch (err) { next(err); }
 });
 
@@ -1372,45 +1386,57 @@ app.post('/calendario/:id/delete', requireAuth, async (req, res) => {
 // ---------- Finanzas ----------
 app.get('/finanzas', requireAuth, async (req, res, next) => {
   try {
-    const [transactions, budgets] = await Promise.all([
-      db.query('SELECT * FROM transactions WHERE user_id = ? ORDER BY tx_date DESC, id DESC', [req.session.userId]),
-      db.query('SELECT * FROM budgets WHERE user_id = ? ORDER BY category', [req.session.userId]),
-    ]);
-
-    const month = new Date().toISOString().slice(0, 7);
-    const monthTx = transactions.filter((t) => t.tx_date.slice(0, 7) === month);
-    const income = monthTx.filter((t) => t.type === 'ingreso').reduce((s, t) => s + Number(t.amount), 0);
-    const expense = monthTx.filter((t) => t.type === 'gasto').reduce((s, t) => s + Number(t.amount), 0);
-
-    const prevMonthDate = new Date();
-    prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
-    const prevMonth = prevMonthDate.toISOString().slice(0, 7);
-    const prevMonthTx = transactions.filter((t) => t.tx_date.slice(0, 7) === prevMonth);
-    const prevIncome = prevMonthTx.filter((t) => t.type === 'ingreso').reduce((s, t) => s + Number(t.amount), 0);
-    const prevExpense = prevMonthTx.filter((t) => t.type === 'gasto').reduce((s, t) => s + Number(t.amount), 0);
-    const pctChange = (cur, prev) => (!prev ? null : Math.round(((cur - prev) / prev) * 100));
-
+    const uid = req.session.userId;
+    const MONTHS_BACK = 5;
     const months = [];
-    for (let i = 5; i >= 0; i--) {
+    for (let i = MONTHS_BACK; i >= 0; i--) {
       const d = new Date();
       d.setMonth(d.getMonth() - i);
       months.push(d.toISOString().slice(0, 7));
     }
+    const month = months[MONTHS_BACK];
+    const prevMonthDate = new Date();
+    prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
+    const prevMonth = prevMonthDate.toISOString().slice(0, 7);
+
+    // Todo el cálculo (mes, mes anterior, 6 meses, categorías) se hace en SQL con índices:
+    // antes se traían TODOS los movimientos del usuario y se sumaban en JavaScript.
+    // La lista muestra los más recientes; "?todo=1" carga el historial completo.
+    const showAll = req.query.todo === '1';
+    const LIST_LIMIT = 120;
+    const [monthRows, catRows, [{ n: totalTx }], transactions, budgets, monthSpent] = await Promise.all([
+      db.query("SELECT DATE_FORMAT(tx_date, '%Y-%m') AS m, type, SUM(amount) AS s FROM transactions WHERE user_id = ? AND tx_date >= ? GROUP BY m, type", [uid, months[0] + '-01']),
+      db.query("SELECT category, SUM(amount) AS s FROM transactions WHERE user_id = ? AND type = 'gasto' GROUP BY category", [uid]),
+      db.query('SELECT COUNT(*) AS n FROM transactions WHERE user_id = ?', [uid]),
+      db.query(`SELECT * FROM transactions WHERE user_id = ? ORDER BY tx_date DESC, id DESC${showAll ? '' : ' LIMIT ' + LIST_LIMIT}`, [uid]),
+      db.query('SELECT * FROM budgets WHERE user_id = ? ORDER BY category', [uid]),
+      db.query("SELECT category, SUM(amount) AS s FROM transactions WHERE user_id = ? AND type = 'gasto' AND tx_date >= ? AND tx_date < ? GROUP BY category", [uid, month + '-01', nextMonthStart(month)]),
+    ]);
+    const sumOf = (m, type) => Number((monthRows.find((r) => r.m === m && r.type === type) || {}).s) || 0;
+    const income = sumOf(month, 'ingreso');
+    const expense = sumOf(month, 'gasto');
+    const prevIncome = sumOf(prevMonth, 'ingreso');
+    const prevExpense = sumOf(prevMonth, 'gasto');
+    const pctChange = (cur, prev) => (!prev ? null : Math.round(((cur - prev) / prev) * 100));
     const monthlySeries = months.map((m) => {
-      const tx = transactions.filter((t) => t.tx_date.slice(0, 7) === m);
-      const inc = tx.filter((t) => t.type === 'ingreso').reduce((s, t) => s + Number(t.amount), 0);
-      const exp = tx.filter((t) => t.type === 'gasto').reduce((s, t) => s + Number(t.amount), 0);
+      const inc = sumOf(m, 'ingreso');
+      const exp = sumOf(m, 'gasto');
       const [y, mm] = m.split('-');
       return { label: `${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][Number(mm) - 1]} ${y.slice(2)}`, income: inc, expense: exp, balance: inc - exp };
     });
 
+    const catTotals = {};
+    catRows.forEach((r) => { catTotals[r.category] = Number(r.s) || 0; });
     const spentByCategory = {};
-    monthTx.filter((t) => t.type === 'gasto').forEach((t) => { spentByCategory[t.category] = (spentByCategory[t.category] || 0) + Number(t.amount); });
+    monthSpent.forEach((r) => { spentByCategory[r.category] = Number(r.s) || 0; });
     const budgetRows = budgets.map((b) => ({ ...b, spent: spentByCategory[b.category] || 0 }));
 
     res.render('finanzas', {
       user: res.locals.user,
       transactions,
+      catTotals,
+      totalTx,
+      showAll,
       income,
       expense,
       balance: income - expense,

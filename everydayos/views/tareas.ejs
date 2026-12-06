@@ -18,9 +18,9 @@
     const todayTasks = pendingTasks.filter(t => t.due_date && iso(t.due_date) === today);
     const upcomingTasks = pendingTasks.filter(t => !overdueTasks.includes(t) && !todayTasks.includes(t));
     const doneTasks = tasks.filter(t => t.is_done);
-    const pctDone = tasks.length ? Math.round(doneTasks.length / tasks.length * 100) : 0;
+    const pctDone = taskTotal ? Math.round(doneTotal / taskTotal * 100) : 0;
     const priorityCls = (p) => p === 'alta' ? 'text-rose-600 bg-rose-50' : p === 'media' ? 'text-amber-600 bg-amber-50' : 'text-slate-500 bg-slate-100';
-    const areas = Array.from(new Set(tasks.map(t => t.area || 'Sin área')));
+    const areas = Array.from(new Set(tasks.map(t => t.area || 'Sin área').concat(extraAreas)));
     const byArea = areas.map(a => ({ a, n: pendingTasks.filter(t => (t.area || 'Sin área') === a).length })).filter(x => x.n).sort((x, y) => y.n - x.n).slice(0, 6);
     const dayShort = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
     const week = [];
@@ -32,7 +32,7 @@
     <% [
       { id: 'k-pend', l: 'Pendientes', v: pendingTasks.length, c: '#246bfd', bg: '#e9f0ff', sub: nextWeek + ' vencen en 7 días' },
       { id: 'k-over', l: 'Vencidas', v: overdueTasks.length, c: '#e11d48', bg: '#fdecf1', sub: overdueTasks.length ? 'Conviene revisarlas hoy' : 'Vas al día' },
-      { id: 'k-done', l: 'Completadas', v: doneTasks.length, c: '#059669', bg: '#e5f8ee', sub: pctDone + '% de todas tus tareas' },
+      { id: 'k-done', l: 'Completadas', v: doneTotal, c: '#059669', bg: '#e5f8ee', sub: pctDone + '% de todas tus tareas' },
       { id: 'k-today', l: 'Para hoy', v: todayTasks.length, c: '#7c3aed', bg: '#f3eeff', sub: todayTasks.length ? 'Tu foco de hoy' : 'Nada para hoy' },
     ].forEach(function (m) { %>
       <div class="tint-tile rounded-xl p-4 nx-lift" style="--tint-bg:<%= m.bg %>"><p class="text-[11px] font-bold text-slate-500"><%= m.l %></p>
@@ -44,7 +44,7 @@
     <div class="lg:col-span-8 order-2 lg:order-1">
       <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 mb-3" aria-label="Filtros de tareas">
         <div class="flex flex-wrap items-center gap-2">
-          <h3 class="font-bold text-[15px] mr-auto">Mis tareas <span class="text-slate-400 font-semibold text-[12px]" id="t-total">(<%= tasks.length %>)</span></h3>
+          <h3 class="font-bold text-[15px] mr-auto">Mis tareas <span class="text-slate-400 font-semibold text-[12px]" id="t-total">(<%= taskTotal %>)</span></h3>
           <label class="sr-only" for="t-q">Buscar tarea</label>
           <input id="t-q" type="search" placeholder="Buscar tarea…" class="rounded-lg border border-slate-200 px-3 py-1.5 text-[12.5px] w-full sm:w-52 focus:outline-none focus:ring-2 focus:ring-[#246bfd]/30">
         </div>
@@ -55,7 +55,7 @@
         </div>
       </section>
 
-      <% if (!tasks.length) { %>
+      <% if (!taskTotal) { %>
 <%- include('partials/empty', { icon: 'list', title: 'Tu día está libre', text: 'Todavía no tienes tareas. Añade la primera para empezar a organizarte.', example: 'Llamar al banco para pedir el extracto', action: 'Añadir mi primera tarea', href: '#nueva' }) %>
       <% } else { %>
       <div id="t-groups" class="flex flex-col gap-3">
@@ -84,6 +84,7 @@
         </section>
         <% }); %>
       </div>
+      <% if (hiddenDone > 0) { %><p class="mt-3 text-[12.5px] text-slate-500">Mostrando las últimas <%= doneTasks.length %> tareas completadas de <%= doneTotal %>. <a href="/tareas?todas=1" class="font-semibold text-[#246bfd] hover:underline">Ver todas</a></p><% } %>
       <p id="t-none" class="hidden text-center text-[12.5px] text-slate-500 py-6">Ninguna tarea coincide con ese filtro.</p>
       <% } %>
     </div>
@@ -127,7 +128,7 @@
 (function () {
   var donut, doc = document, csrf = (doc.querySelector('meta[name="csrf-token"]') || {}).content || '';
   var dc = doc.getElementById('tasksDonut');
-  function counts() { var rows = [].slice.call(doc.querySelectorAll('.t-row')); var d = rows.filter(function (r) { return r.dataset.done === '1'; }).length; var o = rows.filter(function (r) { return r.dataset.over === '1' && r.dataset.done !== '1'; }).length; return { done: d, over: o, pend: rows.length - d - o, total: rows.length, today: rows.filter(function (r) { return r.dataset.today === '1' && r.dataset.done !== '1'; }).length, pending: rows.length - d }; }
+  function counts() { var rows = [].slice.call(doc.querySelectorAll('.t-row')); var d = rows.filter(function (r) { return r.dataset.done === '1'; }).length; var o = rows.filter(function (r) { return r.dataset.over === '1' && r.dataset.done !== '1'; }).length; var HID = <%= hiddenDone %>; return { done: d + HID, over: o, pend: rows.length - d - o, total: rows.length + HID, today: rows.filter(function (r) { return r.dataset.today === '1' && r.dataset.done !== '1'; }).length, pending: rows.length - d }; }
   function paint() {
     var c = counts(), pct = c.total ? Math.round(c.done / c.total * 100) : 0;
     [['k-pend', c.pending], ['k-over', c.over], ['k-done', c.done], ['k-today', c.today]].forEach(function (x) { var e = doc.getElementById(x[0]); if (e) e.textContent = x[1]; });
@@ -135,7 +136,7 @@
     if (donut) { donut.data.datasets[0].data = [c.done, c.over, c.pend]; donut.update(); }
     doc.querySelectorAll('.t-group').forEach(function (g) { var n = g.querySelectorAll('.t-row').length; g.querySelector('.t-count').textContent = '(' + n + ')'; g.hidden = !n; });
   }
-  if (dc) donut = new Chart(dc, { type: 'doughnut', data: { datasets: [{ data: [<%= doneTasks.length %>, <%= overdueTasks.length %>, <%= Math.max(pendingTasks.length - overdueTasks.length, 0) %>], backgroundColor: ['#10b981', '#f43f5e', '#6366f1'], borderWidth: 3, borderColor: '#fff', hoverOffset: 6 }] }, options: { cutout: '72%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, animation: { animateRotate: true, animateScale: true, duration: 1200 } } });
+  if (dc) donut = new Chart(dc, { type: 'doughnut', data: { datasets: [{ data: [<%= doneTotal %>, <%= overdueTasks.length %>, <%= Math.max(pendingTasks.length - overdueTasks.length, 0) %>], backgroundColor: ['#10b981', '#f43f5e', '#6366f1'], borderWidth: 3, borderColor: '#fff', hoverOffset: 6 }] }, options: { cutout: '72%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, animation: { animateRotate: true, animateScale: true, duration: 1200 } } });
   var wk = doc.getElementById('weekT');
   if (wk) new Chart(wk, { type: 'bar', data: { labels: <%- safeJson(week.map(function (d) { return d.l; })) %>, datasets: [{ label: 'Hechas', data: <%- safeJson(week.map(function (d) { return d.done; })) %>, backgroundColor: '#246bfd', borderRadius: 5, maxBarThickness: 16, stack: 's' }, { label: 'Pendientes', data: <%- safeJson(week.map(function (d) { return d.pend; })) %>, backgroundColor: '#cbd5e1', borderRadius: 5, maxBarThickness: 16, stack: 's' }] }, options: { responsive: true, maintainAspectRatio: false, animation: { duration: 900, delay: function (c) { return c.dataIndex * 70; } }, plugins: { legend: { display: false }, tooltip: { padding: 8, cornerRadius: 8, backgroundColor: '#071a43' } }, scales: { x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 }, color: '#94a3b8' } }, y: { stacked: true, display: false, beginAtZero: true } } } });
 
