@@ -11,6 +11,7 @@ const { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById } 
 const { computeDashboard } = require('./lib/stats');
 const settings = require('./lib/settings');
 const payments = require('./lib/payments');
+const store = require('./lib/store');
 
 const app = express();
 const PORT = process.env.PORT || 3100;
@@ -1024,11 +1025,8 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
     if (!product) return next();
 
     if (product.is_free || Number(product.price_cents) === 0) {
-      await db.query(
-        'INSERT IGNORE INTO purchases (user_id, product_id) VALUES (?, ?)',
-        [req.session.userId, product.id]
-      );
-      return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Listo! Ya está en "Mis compras".'));
+      await store.grantPurchase(req.session.userId, product, null);
+      return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Listo! Ya está activo.'));
     }
 
     const provider = req.body.provider;
@@ -1094,8 +1092,9 @@ app.get('/checkout/retorno/mercadopago', requireAuth, async (req, res, next) => 
       const payment = await payments.getMercadoPagoPayment({ accessToken: ss.mercadopago_access_token, paymentId: payment_id });
       if (payment.status === 'approved') {
         await db.query("UPDATE orders SET status = 'pagado', provider_ref = ?, paid_at = NOW() WHERE id = ?", [String(payment_id), orderId]);
-        await db.query('INSERT IGNORE INTO purchases (user_id, product_id, order_id) VALUES (?, ?, ?)', [req.session.userId, order.product_id, orderId]);
-        return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Pago confirmado! Ya está en tus compras.'));
+        const [product] = await db.query('SELECT * FROM products WHERE id = ?', [order.product_id]);
+        if (product) await store.grantPurchase(req.session.userId, product, orderId);
+        return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Pago confirmado! Ya está activo.'));
       }
     }
     return res.redirect('/tienda?error=' + encodeURIComponent(`El pago quedó en estado: ${status || 'pendiente'}`));
@@ -1118,8 +1117,9 @@ app.get('/checkout/retorno/paypal', requireAuth, async (req, res, next) => {
     });
     if (capture.status === 'COMPLETED') {
       await db.query("UPDATE orders SET status = 'pagado', paid_at = NOW() WHERE id = ?", [orderId]);
-      await db.query('INSERT IGNORE INTO purchases (user_id, product_id, order_id) VALUES (?, ?, ?)', [req.session.userId, order.product_id, orderId]);
-      return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Pago confirmado! Ya está en tus compras.'));
+      const [product] = await db.query('SELECT * FROM products WHERE id = ?', [order.product_id]);
+      if (product) await store.grantPurchase(req.session.userId, product, orderId);
+      return res.redirect('/mis-compras?flash=' + encodeURIComponent('¡Pago confirmado! Ya está activo.'));
     }
     return res.redirect('/tienda?error=' + encodeURIComponent('El pago no se completó'));
   } catch (err) { next(err); }
@@ -1137,7 +1137,8 @@ app.post('/webhooks/mercadopago', async (req, res) => {
       const [order] = await db.query('SELECT * FROM orders WHERE id = ?', [orderId]);
       if (order && order.status !== 'pagado') {
         await db.query("UPDATE orders SET status = 'pagado', provider_ref = ?, paid_at = NOW() WHERE id = ?", [String(paymentId), orderId]);
-        await db.query('INSERT IGNORE INTO purchases (user_id, product_id, order_id) VALUES (?, ?, ?)', [order.user_id, order.product_id, orderId]);
+        const [product] = await db.query('SELECT * FROM products WHERE id = ?', [order.product_id]);
+        if (product) await store.grantPurchase(order.user_id, product, orderId);
       }
     }
     res.sendStatus(200);

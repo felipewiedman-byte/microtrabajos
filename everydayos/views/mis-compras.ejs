@@ -7,7 +7,7 @@
 <div class="flex flex-col lg:flex-row min-h-screen">
   <%- include('partials/sidebar', { active: 'mis-compras', user }) %>
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
-  <%- include('partials/topbar', { title: 'Mis compras', subtitle: 'Lo que has comprado o agregado desde la tienda' }) %>
+  <%- include('partials/topbar', { title: 'Mis compras', subtitle: 'Recibo de lo que has comprado o agregado — el contenido ya está activo en su sección' }) %>
 
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
@@ -18,6 +18,20 @@
     </div>
   <% } else { %>
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 fade-up">
+    <%
+      const sectionHref = {
+        nutricion: '/nutricion', fitness: '/fitness', habitos: '/habitos', estudios: '/estudios',
+        salud: '/salud', trabajo: '/trabajo', hogar: '/hogar', relaciones: '/relaciones',
+        viajes: '/viajes', vehiculos: '/vehiculos', mascotas: '/mascotas',
+        entretenimiento: '/entretenimiento', objetivos: '/objetivos',
+      };
+      const sectionLabel = {
+        nutricion: 'Alimentación', fitness: 'Fitness', habitos: 'Hábitos', estudios: 'Aprendizaje',
+        salud: 'Salud', trabajo: 'Proyectos', hogar: 'Hogar', relaciones: 'Relaciones',
+        viajes: 'Viajes', vehiculos: 'Vehículos', mascotas: 'Mascotas',
+        entretenimiento: 'Entretenimiento', objetivos: 'Objetivos',
+      };
+    %>
     <% purchases.forEach(function(p) { %>
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
         <div class="flex items-start justify-between mb-2">
@@ -25,7 +39,12 @@
           <span class="text-[10.5px] text-slate-400 font-semibold shrink-0 ml-2">Obtenido <%= new Date(p.purchased_at).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></span>
         </div>
         <p class="text-[12.5px] text-slate-500 mb-3"><%= p.description %></p>
-        <% if (p.content_body) { %>
+        <% if (sectionHref[p.type]) { %>
+          <a href="<%= sectionHref[p.type] %>" class="inline-flex items-center gap-1.5 text-[12px] font-bold text-indigo-600">
+            Ver en <%= sectionLabel[p.type] %>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2"/></svg>
+          </a>
+        <% } else if (p.content_body) { %>
           <div class="bg-slate-50 rounded-lg p-3 text-[12.5px] text-slate-700 whitespace-pre-line leading-relaxed"><%= p.content_body %></div>
         <% } %>
       </div>
