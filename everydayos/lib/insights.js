@@ -28,6 +28,7 @@ function intent(raw, today = localToday()) {
   const q = norm(raw);
   if (!q) return null;
   const r = range(q, today);
+  if (/(deuda|deudas|cuota|cuotas|prestamo|cuanto debo|cuanto le debo)/.test(q)) return { kind: 'deudas' };
   if (/(factura|vencim|vence|vencen|por pagar|que debo|pagos)/.test(q)) return { kind: 'facturas' };
   if (/(tarea|pendiente|por hacer|atrasad)/.test(q) && /(cuant|que|cual|tengo|hay|mis)/.test(q)) return { kind: 'tareas', today: /\bhoy\b/.test(q), overdue: /atrasad|vencid/.test(q) };
   if (/(racha|habito)/.test(q) && /(cuant|como|mi|llevo|va)/.test(q)) return { kind: 'habitos' };
@@ -62,6 +63,13 @@ async function run(db, userId, it, today = localToday()) {
     let streak = 0, d = days.has(today) ? today : add(today, -1);
     while (days.has(d)) { streak++; d = add(d, -1); }
     return out(streak ? `Llevas una racha de ${streak} día${streak === 1 ? '' : 's'} seguidos registrando hábitos.` : 'Tu racha está en 0: no registraste hábitos hoy ni ayer. ¡Retómala hoy!', '/habitos', 'Ver Hábitos');
+  }
+  if (it.kind === 'deudas') {
+    const debts = require('./debts');
+    const rows = await db.query('SELECT title, balance, installment, rate FROM debts WHERE user_id = ? AND balance > 0 ORDER BY balance DESC LIMIT 20', [userId]);
+    if (!rows.length) return out('No tienes deudas registradas. Si tienes una tarjeta o un préstamo, anótalos y te digo cuándo terminas de pagarlos.', '/deudas', 'Ir a Deudas');
+    const sm = debts.summarize(rows, today);
+    return out(`Debes ${money(sm.total)} en ${rows.length} deuda${rows.length === 1 ? '' : 's'} y pagas ${money(sm.monthly)} al mes en cuotas. ${sm.free ? 'Si pagas la cuota cada mes quedas libre en ' + debts.monthName(sm.free) + ' (intereses restantes: ' + money(sm.interest) + ').' : 'Para saber cuándo terminas, registra la cuota mensual de cada una.'}`, '/deudas', 'Ver mis deudas');
   }
   if (it.kind === 'metas') {
     const savings = require('./savings');

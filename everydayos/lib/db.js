@@ -409,6 +409,35 @@ const MIGRATIONS = [
     CONSTRAINT fk_sd_goal FOREIGN KEY (goal_id) REFERENCES savings_goals(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS debts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    title VARCHAR(120) NOT NULL,
+    creditor VARCHAR(120) NULL,
+    kind VARCHAR(40) NOT NULL DEFAULT 'Otro',
+    principal DECIMAL(14,2) NOT NULL,
+    balance DECIMAL(14,2) NOT NULL,
+    installment DECIMAL(14,2) NULL,
+    rate DECIMAL(5,2) NULL,
+    pay_day TINYINT NULL,
+    reminded_month CHAR(7) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_debts_user (user_id),
+    CONSTRAINT fk_debts_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS debt_payments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    debt_id INT NOT NULL,
+    user_id INT NOT NULL,
+    amount DECIMAL(14,2) NOT NULL,
+    note VARCHAR(120) NULL,
+    pay_date DATE NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_dp_debt (debt_id),
+    CONSTRAINT fk_dp_debt FOREIGN KEY (debt_id) REFERENCES debts(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS guide_progress (
     user_id INT NOT NULL,
     item_key VARCHAR(80) NOT NULL,

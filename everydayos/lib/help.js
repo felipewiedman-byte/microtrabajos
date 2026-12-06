@@ -177,6 +177,15 @@ const PAGES = {
     faq: [{ q: '¿Mis datos personales se comparten?', a: 'No. Solo lo que anotas dentro de Hogar lo ven los miembros.' }, { q: '¿Cómo se calcula quién debe?', a: 'Se suma lo que cada persona puso este mes en gastos del hogar y se reparte en partes iguales.' }],
     keywords: ['familia', 'pareja', 'compartir', 'casa', 'compras', 'mercado', 'deudas'],
   },
+  deudas: {
+    label: 'Deudas', icon: 'chart', path: '/deudas',
+    intro: 'Registra tus deudas y cuotas (tarjeta, préstamo, vehículo…) y mira cuánto debes en total, cuánto pagas al mes y en qué fecha terminas.',
+    does: ['Ver tu deuda total y tus cuotas del mes.', 'Saber cuándo quedas libre de deudas y cuánto pagarás en intereses.', 'Registrar pagos y recibir un aviso antes de cada cuota.'],
+    steps: [{ sel: '@form', title: 'Registra una deuda', text: 'Pon cuánto debes hoy, la cuota mensual y, si la sabes, la tasa de interés anual.' }, { sel: '@list', title: 'Paga y mira cómo baja', text: 'Cada pago reduce el saldo y acerca la fecha en que terminas.' }],
+    tips: ['Con la cuota y la tasa calculamos los meses que faltan.', 'Si pagas más que la cuota, terminas antes: se nota en la fecha.', 'Pagar primero la de mayor interés te ahorra dinero.'],
+    faq: [{ q: '¿Los intereses se suman solos al saldo?', a: 'No. El saldo baja con tus pagos; si el banco te cobra intereses o cargos, usa “Corregir saldo” para ponerlo igual al del banco.' }, { q: '¿Qué significa que la cuota no alcanza?', a: 'Que la cuota es menor o igual a los intereses del mes: la deuda nunca bajaría. Te decimos la cuota mínima para que baje.' }],
+    keywords: ['deuda', 'deudas', 'cuota', 'cuotas', 'prestamo', 'credito', 'tarjeta', 'debo'],
+  },
   ahorro: {
     label: 'Ahorro', icon: 'chart', path: '/ahorro',
     intro: 'Define una meta (vacaciones, moto, fondo de emergencia), abona lo que vayas ahorrando y mira cuánto te falta y si vas a tiempo.',

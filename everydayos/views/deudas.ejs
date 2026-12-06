@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Deudas — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'deudas', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Deudas y cuotas', subtitle: 'Cuánto debes, cuánto pagas al mes y cuándo terminas' }) %>
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+  <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm" role="alert"><%= error %></div><% } %>
+  <%
+    const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
+    const mname = (ym) => new Date(ym + '-01T00:00:00Z').toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const mshort = (ym) => new Date(ym + '-01T00:00:00Z').toLocaleDateString('es-CO', { month: 'short', year: '2-digit', timeZone: 'UTC' }).replace('.', '');
+    const active = items.filter((i) => Number(i.balance) > 0);
+    const done = items.filter((i) => Number(i.balance) <= 0);
+  %>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
+    <% [
+      { l: 'Debes en total', v: Math.round(sum.total), prefix: '$', c: '#e11d48', bg: '#fdecf1', sub: active.length ? 'en ' + active.length + ' deuda(s) activa(s)' : '¡Sin deudas activas!' },
+      { l: 'Cuotas al mes', v: Math.round(sum.monthly), prefix: '$', c: '#d97706', bg: '#fff4e0', sub: 'lo que pagas cada mes' },
+      { text: sum.free ? mname(sum.free) : '—', l: 'Libre de deudas', c: '#059669', bg: '#e5f8ee', sub: sum.free ? 'si pagas la cuota cada mes' : (active.length ? 'faltan cuotas por registrar o no alcanzan' : 'Nada pendiente') },
+      { l: 'Intereses por pagar', v: Math.round(sum.interest), prefix: '$', c: '#7c3aed', bg: '#f3eeff', sub: 'estimado hasta terminar' },
+    ].forEach(function (m) { %>
+      <div class="tint-tile rounded-xl p-4 nx-lift" style="--tint-bg:<%= m.bg %>"><p class="text-[11px] font-bold text-slate-500"><%= m.l %></p>
+        <p class="mt-1 <%= m.text ? 'text-[19px] sm:text-[22px] capitalize' : 'text-[22px] sm:text-[28px]' %> leading-none font-extrabold" style="color:<%= m.c %>"><% if (m.text) { %><%= m.text %><% } else { %><span data-count="<%= m.v %>" data-prefix="<%= m.prefix %>">0</span><% } %></p>
+        <p class="mt-2 text-[11px] text-slate-500"><%= m.sub %></p></div>
+    <% }); %>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+    <section class="lg:col-span-8 bg-white rounded-xl shadow-sm border border-slate-100 p-4 order-2 lg:order-1" aria-labelledby="de-l" data-tour-list>
+      <h3 id="de-l" class="font-bold text-[15px]">Mis deudas</h3>
+      <% if (!items.length) { %>
+        <%- include('partials/empty', { icon: 'chart', title: 'Aún no registras deudas', text: 'Anota tu tarjeta, un préstamo o la moto: te mostramos cuánto debes en total y en qué fecha terminas de pagar.', example: 'Tarjeta, saldo $5.000.000, cuota $400.000', action: 'Registrar una deuda' }) %>
+      <% } else { %>
+      <div data-organize data-page="6">
+        <% active.concat(done).forEach(function (g) { const paid = Number(g.balance) <= 0; const pr = g.proj;
+           const pct = Number(g.principal) > 0 ? Math.max(0, Math.min(100, Math.round((1 - Number(g.balance) / Number(g.principal)) * 100))) : 0; %>
+          <article data-item data-q="<%= g.title %> <%= g.creditor || '' %>" data-chip="<%= paid ? 'Pagadas' : 'Activas' %>" class="rounded-xl border border-slate-100 p-4 mt-2">
+            <div class="flex items-start gap-3">
+              <div class="flex-1 min-w-0">
+                <p class="text-[14.5px] font-extrabold truncate"><%= g.title %></p>
+                <p class="text-[12px] text-slate-500"><%= g.kind %><% if (g.creditor) { %> · <%= g.creditor %><% } %><% if (g.rate !== null && g.rate !== undefined) { %> · <%= Number(g.rate) %> % anual<% } %></p>
+              </div>
+              <span class="shrink-0 text-[11px] font-bold rounded-full px-2.5 py-1" style="<%= paid ? 'color:#059669;background:#e5f8ee' : 'color:#e11d48;background:#fdecf1' %>"><%= paid ? 'Pagada' : 'Debes ' + money(g.balance) %></span>
+              <form method="post" action="/deudas/<%= g.id %>/delete"><button type="submit" class="text-[11px] font-bold text-slate-400 hover:text-rose-600" aria-label="Eliminar la deuda <%= g.title %>">✕</button></form>
+            </div>
+            <div class="mt-3 h-2.5 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100" aria-label="Pagado de <%= g.title %>" data-bar="<%= pct %>"><i class="block h-full rounded-full" style="width:0;background:#059669"></i></div>
+            <p class="mt-1.5 text-[12px] font-semibold text-slate-600"><%= pct %> % pagado de <%= money(g.principal) %><% if (g.installment) { %> · cuota <%= money(g.installment) %><% } %><% if (g.pay_day) { %> · día <%= g.pay_day %><% } %></p>
+            <% if (!paid) { %>
+              <p class="mt-1 text-[12.5px] font-semibold" style="color:<%= pr.status === 'ok' ? '#246bfd' : '#d97706' %>">
+                <% if (pr.status === 'ok') { %>Terminas en <%= pr.months %> mes<%= pr.months === 1 ? '' : 'es' %> (<%= mname(pr.payoff) %>)<% if (pr.interest > 0) { %> y pagarás unos <%= money(pr.interest) %> en intereses<% } %>.
+                <% } else if (pr.status === 'never') { %>Tu cuota no alcanza ni para los intereses del mes: la deuda no bajaría. Necesitas pagar al menos <%= money(pr.minimum) %>.
+                <% } else { %>Agrega la cuota mensual para saber cuándo terminas.<% } %>
+              </p>
+              <form method="post" action="/deudas/<%= g.id %>/pagar" class="mt-3 flex flex-wrap items-center gap-2">
+                <input name="amount" inputmode="numeric" required value="<%= g.installment ? Math.round(g.installment) : '' %>" placeholder="Valor del pago" aria-label="Valor del pago a <%= g.title %>" class="w-32 rounded-lg border border-slate-200 px-3 py-2 text-[13px]">
+                <input name="note" maxlength="120" placeholder="Nota (opcional)" aria-label="Nota" class="flex-1 min-w-[110px] rounded-lg border border-slate-200 px-3 py-2 text-[13px]">
+                <button class="bg-[#059669] hover:bg-[#047857] text-white font-bold text-[12.5px] px-3.5 py-2 rounded-lg" type="submit">Registrar pago</button>
+                <label class="w-full flex items-center gap-2 text-[11.5px] text-slate-500"><input type="checkbox" name="asExpense" value="1" checked> Anotarlo también como gasto en Finanzas (categoría “Deudas”)</label>
+              </form>
+              <details class="mt-2"><summary class="text-[11.5px] font-bold text-slate-400 cursor-pointer">Corregir saldo</summary>
+                <form method="post" action="/deudas/<%= g.id %>/saldo" class="mt-2 flex items-center gap-2"><input name="balance" inputmode="numeric" required placeholder="Saldo según tu banco" aria-label="Saldo actual de <%= g.title %>" class="w-44 rounded-lg border border-slate-200 px-3 py-2 text-[13px]"><button class="text-[12px] font-bold text-[#246bfd]" type="submit">Actualizar</button></form>
+                <p class="text-[11px] text-slate-400 mt-1">Úsalo si el banco sumó intereses o cargos: así tus cuentas coinciden con las suyas.</p></details>
+            <% } %>
+            <% if (g.recent.length) { %><details class="mt-2"><summary class="text-[11.5px] font-bold text-slate-400 cursor-pointer">Últimos pagos</summary>
+              <ul class="mt-1.5 text-[12px] text-slate-500 flex flex-col gap-1"><% g.recent.forEach(function (r) { %><li class="flex gap-2"><span class="w-20 shrink-0"><%= String(r.pay_date).slice(0, 10) %></span><b class="text-emerald-600"><%= money(r.amount) %></b><span class="truncate"><%= r.note || '' %></span></li><% }); %></ul></details><% } %>
+          </article>
+        <% }); %>
+      </div>
+      <% } %>
+    </section>
+
+    <aside class="lg:col-span-4 flex flex-col gap-3 order-1 lg:order-2">
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="de-n" data-tour-form>
+        <h3 id="de-n" class="font-bold text-[15px] mb-1">Nueva deuda</h3>
+        <p class="nx-formintro">Pon cuánto debes hoy y tu cuota mensual: con eso calculamos cuándo terminas. La tasa es opcional pero hace el cálculo más exacto.</p>
+        <% if (canAdd) { %>
+        <form method="post" action="/deudas" class="flex flex-col gap-2.5">
+          <input name="title" required maxlength="120" placeholder="Ej: Tarjeta Bancolombia, Moto, Préstamo" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <select name="kind" aria-label="Tipo de deuda" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] bg-white"><% kinds.forEach(function (k) { %><option><%= k %></option><% }); %></select>
+          <input name="creditor" maxlength="120" placeholder="¿A quién le debes? (opcional)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <input name="balance" required inputmode="numeric" placeholder="¿Cuánto debes hoy? Ej: 5.000.000" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <div class="grid grid-cols-2 gap-2">
+            <input name="installment" inputmode="numeric" placeholder="Cuota mensual" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+            <input name="payDay" type="number" min="1" max="31" placeholder="Día de pago" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          </div>
+          <input name="rate" inputmode="decimal" placeholder="Tasa de interés anual % (opcional)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <button class="bg-[#246bfd] hover:bg-[#1455d9] text-white font-bold text-[13px] py-2.5 rounded-lg" type="submit">Registrar deuda</button>
+        </form>
+        <% } else { %><p class="text-[13px] text-amber-700 bg-amber-50 rounded-lg px-3 py-2.5">Tienes el máximo de deudas activas. Paga o elimina una para añadir otra.</p><% } %>
+      </section>
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="de-c" data-tour-chart>
+        <h3 id="de-c" class="font-bold text-[14px] mb-0.5">Cómo baja tu deuda</h3>
+        <p class="text-[11.5px] text-slate-400 mb-2">Si pagas la cuota cada mes.</p>
+        <% if (timeline.length < 2 || !sum.total) { %><p class="text-[12.5px] text-slate-500">Registra una deuda con su cuota mensual y verás aquí cómo llega a cero.</p>
+        <% } else { %><div class="h-[160px]"><canvas id="deChart" role="img" aria-label="Proyección del total de tus deudas mes a mes hasta llegar a cero"></canvas></div><% } %>
+      </section>
+      <% if (active.filter((a) => a.rate !== null && a.rate !== undefined).length > 1) { const top = active.filter((a) => a.rate !== null && a.rate !== undefined).sort((a, b) => b.rate - a.rate)[0]; %>
+      <section class="rounded-xl p-4 text-[12.5px] leading-relaxed" style="background:#e9f0ff;color:#1e3a8a"><b>Consejo:</b> si te sobra dinero, ábonalo primero a “<%= top.title %>” (<%= Number(top.rate) %> % anual): es la que más intereses te cobra.</section>
+      <% } %>
+    </aside>
+  </div>
+  </div>
+</div>
+<% if (timeline.length >= 2 && sum.total) { %>
+<script>
+(function () {
+  if (!window.Chart) return;
+  var T = <%- safeJson(timeline.filter(function (_, i, a) { return a.length <= 48 || i % Math.ceil(a.length / 48) === 0 || i === a.length - 1; }).map(function (p) { return { m: mshort(p.m), v: p.v }; })) %>;
+  new Chart(document.getElementById('deChart'), { type: 'line', data: { labels: T.map(function (p) { return p.m; }), datasets: [{ data: T.map(function (p) { return p.v; }), borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,.12)', fill: true, tension: .25, pointRadius: 0, borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: { duration: 900 }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' Debes $' + Number(c.raw).toLocaleString('es-CO'); } } } },
+      scales: { x: { grid: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 6 } }, y: { beginAtZero: true, ticks: { font: { size: 9 }, callback: function (v) { return v >= 1e6 ? (v / 1e6) + 'M' : v >= 1e3 ? (v / 1e3) + 'k' : v; } } } } } });
+})();
+</script>
+<% } %>
+</body>
+</html>

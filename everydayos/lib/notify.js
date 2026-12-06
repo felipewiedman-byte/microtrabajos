@@ -261,6 +261,35 @@ async function processSavingsAlerts() {
   }
 }
 
+// Cuotas de deudas: un correo por mes, desde 3 días antes del día de pago, si aún no hay pago registrado este mes.
+async function processDebtDues() {
+  const host = await settings.getSetting('smtp_host');
+  if (!host) return;
+  const hour = new Date().getHours();
+  if (hour < 7 || hour >= 21) return;
+  const { localToday } = require('./dues');
+  const debts = require('./debts');
+  const today = localToday(), month = today.slice(0, 7);
+  const [y, m, d] = today.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const rows = await db.query(
+    `SELECT t.id, t.user_id, t.title, t.installment, t.pay_day, COALESCE(p.email_dues, 1) AS ok,
+            (SELECT COUNT(*) FROM debt_payments x WHERE x.debt_id = t.id AND DATE_FORMAT(x.pay_date, '%Y-%m') = ?) AS paid_now
+       FROM debts t LEFT JOIN user_prefs p ON p.user_id = t.user_id
+      WHERE t.balance > 0 AND t.pay_day IS NOT NULL AND (t.reminded_month IS NULL OR t.reminded_month <> ?) LIMIT 500`, [month, month]);
+  for (const r of rows) {
+    const dueDay = Math.min(Number(r.pay_day), last);
+    if (d < dueDay - 3) continue;
+    await db.query('UPDATE debts SET reminded_month = ? WHERE id = ?', [month, r.id]);
+    if (Number(r.paid_now) || !Number(r.ok)) continue;
+    const left = dueDay - d;
+    const when = left < 0 ? `venció hace ${-left} día(s)` : left === 0 ? 'vence hoy' : left === 1 ? 'vence mañana' : `vence en ${left} días`;
+    try {
+      await sendEmail(r.user_id, `Cuota por pagar: ${r.title}`, (row) => `Hola ${row.name || ''},\n\nLa cuota de “${r.title}”${r.installment ? ' (' + debts.money(r.installment) + ')' : ''} ${when} (día ${dueDay}).\n\nCuando pagues, regístralo en NEXORA, menú «Deudas», para que baje tu saldo. Puedes apagar estos avisos en el menú «Avisos».\n\n— NEXORA`);
+    } catch (err) { console.error('[notify] error aviso de cuota', r.id, err.message); }
+  }
+}
+
 function startScheduler() {
   configureWebPush().catch(() => {});
   let tick = 0;
@@ -268,6 +297,7 @@ function startScheduler() {
     if (tick++ % 10 === 0) {
       processBudgetAlerts().catch((err) => console.error('[notify] presupuestos error', err.message));
       processSavingsAlerts().catch((err) => console.error('[notify] metas error', err.message));
+      processDebtDues().catch((err) => console.error('[notify] cuotas error', err.message));
     }
     processDueReminders().catch((err) => console.error('[notify] scheduler error', err.message));
     processDueDues().catch((err) => console.error('[notify] facturas error', err.message));
@@ -276,4 +306,4 @@ function startScheduler() {
   }, 60 * 1000);
 }
 
-module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, processBudgetAlerts, processSavingsAlerts, sendEmail, configureWebPush };
+module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, processBudgetAlerts, processSavingsAlerts, processDebtDues, sendEmail, configureWebPush };
