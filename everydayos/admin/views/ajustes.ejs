@@ -6,7 +6,7 @@
   <%- include('partials/sidebar', { active: 'ajustes', admin }) %>
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[900px]">
   <h1 class="text-[22px] font-extrabold mb-5">Ajustes del sitio</h1>
-  <% if (saved) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm">Guardado</div><% } %>
+  <% if (saved) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= saved === 'mail' ? 'Correo de prueba enviado. Revisa tu bandeja de entrada (y spam).' : 'Guardado' %></div><% } %>
   <% if (typeof error !== 'undefined' && error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm"><%= error %></div><% } %>
 
   <form method="post" action="/ajustes" enctype="multipart/form-data" class="flex flex-col gap-5">
@@ -196,6 +196,7 @@
 
     <button class="self-start bg-[#246bfd] text-white font-bold text-[13.5px] px-5 py-2.5 rounded-lg shadow-sm" type="submit">Guardar ajustes</button>
   </form>
+  <form method="post" action="/ajustes/probar-correo" class="mt-3"><button class="text-[12.5px] font-bold text-indigo-600" type="submit">Enviarme un correo de prueba →</button></form>
   <form method="post" action="/ajustes/generar-vapid" class="mt-3"><button class="text-[12.5px] font-bold text-indigo-600" type="submit">Generar claves VAPID automáticamente →</button></form>
   </div>
 </div>

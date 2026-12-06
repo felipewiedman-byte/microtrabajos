@@ -124,6 +124,24 @@ app.post('/ajustes/generar-vapid', requireAdminAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Envía un correo de prueba al correo del administrador con el SMTP guardado y muestra el error real si falla.
+app.post('/ajustes/probar-correo', requireAdminAuth, async (req, res, next) => {
+  try {
+    const nodemailer = require('nodemailer');
+    const all = await settings.getAllSettings();
+    const to = res.locals.admin && res.locals.admin.email;
+    try {
+      if (!all.smtp_host || !all.smtp_user || !all.smtp_pass) throw new Error('Falta completar host, usuario y contraseña del correo y guardar.');
+      if (!to) throw new Error('No se encontró el correo del administrador.');
+      const t = nodemailer.createTransport({ host: all.smtp_host, port: Number(all.smtp_port) || 587, secure: Number(all.smtp_port) === 465, auth: { user: all.smtp_user, pass: all.smtp_pass }, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000 });
+      await t.sendMail({ from: all.smtp_from || all.smtp_user, to, subject: 'Prueba de correo de NEXORA', text: 'Si lees esto, el correo de NEXORA está bien configurado y los avisos podrán llegar a tus usuarios.\n\n— NEXORA' });
+    } catch (err) {
+      return res.render('ajustes', { settings: all, saved: null, error: 'No se pudo enviar el correo de prueba: ' + err.message });
+    }
+    res.redirect('/ajustes?saved=mail');
+  } catch (err) { next(err); }
+});
+
 app.get('/ajustes', requireAdminAuth, async (req, res, next) => {
   try {
     const all = await settings.getAllSettings();
