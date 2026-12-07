@@ -16,7 +16,7 @@ const path = require('path');
 const PREFIX = 'backups/nexora/';
 // Solo se considera "nuestro" (y por tanto borrable) lo que tiene EXACTAMENTE el
 // nombre que genera backup-mysql.sh; nunca se toca nada más del bucket.
-const OWN_BACKUP = /^backups\/nexora\/[A-Za-z0-9_]+_\d{8}_\d{6}_[0-9a-f]{16}\.sql\.gz\.enc$/;
+const OWN_BACKUP = /^backups\/nexora\/[A-Za-z0-9_]+_\d{8}_\d{6}_[0-9a-f]{16}\.(sql|tar)\.gz\.enc$/;
 
 // Claves de R2 de NUESTROS backups que sobran: se conservan solo los `keep`
 // más recientes (por defecto 1: siempre queda el último, el resto se borra).
@@ -26,6 +26,26 @@ function staleKeys(objects, keep = 1) {
     .sort((a, b) => new Date(b.LastModified) - new Date(a.LastModified))
     .slice(Math.max(keep, 1))
     .map((o) => o.Key);
+}
+
+// Retención abuelo-padre-hijo: los últimos `daily` días (el más reciente de cada día), las últimas `weekly` semanas y los
+// últimos `monthly` meses (el más reciente de cada semana/mes). Con solo `KEEP_COUNT=1` un día malo sobrescribía el único respaldo bueno.
+// Las copias de la base (.sql) y de los archivos (.tar) se tratan por separado.
+function gfsStale(objects, { daily = 7, weekly = 4, monthly = 3 } = {}) {
+  const own = objects.filter((o) => o.Key && OWN_BACKUP.test(o.Key) && o.LastModified);
+  const stale = [];
+  for (const kind of ['sql', 'tar']) {
+    const list = own.filter((o) => o.Key.includes('.' + kind + '.gz.enc')).sort((a, b) => new Date(b.LastModified) - new Date(a.LastModified));
+    const keep = new Set();
+    const take = (keyOf, max) => { const seen = new Set(); for (const o of list) { const k = keyOf(new Date(o.LastModified)); if (seen.has(k)) continue; if (seen.size >= max) break; seen.add(k); keep.add(o.Key); } };
+    const day = (d) => d.toISOString().slice(0, 10);
+    const week = (d) => { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return day(t); };
+    const month = (d) => d.toISOString().slice(0, 7);
+    take(day, daily); take(week, weekly); take(month, monthly);
+    if (list[0]) keep.add(list[0].Key);
+    list.forEach((o) => { if (!keep.has(o.Key)) stale.push(o.Key); });
+  }
+  return stale;
 }
 
 async function main() {
@@ -64,14 +84,15 @@ async function main() {
   console.log(`R2 OK s3://${bucket}/${key}`);
 
   const listed = await step('Listado', new ListObjectsV2Command({ Bucket: bucket, Prefix: PREFIX }));
-  const old = staleKeys(listed.Contents || [], keep);
+  // KEEP_COUNT explícito => comportamiento antiguo (conservar solo N); si no, retención 7 diarios + 4 semanales + 3 mensuales.
+  const old = process.env.KEEP_COUNT ? staleKeys(listed.Contents || [], keep) : gfsStale(listed.Contents || []);
   if (old.length) {
     await step('Limpieza', new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: old.map((Key) => ({ Key })) } }));
-    console.log(`R2: eliminados ${old.length} backups anteriores (se conservan los ${keep} más recientes)`);
+    console.log(`R2: eliminados ${old.length} backups anteriores (retención: ${process.env.KEEP_COUNT ? keep + ' más recientes' : '7 diarios, 4 semanales, 3 mensuales'})`);
   }
 }
 
-module.exports = { staleKeys };
+module.exports = { staleKeys, gfsStale };
 
 if (require.main === module) {
   main().then(() => process.exit(0)).catch((e) => { console.error('Error R2:', e.message); process.exit(1); });

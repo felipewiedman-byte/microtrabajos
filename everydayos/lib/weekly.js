@@ -4,8 +4,7 @@
 const { localToday } = require('./dues');
 
 const DAY = 86400000;
-const toMs = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
-const addDays = (iso, n) => new Date(toMs(iso) + n * DAY).toISOString().slice(0, 10);
+const { toMs, addDays } = require('./dates');
 const iso10 = (v) => String(v || '').slice(0, 10);
 const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
 const pct = (a, b) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);

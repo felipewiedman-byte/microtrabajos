@@ -18,7 +18,9 @@ set -euo pipefail
 DB_NAME="${DB_NAME:-everydayos}"
 BACKUP_DIR="${BACKUP_DIR:-/root/backups_nexora}"
 DEFAULTS_FILE="${DEFAULTS_FILE:-/root/.nexora-backup.cnf}"
-KEEP_COUNT="${KEEP_COUNT:-1}"   # cuántos backups locales conservar (el más reciente)
+KEEP_COUNT="${KEEP_COUNT:-7}"   # backups locales de la base a conservar (una semana de diarios)
+UPLOADS_DIR="${UPLOADS_DIR:-$(cd "$(dirname "$0")/.." && pwd)/uploads}"   # documentos y fotos de usuarios
+KEEP_UPLOADS="${KEEP_UPLOADS:-4}"   # copias locales de uploads/ (una por semana)
 
 [ -f "$DEFAULTS_FILE" ] || { echo "Falta $DEFAULTS_FILE (ver cabecera del script)" >&2; exit 1; }
 perm=$(stat -c '%a' "$DEFAULTS_FILE")
@@ -52,6 +54,22 @@ if [ "${UPLOAD_R2:-1}" = "1" ]; then
   chmod 600 "$enc"
   trap 'rm -f "$enc"' EXIT
   node "$(dirname "$0")/upload-backup.js" "$enc"
+fi
+
+# Archivos de usuarios (uploads/: documentos, fotos): una copia semanal (domingos) o cuando se pide con BACKUP_UPLOADS=1.
+# Antes solo se respaldaba la base de datos y los documentos subidos no tenían copia.
+if [ -d "$UPLOADS_DIR" ] && { [ "${BACKUP_UPLOADS:-0}" = "1" ] || [ "$(date +%u)" = "7" ]; }; then
+  up="$BACKUP_DIR/${DB_NAME}_uploads_$(date +%Y%m%d_%H%M%S).tar.gz"
+  tar -czf "$up.partial" -C "$(dirname "$UPLOADS_DIR")" "$(basename "$UPLOADS_DIR")" && gzip -t "$up.partial" && mv "$up.partial" "$up" && chmod 600 "$up"
+  ls -1t "$BACKUP_DIR"/${DB_NAME}_uploads_[0-9]*_[0-9]*.tar.gz 2>/dev/null | tail -n +$((KEEP_UPLOADS + 1)) | xargs -r rm -f --
+  echo "$(date '+%F %T') OK uploads $up ($(du -h "$up" | cut -f1))"
+  if [ "${UPLOAD_R2:-1}" = "1" ]; then
+    encu="$BACKUP_DIR/$(basename "$up" .tar.gz)_$(openssl rand -hex 8).tar.gz.enc"
+    openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$up" -out "$encu" -pass "file:$KEY_FILE"
+    chmod 600 "$encu"
+    trap 'rm -f "$enc" "$encu"' EXIT
+    node "$(dirname "$0")/upload-backup.js" "$encu"
+  fi
 fi
 
 # Restaurar un backup de R2 (descifrar y cargar):

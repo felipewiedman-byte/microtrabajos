@@ -4,33 +4,44 @@ const db = require('./db');
 const settings = require('./settings');
 const brand = require('./brand');
 
-let vapidReady = false;
+let vapidReady = false, vapidKey = '';
 
+// Aplica las llaves VAPID guardadas en Ajustes. Se llama antes de cada envío: los ajustes tienen caché de 15 s,
+// así que una llave generada o cambiada desde el panel admin (otro proceso) se aplica sin reiniciar la app.
 async function configureWebPush() {
-  const pub = await settings.getSetting('vapid_public_key');
-  const priv = await settings.getSetting('vapid_private_key');
+  const [pub, priv] = await Promise.all([settings.getSetting('vapid_public_key'), settings.getSetting('vapid_private_key')]);
   if (pub && priv) {
-    webpush.setVapidDetails('mailto:soporte@nexora.app', pub, priv);
+    const key = pub + '|' + priv;
+    if (key !== vapidKey) {
+      webpush.setVapidDetails(process.env.VAPID_CONTACT || 'mailto:soporte@nexora.app', pub, priv);
+      vapidKey = key;
+    }
     vapidReady = true;
   } else {
-    vapidReady = false;
+    vapidReady = false; vapidKey = '';
   }
   return vapidReady;
 }
 
+// true: entregado (o el usuario no tiene dispositivos suscritos); false: push sin configurar; lanza si todos los envíos fallaron.
 async function sendPush(userId, title) {
-  if (!vapidReady) return;
-  const subs = await db.query('SELECT * FROM push_subscriptions WHERE user_id = ?', [userId]);
+  if (!(await configureWebPush())) return false;
+  const subs = await db.query('SELECT * FROM push_subscriptions WHERE user_id = ? LIMIT 20', [userId]);
+  if (!subs.length) return true;
+  const payload = JSON.stringify({ title: await brand.getName(), body: title });
+  let delivered = 0, lastErr = null;
   for (const s of subs) {
     const subscription = { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } };
     try {
-      await webpush.sendNotification(subscription, JSON.stringify({ title: await brand.getName(), body: title }));
+      await webpush.sendNotification(subscription, payload);
+      delivered++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) {
-        await db.query('DELETE FROM push_subscriptions WHERE id = ?', [s.id]);
-      }
+      if (err.statusCode === 404 || err.statusCode === 410) await db.query('DELETE FROM push_subscriptions WHERE id = ?', [s.id]);
+      else lastErr = err;
     }
   }
+  if (!delivered && lastErr) throw lastErr;
+  return true;
 }
 
 // Remitente con nombre de la marca: "NEXORA" <correo>. Si el remitente ya trae nombre, se respeta.
@@ -43,6 +54,17 @@ async function fromHeader(from, user) {
 
 // Envía un correo de texto a un usuario con el SMTP configurado en el panel de administración.
 // Devuelve false si no hay SMTP o el usuario no existe (no lanza error).
+// Un solo transporte SMTP reutilizado (pool de conexiones) mientras no cambie la configuración: antes se creaba uno por correo.
+let mailer = null, mailerKey = '';
+function getTransporter(host, port, user, pass) {
+  const key = [host, port, user, pass].join('|');
+  if (mailer && key === mailerKey) return mailer;
+  if (mailer) { try { mailer.close(); } catch { /* ya cerrado */ } }
+  mailerKey = key;
+  mailer = nodemailer.createTransport({ host, port: Number(port) || 587, secure: Number(port) === 465, auth: { user, pass }, pool: true, maxConnections: 2 });
+  return mailer;
+}
+
 async function sendEmail(userId, subject, buildText) {
   const [host, port, user, pass, from] = await Promise.all([
     settings.getSetting('smtp_host'), settings.getSetting('smtp_port'), settings.getSetting('smtp_user'),
@@ -51,7 +73,7 @@ async function sendEmail(userId, subject, buildText) {
   if (!host || !user || !pass) return false;
   const rows = await db.query('SELECT email, name FROM users WHERE id = ?', [userId]);
   if (!rows.length) return false;
-  const transporter = nodemailer.createTransport({ host, port: Number(port) || 587, secure: Number(port) === 465, auth: { user, pass } });
+  const transporter = getTransporter(host, port, user, pass);
   const bn = await brand.getName();
   await transporter.sendMail({ from: await fromHeader(from, user), to: rows[0].email, subject: brand.apply(subject, bn), text: brand.apply(await buildText(rows[0]), bn) });
   return true;
@@ -77,46 +99,27 @@ async function processWeeklyDigest() {
   }
 }
 
+// Mismo envío que sendEmail (una sola ruta de código); los errores de envío sí se propagan para poder reintentar.
 async function sendEmailReminder(userId, title) {
-  const [host, port, user, pass, from] = await Promise.all([
-    settings.getSetting('smtp_host'),
-    settings.getSetting('smtp_port'),
-    settings.getSetting('smtp_user'),
-    settings.getSetting('smtp_pass'),
-    settings.getSetting('smtp_from'),
-  ]);
-  if (!host || !user || !pass) return;
-
-  const rows = await db.query('SELECT email, name FROM users WHERE id = ?', [userId]);
-  if (!rows.length) return;
-
-  const transporter = nodemailer.createTransport({
-    host,
-    port: Number(port) || 587,
-    secure: Number(port) === 465,
-    auth: { user, pass },
-  });
-
-  await transporter.sendMail({
-    from: await fromHeader(from, user),
-    to: rows[0].email,
-    subject: `Recordatorio — ${title}`,
-    text: brand.apply(`Hola ${rows[0].name || ''},\n\nTienes esto programado: ${title}\n\n— NEXORA`, await brand.getName()),
-  });
+  return sendEmail(userId, `Recordatorio — ${title}`, (row) => `Hola ${row.name || ''},\n\nTienes esto programado: ${title}\n\n— NEXORA`);
 }
 
 // Revisa los recordatorios vencidos (remind_at <= ahora, sent = 0) y envía
 // el aviso por el canal que les corresponde. Se llama cada minuto.
 async function processDueReminders() {
-  const due = await db.query('SELECT * FROM reminders WHERE sent = 0 AND remind_at <= NOW() LIMIT 200');
+  const due = await db.query('SELECT * FROM reminders WHERE sent = 0 AND remind_at <= NOW() ORDER BY remind_at, id LIMIT 200');
   for (const r of due) {
+    let ok = true;
     try {
-      if (r.channel === 'push') await sendPush(r.user_id, r.title);
+      if (r.channel === 'push' && (await sendPush(r.user_id, r.title)) === false) ok = false; // push sin configurar: se reintenta hasta 2 h
       if (r.channel === 'email') await sendEmailReminder(r.user_id, r.title);
     } catch (err) {
+      ok = false;
       console.error('[notify] error enviando recordatorio', r.id, err.message);
     }
-    await db.query('UPDATE reminders SET sent = 1 WHERE id = ?', [r.id]);
+    // Si falló se reintenta en el siguiente minuto; pasadas 2 horas se descarta para no enviarlo ya fuera de tiempo.
+    if (ok) await db.query('UPDATE reminders SET sent = 1 WHERE id = ?', [r.id]);
+    else await db.query('UPDATE reminders SET sent = 1 WHERE id = ? AND remind_at < DATE_SUB(NOW(), INTERVAL 2 HOUR)', [r.id]);
   }
 }
 
@@ -188,6 +191,19 @@ async function processFamily() {
 
 // Presupuestos: un correo al llegar al 80 % y otro al pasar el 100 %, una vez por categoría y mes.
 // Cada 10 minutos y de 7:00 a 21:00; budget_alerts evita repetir (INSERT con clave única).
+// Recorre una consulta por lotes con clave (id > ?) en vez de un LIMIT fijo que dejaba sin procesar lo que pasaba del tope.
+async function inBatches(fetch, size = 500, maxBatches = 20) {
+  const all = [];
+  let after = 0;
+  for (let i = 0; i < maxBatches; i++) {
+    const rows = await fetch(after, size);
+    all.push(...rows);
+    if (rows.length < size) break;
+    after = Number(rows[rows.length - 1].id);
+  }
+  return all;
+}
+
 async function processBudgetAlerts() {
   const host = await settings.getSetting('smtp_host');
   if (!host) return;
@@ -197,14 +213,15 @@ async function processBudgetAlerts() {
   const { localToday } = require('./dues');
   const today = localToday();
   const month = today.slice(0, 7);
-  const rows = await db.query(
-    `SELECT b.user_id, b.category, b.monthly_limit, COALESCE(SUM(t.amount), 0) AS spent, COALESCE(p.email_budget, 1) AS ok
+  const rows = await inBatches((after, size) => db.query(
+    `SELECT b.id, b.user_id, b.category, b.monthly_limit, COALESCE(SUM(t.amount), 0) AS spent, COALESCE(p.email_budget, 1) AS ok
        FROM budgets b
        LEFT JOIN transactions t ON t.user_id = b.user_id AND t.category = b.category AND t.type = 'gasto' AND t.tx_date >= ? AND t.tx_date < DATE_ADD(?, INTERVAL 1 MONTH)
        LEFT JOIN user_prefs p ON p.user_id = b.user_id
+      WHERE b.id > ?
       GROUP BY b.id, p.email_budget
      HAVING spent >= 0.8 * b.monthly_limit AND b.monthly_limit > 0
-      LIMIT 500`, [month + '-01', month + '-01']);
+      ORDER BY b.id LIMIT ${size}`, [month + '-01', month + '-01', after]));
   for (const r of rows) {
     const level = budget.levelFor(r.spent, r.monthly_limit);
     if (!level) continue;
@@ -230,10 +247,10 @@ async function processSavingsAlerts() {
   const savings = require('./savings');
   const { localToday } = require('./dues');
   const today = localToday(), month = today.slice(0, 7);
-  const rows = await db.query(
+  const rows = await inBatches((after, size) => db.query(
     `SELECT g.id, g.user_id, g.title, g.target, g.deadline, DATE(g.created_at) AS created, g.last_milestone, g.behind_month, COALESCE(p.email_savings, 1) AS ok, COALESCE(SUM(d.amount), 0) AS saved
        FROM savings_goals g LEFT JOIN savings_deposits d ON d.goal_id = g.id LEFT JOIN user_prefs p ON p.user_id = g.user_id
-      GROUP BY g.id, p.email_savings LIMIT 1000`);
+      WHERE g.id > ? GROUP BY g.id, p.email_savings ORDER BY g.id LIMIT ${size}`, [after]));
   for (const g of rows) {
     const pr = savings.progress({ target: g.target, deadline: g.deadline, created: g.created }, g.saved, today);
     let milestone = pr.status === 'done' ? 100 : pr.pct >= 50 ? 50 : 0;
@@ -272,11 +289,13 @@ async function processDebtDues() {
   const today = localToday(), month = today.slice(0, 7);
   const [y, m, d] = today.split('-').map(Number);
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const rows = await db.query(
+  // Solo las deudas cuyo aviso ya toca (pay_day - 3 <= hoy, con el último día del mes como tope) salen de SQL; antes se traían todas.
+  const rows = await inBatches((after, size) => db.query(
     `SELECT t.id, t.user_id, t.title, t.installment, t.pay_day, COALESCE(p.email_dues, 1) AS ok,
-            (SELECT COUNT(*) FROM debt_payments x WHERE x.debt_id = t.id AND DATE_FORMAT(x.pay_date, '%Y-%m') = ?) AS paid_now
+            (SELECT COUNT(*) FROM debt_payments x WHERE x.debt_id = t.id AND x.pay_date >= ? AND x.pay_date < DATE_ADD(?, INTERVAL 1 MONTH)) AS paid_now
        FROM debts t LEFT JOIN user_prefs p ON p.user_id = t.user_id
-      WHERE t.balance > 0 AND t.pay_day IS NOT NULL AND (t.reminded_month IS NULL OR t.reminded_month <> ?) LIMIT 500`, [month, month]);
+      WHERE t.balance > 0 AND t.pay_day IS NOT NULL AND (t.reminded_month IS NULL OR t.reminded_month <> ?)
+        AND LEAST(t.pay_day, ?) - 3 <= ? AND t.id > ? ORDER BY t.id LIMIT ${size}`, [month + '-01', month + '-01', month, last, d, after]));
   for (const r of rows) {
     const dueDay = Math.min(Number(r.pay_day), last);
     if (d < dueDay - 3) continue;

@@ -4,6 +4,8 @@ const db = require('./db');
 // Store de sesiones en MySQL (reutiliza el pool existente, sin dependencias
 // nuevas). Las sesiones sobreviven a reinicios de pm2 y no crecen en RAM.
 // Las apps usuario y admin comparten la tabla; sus cookies/sids son distintos.
+const ANON_TTL_MS = 12 * 60 * 60 * 1000;
+
 class MysqlSessionStore extends session.Store {
   constructor({ ttlMs = 1000 * 60 * 60 * 24 * 30, cleanupMs = 1000 * 60 * 15 } = {}) {
     super();
@@ -20,7 +22,9 @@ class MysqlSessionStore extends session.Store {
   }
 
   expiry(sess) {
-    const exp = sess && sess.cookie && sess.cookie.expires ? new Date(sess.cookie.expires).getTime() : Date.now() + this.ttlMs;
+    let exp = sess && sess.cookie && sess.cookie.expires ? new Date(sess.cookie.expires).getTime() : Date.now() + this.ttlMs;
+    // Sesión sin iniciar (solo guarda el token de un formulario): 12 h bastan; así los visitantes anónimos no se acumulan 30 días.
+    if (!(sess && (sess.userId || sess.adminId))) exp = Math.min(exp, Date.now() + ANON_TTL_MS);
     return new Date(exp).toISOString().slice(0, 19).replace('T', ' ');
   }
 
@@ -32,8 +36,8 @@ class MysqlSessionStore extends session.Store {
 
   set(sid, sess, cb) {
     db.query(
-      'INSERT INTO sessions (sid, data, expires_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data), expires_at = VALUES(expires_at)',
-      [sid, JSON.stringify(sess), this.expiry(sess)]
+      'INSERT INTO sessions (sid, data, expires_at, user_id) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data), expires_at = VALUES(expires_at), user_id = VALUES(user_id)',
+      [sid, JSON.stringify(sess), this.expiry(sess), sess && sess.userId ? sess.userId : null]
     ).then(() => cb && cb(null)).catch((err) => cb && cb(err));
   }
 
@@ -43,6 +47,18 @@ class MysqlSessionStore extends session.Store {
     this.lastTouch.set(sid, now);
     db.query('UPDATE sessions SET expires_at = ? WHERE sid = ?', [this.expiry(sess), sid])
       .then(() => cb && cb(null)).catch((err) => cb && cb(err));
+  }
+
+  // Cierra TODAS las sesiones de un usuario (cambio de clave, suspensión), salvo `exceptSid` si se indica.
+  static async destroyForUser(userId, exceptSid) {
+    await db.query('DELETE FROM sessions WHERE user_id = ? AND sid <> ?', [userId, exceptSid || '']);
+  }
+
+  // Cierra todas las sesiones de un administrador (cambio de clave, baja), salvo `exceptSid`. Las sesiones del admin guardan {"adminId":N} en `data`.
+  static async destroyForAdmin(adminId, exceptSid) {
+    const id = Number(adminId);
+    if (!Number.isInteger(id) || id <= 0) return;
+    await db.query('DELETE FROM sessions WHERE data REGEXP ? AND sid <> ?', ['"adminId":' + id + '([,}])', exceptSid || '']);
   }
 
   destroy(sid, cb) {

@@ -10,7 +10,8 @@
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
     <div class="tint-tile rounded-xl p-4" style="--tint-bg:#e9f0ff">
       <p class="text-[11px] font-semibold text-slate-500 mb-1">Ingresos (pagados)</p>
-      <p class="text-[22px] font-extrabold">$<%= (totalRevenueCents/100).toLocaleString('es-CO') %></p>
+      <% if (!revenue.length) { %><p class="text-[22px] font-extrabold">$0</p><% } %>
+      <% revenue.forEach(function (r) { %><p class="<%= revenue.length > 1 ? 'text-[16px]' : 'text-[22px]' %> font-extrabold"><%= r.currency %> $<%= (r.cents/100).toLocaleString('es-CO') %></p><% }); %>
     </div>
     <div class="tint-tile rounded-xl p-4" style="--tint-bg:#e5f8ee">
       <p class="text-[11px] font-semibold text-slate-500 mb-1">Ventas pagadas</p>
@@ -27,7 +28,7 @@
   </div>
 
   <div class="bg-white rounded-xl shadow-sm p-4 mb-5 border border-slate-100">
-    <h3 class="font-bold text-[15px] mb-3">Ingresos últimos 14 días</h3>
+    <h3 class="font-bold text-[15px] mb-3">Ingresos últimos 14 días (<%= chartCurrency %>)</h3>
     <canvas id="salesChart" height="80"></canvas>
   </div>
 

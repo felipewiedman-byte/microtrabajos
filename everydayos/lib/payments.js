@@ -6,8 +6,12 @@
 // Mercado Pago también puede enviar un webhook real a /webhooks/mercadopago si se configura
 // notification_url públicamente; ese handler usa la misma verificación por API.
 
+// Ninguna llamada a un proveedor puede quedarse colgada: máximo 10 s.
+const TIMEOUT_MS = 10000;
+const call = (url, opts = {}) => fetch(url, { ...opts, signal: AbortSignal.timeout(TIMEOUT_MS) });
+
 async function createMercadoPagoPreference({ accessToken, title, amount, currency, externalReference, successUrl, failureUrl, pendingUrl, notificationUrl }) {
-  const res = await fetch('https://api.mercadopago.com/checkout/preferences', {
+  const res = await call('https://api.mercadopago.com/checkout/preferences', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
     body: JSON.stringify({
@@ -24,7 +28,9 @@ async function createMercadoPagoPreference({ accessToken, title, amount, currenc
 }
 
 async function getMercadoPagoPayment({ accessToken, paymentId }) {
-  const res = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
+  // El id viaja dentro de la URL de la API: solo dígitos (evita `../` y otras rutas de la API con nuestro token).
+  if (!/^\d{1,20}$/.test(String(paymentId))) throw new Error('Identificador de pago no válido');
+  const res = await call(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   const data = await res.json();
@@ -32,12 +38,16 @@ async function getMercadoPagoPayment({ accessToken, paymentId }) {
   return data;
 }
 
+// Monedas que PayPal acepta para cobrar (COP, por ejemplo, NO está). Si el producto está en otra moneda se paga solo con Mercado Pago.
+const PAYPAL_CURRENCIES = new Set(['AUD', 'BRL', 'CAD', 'CNY', 'CZK', 'DKK', 'EUR', 'HKD', 'HUF', 'ILS', 'JPY', 'MYR', 'MXN', 'TWD', 'NZD', 'NOK', 'PHP', 'PLN', 'GBP', 'SGD', 'SEK', 'CHF', 'THB', 'USD']);
+const paypalSupports = (currency) => PAYPAL_CURRENCIES.has(String(currency || '').toUpperCase());
+
 function paypalBaseUrl(mode) {
   return mode === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
 }
 
 async function getPaypalAccessToken({ clientId, secret, mode }) {
-  const res = await fetch(`${paypalBaseUrl(mode)}/v1/oauth2/token`, {
+  const res = await call(`${paypalBaseUrl(mode)}/v1/oauth2/token`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -52,7 +62,7 @@ async function getPaypalAccessToken({ clientId, secret, mode }) {
 
 async function createPaypalOrder({ clientId, secret, mode, amount, currency, externalReference, returnUrl, cancelUrl }) {
   const token = await getPaypalAccessToken({ clientId, secret, mode });
-  const res = await fetch(`${paypalBaseUrl(mode)}/v2/checkout/orders`, {
+  const res = await call(`${paypalBaseUrl(mode)}/v2/checkout/orders`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -68,16 +78,19 @@ async function createPaypalOrder({ clientId, secret, mode, amount, currency, ext
 
 async function capturePaypalOrder({ clientId, secret, mode, orderId }) {
   const token = await getPaypalAccessToken({ clientId, secret, mode });
-  const res = await fetch(`${paypalBaseUrl(mode)}/v2/checkout/orders/${orderId}/capture`, {
+  const res = await call(`${paypalBaseUrl(mode)}/v2/checkout/orders/${orderId}/capture`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
   });
   const data = await res.json();
+  // Si ya se capturó antes (reintento tras un fallo nuestro), no es un error: el dinero ya está cobrado.
+  if (!res.ok && Array.isArray(data.details) && data.details.some((d) => d.issue === 'ORDER_ALREADY_CAPTURED')) return { status: 'COMPLETED', alreadyCaptured: true };
   if (!res.ok) throw new Error(data.message || 'Error capturando orden de PayPal');
   return data;
 }
 
 module.exports = {
+  paypalSupports,
   createMercadoPagoPreference,
   getMercadoPagoPayment,
   createPaypalOrder,

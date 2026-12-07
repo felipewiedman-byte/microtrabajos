@@ -5,8 +5,7 @@ const { localToday, parseMoney } = require('./dues');
 const { norm } = require('./assistant');
 
 const DAY = 86400000;
-const ms = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
-const add = (iso, n) => new Date(ms(iso) + n * DAY).toISOString().slice(0, 10);
+const { toMs: ms, addDays: add } = require('./dates');
 const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
 
 function range(q, today) {

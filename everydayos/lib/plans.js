@@ -5,34 +5,38 @@
 const db = require('./db');
 const packs = require('./packs');
 
-const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+const { addDays } = require('./dates');
 const parse = (s) => { try { return JSON.parse(s) || {}; } catch (e) { return {}; } };
 const clip = (t, n) => (t && t.length > n ? t.slice(0, n - 1) + '…' : t);
 const MAX_ACTIVE = 8;
 
-async function createGoal(userId, pack, params, start) {
+async function createGoal(userId, pack, params, start, q = db.query) {
   const g = pack.goal && pack.goal(params);
   if (!g) return null;
-  const r = await db.query('INSERT INTO savings_goals (user_id, title, target, deadline) VALUES (?, ?, ?, ?)', [userId, clip(g.title, 120), g.target, addDays(start, pack.days - 1)]);
+  const r = await q('INSERT INTO savings_goals (user_id, title, target, deadline) VALUES (?, ?, ?, ?)', [userId, clip(g.title, 120), g.target, addDays(start, pack.days - 1)]);
   return r.insertId;
 }
 
 // Crea el plan al comprar. Idempotente por (usuario, producto).
-async function activate(userId, product, today) {
+async function activate(userId, product, today, q = db.query) {
   const pack = packs.get(product.pack_key);
   if (!pack) return null;
   const params = packs.resolveParams(pack, {});
-  const r = await db.query('INSERT IGNORE INTO user_plans (user_id, pack_key, product_id, title, start_date, params) VALUES (?, ?, ?, ?, ?, ?)', [userId, pack.key, product.id, clip(product.title || pack.title, 160), today, JSON.stringify(params)]);
+  // Tope de planes activos: el cliente ya pagó, así que el plan SIEMPRE se entrega; si ya tiene MAX_ACTIVE activos queda
+  // en "Planes cerrados" y lo inicia con "Reiniciar plan" cuando cierre alguno (antes el tope no se aplicaba al comprar).
+  const [{ n }] = await q("SELECT COUNT(*) AS n FROM user_plans WHERE user_id = ? AND status = 'activo'", [userId]);
+  const status = Number(n) >= MAX_ACTIVE ? 'abandonado' : 'activo';
+  const r = await q('INSERT IGNORE INTO user_plans (user_id, pack_key, product_id, title, start_date, params, status) VALUES (?, ?, ?, ?, ?, ?, ?)', [userId, pack.key, product.id, clip(product.title || pack.title, 160), today, JSON.stringify(params), status]);
   if (!r.affectedRows) return null;
-  const goalId = await createGoal(userId, pack, params, today);
-  if (goalId) await db.query('UPDATE user_plans SET goal_id = ? WHERE id = ?', [goalId, r.insertId]);
+  const goalId = status === 'activo' ? await createGoal(userId, pack, params, today, q) : null; // la meta de ahorro nace al iniciar el plan
+  if (goalId) await q('UPDATE user_plans SET goal_id = ? WHERE id = ?', [goalId, r.insertId]);
   return r.insertId;
 }
 
 const required = (pack, q) => { let n = 0; for (let i = 1; i <= pack.days; i++) if (!pack.day(i, q).rest) n++; return n; };
 
 async function view(userId, today) {
-  const plans = await db.query("SELECT id, pack_key, title, start_date, params, status, goal_id FROM user_plans WHERE user_id = ? AND status IN ('activo','terminado') ORDER BY status, id DESC LIMIT 30", [userId]);
+  const plans = await db.query("SELECT id, pack_key, title, start_date, params, status, goal_id FROM user_plans WHERE user_id = ? AND status IN ('activo','terminado','abandonado') ORDER BY status, id DESC LIMIT 30", [userId]);
   if (!plans.length) return [];
   const ids = plans.map((p) => p.id);
   const checks = await db.query(`SELECT plan_id, day_idx FROM plan_checks WHERE plan_id IN (${ids.map(() => '?').join(',')})`, ids);
@@ -129,6 +133,22 @@ async function abandon(userId, planId) {
   return r.affectedRows > 0;
 }
 
+// Reinicia un plan cerrado o terminado desde hoy (el cliente ya lo compró: no se puede volver a "activar" por la tienda).
+// Lo que ya registró en sus secciones se conserva; el avance de días y la meta de ahorro empiezan de cero.
+async function restart(userId, planId, today) {
+  const rows = await db.query('SELECT id, status FROM user_plans WHERE id = ? AND user_id = ?', [planId, userId]);
+  const pl = rows[0];
+  if (!pl) return { error: 'Plan no encontrado.' };
+  if (pl.status === 'activo') return { error: 'Ese plan ya está activo.' };
+  const n = await db.query("SELECT COUNT(*) AS n FROM user_plans WHERE user_id = ? AND status = 'activo'", [userId]);
+  if (Number(n[0].n) >= MAX_ACTIVE) return { error: 'Ya tienes ' + MAX_ACTIVE + ' planes activos. Cierra alguno para reiniciar este.' };
+  await db.transaction(async (q) => {
+    await q('DELETE FROM plan_checks WHERE plan_id = ?', [planId]);
+    await q("UPDATE user_plans SET status = 'activo', start_date = ?, goal_id = NULL WHERE id = ? AND user_id = ?", [today, planId, userId]);
+  });
+  return { ok: true };
+}
+
 // Productos del catálogo (borrador) que aún no existen en la tienda. Lo usa el admin.
 async function loadCatalog(status, onlyKeys) {
   const have = new Set((await db.query('SELECT pack_key FROM products WHERE pack_key IS NOT NULL')).map((r) => r.pack_key));
@@ -169,4 +189,4 @@ async function digestText(userId, today) {
   return lines;
 }
 
-module.exports = { activate, view, check, uncheck, setParams, abandon, loadCatalog, seedOnce, digestText, MAX_ACTIVE, addDays };
+module.exports = { activate, view, check, uncheck, setParams, abandon, restart, loadCatalog, seedOnce, digestText, MAX_ACTIVE, addDays };

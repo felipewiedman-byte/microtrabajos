@@ -7,10 +7,12 @@
     <p class="text-[18px] font-extrabold text-center mb-1">Crear el primer administrador</p>
     <p class="text-[12.5px] text-slate-400 text-center mb-6">Este panel aún no tiene administradores</p>
     <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 rounded-lg text-[12.5px]"><%= error %></div><% } %>
+    <% if (closed) { %><div class="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-lg text-[12.5px]">La instalación está cerrada por seguridad. Define <b>ADMIN_SETUP_TOKEN</b> en el archivo .env del servidor y reinicia, o crea el administrador con <b>node scripts/crear-admin.js</b>.</div><% } %>
     <form method="post" action="/setup" class="flex flex-col gap-3">
+      <% if (needsToken) { %><input type="password" name="setup_token" required autocomplete="off" placeholder="Código de instalación (ADMIN_SETUP_TOKEN)" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500"><% } %>
       <input type="text" name="name" required placeholder="Tu nombre" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
       <input type="email" name="email" required placeholder="correo@admin.com" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      <input type="password" name="password" required placeholder="Contraseña (mínimo 6 caracteres)" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      <input type="password" name="password" required placeholder="Contraseña (mínimo 8 caracteres)" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] focus:outline-none focus:ring-2 focus:ring-indigo-500">
       <button class="mt-1 bg-[#246bfd] text-white font-bold text-[13.5px] px-4 py-2.5 rounded-lg shadow-sm" type="submit">Crear administrador</button>
     </form>
   </div>

@@ -8,33 +8,25 @@ const health = require('./lib/health');
 const multer = require('multer');
 
 const db = require('./lib/db');
-const { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById } = require('./lib/auth');
+const dates = require('./lib/dates');
+const { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById, UserError } = require('./lib/auth');
 const { computeDashboard } = require('./lib/stats');
 const settings = require('./lib/settings');
 const payments = require('./lib/payments');
 const store = require('./lib/store');
+const orders = require('./lib/orders');
 const notify = require('./lib/notify');
 const duesLib = require('./lib/dues');
 const help = require('./lib/help');
 const assistant = require('./lib/assistant');
-const { securityHeaders, csrf, rateLimit, safeJson } = require('./lib/security');
+const { securityHeaders, csrf, rateLimit, failLimiter, safeJson } = require('./lib/security');
 const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('./lib/session-store');
 
 const app = express();
 const PORT = process.env.PORT || 3100;
 
-// Un handler async que falla no debe dejar la página colgada: su error pasa al
-// manejador de errores (que muestra un mensaje amable).
-['get', 'post', 'put', 'patch', 'delete'].forEach((m) => {
-  const orig = app[m].bind(app);
-  app[m] = (...args) => {
-    if (m === 'get' && args.length === 1) return orig(...args); // app.get('ajuste')
-    return orig(...args.map((h) => (typeof h === 'function' && h.length < 4
-      ? (req, res, next) => Promise.resolve(h(req, res, next)).catch(next)
-      : h)));
-  };
-});
-
+require('./lib/async-routes').wrapAsyncRoutes(app);
+require('./lib/lifecycle').installProcessGuards('nexora');
 
 // Compresión gzip si el paquete está instalado (npm install). Sin él la app funciona igual.
 try { app.use(require('compression')()); } catch { /* opcional */ }
@@ -67,7 +59,19 @@ app.use(session({
   cookie: cookieOptions(1000 * 60 * 60 * 24 * 30),
 }));
 app.use(csrf());
-const authLimiter = rateLimit({ max: 10 });
+// Inicio de sesión: solo cuentan los intentos FALLIDOS, por IP + correo (8 cada 15 min) y por IP en total (40).
+// Registro: 15 por IP cada 15 min. Así una oficina entera no se bloquea por iniciar sesión bien.
+const loginKey = (req) => req.ip + '|' + String((req.body && req.body.email) || '').trim().toLowerCase().slice(0, 190);
+const loginLimiter = failLimiter({ max: 8, key: loginKey });
+const loginIpLimiter = failLimiter({ max: 40, key: (req) => req.ip });
+const registerLimiter = rateLimit({ max: 15 });
+const searchLimiter = rateLimit({ windowMs: 60 * 1000, max: 90, key: (req) => req.session.userId || req.ip });
+// Mensaje que sí puede ver el usuario: solo los errores pensados para él; el resto se registra y se oculta.
+const safeMessage = (err, req, fallback) => {
+  if (err instanceof UserError) return err.message;
+  console.error('[error]', req.method, req.path, err);
+  return fallback;
+};
 
 // Avisos de una sola vez guardados en la sesión (no viajan en la URL: nadie puede
 // fabricar un enlace con un mensaje falso). Las rutas siguen usando
@@ -99,6 +103,7 @@ app.use((req, res, next) => {
 });
 
 
+const V = require('./lib/validate');
 const NAV = require('./lib/nav');
 app.use(async (req, res, next) => {
   res.locals.navGroups = NAV.GROUPS;
@@ -136,26 +141,27 @@ function signIn(req, userId) {
 }
 
 app.get('/login', redirectIfAuthed, (req, res) => res.render('login', { error: req.query.suspended ? 'Esta cuenta está suspendida. Contacta a soporte.' : null }));
-app.post('/login', authLimiter, redirectIfAuthed, async (req, res) => {
+app.post('/login', loginIpLimiter.guard, loginLimiter.guard, redirectIfAuthed, async (req, res) => {
   try {
     const user = await verifyLogin(req.body.email, req.body.password);
-    if (!user) return res.render('login', { error: 'Correo o contraseña incorrectos' });
+    if (!user) { loginLimiter.fail(req); loginIpLimiter.fail(req); return res.render('login', { error: 'Correo o contraseña incorrectos' }); }
     if (user.is_suspended) return res.render('login', { error: 'Esta cuenta está suspendida. Contacta a soporte.' });
+    loginLimiter.clear(req);
     await signIn(req, user.id);
     res.redirect('/dashboard');
   } catch (err) {
-    res.render('login', { error: err.message });
+    res.render('login', { error: safeMessage(err, req, 'No pudimos iniciar tu sesión ahora. Inténtalo de nuevo en un momento.') });
   }
 });
 
 app.get('/register', redirectIfAuthed, (req, res) => res.render('register', { error: null }));
-app.post('/register', authLimiter, redirectIfAuthed, async (req, res) => {
+app.post('/register', registerLimiter, redirectIfAuthed, async (req, res) => {
   try {
     const user = await registerUser(req.body);
     await signIn(req, user.id);
     res.redirect('/dashboard');
   } catch (err) {
-    res.render('register', { error: err.message });
+    res.render('register', { error: safeMessage(err, req, 'No pudimos crear tu cuenta ahora. Inténtalo de nuevo en un momento.') });
   }
 });
 
@@ -177,17 +183,17 @@ function addPackInfo(products) {
 }
 
 // Primer día del mes siguiente a 'YYYY-MM' (para filtrar por rango y poder usar el índice de fecha).
-function nextMonthStart(month) {
-  const [y, m] = month.split('-').map(Number);
-  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
-}
+const nextMonthStart = dates.nextMonthStart;
+// Dependencias que comparten los módulos de rutas (routes/*.js).
+const routeCtx = { db, V, dates, health, requireAuth, crypto, fs, multer, path, nextMonthStart };
 
 app.get('/dashboard', requireAuth, async (req, res, next) => {
   try {
     const stats = await computeDashboard(req.session.userId);
     const today = duesLib.localToday();
     const dueRows = await db.query('SELECT id, title, category, amount, due_date, pay_url FROM dues WHERE user_id = ? AND is_paid = 0 ORDER BY due_date ASC, id ASC LIMIT 4', [req.session.userId]);
-    const [dueCount] = await db.query('SELECT COUNT(*) AS n FROM dues WHERE user_id = ?', [req.session.userId]);
+    // solo si no hay pendientes hace falta saber si existen vencimientos pagados (distingue "sin nada" de "al día")
+    const hasDues = dueRows.length > 0 || (await db.query('SELECT 1 FROM dues WHERE user_id = ? LIMIT 1', [req.session.userId])).length > 0;
     const upcomingDues = dueRows.map((d) => { const iso = String(d.due_date).slice(0, 10); return Object.assign({}, d, { iso, days: duesLib.daysBetween(today, iso), label: duesLib.dueLabel(iso, today) }); });
     const todayPlans = (await require('./lib/plans').view(req.session.userId, today)).filter((p) => p.status === 'activo' && p.cur && !p.cur.rest).slice(0, 4);
     const storeRows = await db.query(
@@ -195,7 +201,7 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
        FROM products p LEFT JOIN purchases purch ON purch.product_id = p.id AND purch.user_id = ?
        WHERE p.status = 'activo' AND purch.id IS NULL ORDER BY p.created_at DESC LIMIT 12`, [req.session.userId]);
     const storeItems = addPackInfo(storeRows);
-    res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues: Number(dueCount.n) > 0, todayPlans, storeItems });
+    res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues, todayPlans, storeItems });
   } catch (err) { next(err); }
 });
 
@@ -256,7 +262,7 @@ app.get('/asistente', requireAuth, (req, res) => {
   res.render('asistente', { user: res.locals.user });
 });
 
-app.get('/api/search', requireAuth, async (req, res, next) => {
+app.get('/api/search', requireAuth, searchLimiter, async (req, res, next) => {
   try {
     const q = (req.query.q || '').trim();
     if (q.length < 2) return res.json({ results: [] });
@@ -288,10 +294,10 @@ app.get('/api/calendario', requireAuth, async (req, res, next) => {
     const mes = String(req.query.mes || '');
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return res.status(400).json([]);
     const from = mes + '-01';
-    const to = mes + '-31';
+    const to = dates.nextMonthStart(mes);
     const [tasks, events] = await Promise.all([
-      db.query('SELECT id, title, due_date, is_done FROM tasks WHERE user_id = ? AND due_date BETWEEN ? AND ? ORDER BY due_date LIMIT 300', [req.session.userId, from, to]),
-      db.query('SELECT id, title, event_date, event_time, category FROM events WHERE user_id = ? AND event_date BETWEEN ? AND ? ORDER BY event_date, event_time LIMIT 300', [req.session.userId, from, to]),
+      db.query('SELECT id, title, due_date, is_done FROM tasks WHERE user_id = ? AND due_date >= ? AND due_date < ? ORDER BY due_date LIMIT 300', [req.session.userId, from, to]),
+      db.query('SELECT id, title, event_date, event_time, category FROM events WHERE user_id = ? AND event_date >= ? AND event_date < ? ORDER BY event_date, event_time LIMIT 300', [req.session.userId, from, to]),
     ]);
     res.json([
       ...tasks.map((t) => ({ k: 'task', id: t.id, d: String(t.due_date).slice(0, 10), t: null, l: t.title, x: !!t.is_done })),
@@ -302,8 +308,9 @@ app.get('/api/calendario', requireAuth, async (req, res, next) => {
 
 app.get('/api/notifications', requireAuth, async (req, res, next) => {
   try {
+    res.set('Cache-Control', 'private, max-age=60');
     const userId = req.session.userId;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = dates.localToday();
     const month = today.slice(0, 7);
     const [overdueTasks, todayEvents, budgets, monthTx, dueSoon] = await Promise.all([
       db.query('SELECT id, title, due_date FROM tasks WHERE user_id = ? AND is_done = 0 AND due_date IS NOT NULL AND due_date < ? ORDER BY due_date ASC LIMIT 5', [userId, today]),
@@ -413,7 +420,7 @@ app.post('/familia/item/:id/toggle', requireAuth, async (req, res, next) => {
   try {
     const house = await myHouse(req.session.userId);
     if (!house) return res.redirect('/familia');
-    await db.query("UPDATE household_items SET is_done = 1 - is_done, done_by = IF(is_done = 0, ?, NULL) WHERE id = ? AND household_id = ? AND kind <> 'gasto'", [req.session.userId, Number(req.params.id) || 0, house.id]);
+    await db.query("UPDATE household_items SET done_by = IF(is_done = 0, ?, NULL), is_done = 1 - is_done WHERE id = ? AND household_id = ? AND kind <> 'gasto'", [req.session.userId, Number(req.params.id) || 0, house.id]);
     res.redirect('/familia');
   } catch (err) { next(err); }
 });
@@ -472,26 +479,264 @@ app.post('/avisos', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-require('./routes/ahorro')(app);
+// ---------- Metas de ahorro ----------
+const savingsLib = require('./lib/savings');
+const ahorroBack = (res, msg, err) => res.redirect('/ahorro?' + (err ? 'error=' : 'flash=') + encodeURIComponent(msg));
+app.get('/ahorro', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.userId;
+    const today = duesLib.localToday();
+    const [goals, hist, recent] = await Promise.all([
+      db.query('SELECT g.id, g.title, g.target, g.deadline, DATE(g.created_at) AS created, COALESCE(SUM(d.amount), 0) AS saved FROM savings_goals g LEFT JOIN savings_deposits d ON d.goal_id = g.id WHERE g.user_id = ? GROUP BY g.id ORDER BY g.id DESC LIMIT 60', [userId]),
+      db.query("SELECT DATE_FORMAT(dep_date, '%Y-%m') AS m, SUM(amount) AS total FROM savings_deposits WHERE user_id = ? AND dep_date >= DATE_SUB(?, INTERVAL 5 MONTH) GROUP BY m ORDER BY m", [userId, today.slice(0, 7) + '-01']),
+      db.query('SELECT d.goal_id, d.amount, d.note, d.dep_date FROM savings_deposits d WHERE d.user_id = ? ORDER BY d.id DESC LIMIT 40', [userId]),
+    ]);
+    const items = goals.map((g) => Object.assign({}, g, { p: savingsLib.progress({ target: g.target, deadline: g.deadline, created: g.created }, g.saved, today), recent: recent.filter((r) => r.goal_id === g.id).slice(0, 4) }));
+    const rank = { overdue: 0, behind: 1, ontrack: 2, nodeadline: 3, done: 4 };
+    items.sort((a, b) => rank[a.p.status] - rank[b.p.status] || b.id - a.id);
+    const active = items.filter((i) => i.p.status !== 'done');
+    res.render('ahorro', {
+      user: res.locals.user, items, today, hist, flash: req.query.flash || null, error: req.query.error || null,
+      kpis: { saved: items.reduce((s, i) => s + i.p.saved, 0), active: active.length, done: items.length - active.length, behind: items.filter((i) => i.p.status === 'behind' || i.p.status === 'overdue').length },
+      canAdd: active.length < savingsLib.MAX_ACTIVE,
+    });
+  } catch (err) { next(err); }
+});
+app.post('/ahorro', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.userId;
+    const p = savingsLib.parseGoal(req.body, duesLib.localToday());
+    if (p.error) return ahorroBack(res, p.error, true);
+    const n = await db.query('SELECT COUNT(*) AS n FROM savings_goals WHERE user_id = ?', [userId]);
+    if (Number(n[0].n) >= 60) return ahorroBack(res, 'Ya tienes muchas metas. Elimina alguna cumplida para crear otra.', true);
+    await db.query('INSERT INTO savings_goals (user_id, title, target, deadline) VALUES (?, ?, ?, ?)', [userId, p.value.title, p.value.target, p.value.deadline]);
+    ahorroBack(res, '¡Meta creada! Ahora abona lo que lleves para empezar a ver el avance.');
+  } catch (err) { next(err); }
+});
+app.post('/ahorro/:id/abonar', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.userId, id = Number(req.params.id) || 0;
+    const p = savingsLib.parseDeposit(req.body, duesLib.localToday());
+    if (p.error) return ahorroBack(res, p.error, true);
+    // La meta se bloquea mientras se comprueba el saldo: retiros simultáneos no superan lo ahorrado.
+    const out = await db.transaction(async (q) => {
+      const own = await q('SELECT id FROM savings_goals WHERE id = ? AND user_id = ? FOR UPDATE', [id, userId]);
+      if (!own.length) return { none: true };
+      const [g] = await q('SELECT COALESCE(SUM(amount), 0) AS saved FROM savings_deposits WHERE goal_id = ?', [id]);
+      if (p.value.amount < 0 && -p.value.amount > Number(g.saved)) return { error: 'No puedes retirar más de lo que has ahorrado en esta meta (' + savingsLib.money(g.saved) + ').' };
+      await q('INSERT INTO savings_deposits (goal_id, user_id, amount, note, dep_date) VALUES (?, ?, ?, ?, ?)', [id, userId, p.value.amount, p.value.note, p.value.date]);
+      return {};
+    });
+    if (out.none) return res.redirect('/ahorro');
+    if (out.error) return ahorroBack(res, out.error, true);
+    ahorroBack(res, p.value.amount > 0 ? 'Abono guardado.' : 'Retiro registrado.');
+  } catch (err) { next(err); }
+});
+app.post('/ahorro/:id/delete', requireAuth, async (req, res, next) => {
+  try {
+    await db.query('DELETE FROM savings_goals WHERE id = ? AND user_id = ?', [Number(req.params.id) || 0, req.session.userId]);
+    ahorroBack(res, 'Meta eliminada.');
+  } catch (err) { next(err); }
+});
 
-require('./routes/planes')(app);
+// ---------- Planes guiados (se activan al comprar) ----------
+const plansLib = require('./lib/plans');
+const packsLib = require('./lib/packs');
+const planesBack = (res, msg, err) => res.redirect('/planes?' + (err ? 'error=' : 'flash=') + encodeURIComponent(msg));
+app.get('/planes', requireAuth, async (req, res, next) => {
+  try {
+    const plans = await plansLib.view(req.session.userId, duesLib.localToday());
+    res.render('planes', { user: res.locals.user, plans, money: packsLib.money, flash: req.query.flash || null, error: req.query.error || null });
+  } catch (err) { next(err); }
+});
+app.post('/planes/:id/dia', requireAuth, async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    const r = b.undo ? await plansLib.uncheck(req.session.userId, Number(req.params.id) || 0, b.day) : await plansLib.check(req.session.userId, Number(req.params.id) || 0, b.day, duesLib.localToday());
+    if (r.error) return planesBack(res, r.error, true);
+    planesBack(res, b.undo ? 'Listo, desmarcamos ese día.' : r.finished ? '¡Terminaste el plan completo! Felicitaciones.' : r.amount ? '¡Hecho! Registramos ' + packsLib.money(r.amount) + ' en tu meta de Ahorro.' : '¡Hecho! Un día más.');
+  } catch (err) { next(err); }
+});
+app.post('/planes/:id/ajustar', requireAuth, async (req, res, next) => {
+  try {
+    const r = await plansLib.setParams(req.session.userId, Number(req.params.id) || 0, req.body || {});
+    planesBack(res, r.error || 'Plan ajustado. Ya puedes empezar.', !!r.error);
+  } catch (err) { next(err); }
+});
+app.post('/planes/:id/reiniciar', requireAuth, async (req, res, next) => {
+  try {
+    const r = await plansLib.restart(req.session.userId, Number(req.params.id) || 0, duesLib.localToday());
+    planesBack(res, r.error || 'Plan reiniciado desde hoy. ¡Vamos de nuevo!', !!r.error);
+  } catch (err) { next(err); }
+});
+app.post('/planes/:id/abandonar', requireAuth, async (req, res, next) => {
+  try { await plansLib.abandon(req.session.userId, Number(req.params.id) || 0); planesBack(res, 'Plan cerrado. Lo registrado hasta hoy se queda en tus secciones.'); } catch (err) { next(err); }
+});
 
-require('./routes/deudas')(app);
+// ---------- Deudas y cuotas ----------
+const debtsLib = require('./lib/debts');
+const deudasBack = (res, msg, err) => res.redirect('/deudas?' + (err ? 'error=' : 'flash=') + encodeURIComponent(msg));
+app.get('/deudas', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.userId, today = duesLib.localToday();
+    const [rows, recent] = await Promise.all([
+      db.query('SELECT id, title, creditor, kind, principal, balance, installment, rate, pay_day FROM debts WHERE user_id = ? ORDER BY balance = 0, rate DESC, balance DESC LIMIT 60', [userId]),
+      db.query('SELECT debt_id, amount, note, pay_date FROM debt_payments WHERE user_id = ? ORDER BY id DESC LIMIT 60', [userId]),
+    ]);
+    const items = rows.map((d) => Object.assign({}, d, { proj: debtsLib.project(d, today), recent: recent.filter((r) => r.debt_id === d.id).slice(0, 4) }));
+    const sum = debtsLib.summarize(rows, today);
+    res.render('deudas', { user: res.locals.user, items, sum, timeline: debtsLib.timeline(rows.filter((d) => Number(d.balance) > 0), today), kinds: debtsLib.KINDS, today, canAdd: items.filter((i) => Number(i.balance) > 0).length < 30, flash: req.query.flash || null, error: req.query.error || null });
+  } catch (err) { next(err); }
+});
+app.post('/deudas', requireAuth, async (req, res, next) => {
+  try {
+    const p = debtsLib.parseDebt(req.body, duesLib.localToday());
+    if (p.error) return deudasBack(res, p.error, true);
+    const v = p.value;
+    const n = await db.query('SELECT COUNT(*) AS n FROM debts WHERE user_id = ?', [req.session.userId]);
+    if (Number(n[0].n) >= 60) return deudasBack(res, 'Ya tienes muchas deudas registradas. Elimina alguna pagada para añadir otra.', true);
+    await db.query('INSERT INTO debts (user_id, title, creditor, kind, principal, balance, installment, rate, pay_day) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [req.session.userId, v.title, v.creditor, v.kind, v.balance, v.balance, v.installment, v.rate, v.payDay]);
+    deudasBack(res, 'Deuda registrada. Aquí verás cuándo terminas de pagarla.');
+  } catch (err) { next(err); }
+});
+app.post('/deudas/:id/pagar', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.userId, id = Number(req.params.id) || 0;
+    const p = debtsLib.parsePayment(req.body, duesLib.localToday());
+    if (p.error) return deudasBack(res, p.error, true);
+    // El saldo se lee BLOQUEADO dentro de la transacción: pagos simultáneos no superan lo que se debe.
+    const out = await db.transaction(async (q) => {
+      const [d] = await q('SELECT id, title, balance FROM debts WHERE id = ? AND user_id = ? FOR UPDATE', [id, userId]);
+      if (!d) return { none: true };
+      const bal = Number(d.balance);
+      if (bal <= 0) return { error: 'Esa deuda ya está pagada.' };
+      const amt = Math.min(p.value.amount, bal); // nunca baja de cero
+      await q('INSERT INTO debt_payments (debt_id, user_id, amount, note, pay_date) VALUES (?, ?, ?, ?, ?)', [id, userId, amt, p.value.note, p.value.date]);
+      await q('UPDATE debts SET balance = GREATEST(0, balance - ?), reminded_month = NULL WHERE id = ? AND user_id = ?', [amt, id, userId]);
+      if (p.value.asExpense) await q("INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, 'gasto', ?, 'Deudas', ?, ?)", [userId, amt, 'Pago: ' + d.title, p.value.date]);
+      return { paid: amt >= bal };
+    });
+    if (out.none) return res.redirect('/deudas');
+    if (out.error) return deudasBack(res, out.error, true);
+    deudasBack(res, out.paid ? '¡Deuda pagada por completo!' : 'Pago registrado: tu saldo bajó.');
+  } catch (err) { next(err); }
+});
+app.post('/deudas/:id/saldo', requireAuth, async (req, res, next) => {
+  try {
+    const bal = require('./lib/dues').parseMoney(String(req.body.balance || ''));
+    if (!Number.isFinite(bal) || bal < 0 || /-/.test(String(req.body.balance))) return deudasBack(res, 'Escribe el saldo actual (puede ser cero).', true);
+    await db.query('UPDATE debts SET balance = ? WHERE id = ? AND user_id = ?', [Math.round(bal), Number(req.params.id) || 0, req.session.userId]);
+    deudasBack(res, 'Saldo actualizado.');
+  } catch (err) { next(err); }
+});
+app.post('/deudas/:id/delete', requireAuth, async (req, res, next) => {
+  try {
+    await db.query('DELETE FROM debts WHERE id = ? AND user_id = ?', [Number(req.params.id) || 0, req.session.userId]);
+    deudasBack(res, 'Deuda eliminada.');
+  } catch (err) { next(err); }
+});
 
-require('./routes/facturas')(app);
+app.get('/resumen', requireAuth, async (req, res, next) => {
+  try {
+    const summary = await require('./lib/weekly').load(db, req.session.userId);
+    const [pref] = await db.query('SELECT weekly_email FROM user_prefs WHERE user_id = ?', [req.session.userId]);
+    const smtpOk = !!(await require('./lib/settings').getSetting('smtp_host'));
+    res.render('resumen', { user: res.locals.user, flash: req.query.flash || null, summary, weeklyEmail: !!(pref && pref.weekly_email), smtpOk });
+  } catch (err) { next(err); }
+});
+
+app.post('/resumen/correo', requireAuth, async (req, res, next) => {
+  try {
+    const on = req.body.weeklyEmail ? 1 : 0;
+    await db.query('INSERT INTO user_prefs (user_id, weekly_email) VALUES (?, ?) ON DUPLICATE KEY UPDATE weekly_email = VALUES(weekly_email)', [req.session.userId, on]);
+    res.redirect('/resumen?flash=' + encodeURIComponent(on ? 'Listo: te enviaremos tu resumen los domingos por la tarde.' : 'Listo: ya no recibirás el resumen por correo.'));
+  } catch (err) { next(err); }
+});
+
+// ---------- Facturas y pagos (servicios, SOAT, impuestos, cuotas…) ----------
+app.get('/vencimientos', requireAuth, (req, res) => res.redirect('/facturas'));
+app.get('/facturas', requireAuth, async (req, res, next) => {
+  try {
+    // Pendientes (tope 500) + los 100 pagados más recientes: el historial pagado crece sin límite y no se necesita completo.
+    const rows = await db.query(
+      '(SELECT * FROM dues WHERE user_id = ? AND is_paid = 0 ORDER BY due_date ASC, id ASC LIMIT 500) UNION ALL (SELECT * FROM dues WHERE user_id = ? AND is_paid = 1 ORDER BY paid_at DESC, id DESC LIMIT 100)',
+      [req.session.userId, req.session.userId]);
+    const today = duesLib.localToday();
+    const view = duesLib.classify(rows, today);
+    res.render('facturas', {
+      user: res.locals.user, flash: req.query.flash || null, error: req.query.error || null,
+      today, categories: duesLib.CATEGORIES, total: rows.length,
+      view, projection: duesLib.projectMonths(rows, today, 6), daysBetween: duesLib.daysBetween,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/facturas', requireAuth, async (req, res, next) => {
+  try {
+    const p = duesLib.parseForm(req.body);
+    if (!p.ok) return res.redirect('/facturas?error=' + encodeURIComponent(p.error));
+    const v = p.value;
+    await db.query(
+      'INSERT INTO dues (user_id, title, category, amount, due_date, recurrence, pay_url, notes, remind_days, notify_email, auto_expense) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [req.session.userId, v.title, v.category, v.amount, v.dueDate, v.recurrence, v.payUrl, v.notes, v.remindDays, v.notifyEmail, v.autoExpense]
+    );
+    res.redirect('/facturas?flash=' + encodeURIComponent('¡Factura guardada! Te avisaremos antes de la fecha.'));
+  } catch (err) { next(err); }
+});
+
+// Marcar pagado: si se repite, la fecha avanza al siguiente período; si no, queda como pagado.
+// Si la factura tiene valor y "registrar gasto" activo, se crea el gasto en Finanzas.
+app.post('/facturas/:id/pagar', requireAuth, async (req, res, next) => {
+  try {
+    const today = duesLib.localToday();
+    // Todo en una transacción y con la fila bloqueada: dos clics/peticiones simultáneas no duplican el gasto.
+    const out = await db.transaction(async (q) => {
+      const [d] = await q('SELECT * FROM dues WHERE id = ? AND user_id = ? AND is_paid = 0 FOR UPDATE', [Number(req.params.id) || 0, req.session.userId]);
+      if (!d) return null;
+      let extra = '';
+      if (d.auto_expense && Number(d.amount) > 0) {
+        await q('INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, ?, ?, ?, ?, ?)', [req.session.userId, 'gasto', d.amount, d.category, d.title, today]);
+        extra = ' Se registró también como gasto en Finanzas.';
+      }
+      if (d.recurrence === 'monthly' || d.recurrence === 'yearly') {
+        const unit = d.recurrence === 'monthly' ? 'MONTH' : 'YEAR';
+        await q(`UPDATE dues SET due_date = DATE_ADD(due_date, INTERVAL 1 ${unit}), paid_at = ?, reminded_for = NULL WHERE id = ? AND user_id = ?`, [today, d.id, req.session.userId]);
+        return '¡Pagado! La próxima fecha ya quedó programada.' + extra;
+      }
+      await q('UPDATE dues SET is_paid = 1, paid_at = ? WHERE id = ? AND user_id = ?', [today, d.id, req.session.userId]);
+      return '¡Marcado como pagado!' + extra;
+    });
+    res.redirect(out ? '/facturas?flash=' + encodeURIComponent(out) : '/facturas');
+  } catch (err) { next(err); }
+});
+
+app.post('/facturas/:id/reabrir', requireAuth, async (req, res, next) => {
+  try {
+    await db.query('UPDATE dues SET is_paid = 0, paid_at = NULL, reminded_for = NULL WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+    res.redirect('/facturas');
+  } catch (err) { next(err); }
+});
+
+app.post('/facturas/:id/delete', requireAuth, async (req, res, next) => {
+  try {
+    await db.query('DELETE FROM dues WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
+    res.redirect('/facturas?flash=' + encodeURIComponent('Factura eliminada.'));
+  } catch (err) { next(err); }
+});
 
 // ---------- Proyectos (vista dedicada, module 'trabajo') ----------
 const PROJECT_STATUSES = ['pendiente', 'en_progreso', 'completado'];
 app.get('/trabajo', requireAuth, async (req, res, next) => {
   try {
     const items = await db.query(
-      "SELECT * FROM module_items WHERE user_id = ? AND module = 'trabajo' ORDER BY item_date IS NULL, item_date ASC, id DESC",
+      "SELECT * FROM module_items WHERE user_id = ? AND module = 'trabajo' ORDER BY item_date IS NULL, item_date ASC, id DESC LIMIT 300",
       [req.session.userId]
     );
+    const [cnt] = await db.query("SELECT COUNT(*) total, COALESCE(SUM(status = 'completado'), 0) done FROM module_items WHERE user_id = ? AND module = 'trabajo'", [req.session.userId]);
     const byStatus = { pendiente: [], en_progreso: [], completado: [] };
     items.forEach((it) => { (byStatus[it.status] || byStatus.pendiente).push(it); });
-    const total = items.length;
-    const completedPct = total ? Math.round((byStatus.completado.length / total) * 100) : 0;
+    const total = Number(cnt.total) || 0;
+    const completedPct = total ? Math.round((Number(cnt.done) / total) * 100) : 0;
     res.render('trabajo', {
       user: res.locals.user,
       items,
@@ -504,11 +749,12 @@ app.get('/trabajo', requireAuth, async (req, res, next) => {
 });
 
 app.post('/trabajo', requireAuth, async (req, res) => {
-  const { title, category, itemDate, numberValue, notes, status } = req.body;
-  if (!title || !title.trim()) return res.redirect('/trabajo');
+  const { category, itemDate, numberValue, notes, status } = req.body;
+  const title = V.text(req.body.title, { max: 255, label: 'El título' });
+  if (!title) return res.redirect('/trabajo');
   await db.query(
     'INSERT INTO module_items (user_id, module, title, category, item_date, number_value, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [req.session.userId, 'trabajo', title.trim(), (category || '').trim() || null, itemDate || null, (numberValue === '' || numberValue === undefined) ? null : numberValue, PROJECT_STATUSES.includes(status) ? status : 'pendiente', (notes || '').trim() || null]
+    [req.session.userId, 'trabajo', title, V.text(category, { max: 120, label: 'La categoría' }), V.date(itemDate), V.num(numberValue), PROJECT_STATUSES.includes(status) ? status : 'pendiente', V.text(notes, { max: 500, label: 'Las notas' })]
   );
   res.redirect('/trabajo?flash=' + encodeURIComponent('¡Proyecto creado! Aparece en la columna “Por hacer”.'));
 });
@@ -536,30 +782,24 @@ app.get('/habitos', requireAuth, async (req, res, next) => {
     ]);
     const totalItems = nameRows.reduce((t, r) => t + Number(r.count), 0);
     const hiddenItems = Math.max(totalItems - items.length, 0);
-    const dates = new Set(dateRows.map((r) => r.d));
+    const habitDays = new Set(dateRows.map((r) => r.d));
     const weekMap = {};
     dateRows.forEach((r) => { weekMap[r.d] = Number(r.n); });
 
-    function streakFrom(startDate) {
-      let streak = 0;
-      for (let i = 0; i < 365; i++) {
-        const d = new Date(startDate);
-        d.setDate(d.getDate() - i);
-        const key = d.toISOString().slice(0, 10);
-        if (dates.has(key)) streak++;
-        else break;
-      }
-      return streak;
+    const todayK = dates.localToday();
+    let currentStreak = 0;
+    for (let i = 0; i < 365; i++) {
+      if (habitDays.has(dates.addDays(todayK, -i))) currentStreak++;
+      else break;
     }
-    const currentStreak = streakFrom(new Date());
 
     let bestStreak = 0;
-    const sortedDates = [...dates].sort();
+    const sortedDates = [...habitDays].sort();
     let run = 0;
     let prev = null;
     sortedDates.forEach((d) => {
       if (prev) {
-        const diffDays = (new Date(d) - new Date(prev)) / 86400000;
+        const diffDays = dates.daysBetween(prev, d);
         run = diffDays === 1 ? run + 1 : 1;
       } else {
         run = 1;
@@ -569,31 +809,14 @@ app.get('/habitos', requireAuth, async (req, res, next) => {
     });
 
     const weekdayNames7 = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-    const today = new Date();
-    const last7 = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      last7.push({ key: d.toISOString().slice(0, 10), label: weekdayNames7[d.getDay() === 0 ? 6 : d.getDay() - 1] });
-    }
+    const last7 = dates.lastDays(7, todayK).map((key) => ({ key, label: weekdayNames7[dates.weekdayIdx(key)] }));
     const weekCounts = last7.map((d) => weekMap[d.key] || 0);
-    const weekCompletionPct = Math.round((last7.filter((d) => dates.has(d.key)).length / 7) * 100);
+    const weekCompletionPct = Math.round((last7.filter((d) => habitDays.has(d.key)).length / 7) * 100);
 
-    const prevWeek = [];
-    for (let i = 13; i >= 7; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      prevWeek.push(d.toISOString().slice(0, 10));
-    }
-    const prevWeekCompletionPct = Math.round((prevWeek.filter((k) => dates.has(k)).length / 7) * 100);
+    const prevWeek = dates.lastDays(14, todayK).slice(0, 7);
+    const prevWeekCompletionPct = Math.round((prevWeek.filter((k) => habitDays.has(k)).length / 7) * 100);
 
-    const calendarDays = [];
-    for (let i = 34; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
-      calendarDays.push({ key, day: d.getDate(), filled: dates.has(key) });
-    }
+    const calendarDays = dates.lastDays(35, todayK).map((key) => ({ key, day: Number(key.slice(8)), filled: habitDays.has(key) }));
 
     // empates: primero el de registro más reciente (igual que al recorrer la lista por fecha descendente)
     const habitList = nameRows.map((r) => ({ name: r.name, count: Number(r.count), lastDate: r.lastDate, maxId: r.maxId }))
@@ -616,466 +839,15 @@ app.get('/habitos', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// ---------- Alimentación ----------
-function mondayOf(date) {
-  const d = new Date(date);
-  const day = d.getDay() === 0 ? 7 : d.getDay();
-  d.setDate(d.getDate() - (day - 1));
-  return d.toISOString().slice(0, 10);
-}
-const MEAL_TYPES = ['desayuno', 'almuerzo', 'cena', 'merienda'];
-
-app.get('/nutricion', requireAuth, async (req, res, next) => {
-  try {
-    const uid = req.session.userId;
-    const weekStart = mondayOf(new Date());
-    const [recipes, planItems, shoppingLists, recentLogs, mealTypeRows] = await Promise.all([
-      db.query('SELECT * FROM recipes WHERE user_id = ? ORDER BY created_at DESC LIMIT 100', [uid]),
-      db.query('SELECT * FROM meal_plan_items WHERE user_id = ? AND week_start = ?', [uid, weekStart]),
-      db.query('SELECT * FROM shopping_lists WHERE user_id = ? ORDER BY created_at DESC LIMIT 30', [uid]),
-      db.query('SELECT * FROM meal_logs WHERE user_id = ? ORDER BY log_date DESC, id DESC LIMIT 8', [uid]),
-      db.query('SELECT meal_type, COUNT(*) AS c, COALESCE(SUM(CASE WHEN log_date = CURDATE() THEN kcal END), 0) AS kcal_today FROM meal_logs WHERE user_id = ? GROUP BY meal_type', [uid]),
-    ]);
-    const mealTypeCounts = MEAL_TYPES.map((mt) => {
-      const row = mealTypeRows.find((r) => r.meal_type === mt);
-      return row ? row.c : 0;
-    });
-    const listIds = shoppingLists.map((l) => l.id);
-    let itemsByList = {};
-    if (listIds.length) {
-      const items = await db.query(
-        `SELECT * FROM shopping_list_items WHERE shopping_list_id IN (${listIds.map(() => '?').join(',')}) ORDER BY is_checked ASC, id ASC`,
-        listIds
-      );
-      items.forEach((it) => { (itemsByList[it.shopping_list_id] = itemsByList[it.shopping_list_id] || []).push(it); });
-    }
-    const planByCell = {};
-    planItems.forEach((p) => { planByCell[`${p.day_of_week}_${p.meal_type}`] = p; });
-
-    res.render('nutricion', {
-      user: res.locals.user,
-      recipes,
-      weekStart,
-      planByCell,
-      mealTypes: MEAL_TYPES,
-      shoppingLists,
-      itemsByList,
-      recentLogs,
-      mealTypeCounts,
-      kcalToday: (mealTypeRows || []).reduce((a, r) => a + Number(r.kcal_today || 0), 0),
-      flash: req.query.flash || null,
-    });
-  } catch (err) { next(err); }
-});
-
-app.post('/nutricion/recetas', requireAuth, async (req, res) => {
-  const { title, category, imageUrl, prepMinutes, servings, instructions } = req.body;
-  if (!title || !title.trim()) return res.redirect('/nutricion');
-  await db.query(
-    'INSERT INTO recipes (user_id, title, category, image_url, prep_minutes, servings, instructions) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [req.session.userId, title.trim(), (category || '').trim() || null, (imageUrl || '').trim() || null, prepMinutes || null, servings || null, (instructions || '').trim() || null]
-  );
-  res.redirect('/nutricion?flash=' + encodeURIComponent('¡Receta guardada! Ya puedes agregarla a tu plan semanal.'));
-});
-
-app.post('/nutricion/recetas/:id/delete', requireAuth, async (req, res) => {
-  await db.query('DELETE FROM recipes WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-  res.redirect('/nutricion');
-});
-
-app.get('/nutricion/recetas/:id', requireAuth, async (req, res, next) => {
-  try {
-    const [recipe] = await db.query('SELECT * FROM recipes WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-    if (!recipe) return next();
-    const ingredients = await db.query(
-      'SELECT ri.id, ri.quantity, i.name FROM recipe_ingredients ri JOIN ingredients i ON i.id = ri.ingredient_id WHERE ri.recipe_id = ? ORDER BY ri.id',
-      [recipe.id]
-    );
-    res.render('receta', { user: res.locals.user, recipe, ingredients, flash: req.query.flash || null });
-  } catch (err) { next(err); }
-});
-
-app.post('/nutricion/recetas/:id/ingredientes', requireAuth, async (req, res, next) => {
-  try {
-    const { name, quantity } = req.body;
-    if (!name || !name.trim()) return res.redirect('/nutricion/recetas/' + req.params.id);
-    const [recipe] = await db.query('SELECT id FROM recipes WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-    if (!recipe) return next();
-    await db.query('INSERT INTO ingredients (user_id, name) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)', [req.session.userId, name.trim()]);
-    const [ingredient] = await db.query('SELECT id FROM ingredients WHERE user_id = ? AND name = ?', [req.session.userId, name.trim()]);
-    await db.query('INSERT INTO recipe_ingredients (recipe_id, ingredient_id, quantity) VALUES (?, ?, ?)', [recipe.id, ingredient.id, (quantity || '').trim() || null]);
-    res.redirect('/nutricion/recetas/' + req.params.id);
-  } catch (err) { next(err); }
-});
-
-app.post('/nutricion/ingredientes/:id/delete', requireAuth, async (req, res) => {
-  const [row] = await db.query(
-    'SELECT ri.id AS ri_id, r.id AS recipe_id FROM recipe_ingredients ri JOIN recipes r ON r.id = ri.recipe_id WHERE ri.id = ? AND r.user_id = ?',
-    [req.params.id, req.session.userId]
-  );
-  if (!row) return res.redirect('/nutricion');
-  await db.query('DELETE FROM recipe_ingredients WHERE id = ?', [row.ri_id]);
-  res.redirect('/nutricion/recetas/' + row.recipe_id);
-});
-
-app.post('/nutricion/plan', requireAuth, async (req, res) => {
-  const { dayOfWeek, mealType, recipeId, title } = req.body;
-  if (!MEAL_TYPES.includes(mealType)) return res.redirect('/nutricion');
-  const weekStart = mondayOf(new Date());
-  const day = Number(dayOfWeek);
-  if (!Number.isInteger(day) || day < 0 || day > 6) return res.redirect('/nutricion');
-  await db.query('DELETE FROM meal_plan_items WHERE user_id = ? AND week_start = ? AND day_of_week = ? AND meal_type = ?', [req.session.userId, weekStart, day, mealType]);
-  if (recipeId || (title && title.trim())) {
-    await db.query(
-      'INSERT INTO meal_plan_items (user_id, week_start, day_of_week, meal_type, recipe_id, title) VALUES (?, ?, ?, ?, ?, ?)',
-      [req.session.userId, weekStart, day, mealType, recipeId || null, (title || '').trim() || null]
-    );
-  }
-  res.redirect('/nutricion');
-});
-
-app.post('/nutricion/compras', requireAuth, async (req, res) => {
-  const { title } = req.body;
-  if (!title || !title.trim()) return res.redirect('/nutricion');
-  await db.query('INSERT INTO shopping_lists (user_id, title) VALUES (?, ?)', [req.session.userId, title.trim()]);
-  res.redirect('/nutricion');
-});
-
-app.post('/nutricion/compras/:id/delete', requireAuth, async (req, res) => {
-  await db.query('DELETE FROM shopping_lists WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-  res.redirect('/nutricion');
-});
-
-app.post('/nutricion/compras/:id/items', requireAuth, async (req, res, next) => {
-  try {
-    const { name, quantity } = req.body;
-    if (!name || !name.trim()) return res.redirect('/nutricion');
-    const [list] = await db.query('SELECT id FROM shopping_lists WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-    if (!list) return next();
-    await db.query('INSERT INTO shopping_list_items (shopping_list_id, name, quantity) VALUES (?, ?, ?)', [list.id, name.trim(), (quantity || '').trim() || null]);
-    res.redirect('/nutricion');
-  } catch (err) { next(err); }
-});
-
-app.post('/nutricion/items/:id/toggle', requireAuth, async (req, res) => {
-  const [row] = await db.query(
-    'SELECT sli.id FROM shopping_list_items sli JOIN shopping_lists sl ON sl.id = sli.shopping_list_id WHERE sli.id = ? AND sl.user_id = ?',
-    [req.params.id, req.session.userId]
-  );
-  if (row) await db.query('UPDATE shopping_list_items SET is_checked = NOT is_checked WHERE id = ?', [row.id]);
-  res.redirect('/nutricion');
-});
-
-app.post('/nutricion/items/:id/delete', requireAuth, async (req, res) => {
-  const [row] = await db.query(
-    'SELECT sli.id FROM shopping_list_items sli JOIN shopping_lists sl ON sl.id = sli.shopping_list_id WHERE sli.id = ? AND sl.user_id = ?',
-    [req.params.id, req.session.userId]
-  );
-  if (row) await db.query('DELETE FROM shopping_list_items WHERE id = ?', [row.id]);
-  res.redirect('/nutricion');
-});
-
-// Vista previa en vivo de calorías mientras el usuario escribe (cálculo local, sin servicios externos).
-app.get('/api/estimar', requireAuth, (req, res) => {
-  const q = String(req.query.q || '').slice(0, 200);
-  if (req.query.tipo === 'actividad') {
-    const b = health.estimateBurn(q, req.query.min, res.locals.user && res.locals.user.weight_kg);
-    return res.json({ kcal: b.kcal, known: b.known, defaultWeight: !!b.defaultWeight });
-  }
-  const m = health.estimateMeal(q);
-  res.json({ kcal: m.kcal, items: m.items.map((i) => i.name) });
-});
-
-app.post('/nutricion/registro', requireAuth, async (req, res) => {
-  const { logDate, mealType, title } = req.body;
-  if (!MEAL_TYPES.includes(mealType) || !title || !title.trim()) return res.redirect('/nutricion');
-  // Calorías: las que escribe el usuario o, si las deja vacías, la estimación automática del texto.
-  const manual = parseInt(req.body.kcal, 10);
-  const kcal = manual > 0 && manual < 10000 ? manual : health.estimateMeal(title).kcal;
-  await db.query('INSERT INTO meal_logs (user_id, log_date, meal_type, title, kcal) VALUES (?, ?, ?, ?, ?)', [req.session.userId, logDate || new Date().toISOString().slice(0, 10), mealType, title.trim(), kcal]);
-  res.redirect('/nutricion');
-});
-
-app.post('/nutricion/registro/:id/delete', requireAuth, async (req, res) => {
-  await db.query('DELETE FROM meal_logs WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-  res.redirect('/nutricion');
-});
-
-// ---------- Aprendizaje ----------
-app.get('/estudios', requireAuth, async (req, res, next) => {
-  try {
-    const uid = req.session.userId;
-    const [courses, sessions, notes, materials, goals, agg] = await Promise.all([
-      db.query('SELECT * FROM courses WHERE user_id = ? ORDER BY created_at DESC LIMIT 100', [uid]),
-      db.query('SELECT * FROM study_sessions WHERE user_id = ? ORDER BY session_date DESC, id DESC LIMIT 8', [uid]),
-      db.query('SELECT * FROM learning_notes WHERE user_id = ? ORDER BY created_at DESC LIMIT 10', [uid]),
-      db.query('SELECT * FROM learning_materials WHERE user_id = ? ORDER BY created_at DESC LIMIT 10', [uid]),
-      db.query('SELECT * FROM learning_goals WHERE user_id = ? ORDER BY (due_date IS NULL), due_date ASC, id DESC LIMIT 100', [uid]),
-      // Totales calculados en la base: ya no se cargan todas las sesiones históricas solo para sumarlas.
-      db.query('SELECT COALESCE(SUM(minutes), 0) AS total, COALESCE(SUM(CASE WHEN session_date >= ? THEN minutes END), 0) AS wk' + [0, 1, 2, 3, 4, 5, 6].map((d) => `, COALESCE(SUM(CASE WHEN session_date >= ? AND WEEKDAY(session_date) = ${d} THEN minutes END), 0) AS d${d}`).join('') + ' FROM study_sessions WHERE user_id = ?', [mondayOf(new Date()), ...[0, 1, 2, 3, 4, 5, 6].map(() => mondayOf(new Date())), uid]),
-    ]);
-    const courseIds = courses.map((c) => c.id);
-    let lessonsByCourse = {};
-    if (courseIds.length) {
-      const lessons = await db.query(
-        `SELECT * FROM lessons WHERE course_id IN (${courseIds.map(() => '?').join(',')}) ORDER BY order_index ASC, id ASC`,
-        courseIds
-      );
-      lessons.forEach((l) => { (lessonsByCourse[l.course_id] = lessonsByCourse[l.course_id] || []).push(l); });
-    }
-    const totalMinutes = Number(agg[0].total);
-    const minutesThisWeek = Number(agg[0].wk);
-
-    const weekdayNames7 = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-    const minutesByWeekday = [0, 1, 2, 3, 4, 5, 6].map((d) => Number(agg[0]['d' + d]));
-
-    res.render('estudios', {
-      user: res.locals.user,
-      courses,
-      lessonsByCourse,
-      sessions,
-      notes,
-      materials,
-      goals,
-      totalMinutes,
-      minutesThisWeek,
-      weekdayNames7,
-      minutesByWeekday,
-      flash: req.query.flash || null,
-    });
-  } catch (err) { next(err); }
-});
-
-app.post('/estudios/cursos', requireAuth, async (req, res) => {
-  const { title, category } = req.body;
-  if (!title || !title.trim()) return res.redirect('/estudios');
-  await db.query('INSERT INTO courses (user_id, title, category) VALUES (?, ?, ?)', [req.session.userId, title.trim(), (category || '').trim() || null]);
-  res.redirect('/estudios?flash=' + encodeURIComponent('¡Curso creado! Agrega lecciones para ir marcando tu avance.'));
-});
-
-app.post('/estudios/cursos/:id/progreso', requireAuth, async (req, res) => {
-  const pct = Math.min(100, Math.max(0, parseInt(req.body.progressPct, 10) || 0));
-  await db.query('UPDATE courses SET progress_pct = ? WHERE id = ? AND user_id = ?', [pct, req.params.id, req.session.userId]);
-  res.redirect('/estudios');
-});
-
-app.post('/estudios/cursos/:id/estado', requireAuth, async (req, res) => {
-  const { status } = req.body;
-  if (!['activo', 'pausado', 'completado'].includes(status)) return res.redirect('/estudios');
-  await db.query('UPDATE courses SET status = ? WHERE id = ? AND user_id = ?', [status, req.params.id, req.session.userId]);
-  res.redirect('/estudios');
-});
-
-app.post('/estudios/cursos/:id/delete', requireAuth, async (req, res) => {
-  await db.query('DELETE FROM courses WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-  res.redirect('/estudios');
-});
-
-app.post('/estudios/cursos/:id/lecciones', requireAuth, async (req, res, next) => {
-  try {
-    const [course] = await db.query('SELECT id FROM courses WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-    if (!course) return next();
-    const { title } = req.body;
-    if (!title || !title.trim()) return res.redirect('/estudios');
-    await db.query('INSERT INTO lessons (course_id, title) VALUES (?, ?)', [course.id, title.trim()]);
-    res.redirect('/estudios');
-  } catch (err) { next(err); }
-});
-
-app.post('/estudios/lecciones/:id/toggle', requireAuth, async (req, res) => {
-  const [row] = await db.query(
-    'SELECT l.id FROM lessons l JOIN courses c ON c.id = l.course_id WHERE l.id = ? AND c.user_id = ?',
-    [req.params.id, req.session.userId]
-  );
-  if (row) {
-    await db.query('UPDATE lessons SET is_done = NOT is_done WHERE id = ?', [row.id]);
-    // El avance del curso sigue a sus lecciones (se puede ajustar a mano después).
-    await db.query(
-      'UPDATE courses c SET c.progress_pct = (SELECT ROUND(100 * SUM(l.is_done) / COUNT(*)) FROM lessons l WHERE l.course_id = c.id) WHERE c.id = (SELECT course_id FROM lessons WHERE id = ?) AND c.user_id = ?',
-      [row.id, req.session.userId]
-    );
-  }
-  res.redirect('/estudios');
-});
-
-app.post('/estudios/sesiones', requireAuth, async (req, res) => {
-  const { courseId, sessionDate, minutes, notes } = req.body;
-  const mins = parseInt(minutes, 10);
-  if (!Number.isFinite(mins) || mins <= 0) return res.redirect('/estudios');
-  await db.query(
-    'INSERT INTO study_sessions (user_id, course_id, session_date, minutes, notes) VALUES (?, ?, ?, ?, ?)',
-    [req.session.userId, courseId || null, sessionDate || new Date().toISOString().slice(0, 10), mins, (notes || '').trim() || null]
-  );
-  res.redirect('/estudios?flash=' + encodeURIComponent('¡Sesión registrada! Sigue así.'));
-});
-
-app.post('/estudios/sesiones/:id/delete', requireAuth, async (req, res) => {
-  await db.query('DELETE FROM study_sessions WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-  res.redirect('/estudios');
-});
-
-app.post('/estudios/notas', requireAuth, async (req, res) => {
-  const { title, body, courseId } = req.body;
-  if (!title || !title.trim()) return res.redirect('/estudios');
-  await db.query('INSERT INTO learning_notes (user_id, course_id, title, body) VALUES (?, ?, ?, ?)', [req.session.userId, courseId || null, title.trim(), (body || '').trim() || null]);
-  res.redirect('/estudios');
-});
-
-app.post('/estudios/notas/:id/delete', requireAuth, async (req, res) => {
-  await db.query('DELETE FROM learning_notes WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-  res.redirect('/estudios');
-});
-
-app.post('/estudios/materiales', requireAuth, async (req, res) => {
-  const { title, url, type, courseId } = req.body;
-  if (!title || !title.trim()) return res.redirect('/estudios');
-  await db.query('INSERT INTO learning_materials (user_id, course_id, title, url, type) VALUES (?, ?, ?, ?, ?)', [req.session.userId, courseId || null, title.trim(), (url || '').trim() || null, (type || '').trim() || null]);
-  res.redirect('/estudios');
-});
-
-app.post('/estudios/materiales/:id/delete', requireAuth, async (req, res) => {
-  await db.query('DELETE FROM learning_materials WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-  res.redirect('/estudios');
-});
-
-app.post('/estudios/objetivos', requireAuth, async (req, res) => {
-  const { title, description, courseId, startDate, dueDate } = req.body;
-  if (!title || !title.trim()) return res.redirect('/estudios');
-  await db.query(
-    'INSERT INTO learning_goals (user_id, course_id, title, description, start_date, due_date) VALUES (?, ?, ?, ?, ?, ?)',
-    [req.session.userId, courseId || null, title.trim(), (description || '').trim() || null, startDate || null, dueDate || null]
-  );
-  res.redirect('/estudios?flash=' + encodeURIComponent('¡Objetivo creado! Actualiza su progreso cuando avances.'));
-});
-
-app.post('/estudios/objetivos/:id/progreso', requireAuth, async (req, res) => {
-  const pct = Math.min(100, Math.max(0, parseInt(req.body.progressPct, 10) || 0));
-  await db.query('UPDATE learning_goals SET progress_pct = ? WHERE id = ? AND user_id = ?', [pct, req.params.id, req.session.userId]);
-  res.redirect('/estudios');
-});
-
-app.post('/estudios/objetivos/:id/estado', requireAuth, async (req, res) => {
-  const { status } = req.body;
-  if (!['activo', 'pausado', 'completado'].includes(status)) return res.redirect('/estudios');
-  await db.query('UPDATE learning_goals SET status = ? WHERE id = ? AND user_id = ?', [status, req.params.id, req.session.userId]);
-  res.redirect('/estudios');
-});
-
-app.post('/estudios/objetivos/:id/delete', requireAuth, async (req, res) => {
-  await db.query('DELETE FROM learning_goals WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-  res.redirect('/estudios');
-});
+require('./routes/nutricion')(app, routeCtx);
+require('./routes/estudios')(app, routeCtx);
 
 require('./lib/profile').mount(app, { requireAuth, db });
 
-require('./routes/documentos')(app);
-
-require('./routes/tareas')(app);
-
-require('./routes/calendario')(app);
-
-// ---------- Finanzas ----------
-app.get('/finanzas', requireAuth, async (req, res, next) => {
-  try {
-    const uid = req.session.userId;
-    const MONTHS_BACK = 5;
-    const months = [];
-    for (let i = MONTHS_BACK; i >= 0; i--) {
-      const d = new Date();
-      d.setMonth(d.getMonth() - i);
-      months.push(d.toISOString().slice(0, 7));
-    }
-    const month = months[MONTHS_BACK];
-    const prevMonthDate = new Date();
-    prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
-    const prevMonth = prevMonthDate.toISOString().slice(0, 7);
-
-    // Todo el cálculo (mes, mes anterior, 6 meses, categorías) se hace en SQL con índices:
-    // antes se traían TODOS los movimientos del usuario y se sumaban en JavaScript.
-    // La lista muestra los más recientes; "?todo=1" carga el historial completo.
-    const showAll = req.query.todo === '1';
-    const LIST_LIMIT = 120;
-    const [monthRows, catRows, [{ n: totalTx }], transactions, budgets, monthSpent] = await Promise.all([
-      db.query("SELECT DATE_FORMAT(tx_date, '%Y-%m') AS m, type, SUM(amount) AS s FROM transactions WHERE user_id = ? AND tx_date >= ? GROUP BY m, type", [uid, months[0] + '-01']),
-      db.query("SELECT category, SUM(amount) AS s FROM transactions WHERE user_id = ? AND type = 'gasto' GROUP BY category", [uid]),
-      db.query('SELECT COUNT(*) AS n FROM transactions WHERE user_id = ?', [uid]),
-      db.query(`SELECT * FROM transactions WHERE user_id = ? ORDER BY tx_date DESC, id DESC${showAll ? '' : ' LIMIT ' + LIST_LIMIT}`, [uid]),
-      db.query('SELECT * FROM budgets WHERE user_id = ? ORDER BY category', [uid]),
-      db.query("SELECT category, SUM(amount) AS s FROM transactions WHERE user_id = ? AND type = 'gasto' AND tx_date >= ? AND tx_date < ? GROUP BY category", [uid, month + '-01', nextMonthStart(month)]),
-    ]);
-    const sumOf = (m, type) => Number((monthRows.find((r) => r.m === m && r.type === type) || {}).s) || 0;
-    const income = sumOf(month, 'ingreso');
-    const expense = sumOf(month, 'gasto');
-    const prevIncome = sumOf(prevMonth, 'ingreso');
-    const prevExpense = sumOf(prevMonth, 'gasto');
-    const pctChange = (cur, prev) => (!prev ? null : Math.round(((cur - prev) / prev) * 100));
-    const monthlySeries = months.map((m) => {
-      const inc = sumOf(m, 'ingreso');
-      const exp = sumOf(m, 'gasto');
-      const [y, mm] = m.split('-');
-      return { label: `${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][Number(mm) - 1]} ${y.slice(2)}`, income: inc, expense: exp, balance: inc - exp };
-    });
-
-    const catTotals = {};
-    catRows.forEach((r) => { catTotals[r.category] = Number(r.s) || 0; });
-    const spentByCategory = {};
-    monthSpent.forEach((r) => { spentByCategory[r.category] = Number(r.s) || 0; });
-    const budgetRows = budgets.map((b) => ({ ...b, spent: spentByCategory[b.category] || 0 }));
-
-    res.render('finanzas', {
-      user: res.locals.user,
-      transactions,
-      catTotals,
-      totalTx,
-      showAll,
-      income,
-      expense,
-      balance: income - expense,
-      incomeChangePct: pctChange(income, prevIncome),
-      expenseChangePct: pctChange(expense, prevExpense),
-      balanceChangePct: pctChange(income - expense, prevIncome - prevExpense),
-      monthlySeries,
-      budgetRows,
-      flash: req.query.flash || null,
-    });
-  } catch (err) { next(err); }
-});
-
-app.post('/finanzas/presupuesto', requireAuth, async (req, res) => {
-  const { category, monthlyLimit } = req.body;
-  const limit = parseFloat(monthlyLimit);
-  if (!category || !category.trim() || !Number.isFinite(limit) || limit <= 0) return res.redirect('/finanzas');
-  await db.query(
-    'INSERT INTO budgets (user_id, category, monthly_limit) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE monthly_limit = VALUES(monthly_limit)',
-    [req.session.userId, category.trim(), limit]
-  );
-  res.redirect('/finanzas?flash=' + encodeURIComponent('¡Presupuesto guardado! Te mostraremos cuánto llevas gastado.'));
-});
-
-app.post('/finanzas/presupuesto/:id/delete', requireAuth, async (req, res) => {
-  await db.query('DELETE FROM budgets WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-  res.redirect('/finanzas');
-});
-
-app.post('/finanzas', requireAuth, async (req, res) => {
-  const { type, amount, category, description, txDate } = req.body;
-  const amt = parseFloat(amount);
-  if (!['ingreso', 'gasto'].includes(type) || !Number.isFinite(amt) || amt <= 0 || !category || !category.trim()) {
-    return res.redirect('/finanzas');
-  }
-  await db.query(
-    'INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, ?, ?, ?, ?, ?)',
-    [req.session.userId, type, amt, category.trim(), (description || '').trim() || null, txDate || new Date().toISOString().slice(0, 10)]
-  );
-  res.redirect('/finanzas?flash=' + encodeURIComponent('¡Movimiento registrado! Ya puedes verlo en tus movimientos y estadísticas.'));
-});
-
-app.post('/finanzas/:id/delete', requireAuth, async (req, res) => {
-  await db.query('DELETE FROM transactions WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
-  res.redirect('/finanzas');
-});
-
-require('./routes/salud')(app);
+require('./routes/documentos')(app, routeCtx);
+require('./routes/tareas-calendario')(app, routeCtx);
+require('./routes/finanzas')(app, routeCtx);
+require('./routes/salud')(app, routeCtx);
 
 const MODULES = {
   fitness: { title: 'Fitness', titleExample: 'Salir a correr 30 minutos', subtitle: 'Tus entrenamientos y actividad física', icon: '<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>', titleLabel: 'Actividad', categoryLabel: 'Tipo', categoryPlaceholder: 'Cardio, Fuerza, Yoga...', dateLabel: 'Fecha', numberLabel: 'Duración (min)', numberStep: '1' },
@@ -1130,7 +902,7 @@ app.get('/tienda/:id', requireAuth, async (req, res, next) => {
       product,
       pack,
       mpEnabled: !!ss.mercadopago_access_token,
-      ppEnabled: !!(ss.paypal_client_id && ss.paypal_secret),
+      ppEnabled: !!(ss.paypal_client_id && ss.paypal_secret) && payments.paypalSupports(product.currency),
       error: req.query.error || null,
     });
   } catch (err) { next(err); }
@@ -1147,7 +919,18 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
     }
 
     const provider = req.body.provider;
+    const back = (msg) => res.redirect(`/tienda/${product.id}?error=` + encodeURIComponent(msg));
+    if (provider !== 'mercadopago' && provider !== 'paypal') return back('Método de pago no válido');
+    // Ya lo tiene: no se cobra dos veces.
+    const [owned] = await db.query('SELECT id FROM purchases WHERE user_id = ? AND product_id = ?', [req.session.userId, product.id]);
+    if (owned) return res.redirect('/mis-compras?flash=' + encodeURIComponent('Ya tienes este producto.'));
+    if (provider === 'paypal' && !payments.paypalSupports(product.currency)) return back('PayPal no admite pagos en ' + product.currency + '. Paga con Mercado Pago.');
     const ss = await settings.getAllSettings();
+    if (provider === 'mercadopago' && !ss.mercadopago_access_token) return back('Mercado Pago no está configurado todavía');
+    if (provider === 'paypal' && !(ss.paypal_client_id && ss.paypal_secret)) return back('PayPal no está configurado todavía');
+    // Evita llenar la tabla de órdenes pendientes (reintentos o abuso).
+    const [pend] = await db.query("SELECT COUNT(*) AS n FROM orders WHERE user_id = ? AND status = 'pendiente' AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)", [req.session.userId]);
+    if (Number(pend.n) >= 10) return back('Tienes varios pagos en curso. Espera unos minutos e inténtalo de nuevo.');
     const amount = product.price_cents / 100;
     const orderResult = await db.query(
       'INSERT INTO orders (user_id, product_id, provider, amount_cents, currency, status) VALUES (?, ?, ?, ?, ?, ?)',
@@ -1157,7 +940,6 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
     const base = baseUrl(req);
 
     if (provider === 'mercadopago') {
-      if (!ss.mercadopago_access_token) return res.redirect(`/tienda/${product.id}?error=` + encodeURIComponent('Mercado Pago no está configurado todavía'));
       const pref = await payments.createMercadoPagoPreference({
         accessToken: ss.mercadopago_access_token,
         title: product.title,
@@ -1173,7 +955,6 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
     }
 
     if (provider === 'paypal') {
-      if (!ss.paypal_client_id || !ss.paypal_secret) return res.redirect(`/tienda/${product.id}?error=` + encodeURIComponent('PayPal no está configurado todavía'));
       const ppOrder = await payments.createPaypalOrder({
         clientId: ss.paypal_client_id,
         secret: ss.paypal_secret,
@@ -1189,41 +970,51 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
       return res.redirect(approveLink ? approveLink.href : `/tienda/${product.id}?error=` + encodeURIComponent('No se pudo iniciar el pago con PayPal'));
     }
 
-    return res.redirect(`/tienda/${product.id}?error=` + encodeURIComponent('Método de pago no válido'));
+    return back('Método de pago no válido');
   } catch (err) {
     console.error('Error iniciando compra:', err.message);
     return res.redirect(`/tienda/${req.params.id}?error=` + encodeURIComponent('No se pudo iniciar el pago. Intenta de nuevo.'));
   }
 });
 
+const checkoutOk = (res, product) => res.redirect((product && product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
+
 app.get('/checkout/retorno/mercadopago', requireAuth, async (req, res, next) => {
   try {
     const { payment_id, external_reference, status } = req.query;
     const orderId = Number(external_reference);
-    const [order] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ?', [orderId, req.session.userId]);
+    const [order] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ? AND provider = ?', [orderId, req.session.userId, 'mercadopago']);
     if (!order) return res.redirect('/tienda?error=' + encodeURIComponent('Orden no encontrada'));
-    if (order.status === 'pagado') return res.redirect('/mis-compras?flash=' + encodeURIComponent('Compra confirmada'));
-
     const ss = await settings.getAllSettings();
+    if (order.status === 'pagado') {
+      // Ya cobrada: si por un fallo anterior no se entregó, se entrega ahora (idempotente).
+      const r = await orders.settleOrder(orderId, null);
+      return r.ok ? checkoutOk(res, r.product) : res.redirect('/tienda?error=' + encodeURIComponent(r.error));
+    }
     if (payment_id && ss.mercadopago_access_token) {
       const payment = await payments.getMercadoPagoPayment({ accessToken: ss.mercadopago_access_token, paymentId: payment_id });
-      if (payment.status === 'approved') {
-        await db.query("UPDATE orders SET status = 'pagado', provider_ref = ?, paid_at = NOW() WHERE id = ?", [String(payment_id), orderId]);
-        const [product] = await db.query('SELECT * FROM products WHERE id = ?', [order.product_id]);
-        if (product) await store.grantPurchase(req.session.userId, product, orderId);
-        return res.redirect((product && product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
+      // El pago debe ser de ESTA orden (referencia, moneda y monto), no cualquier pago aprobado.
+      const bad = orders.checkMercadoPagoPayment(payment, order);
+      if (!bad) {
+        const r = await orders.settleOrder(orderId, payment_id);
+        return r.ok ? checkoutOk(res, r.product) : res.redirect('/tienda?error=' + encodeURIComponent(r.error));
       }
+      if (payment.status === 'approved') return res.redirect('/tienda?error=' + encodeURIComponent(bad));
     }
-    return res.redirect('/tienda?error=' + encodeURIComponent(`El pago quedó en estado: ${status || 'pendiente'}`));
+    return res.redirect('/tienda?error=' + encodeURIComponent(`El pago quedó en estado: ${String(status || 'pendiente').slice(0, 30)}`));
   } catch (err) { next(err); }
 });
 
 app.get('/checkout/retorno/paypal', requireAuth, async (req, res, next) => {
   try {
     const orderId = Number(req.query.order);
-    const [order] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ?', [orderId, req.session.userId]);
+    const [order] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ? AND provider = ?', [orderId, req.session.userId, 'paypal']);
     if (!order) return res.redirect('/tienda?error=' + encodeURIComponent('Orden no encontrada'));
-    if (order.status === 'pagado') return res.redirect('/mis-compras?flash=' + encodeURIComponent('Compra confirmada'));
+    if (order.status === 'pagado') {
+      const r = await orders.settleOrder(orderId, null);
+      return r.ok ? checkoutOk(res, r.product) : res.redirect('/tienda?error=' + encodeURIComponent(r.error));
+    }
+    if (!order.provider_ref) return res.redirect('/tienda?error=' + encodeURIComponent('El pago no se completó'));
 
     const ss = await settings.getAllSettings();
     const capture = await payments.capturePaypalOrder({
@@ -1232,36 +1023,33 @@ app.get('/checkout/retorno/paypal', requireAuth, async (req, res, next) => {
       mode: ss.paypal_mode || 'sandbox',
       orderId: order.provider_ref,
     });
-    if (capture.status === 'COMPLETED') {
-      await db.query("UPDATE orders SET status = 'pagado', paid_at = NOW() WHERE id = ?", [orderId]);
-      const [product] = await db.query('SELECT * FROM products WHERE id = ?', [order.product_id]);
-      if (product) await store.grantPurchase(req.session.userId, product, orderId);
-      return res.redirect((product && product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
-    }
-    return res.redirect('/tienda?error=' + encodeURIComponent('El pago no se completó'));
+    const bad = orders.checkPaypalCapture(capture, order);
+    if (bad) return res.redirect('/tienda?error=' + encodeURIComponent(bad));
+    const r = await orders.settleOrder(orderId, order.provider_ref);
+    return r.ok ? checkoutOk(res, r.product) : res.redirect('/tienda?error=' + encodeURIComponent(r.error));
   } catch (err) { next(err); }
 });
 
 app.post('/webhooks/mercadopago', async (req, res) => {
   try {
     const paymentId = req.query['data.id'] || (req.body && req.body.data && req.body.data.id);
-    if (!paymentId) return res.sendStatus(200);
+    if (!paymentId || !/^\d{1,20}$/.test(String(paymentId))) return res.sendStatus(200);
     const accessToken = await settings.getSetting('mercadopago_access_token');
     if (!accessToken) return res.sendStatus(200);
     const payment = await payments.getMercadoPagoPayment({ accessToken, paymentId });
     const orderId = Number(payment.external_reference);
     if (payment.status === 'approved' && orderId) {
-      const [order] = await db.query('SELECT * FROM orders WHERE id = ?', [orderId]);
-      if (order && order.status !== 'pagado') {
-        await db.query("UPDATE orders SET status = 'pagado', provider_ref = ?, paid_at = NOW() WHERE id = ?", [String(paymentId), orderId]);
-        const [product] = await db.query('SELECT * FROM products WHERE id = ?', [order.product_id]);
-        if (product) await store.grantPurchase(order.user_id, product, orderId);
+      const [order] = await db.query("SELECT * FROM orders WHERE id = ? AND provider = 'mercadopago'", [orderId]);
+      if (order && !orders.checkMercadoPagoPayment(payment, order)) {
+        const r = await orders.settleOrder(orderId, paymentId);
+        if (!r.ok) console.error('Webhook MP: orden', orderId, r.error);
       }
     }
     res.sendStatus(200);
   } catch (err) {
+    // 500 (no 200): Mercado Pago reintenta el aviso más tarde; con 200 se perdería la compra.
     console.error('Error en webhook de Mercado Pago:', err.message);
-    res.sendStatus(200);
+    res.sendStatus(500);
   }
 });
 
@@ -1299,36 +1087,49 @@ app.get('/:mod', requireAuth, async (req, res, next) => {
   const cfg = MODULES[req.params.mod];
   if (!cfg) return next();
   try {
+    // Lista acotada a los 150 registros más recientes; "?todo=1" carga el historial. Los totales salen de un COUNT.
+    const showAll = req.query.todo === '1';
     const items = await db.query(
-      'SELECT * FROM module_items WHERE user_id = ? AND module = ? ORDER BY item_date IS NULL, item_date DESC, id DESC',
+      'SELECT * FROM module_items WHERE user_id = ? AND module = ? ORDER BY item_date IS NULL, item_date DESC, id DESC' + (showAll ? '' : ' LIMIT 150'),
       [req.session.userId, req.params.mod]
     );
+    let hiddenItems = 0;
+    if (!showAll && items.length === 150) {
+      const [c] = await db.query('SELECT COUNT(*) n FROM module_items WHERE user_id = ? AND module = ?', [req.session.userId, req.params.mod]);
+      hiddenItems = Math.max(Number(c.n) - items.length, 0);
+    }
     let burn = null;
     if (req.params.mod === 'fitness') {
       const wk = res.locals.user && res.locals.user.weight_kg;
-      const weekAgo = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+      const weekAgo = dates.addDays(dates.localToday(), -6);
       burn = { week: 0, today: 0, defaultWeight: !(Number(wk) > 20) };
-      const today = new Date().toISOString().slice(0, 10);
-      items.forEach((it) => {
-        const b = health.estimateBurn((it.title || '') + ' ' + (it.category || ''), it.number_value, wk);
-        it.kcal = b.kcal;
-        const d = (it.item_date || it.created_at) ? new Date(it.item_date || it.created_at).toISOString().slice(0, 10) : '';
-        if (b.kcal && d >= weekAgo) burn.week += b.kcal;
-        if (b.kcal && d === today) burn.today += b.kcal;
+      const today = dates.localToday();
+      const kcalOf = (it) => health.estimateBurn((it.title || '') + ' ' + (it.category || ''), it.number_value, wk).kcal;
+      items.forEach((it) => { it.kcal = kcalOf(it); });
+      // el gasto calórico de la semana se calcula con los registros de los últimos 7 días, no solo con la lista visible
+      const recent = hiddenItems
+        ? await db.query('SELECT * FROM module_items WHERE user_id = ? AND module = ? AND (item_date >= ? OR (item_date IS NULL AND created_at >= ?)) LIMIT 500', [req.session.userId, req.params.mod, weekAgo, weekAgo])
+        : items;
+      recent.forEach((it) => {
+        const kcal = it.kcal !== undefined ? it.kcal : kcalOf(it);
+        const d = it.item_date ? String(it.item_date).slice(0, 10) : (it.created_at ? dates.localToday(new Date(it.created_at)) : '');
+        if (kcal && d >= weekAgo) burn.week += kcal;
+        if (kcal && d === today) burn.today += kcal;
       });
     }
-    res.render('module', { user: res.locals.user, mod: req.params.mod, cfg, items, burn, flash: req.query.flash || null });
+    res.render('module', { user: res.locals.user, mod: req.params.mod, cfg, items, burn, hiddenItems, flash: req.query.flash || null });
   } catch (err) { next(err); }
 });
 
 app.post('/:mod', requireAuth, async (req, res, next) => {
   const cfg = MODULES[req.params.mod];
   if (!cfg) return next();
-  const { title, category, itemDate, numberValue, notes } = req.body;
-  if (!title || !title.trim()) return res.redirect('/' + req.params.mod);
+  const { category, itemDate, numberValue, notes } = req.body;
+  const title = V.text(req.body.title, { max: 255, label: 'El título' });
+  if (!title) return res.redirect('/' + req.params.mod);
   await db.query(
     'INSERT INTO module_items (user_id, module, title, category, item_date, number_value, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [req.session.userId, req.params.mod, title.trim(), (category || '').trim() || null, itemDate || null, (numberValue === '' || numberValue === undefined) ? null : numberValue, (notes || '').trim() || null]
+    [req.session.userId, req.params.mod, title, V.text(category, { max: 120, label: 'La categoría' }), V.date(itemDate), V.num(numberValue), V.text(notes, { max: 500, label: 'Las notas' })]
   );
   res.redirect('/' + req.params.mod + '?flash=' + encodeURIComponent('¡Registro guardado! Ya aparece en tu historial.'));
 });
@@ -1345,6 +1146,12 @@ function friendly(req, res, status, title, text) {
 }
 app.use((req, res) => friendly(req, res, 404, 'No encontramos esa página', 'Puede que el enlace esté mal escrito o que la página ya no exista.'));
 app.use((err, req, res, next) => {
+  // Entrada inválida de un formulario: se vuelve a la página de origen con el motivo (no es un error del servidor).
+  if (err instanceof V.InputError && !res.headersSent && req.method === 'POST') {
+    let back = '/dashboard';
+    try { const r = req.get('referer'); if (r) back = new URL(r).pathname; } catch { /* sin referer */ }
+    return res.redirect(back + '?flash=' + encodeURIComponent(err.message));
+  }
   const id = crypto.randomBytes(3).toString('hex');
   console.error('[error ' + id + ']', req.method, req.originalUrl, err);
   if (res.headersSent) return next(err);
@@ -1353,12 +1160,14 @@ app.use((err, req, res, next) => {
 
 db.ping()
   .then(() => db.migrate())
+  .then(() => settings.encryptExisting().catch((e) => console.error('[seguridad] cifrado de credenciales:', e.message)))
   .then(() => require('./lib/plans').seedOnce().catch((e) => console.error('[planes] catálogo', e.message)))
   .then(() => {
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`NEXORA escuchando en http://localhost:${PORT}`);
       notify.startScheduler();
     });
+    require('./lib/lifecycle').shutdownOnSignals(server, 'nexora', () => db.getPool().end());
   })
   .catch((err) => {
     console.error('No se pudo conectar a la base de datos:', err.message);

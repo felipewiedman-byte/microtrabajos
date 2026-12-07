@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head><%- include('partials/head', { pageTitle: 'Administradores — Panel NEXORA' }) %></head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'administradores', admin }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1100px]">
+  <h1 class="text-[22px] font-extrabold mb-5">Administradores</h1>
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-x-auto mb-6">
+    <table class="w-full text-[12.5px]">
+      <thead><tr class="text-left text-slate-400 text-[10.5px] uppercase font-bold border-b border-slate-100"><th class="px-4 py-3">Nombre</th><th class="px-4 py-3">Correo</th><th class="px-4 py-3">Desde</th><th class="px-4 py-3"></th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        <% admins.forEach(function (a) { %>
+        <tr>
+          <td class="px-4 py-3 font-semibold"><%= a.name %><% if (admin && a.id === admin.id) { %> <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 ml-1">Tú</span><% } %></td>
+          <td class="px-4 py-3 text-slate-500"><%= a.email %></td>
+          <td class="px-4 py-3 text-slate-500"><%= new Date(a.created_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) %></td>
+          <td class="px-4 py-3">
+            <% if (!admin || a.id !== admin.id) { %>
+            <form method="post" action="/administradores/<%= a.id %>/eliminar" onsubmit="return confirm('¿Eliminar a este administrador? Se cerrarán sus sesiones.')">
+              <button class="text-[12px] font-bold text-rose-500" type="submit">Eliminar</button>
+            </form>
+            <% } %>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <form method="post" action="/administradores" class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col gap-3">
+      <h2 class="font-bold text-[15px]">Agregar un administrador</h2>
+      <input type="text" name="name" required maxlength="120" placeholder="Nombre" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      <input type="email" name="email" required maxlength="190" placeholder="correo@admin.com" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      <input type="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="Contraseña (8 a 72 caracteres)" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      <button class="bg-[#246bfd] text-white font-bold text-[13.5px] px-4 py-2.5 rounded-lg" type="submit">Crear administrador</button>
+    </form>
+    <form method="post" action="/administradores/clave" class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col gap-3">
+      <h2 class="font-bold text-[15px]">Cambiar mi contraseña</h2>
+      <input type="password" name="actual" required autocomplete="current-password" placeholder="Contraseña actual" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      <input type="password" name="nueva" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="Contraseña nueva" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      <input type="password" name="repetir" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="Repite la contraseña nueva" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      <button class="bg-slate-800 text-white font-bold text-[13.5px] px-4 py-2.5 rounded-lg" type="submit">Actualizar contraseña</button>
+    </form>
+  </div>
+  </div>
+</div>
+</body>
+</html>

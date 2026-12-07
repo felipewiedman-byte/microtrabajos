@@ -23,6 +23,24 @@ async function query(sql, params) {
   return rows;
 }
 
+// Ejecuta fn(q) dentro de UNA transacción: q(sql, params) usa la misma conexión.
+// Si fn lanza un error se hace ROLLBACK (nada queda a medias); si termina, COMMIT.
+async function transaction(fn) {
+  const conn = await getPool().getConnection();
+  try {
+    await conn.beginTransaction();
+    const q = async (sql, params) => { const [rows] = await conn.execute(sql, params); return rows; };
+    const out = await fn(q);
+    await conn.commit();
+    return out;
+  } catch (err) {
+    try { await conn.rollback(); } catch { /* la conexión ya se perdió */ }
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
 async function ping() {
   await query('SELECT 1');
 }
@@ -322,6 +340,17 @@ const MIGRATIONS = [
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
 
+  // Registro de acciones del panel admin (quién hizo qué y sobre qué): suspender, borrar, otorgar, reparar, borrar productos.
+  `CREATE TABLE IF NOT EXISTS admin_audit (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    admin_id INT NULL,
+    action VARCHAR(40) NOT NULL,
+    target VARCHAR(120) NULL,
+    detail VARCHAR(255) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_admin_audit_created (created_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS households (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(80) NOT NULL,
@@ -510,6 +539,7 @@ const EXTRA_COLUMNS = [
   { table: 'meal_logs', name: 'kcal', ddl: 'ADD COLUMN kcal INT NULL' },
   { table: 'household_items', name: 'notified', ddl: 'ADD COLUMN notified TINYINT(1) NOT NULL DEFAULT 0' },
   { table: 'household_items', name: 'reminded_for', ddl: 'ADD COLUMN reminded_for DATE NULL' },
+  { table: 'sessions', name: 'user_id', ddl: 'ADD COLUMN user_id INT NULL' },
 ];
 
 // Índices compuestos (user_id + fecha/estado): las consultas filtran por usuario
@@ -526,6 +556,7 @@ const INDEXES = [
   { table: 'courses', name: 'idx_courses_user_created', cols: 'user_id, created_at' },
   { table: 'recipes', name: 'idx_recipes_user_created', cols: 'user_id, created_at' },
   { table: 'orders', name: 'idx_orders_user_status', cols: 'user_id, status' },
+  { table: 'sessions', name: 'idx_sessions_user', cols: 'user_id' },
 ];
 
 // Añade las columnas que falten en `table` (migración aditiva, idempotente).
@@ -570,4 +601,4 @@ async function migrate() {
   }
 }
 
-module.exports = { getPool, query, ping, migrate };
+module.exports = { getPool, query, transaction, ping, migrate };

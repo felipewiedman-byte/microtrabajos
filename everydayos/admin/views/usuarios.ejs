@@ -8,9 +8,23 @@
   <h1 class="text-[22px] font-extrabold mb-5">Usuarios de NEXORA</h1>
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
+  <div class="flex flex-col lg:flex-row gap-3 mb-4">
+    <form method="get" class="flex gap-2 flex-1">
+      <input name="q" value="<%= q %>" placeholder="Buscar por nombre o correo" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[13px]">
+      <button class="bg-[#2457d6] text-white font-semibold text-[13px] px-4 rounded-lg" type="submit">Buscar</button>
+    </form>
+    <form method="post" action="/usuarios/otorgar" class="flex flex-wrap gap-2 items-center">
+      <input name="email" type="email" required placeholder="Correo del usuario" class="rounded-lg border border-slate-200 px-3 py-2 text-[13px] w-52">
+      <select name="product_id" required class="rounded-lg border border-slate-200 px-3 py-2 text-[13px] max-w-[220px]">
+        <% products.forEach(function (p) { %><option value="<%= p.id %>"><%= p.title %></option><% }); %>
+      </select>
+      <button class="bg-emerald-600 text-white font-semibold text-[13px] px-4 py-2 rounded-lg" type="submit">Otorgar producto</button>
+    </form>
+  </div>
+
   <% if (!users.length) { %>
     <div class="bg-white rounded-xl shadow-sm p-10 text-center border border-slate-100">
-      <p class="text-slate-400 text-[13px]">Todavía no hay usuarios registrados.</p>
+      <p class="text-slate-400 text-[13px]">No hay usuarios que coincidan.</p>
     </div>
   <% } else { %>
   <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-x-auto">
@@ -39,7 +53,8 @@
             <form method="post" action="/usuarios/<%= u.id %>/suspender" class="inline">
               <button class="text-[12px] font-bold text-amber-600 mr-3" type="submit"><%= u.is_suspended ? 'Reactivar' : 'Suspender' %></button>
             </form>
-            <form method="post" action="/usuarios/<%= u.id %>/eliminar" class="inline" onsubmit="return confirm('¿Eliminar esta cuenta y todos sus datos? Esta acción no se puede deshacer.')">
+            <form method="post" action="/usuarios/<%= u.id %>/eliminar" class="inline" onsubmit="var e = prompt('Se eliminará la cuenta, sus datos y sus archivos. No se puede deshacer.\nEscribe el correo de la cuenta para confirmar:'); if (!e) return false; this.confirm_email.value = e;">
+              <input type="hidden" name="confirm_email" value="">
               <button class="text-[12px] font-bold text-rose-500" type="submit">Eliminar</button>
             </form>
           </td>
@@ -48,6 +63,7 @@
       </tbody>
     </table>
   </div>
+  <%- include('partials/pager', { page, pages, total, query: { q } }) %>
   <% } %>
   </div>
 </div>

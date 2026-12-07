@@ -21,7 +21,7 @@
   %>
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 fade-up">
     <% [
-      { l: 'Total de registros', v: items.length, c: '#246bfd', bg: '#e9f0ff', sub: 'desde que empezaste' },
+      { l: 'Total de registros', v: items.length + (typeof hiddenItems !== 'undefined' ? hiddenItems : 0), c: '#246bfd', bg: '#e9f0ff', sub: 'desde que empezaste' },
       { l: 'Este mes', v: thisMonthCount, c: '#059669', bg: '#e5f8ee', sub: thisMonthCount ? 'vas sumando' : 'Aún nada este mes' },
       { l: 'Categorías', v: catSet.size, c: '#7c3aed', bg: '#f3eeff', sub: 'formas de organizarte' },
       { l: cfg.numberLabel ? ('Promedio · ' + cfg.numberLabel) : 'Último registro', v: cfg.numberLabel ? numAvg : 0, c: '#d97706', bg: '#fff4e0', sub: cfg.numberLabel ? ('Suma total: ' + numTotal.toLocaleString('es-CO')) : (items[0] && items[0].title ? String(items[0].title).slice(0, 28) : '—'), txt: !cfg.numberLabel },
@@ -97,6 +97,9 @@
         <form method="post" action="/<%= mod %>/<%= it.id %>/delete"><button class="text-[12px] text-slate-400 hover:text-rose-600 font-semibold px-2" type="submit">Eliminar</button></form>
       </div>
     <% }); %>
+    <% if (typeof hiddenItems !== 'undefined' && hiddenItems > 0) { %>
+      <a href="/<%= mod %>?todo=1" class="block text-center text-[12px] font-semibold text-[#2457d6] hover:bg-blue-50 rounded-md py-2 mt-2 transition">Ver los <%= hiddenItems %> registros anteriores</a>
+    <% } %>
   </div>
   <% if (items.length) {
        const catCounts = {};
