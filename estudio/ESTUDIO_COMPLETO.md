@@ -276,6 +276,384 @@ Sin entrar todavía en la argumentación filosófica del capítulo 8, el episodi
 4. **Autenticidad.** ¿Qué queda de la autoridad de un texto cuando alguien puede haberlo alterado sin que nadie lo advierta? La parte VI responde con una duda; la tradición islámica responde con el desarrollo de una ciencia de la transmisión.
 
 Un último punto de método. La novela no pretende ser una fuente sobre el episodio, y sería un error usarla como tal. Pero tampoco puede decirse que lo trate arbitrariamente: usa la forma de la tradición discutida (la recitación, la retractación, el consuelo del versículo) y la desplaza de lugar, la inserta en un encuadre onírico y le añade una pregunta que las fuentes no formulan. De esas operaciones —desplazamiento, encuadre, pregunta— depende gran parte de lo que sus críticos y sus defensores han dicho, y es lo que se examinará en el capítulo 9.
+## Capítulo 5. Los personajes y sus dimensiones simbólicas
+
+Un personaje de esta novela es, casi siempre, tres cosas a la vez: una persona con biografía, una función dentro de la estructura de dobles y un nombre que remite a algo fuera del libro. Conviene distinguir los tres planos, porque la crítica tiende a saltar del primero al tercero y a tratar el nombre como si fuera la clave del personaje. La advertencia del propio texto, citada en el capítulo 2, sigue valiendo: «Nuestros nombres se encuentran, se separan y vuelven a encontrarse… pero la persona que va con el nombre no es la misma».
+
+### 5.1 Gibreel Farishta
+
+**Lo que el texto dice.** Nació como Ismail Najmuddin en Poona y creció en Bombay. El nombre de nacimiento remite al niño del sacrificio de Ibrahim, y Najmuddin significa «estrella de la fe»; el seudónimo, «Gibreel Farishta», combina el nombre árabe del arcángel con la palabra persa para «ángel», y el texto atribuye su origen a la madre, Naima, que lo llamaba *farishta* por ser un niño bueno «más que el oro». De adolescente fue *dabbawalla*, repartidor de almuerzos, como su padre. Tras la muerte de la madre, atropellada por un autobús, y la del padre, que murió corriendo, lo acogió el secretario del gremio, Mhatre. Se convirtió en la mayor estrella del cine indio durante quince años, especializado en «películas teológicas», en las que encarnó a Krishna, a Buda y a otras divinidades del subcontinente. Cuando cae del avión tiene casi cuarenta años y una enfermedad reciente, que el texto llama «Virus Fantasma» y «Mal Misterioso».
+
+La novela insiste en que su fe es doble y torcida. Es un hombre cuyo oficio ha sido representar a los dioses y que, sin embargo, teme dormir. Su historia de amor con Alleluia (Allie) Cone, hija de Otto y Alicja Cone y escaladora, se rompe por los celos que él descubre en sí mismo, y su delirio avanza hasta convencerse de que es de verdad el arcángel: «el Ángel de la Revelación, el más preeminente de todos (ahora que había caído Shaitan)». En la parte VII se arma con una trompeta a la que bautiza *Azraeel*, nombre del ángel de la muerte, y declara ser «la mano derecha de Dios»; los dependientes de la tienda donde la compra ven una luz detrás de su cabeza.
+
+**Lectura simbólica.** El personaje es la figura de la creencia sin mediación y, por ello, de su peligro. Su oficio de actor le permitió representar lo divino sin irreverencia; su enfermedad le quita la distancia entre el actor y el papel, y la novela retrata esa pérdida. Cabe inferir que el texto no ofrece una explicación única de su locura: cada lectura (trastorno psíquico, vocación genuina, proyección del deseo) encuentra apoyo, y esa indecisión es deliberada. Que sea además el soñador de las narraciones sobre Mahound convierte su estado mental en una cuestión de método: el lector no puede juzgar el valor de lo soñado sin juzgar al que sueña.
+
+**Lo que no se puede afirmar.** No hay prueba textual de que Gibreel represente a Mahoma ni de que deba leerse como una caricatura de ningún creyente real. Es un actor indio enfermo que cree algo, y su creencia termina en violencia y en suicidio.
+
+### 5.2 Saladin Chamcha (Salahuddin)
+
+**Lo que el texto dice.** Hijo de Changez Chamchawala, empresario bombayita, emigró a Inglaterra, adoptó el apellido abreviado y trabaja como actor de doblaje, «el Hombre de las Mil Voces». Para su carrera ha cultivado un acento y una conducta inglesas: prefiere el bombín, el traje gris y las canciones de James Thomson (la letra que canta en la caída es «Rule, Britannia», que el texto atribuye a Thomson). Está casado con Pamela Lovelace, inglesa, y tiene relación profesional con Hal Valance, creador del *Show de los Aliens*. Cuando los dos sobreviven a la caída, a Saladin le crecen cuernos y pezuñas; la policía lo trata como un inmigrante ilegal, lo detiene y lo maltrata, y su mutación acaba justificándose, dentro del libro, por la forma en que lo ven los demás. En la parte IX, ya como Salahuddin, vuelve a su nombre original y a su ciudad natal, se reconcilia con el pasado y termina con Zeeny Vakil.
+
+**Lectura simbólica.** Es el personaje de la mímica: ha fabricado un yo con voces ajenas. Su diablura corporal tiene un lado satírico claro, porque el libro hace de él la encarnación de un prejuicio (el inmigrante como monstruo) y luego pregunta qué parte de esa imagen le pertenece. Que el diablo de la novela sea el más civilizado de los dos y el ángel el más peligroso es una inversión consciente. El texto formula la inversión y no la comenta.
+
+**Dudas.** Que su cuerpo llegue a ser de verdad el de un demonio o que sea la proyección de la mirada hostil de los demás no se resuelve en el texto, que presenta la transformación con la misma literalidad con la que presenta los milagros de Gibreel.
+
+### 5.3 La pareja
+
+Los dos protagonistas se oyen en la caída aunque físicamente no podrían, se abrazan «cabeza con pie» y se funden en la palabra «Gibreelsaladin Farischtachamcha». El libro los trata como dobles: uno canta y el otro desea; Chamcha ordena «Vuela. Canta» y Gibreel obra el milagro. El narrador, que se declara testigo («Yo conozco la verdad, naturalmente. Lo vi todo»), formula la pregunta que el libro no contesta: «¿De qué naturaleza —angélica o satánica— era la canción de Farishta?». La relación entre ambos organiza la trama hasta la parte VII, en la que Gibreel, convencido de su misión, tiene a Chamcha a su merced en el Shaandaar Café. Lo que ocurre entonces se cuenta mediante un monólogo interior de Chamcha que el texto reproduce en forma fragmentaria; el lector no recibe una resolución limpia.
+
+### 5.4 Mahound
+
+**Texto.** El nombre es, como el propio libro advierte al presentarlo, el de un «sinónimo del diablo» que el protagonista de las visiones adopta de forma deliberada. Mahound es comerciante y profeta; sube al monte Cone; negocia con la ciudad; tiene un escriba, Salman; cede en el episodio de las tres diosas y se retracta; vuelve años después a Jahilia como vencedor. Como se vio en el capítulo 4, la escena central depende de una pregunta que le hace el arcángel que habla por su boca.
+
+**Lectura.** El personaje oscila entre el comerciante pragmático, el reformador moral y el hombre que duda. La novela no le otorga ni el estatus del santo ni el del impostor: se presenta como un hombre con una conciencia dividida en una sociedad que le ofrece un pacto. El hecho de que el nombre elegido sea una forma polémica heredada de la Europa medieval pertenece a la estrategia del libro, que apropia el insulto y lo toma como nombre propio. No es una afirmación sobre la persona histórica; la novela distingue, mediante el sueño, entre el Mahound soñado y el Mahoma de la tradición.
+
+### 5.5 Salman, Baal, Hind, Abu Simbel
+
+**Salman el Persa.** Escriba de Mahound que, a partir de una duda, altera las palabras que se le dictan y comprueba que nadie lo advierte. Es el eje de la segunda mitad del problema (capítulo 4): la fragilidad de la transmisión. El nombre coincide con el del autor, y la coincidencia es visible, aunque el texto, por boca de su propia lógica, advierte que el nombre no hace la persona. Que Rushdie se quiera ver reflejado en el escriba es una inferencia legítima y el libro la facilita, pero no puede presentarse como confesión.
+
+**Baal.** Poeta de Jahilia que satiriza a Mahound y se refugia en el burdel «La Cortina», donde doce prostitutas toman los nombres de las esposas del Profeta. Su muerte es el desenlace de esa afrenta. Es la figura del artista que paga con su vida el uso del nombre sagrado; el paralelismo con el destino posterior del propio autor es evidente para el lector actual y no figura en el texto: es una lectura retrospectiva.
+
+**Hind.** Esposa de Abu Simbel, descrita con perfil griego y cabellera larga. El nombre remite a Hind bint ʿUtba, esposa del jefe qurayshí Abū Sufyān en la tradición, y la novela recoge un detalle de la tradición sobre Uhud, el de que «se había comido el hígado y el corazón del viejo Hamza»; la tradición lo recoge, y la fiabilidad del episodio es discutida (capítulo 3). Hind prefigura en la novela, mediante el eco de la descripción física, a la Emperatriz Ayesha de «Desh».
+
+**Abu Simbel.** Jefe de Jahilia, nombre tomado de los templos egipcios de Ramsés II. La coincidencia con el nombre del santuario faraónico no es explicada; el eco refuerza la idea de Jahilia como una ciudad de ídolos y de piedra. Si el nombre alude a una figura real del Quraysh (Abū Sufyān) es una inferencia habitual en los comentarios, pero el texto no la establece.
+
+### 5.6 Ayesha, el Imán y Rekha
+
+Hay tres mujeres con peso simbólico. **Ayesha de Titlipur** lidera una peregrinación y afirma obedecer al arcángel; su fe es contagiosa, y su prodigio queda sin demostrar. **La Emperatriz Ayesha** de Desh es la antagonista del Imán y se vincula a Hind por el eco textual que se señaló. **Rekha Merchant** muere arrojándose desde el edificio con sus tres hijos tras la desaparición de Gibreel; reaparece como espectro en la caída y lo maldice «en una lengua que él no entendía» con el nombre de Al-Lat. El texto la deja en un lugar ambiguo: es víctima, espectro vengativo y personaje de la culpa de Gibreel.
+
+**El Imán** es un exiliado en Kensington que quiere derrocar a la Emperatriz y se opone a las imágenes y a la historia. Que el personaje remita a una figura real del siglo XX, como se ha sugerido, es una inferencia y no una identificación del texto. Lo que el texto presenta es una crítica de un tipo de fe que busca la pureza mediante la negación del tiempo.
+
+### 5.7 Los personajes de Londres
+
+Pamela Lovelace, Hal Valance, Mimi, Billy Battuta, Jumpy Joshi, Mr. Sufyan y su Café Shaandaar, Alleluia Cone, Zeeny Vakil y Sisodia forman el reparto de la peripecia contemporánea. No son figuras simbólicas en el mismo sentido, pero cumplen funciones precisas. Mimi representa la lucidez cínica de quien acepta las condiciones del mercado; Jumpy Joshi, la inteligencia afectuosa del círculo de inmigrantes; Sufyan, un creyente devoto, «exento de fanatismo» según el narrador, que contrasta con la imagen pública de la fe; Zeeny Vakil, la mujer de Bombay con la que Chamcha se marcha al final. Alleluia Cone encarna el deseo de dominar una cima: quiere escalar a Gibreel como una montaña, y el texto recoge esa metáfora al narrar su sueño.
+
+La presencia de Sufyan es relevante para el capítulo 9. Un lector que conozca la polémica puede esperar una representación hostil de los musulmanes de Londres; el libro ofrece, junto a varios personajes críticos con la religión, a un creyente digno. No resuelve la objeción sobre las partes II y VI, pero sí obliga a matizar la afirmación de que el libro desprecia a los creyentes.
+
+### 5.8 Síntesis
+
+Los personajes funcionan por parejas: Gibreel y Chamcha, Mahound y Salman, Hind y la Emperatriz, el Imán y Mahound, Ayesha y Ayesha. En cada pareja, uno de los términos pretende ser fiel a una voz y el otro duda de ella; la novela no concede la razón a ninguno de los dos. Lo que sí concede es que los dos pagan: el crédulo con su cordura y el escéptico con su identidad.
+## Capítulo 6. Las narraciones interiores y sus referencias
+
+La novela contiene cuatro relatos que se presentan como sueños de Gibreel o como historias contadas dentro de otras: la de Mahound y Jahilia, la del Imán y la Emperatriz Ayesha, la de Ayesha de Titlipur y su peregrinación, y la de Rosa Diamond, que ocupa el comienzo de la parte III. Este capítulo examina qué referencias externas tiene cada uno, cómo se relaciona con el marco y qué puede y qué no puede afirmarse.
+
+### 6.1 Mahound y Jahilia
+
+**Ubicación.** Partes II y VI, con la retractación en la II y el regreso triunfal en la VI.
+
+**Qué ocurre.** Un comerciante convertido en profeta predica en una ciudad de ídolos; los jefes le ofrecen un pacto: reconocerán su mensaje si él reconoce a tres diosas, Al-Lat, Uzza y Manat. Tras una noche de lucha con el arcángel recita versos que las admiten; después los retira y atribuye su inspiración a Shaitan. Más tarde, ya poderoso, vuelve a Jahilia y la conquista. En paralelo, el escriba Salman altera el texto y el poeta Baal satiriza al Profeta y muere.
+
+**Referencias.** Remite a la vida de Mahoma según la tradición islámica: la predicación en La Meca, el episodio de los versos, la Hégira, la guerra con Quraysh y la conquista de La Meca en 630. Los nombres de la novela cambian de forma deliberada: La Meca es Jahilia, Mahoma es Mahound, la ciudad que acoge al profeta conserva el nombre de Yathrib, y la «Ignorancia» (*jāhiliyya*) que designa en el islam el periodo anterior a la revelación pasa a ser el nombre de una ciudad.
+
+**Correspondencias comprobables.** Las tres diosas y su culto, el episodio de las diosas, la destrucción de al-ʿUzzā por Jālid ibn al-Walīd, el relato de Hind y Ḥamza, y la historia del escriba que altera el texto, descritas en los capítulos 3 y 4. Hay también una correspondencia con la tradición del viaje nocturno, con la diferencia en la cifra de oraciones.
+
+**Lecturas alternativas.** Se ha leído la secuencia como (a) un ejercicio de historia contrafactual, (b) una alegoría de la relación entre un movimiento religioso y el poder, (c) un comentario sobre la composición de los textos sagrados, y (d) una profanación deliberada. El texto sostiene las tres primeras y la cuarta depende de quién lea; el mecanismo del sueño la hace discutible, pero no la excluye.
+
+**Qué puede afirmarse.** Que la novela sigue en lo esencial el relato de la tradición y que lo altera de modos concretos (el episodio del burdel, la reescritura del dictado por un escriba). Que presenta todo ello como sueño de un enfermo. No puede afirmarse que el autor lo considerase historia ni que lo considerase mera fantasía, porque el texto sostiene ambas posibilidades.
+
+### 6.2 El Imán y la Emperatriz
+
+**Ubicación.** Apertura de la parte IV.
+
+**Qué ocurre.** Un exiliado vive en Kensington con las cortinas cerradas, aborrece las imágenes, prepara el derrocamiento de la Emperatriz Ayesha en Desh y difunde sus mensajes por medio de un converso americano, Bilal X. Cree que la Historia es «el vino-sangre que hay que dejar de beber».
+
+**Referencias.** Es habitual leerlo como una alusión a Jomeini, exiliado en Francia antes de 1979, y a la Emperatriz como alusión a un jefe de gobierno del subcontinente. Se trata de una inferencia ampliamente compartida; el texto no nombra a nadie. El nombre «Bilal» remite al primer almuédano del islam, y «Bilal X» al uso de la X en los movimientos afroamericanos del siglo XX, lo que añade una referencia a la conversión de afroamericanos; ambas son inferencias.
+
+**Cómo se relaciona con el resto.** Es un contrapunto: frente a Mahound, que negocia, el Imán rechaza el pacto y el tiempo. La Emperatriz comparte rasgos con Hind y se llama Ayesha, nombre de la esposa del Profeta y de la peregrina de Titlipur. Las tres mujeres son distintas; el nombre las acerca sin identificarlas.
+
+**Qué no puede afirmarse.** Que el libro sea una sátira de una persona concreta. Es una lectura plausible, pero la novela construye el personaje con rasgos que podrían corresponder a varias figuras.
+
+### 6.3 Ayesha de Titlipur
+
+**Ubicación.** Partes IV y VIII, con la marcha narrada en la VII.
+
+**Qué ocurre.** Una joven epiléptica que afirma ver al arcángel convence a una aldea de caminar hasta La Meca. Los peregrinos marchan unas once semanas, el sarpanch pierde a su mujer Khadija, que en sueños ve a un ángel que se presenta como Azraeel («el del trabajo antipático»), y finalmente entran en el mar de Arabia. Los testimonios posteriores se contradicen: los aldeanos dicen haber visto abrirse las aguas, los funcionarios hablan de cuerpos de ahogados.
+
+**Referencias.** La marcha reproduce, deformado, el motivo de la peregrinación (*ḥajj*), el milagro del mar que se abre (Éxodo 14, también presente en la tradición islámica) y la figura de una visionaria rural. El texto no remite a un suceso concreto. Se ha señalado una posible relación con casos reales de movimientos populares en la India, pero no he podido verificar ningún caso preciso, por lo que lo dejo sin resolver.
+
+**Lecturas.** (a) Crítica de la credulidad y de sus costes: mueren personas por seguir a una visionaria. (b) Reivindicación de una fe popular que produce un sentido de comunidad. (c) Reflexión sobre el testimonio: el libro presenta versiones incompatibles y no elige. La escena final, vista por el moribundo Mirza Saeed, cierra sin decidir.
+
+### 6.4 Rosa Diamond
+
+**Ubicación.** Comienzo de la parte III.
+
+Rosa Diamond es la anciana inglesa que recoge a los supervivientes en la playa y vive de sus recuerdos; ve alrededor de Gibreel un resplandor dorado y confunde presente y pasado. El texto la usa para introducir una dimensión histórica inglesa (colonial) que contrasta con la historia religiosa de los otros relatos. Como el resto de la parte III no lo he leído en detalle, no afirmo más sobre ella.
+
+### 6.5 El marco: la parte IX
+
+El desenlace cierra los relatos sin armonizarlos. Gibreel, tras matar a Sisodia según su propia confesión, se pega un tiro; Salahuddin vuelve a Bombay junto a su padre moribundo, con quien el texto muestra una larga relación de distancia, y se reconcilia con su pasado. No hay revelación sobre la verdad de lo soñado. La decisión de Salahuddin de «no creer ya en cuentos de hadas» puede leerse como la posición del autor o como la de un personaje, y el texto no obliga a elegir.
+## Capítulo 7. Los enigmas, símbolos y significados
+
+Cada apartado sigue el mismo orden: dónde aparece el elemento, qué ocurre, qué significa dentro de la novela, qué antecedentes tiene, qué lecturas alternativas admite y qué puede afirmarse con seguridad.
+
+### 7.1 La caída y el renacimiento
+
+**Dónde.** Apertura de la parte I.
+
+**Qué ocurre.** Dos hombres caen desde veintinueve mil pies tras la explosión del jumbo *Bostan* y sobreviven. El primero canta, el segundo ordena: «Vuela. Canta.» Llegan a la playa y Gibreel declara: «Hemos vuelto a nacer, compa, tú y yo».
+
+**Significado.** El renacimiento exige muerte previa («Para volver a nacer tienes que haber muerto»). La caída se asocia con el nacimiento mediante la pregunta del narrador: «¿Es siempre caída el nacimiento?». Es también el mito del ángel caído: el epígrafe de Defoe habla de Satanás, «relegado a una condición errante, vagabunda, transitoria».
+
+**Antecedentes.** La tradición judeocristiana e islámica del ángel rebelde, y el poema de Milton, del que el texto toma la imagen. La asociación del aire con lo transitorio es del propio libro.
+
+**Alternativas.** Lectura psicológica: la caída es el trauma de la migración. Lectura religiosa: es una prueba. Lectura sociológica: es el tránsito del inmigrante.
+
+**Lo seguro.** Que el texto lo presenta como milagro disputado: Gibreel lo afirma, Chamcha lo atribuye a la suerte.
+
+### 7.2 Los nombres
+
+**Dónde.** En todo el libro.
+
+**Qué ocurre.** Hind, Khalid, Bilal, Ayesha, Mishal y otros nombres reaparecen en niveles distintos. Los protagonistas cambian de nombre: Ismail se hace Gibreel y Salahuddin se hace Saladin.
+
+**Significado.** El texto lo explica: «Nuestros nombres se encuentran, se separan y vuelven a encontrarse… pero la persona que va con el nombre no es la misma». Es una tesis sobre la identidad: el nombre es un molde y el portador, un cambio constante.
+
+**Antecedentes.** La onomástica árabe e islámica, en la que los nombres de la primera generación son modelos de conducta.
+
+**Alternativas.** Lectura de clave: los nombres identifican a personas históricas. El texto la desautoriza al afirmar que la persona no es la misma.
+
+**Lo seguro.** Que los nombres repetidos forman una red de ecos, y que la regla del propio libro previene contra la identificación mecánica.
+
+### 7.3 Al-Lat
+
+**Dónde.** En la maldición de Rekha, en la parte I, y en el episodio de las diosas.
+
+**Qué ocurre.** El espectro de Rekha dice unos versos «en una lengua que él no entendía» en los que Gibreel cree distinguir «el nombre de Al-Lat». Más tarde, en Jahilia, Al-Lat es una de las tres diosas.
+
+**Significado.** El eco enlaza el plano londinense con el de Jahilia. Al-Lat es, en la novela, una figura de lo femenino, antiguo y desplazado.
+
+**Antecedentes.** Al-Lāt, Al-ʿUzzā y Manāt, citadas en la sura 53, versículos 19-20; su culto en Arabia preislámica. Ver capítulos 3 y 4.
+
+**Alternativas.** (a) Maldición pagana: el pasado vuelve contra el creyente. (b) Metáfora de lo reprimido. (c) Recurso de unión estructural.
+
+**Lo seguro.** Que el nombre aparece en dos niveles. El significado es inferencia.
+
+### 7.4 El Mantícora
+
+**Dónde.** Parte II (Jahilia), en la descripción del rojo Mantícora, de triple dentadura, ojos azules y cara humana.
+
+**Qué ocurre.** El Mantícora es un monstruo mítico que aparece en la ciudad; el texto lo describe con voz «mitad trompeta». Los agradecimientos citan a Borges como deuda para su descripción.
+
+**Significado.** Representa lo híbrido y lo temido: un cuerpo compuesto. Cuadra con el tema de la mutación de los protagonistas.
+
+**Antecedentes.** Bestiarios clásicos; Borges, *El libro de los seres imaginarios*, citado por el propio autor.
+
+**Alternativas.** Símbolo del poder sin rostro fijo; símbolo del propio libro, que es un compuesto.
+
+**Lo seguro.** El origen borgiano declarado por el autor. El resto es lectura.
+
+### 7.5 La trompeta Azraeel y el halo
+
+**Dónde.** Parte VII.
+
+**Qué ocurre.** Gibreel compra una trompeta y la bautiza Azraeel, «la Trompeta Final, el Exterminador de Hombres», y los dependientes ven una luz detrás de su cabeza. Más tarde la trompeta lanza fuego y consume a los hombres que se acercan, y salta a su mano al entrar en el Café Shaandaar.
+
+**Significado.** Azraeel es el ángel de la muerte; en la tradición islámica se le suele llamar ʿIzrāʾīl. El objeto reúne la trompeta del Juicio (propia de la tradición islámica y cristiana) y el arma. Marca el paso de Gibreel de la visión a la violencia.
+
+**Antecedentes.** La trompeta del ángel Isrāfīl (la tradición islámica la asocia a él, no a ʿIzrāʾīl, lo cual el libro ignora o mezcla deliberadamente; no he podido verificar si la mezcla es consciente).
+
+**Alternativas.** Delirio de un enfermo; símbolo de la fe armada; ironía sobre el nombre.
+
+**Lo seguro.** Que el objeto es literal en la narración y que el narrador no confirma su poder. El desenlace tampoco.
+
+### 7.6 La Cortina (el burdel)
+
+**Dónde.** Parte VI.
+
+**Qué ocurre.** Doce prostitutas toman los nombres de las esposas del Profeta; el poeta Baal vive entre ellas y recita versos satíricos. Cuando se descubre, el escándalo precede a su muerte.
+
+**Significado.** Es la parte del libro que más rechazo suscita entre muchos lectores creyentes, porque reproduce los nombres de personajes venerados. Dentro de la novela funciona como acto de una sátira que el propio texto castiga con la muerte de Baal.
+
+**Antecedentes.** Los nombres de las esposas del Profeta pertenecen a la tradición islámica, y la novela los usa con un fin distinto. No conozco un antecedente de esta escena en las fuentes; sería una invención del autor.
+
+**Alternativas.** Provocación deliberada; reflexión sobre la relación entre el nombre y la persona; sátira del poder del nombre.
+
+**Lo seguro.** Que el episodio existe, que los nombres son los reales y que la novela lo presenta a través del sueño de un enfermo.
+
+### 7.7 El mar que se divide
+
+**Dónde.** Partes IV y VIII.
+
+**Qué ocurre.** Los aldeanos entran en el mar de Arabia y algunos declaran haber visto abrirse las aguas; el moribundo Mirza Saeed lo ve en su última escena.
+
+**Significado.** Reescribe el milagro del mar abierto, que existe en la tradición bíblica y coránica. En la novela lo importante es la prueba: ¿quién puede decir que ocurrió?
+
+**Alternativas.** Milagro verdadero; alucinación colectiva; mentira para ocultar un desastre.
+
+**Lo seguro.** Que el texto no decide. Su última imagen pertenece a la conciencia de un hombre que muere.
+
+### 7.8 Las voces
+
+**Dónde.** Toda la novela, con foco en Chamcha, el Hombre de las Mil Voces, y en el narrador que declara «Yo conozco la verdad, naturalmente».
+
+**Qué ocurre.** Chamcha vive de las voces de otros; al final de la parte VII queda sin voz: «Es el Hombre de las Mil Voces y no le queda ni una sola». El narrador pregunta «¿Quién soy yo?».
+
+**Significado.** La voz es el hilo entre doblaje, revelación y novela: todas son voces que hablan por otro. La novela convierte el doblaje en metáfora de la transmisión de un texto.
+
+**Antecedentes.** La tradición de la revelación como dictado (*waḥy*): la voz que habla a través de un profeta.
+
+**Alternativas.** Reflexión metaliteraria sobre la autoría; reflexión sociológica sobre la mímica del inmigrante.
+
+**Lo seguro.** La conexión entre doblaje, voz y escriba está en el texto. La interpretación general es del lector.
+
+### 7.9 La lámpara maravillosa
+
+**Dónde.** Parte IX.
+
+**Qué ocurre.** Gibreel esconde y utiliza una pistola en la «lámpara maravillosa de Changez Chamchawala». La parte IX lleva ese título.
+
+**Significado.** La lámpara de *Las mil y una noches* concede deseos; el don de Gibreel era realizarlos. Aquí concede una muerte. La imagen encierra el cuento de hadas que Salahuddin decide dejar atrás.
+
+**Antecedentes.** *Aladino y la lámpara maravillosa*, parte de la tradición asociada a *Las mil y una noches*.
+
+**Alternativas.** Ironía sobre lo fabuloso, o desmitificación.
+
+**Lo seguro.** Que la lámpara es un objeto de la casa del padre y contiene el arma.
+
+### 7.10 Lo que ninguna clave resuelve
+
+Hay elementos que el libro no explica y que conviene dejar abiertos: la identidad del narrador, que se declara testigo y poder («esos Poderes (naturalmente, hablo de mí mismo)»), la verdad de las visiones de Gibreel, y la causa de la mutación física. Cualquier explicación que presente una de estas cuestiones como resuelta va más allá del texto.
+## Capítulo 8. Las preguntas filosóficas y espirituales
+
+La novela no argumenta: dramatiza. Las preguntas que plantea aparecen como situaciones, como frases de un personaje o como interrogaciones del narrador, y es el lector quien las convierte en problemas. Se ordenan aquí por su peso en el libro.
+
+### 8.1 ¿Quién habla cuando alguien dice recibir una voz?
+
+El problema central es el de la procedencia de lo que se dice. Gibreel formula en la parte II lo que podría llamarse la tesis de la indistinción: «las dos veces era yo, baba, el primero yo y el segundo, también yo. De mi boca, la afirmación y la negación, versos y conversos, universos y reversos». El arcángel que dicta tanto lo admitido como lo retirado es una sola boca, y, por tanto, el criterio para distinguir la voz auténtica de la falsa no puede estar en la voz.
+
+La tradición islámica resolvió la cuestión mediante una teoría de la abrogación y del origen: Dios deja que Satanás interfiera y luego anula la interferencia (22:52). El libro se mantiene en el nivel anterior al de esa solución, el de la experiencia de quien recita. La pregunta es de epistemología de la revelación: qué puede saber el receptor sobre la fuente de lo que recibe. Hay antecedentes en la teología cristiana (el discernimiento de espíritus) y en la tradición mística, pero el texto no los cita.
+
+### 8.2 El pacto y el límite de la intransigencia
+
+El episodio de las diosas plantea una pregunta moral independiente de la teológica: cuánto puede ceder una verdad para sobrevivir. Los jefes de Jahilia ofrecen reconocimiento a cambio de una concesión; el Profeta del sueño acepta y se retracta. La novela sugiere, mediante el contrapunto del Imán que rechaza todo pacto, que ninguna de las dos posiciones es inocente: el pragmatismo corrompe el mensaje y la pureza lo vuelve inhumano. En la parte VII el narrador formula la inversa en clave política: «El pacto es la tentación de los débiles; ésta es la prueba de los fuertes».
+
+### 8.3 Pureza y mezcla
+
+La mutación de los protagonistas, la caída, los nombres compartidos y la fusión de géneros narrativos sostienen una tesis sobre la identidad: que lo nuevo nace de lo impuro. Las preguntas iniciales de la novela la plantean sin responderla: «¿Cómo llega al mundo lo nuevo? ¿De qué fusiones, transubstanciaciones y conjunciones se forma? […] ¿Qué compromisos, qué pactos, qué traiciones a su íntima naturaleza tiene que hacer?». La respuesta implícita es que hay un coste. La novela no celebra la mezcla sin reservas: Chamcha la paga como pérdida de la voz y de la familia.
+
+### 8.4 La fe y la locura
+
+El caso de Gibreel plantea una distinción que el pensamiento religioso ha tratado con prudencia: la que existe entre la experiencia religiosa genuina y el trastorno. El libro no la zanja. Presenta a un hombre cuya vocación de actor lo predispone a encarnar a los dioses, cuya enfermedad lo desorienta y cuyo delirio produce daño real. La pregunta de fondo es qué hacer con una fe que no puede verificarse y que se vuelve peligrosa. Importa que el texto no atribuya el daño a la fe en sí, sino a la ausencia de mediación: nadie contrasta el delirio de Gibreel, porque se ha quedado solo.
+
+### 8.5 El testimonio y la verdad
+
+Los testimonios sobre la peregrinación de Ayesha chocan entre sí. La novela plantea una pregunta de filosofía del lenguaje: cuándo una comunidad tiene derecho a decir «vimos lo que vimos». Los tres dependientes que ven el halo de Gibreel lo repiten («ustedes dirán lo que quieran, pero nosotros vimos lo que vimos»), y el libro les da voz sin avalarlos ni desacreditarlos. La conclusión es que la verdad del milagro depende del tipo de prueba que se acepte.
+
+### 8.6 La transmisión del texto
+
+El escriba Salman plantea el problema de la fidelidad: si el dictado puede alterarse sin que nadie lo advierta, el texto sagrado depende de la honradez del transcriptor. «Es su Palabra contra la mía», dice el escriba. La cuestión es de crítica textual aplicada a la revelación. La tradición islámica trató el problema con cuidado: la memorización y la comprobación múltiple del Corán, y los sistemas de cadenas de transmisión del hadiz. El libro lo trae a la ficción para preguntar qué confianza merece una transmisión humana.
+
+### 8.7 El mal y la ambigüedad del ángel y del demonio
+
+La inversión de papeles (el demonio de apariencia más civilizada, el ángel de conducta más destructiva) no es un recurso decorativo. Plantea que las categorías de bien y mal no coinciden con las de naturaleza y apariencia. Esa tesis tiene tradición: la figura de Satán como ángel caído supone que el mal procede de lo mejor. La novela añade que quien se cree enviado del bien puede ser el más peligroso.
+
+### 8.8 La narración como poder
+
+El narrador que se declara testigo y quizá Poder pregunta «¿Quién soy yo?». Es una pregunta sobre el autor: quién decide qué se cuenta y con qué autoridad. La novela se pone en el lugar que critica, el del que dicta, y deja abierta la posibilidad de que su propia voz sea la del tentador.
+
+### 8.9 Lo que falta
+
+Las preguntas sobre la liturgia, el cuerpo, la comunidad y la compasión, que forman el centro de la experiencia religiosa de la mayoría de los creyentes, no son el centro del libro. Es una novela escéptica, y sus preguntas son las de quien contempla la religión desde fuera o desde la herida. Eso explica en parte por qué muchos lectores creyentes no se reconocen en ella, y es una observación sobre el libro, no un juicio.
+## Capítulo 9. La controversia internacional
+
+Este capítulo separa tres cosas: los hechos, que tienen fecha y pueden comprobarse; las posiciones, que se exponen con la mayor fidelidad posible; y las valoraciones, que se señalan como tales y no se resuelven. Las fechas proceden de las fuentes citadas en el registro; las que dependen de una sola fuente se indican.
+
+### 9.1 Cronología verificable
+
+- **Otoño de 1988.** Se publica la novela en inglés. La India prohíbe su importación el **5 de octubre de 1988**, antes de que el libro tuviera circulación amplia en ese país (una fuente de prensa).
+- **Diciembre de 1988 – enero de 1989.** Hay protestas y quemas de ejemplares en el Reino Unido. La más difundida es la de Bradford, el **14 de enero de 1989**, organizada por el Bradford Council of Mosques (New Statesman). Una quema anterior en Bolton, el 2 de diciembre de 1988, figura en la bibliografía que he consultado.
+- **14 de febrero de 1989.** El ayatolá Jomeini emite una fatwa, difundida por la radio iraní, que declara que el autor y los editores que conocieran el contenido del libro deben ser ejecutados (Wilson Center). A ella se añadió una recompensa que ofrecieron instituciones iraníes.
+- **1989 en adelante.** Rushdie vive bajo protección policial en el Reino Unido durante años; varias librerías son atacadas y se retira el libro de algunas cadenas.
+- **1991.** Hitoshi Igarashi, traductor al japonés, es asesinado el 12 de julio (una sola fuente indica la fecha). Ettore Capriolo, traductor al italiano, resulta herido en un ataque ese mismo mes. William Nygaard, editor noruego, fue tiroteado en 1993 (fuentes de prensa).
+- **2 de julio de 1993.** En Sivas, Turquía, una multitud incendia un hotel donde se alojaban escritores y artistas asistentes a un festival, con muertos; entre los blancos estaba Aziz Nesin, que había anunciado la traducción del libro. El número exacto de víctimas debe tomarse de una fuente turística o judicial que no he comprobado.
+- **1998.** El gobierno iraní del presidente Jatamí declara que no respalda la ejecución. La recompensa nunca se retiró formalmente (Wilson Center), y la fatwa no ha sido revocada por su autor, fallecido en 1989.
+- **12 de agosto de 2022.** Hadi Matar ataca con un cuchillo a Rushdie durante un acto en Chautauqua, Nueva York. El Wilson Center da el día 13; las fuentes de prensa dan el 12. Rushdie sobrevivió con lesiones graves.
+
+### 9.2 Qué ofendió
+
+Con la cautela que impone hablar de los sentimientos de otros, las objeciones que consta que formularon los críticos son de cinco tipos.
+
+1. **El uso del nombre.** Que el Profeta aparezca con un nombre que en la tradición polémica europea designó al diablo, y que su figura sea la de un hombre que duda y que cede.
+2. **El episodio de los versos.** Que se trate como verdadero un relato que la ortodoxia sunní rechaza por falta de transmisión fiable, y que se presente a Mahound recitando versos de inspiración satánica.
+3. **El burdel.** Que los nombres de las esposas del Profeta se asignen a prostitutas, lo cual se vivió como un insulto a figuras veneradas.
+4. **El escriba.** Que se sugiera que el texto del Corán pudo alterarse en el dictado.
+5. **El tono.** Que el humor y la sátira se apliquen a asuntos que, para muchos creyentes, no admiten broma.
+
+Los defensores del libro observaron que muchos de quienes protestaron conocían solo pasajes aislados. La observación puede ser cierta, pero no anula la ofensa: quien se siente herido por un pasaje no necesita haber leído el resto. No he podido verificar qué proporción de los manifestantes había leído el libro.
+
+### 9.3 Argumentos de los críticos
+
+Los críticos sostuvieron, con diferencias entre sí, que:
+
+- la libertad de expresión no es absoluta y las leyes de muchos países limitan la injuria a creencias (en el Reino Unido, la ley contra la blasfemia solo protegía entonces a la Iglesia anglicana, lo que muchos musulmanes británicos juzgaron discriminatorio);
+- un autor de origen musulmán que escribe así adquiere una responsabilidad especial, porque su obra podía ser leída por Occidente como testimonio desde dentro;
+- el libro se había recibido, en la práctica, como una burla de una fe minoritaria y vulnerable en el Reino Unido;
+- el daño era comunitario, no solo individual.
+
+### 9.4 Argumentos de los defensores
+
+Los defensores sostuvieron que:
+
+- una novela no es un tratado y debe leerse con sus convenciones, entre ellas la de los narradores no fiables (el mecanismo del sueño analizado en el capítulo 2);
+- la literatura tiene derecho a tratar materia religiosa, y la tradición de la sátira religiosa es antigua;
+- nada justifica la violencia, y menos aún una sentencia de muerte dictada por una autoridad extranjera contra un ciudadano de otro país;
+- la restricción de lo que puede escribirse sobre una religión conduce a restricciones sobre otras ideas;
+- el libro se ocupa de la migración y la identidad, y su uso de la materia islámica es un modo de pensar la cultura de origen del autor.
+
+### 9.5 Lo que se puede decir con seguridad
+
+Que la fatwa dictaba una pena de muerte contra un escritor por un libro y que varias personas relacionadas con la publicación fueron atacadas o asesinadas es un hecho y no una opinión. Que el libro contiene pasajes que muchos creyentes consideraron injuriosos también es un hecho. Que la sátira fuese o no justificada, o que la obra fuese o no blasfema, depende de criterios que cada marco normativo define de manera distinta, y este estudio no los resuelve.
+
+### 9.6 Tensiones que el caso dejó
+
+El caso enfrentó dos principios que en la práctica no siempre se contraponen: la protección de la expresión y el respeto a las creencias. Obligó además a distinguir tres actitudes que las discusiones mezclaban: la protesta pacífica, la presión legal o comercial y la violencia. La primera es legítima en cualquier marco liberal; la segunda es objeto de debate; la tercera carece de defensa. La bibliografía de Kenan Malik (*From Fatwa to Jihad*) y la de Malise Ruthven (*A Satanic Affair*) tratan el asunto desde ángulos distintos, y la compilación de Appignanesi y Maitland (*The Rushdie File*) reúne documentos de la época.
+
+### 9.7 Lo que no se ha podido verificar
+
+No he podido consultar el ensayo de Rushdie *In Good Faith*, ni verificar la contribución de Talal Asad a la discusión, por lo que no se atribuye a ninguno de los dos ningún argumento en este capítulo. Tampoco he podido confirmar el número de víctimas de Sivas.
+## Capítulo 10. Qué sabemos, qué interpretamos y qué permanece sin resolver
+
+### 10.1 Lo que sabemos
+
+**Sobre el texto.** La novela se compone de nueve partes que alternan la peripecia de dos actores indios en Londres y Bombay con relatos presentados como sueños de uno de ellos. El episodio de Mahound se narra como una película que sueña un enfermo. El libro cita su deuda con el Corán en traducción, con Borges y con Kolatkar. Los nombres se repiten entre niveles y el propio texto advierte que las personas no coinciden con los nombres.
+
+**Sobre la tradición.** Existe una tradición antigua, recogida por Ibn Isḥāq, Ibn Saʿd, al-Wāqidī y al-Ṭabarī, según la cual Mahoma, tras un momento de presión, recitó un verso que reconocía a las tres diosas y lo retiró después. No figura en las colecciones canónicas de hadices y los juristas y exégetas posteriores la rechazaron por la debilidad de las cadenas de transmisión. La expresión «versos satánicos» es una denominación moderna de origen occidental (se atribuye a William Muir en el siglo XIX). La sura 22:52 se ha leído tradicionalmente como el marco que explica el episodio.
+
+**Sobre los hechos de 1988-2022.** Las fechas de la tabla del capítulo 9, con las salvedades indicadas.
+
+### 10.2 Lo que interpretamos
+
+- Que el narrador omnisciente sea Shaitan o un Poder es una inferencia apoyada en frases del texto.
+- Que el Imán remita a Jomeini es una inferencia aceptada, no un dato del libro.
+- Que Salman el Persa sea un reflejo del autor es una inferencia que el texto facilita pero no afirma.
+- Que la novela sea una crítica de la fe, de la credulidad o de la política religiosa es una lectura entre varias posibles.
+- Que la inversión de ángel y demonio proponga una tesis moral es una lectura.
+
+### 10.3 Lo que permanece sin resolver
+
+- **La historicidad del episodio.** La investigación reciente de Shahab Ahmed sostiene que fue ampliamente aceptado en los primeros siglos; otros estudiosos lo discuten. No he leído su libro, de modo que lo expongo de segunda mano. El debate sigue abierto y sus conclusiones dependen de criterios de crítica de fuentes.
+- **La verdad de lo que sueña Gibreel.** El texto no la decide.
+- **La suerte de la peregrinación de Ayesha.** Tampoco.
+- **La intención del autor.** Solo cuento con una cita de segunda mano (la novela trata de «migración, metamorfosis, identidades divididas, amor, muerte, Londres y Bombay»). No he podido contrastar sus textos propios sobre el libro.
+- **La diferencia entre «cuarenta» y «cincuenta» oraciones.** No sé si es del original o de la traducción.
+- **La mezcla de Azraeel e Isrāfīl** en la figura de la trompeta, que puede ser deliberada.
+
+### 10.4 Lo que no se ha podido hacer
+
+No he leído íntegramente la parte I ni la VII, ni los tramos intermedios de la III, la IV, la V, la VIII y la IX. He comprobado las citas contra el PDF de la edición española. No he cotejado con el original inglés. No he leído las obras académicas citadas, solo sus reseñas, y no he podido comprobar *In Good Faith*, el texto de Talal Asad ni las fechas de los autores clásicos. Todo ello limita la exhaustividad y obliga a presentar como provisionales las conclusiones que dependen de lo no leído.
+## Capítulo 11. Conclusiones
+
+La primera conclusión es de proporción. *Los versos satánicos* no es una novela sobre Mahoma, aunque contiene una narración de ficción sobre un profeta. Es una novela sobre la migración, la metamorfosis y la identidad dividida, cuyo material religioso sirve para plantear una pregunta: cómo se reconoce una voz verdadera y qué ocurre cuando quien la transmite puede alterarla.
+
+La segunda es documental. El episodio que da título al libro tiene una historia propia, anterior y ajena a la novela. La tradición de los «versos satánicos» fue aceptada en los primeros siglos, discutida y finalmente rechazada por la ortodoxia, y hoy es objeto de estudio académico. Un lector informado debe distinguir lo que el libro toma de esa tradición, lo que añade (el escriba, el burdel, la lectura psicológica del dictado) y lo que cambia (la cronología, la cifra de oraciones).
+
+La tercera es sobre el método del libro. La novela pone lo extraordinario en boca de testigos, sueños y moribundos, y se niega a certificarlo. Esa decisión hace del texto una obra sobre el testimonio más que sobre la revelación, y explica por qué admite lecturas opuestas: una que ve en ella una indagación sobre la fe y otra que ve una burla.
+
+La cuarta es sobre las preguntas filosóficas. Las más sólidas son tres: si la fuente de una voz puede conocerse desde dentro, cuánto puede ceder una verdad sin perderse y qué pasa con la identidad que se funda en la mezcla. El libro las plantea sin resolverlas y no ofrece una espiritualidad positiva; es una obra escéptica con una atención real a lo sagrado.
+
+La quinta es sobre la controversia. Una parte de lo que ocurrió es indiscutible: hubo una sentencia de muerte y hubo víctimas. Otra parte es discutible de buena fe: si algunos pasajes eran injuriosos, cuánto pesa la sensibilidad religiosa frente a la libertad de expresión. Sostener que un libro puede ofender y que no se mata por un libro son dos afirmaciones compatibles, y este estudio las mantiene a la vez.
+
+Finalmente, una conclusión sobre el propio estudio: la lectura del libro ha sido desigual y la bibliografía académica se ha consultado en parte de manera indirecta. Todo lo que aquí se afirma se apoya en lo leído y verificado; lo demás se ha dejado señalado como pendiente.
 # Nota metodológica
 
 ## A. Convenciones del estudio
@@ -296,10 +674,42 @@ Conviene decir con claridad lo que no se ha podido hacer.
 
 **Primero**, el texto de referencia es una **traducción**. Toda afirmación sobre la letra del libro (un nombre, un matiz, una cifra) es una afirmación sobre la versión española y puede no coincidir con el original inglés, que no he podido cotejar. Un caso concreto aparece en el capítulo 3: la versión española habla de «cuarenta oraciones» diarias en el relato de la ascensión nocturna, mientras que la tradición recogida en *Sahih al-Bukhari* habla de cincuenta; no puedo decir si la diferencia es del autor o de la traducción.
 
-**Segundo**, la lectura del libro ha sido hasta ahora **desigual**. He leído íntegramente, y con atención a la letra, las partes II («Mahound») y VI («Regreso a Jahilia»), que contienen el episodio de los versos, la historia del escriba Salman y la del poeta Baal; el comienzo de la parte III; la apertura de la parte IV y el relato de Ayesha, y la apertura de la V; el desenlace de la parte VIII; y el final de la IX con sus apéndices. Las partes I y VII, y los tramos intermedios de III, IV, V y IX, **no los he leído todavía en detalle**: del primero he visto solo sus páginas iniciales, y de los demás conozco la estructura que muestran el índice y los fragmentos leídos. Lo que afirmo sobre ellos es de nivel estructural y se limita a lo que el texto leído permite sostener; los capítulos 5 a 7 exigirán su lectura directa, que haré antes de redactarlos. Esta limitación afecta a la exhaustividad del estudio, no a la exactitud de lo que ya se afirma, que se apoya únicamente en lo leído.
+**Segundo**, la lectura del libro ha sido hasta ahora **desigual**. He leído íntegramente, y con atención a la letra, las partes II («Mahound») y VI («Regreso a Jahilia»), que contienen el episodio de los versos, la historia del escriba Salman y la del poeta Baal; el comienzo de la parte III; la apertura de la parte IV y el relato de Ayesha, y la apertura de la V; el desenlace de la parte VIII; y el final de la IX con sus apéndices. Las partes I y VII, y los tramos intermedios de III, IV, V y IX, **no los he leído todavía en detalle**: de la parte I he leído la caída, la historia de Gibreel hasta su juventud y los pasajes sobre Rekha, y de la VII, fragmentos (la trompeta Azraeel, el Café Shaandaar, el fuego y la escena con Chamcha), además de pasajes sueltos de la III y la V. De los tramos no leídos conozco solo la estructura que muestran el índice y los fragmentos leídos. Los capítulos 5 a 7 se apoyan por ello en lo leído y deben tomarse como provisionales en lo que toca a esas partes. Esta limitación afecta a la exhaustividad del estudio, no a la exactitud de lo que ya se afirma, que se apoya únicamente en lo leído.
 
 **Tercero**, la bibliografía académica se ha consultado en parte mediante catálogos, reseñas y resúmenes, no mediante lectura íntegra de las obras. Las marcas ✔, ◐ y ✘ del registro de fuentes dicen exactamente qué se hizo con cada una.
 
+## Capítulo 12. Bibliografía y fuentes consultadas
+
+La bibliografía separa lo que he leído de lo que conozco solo por reseñas o catálogos. El detalle fuente por fuente, con enlaces y grado de verificación, está en el registro de fuentes que sigue.
+
+### Fuente principal
+
+Rushdie, Salman. *Los versos satánicos*. Traducción de J. L. Miranda. Primera edición, mayo de 1989. Título original: *The Satanic Verses* (1988). Leída parcialmente, con comprobación de todas las citas contra el texto.
+
+### Obras sobre la novela y la controversia (existencia verificada; no leídas íntegramente)
+
+- Appignanesi, Lisa y Maitland, Sara (eds.). *The Rushdie File*. Londres: Fourth Estate, 1989.
+- Malik, Kenan. *From Fatwa to Jihad: The Rushdie Affair and Its Legacy*. Londres: Atlantic Books, 2009.
+- Ruthven, Malise. *A Satanic Affair: Salman Rushdie and the Rage of Islam*. Londres: Chatto & Windus, 1990.
+- Rushdie, Salman. *Imaginary Homelands: Essays and Criticism 1981-1991*. Londres: Granta, 1991.
+- Rushdie, Salman. *Joseph Anton: A Memoir*. 2012.
+
+### Obras sobre el episodio (conocidas por reseñas)
+
+- Ahmed, Shahab. *Before Orthodoxy: The Satanic Verses in Early Islam*. Cambridge (Mass.): Harvard University Press, 2017.
+- Al-Ṭabarī. *The History of al-Ṭabarī*, vol. VI, *Muhammad at Mecca*. Traducción de W. Montgomery Watt y M. V. McDonald. Albany: SUNY Press, 1988.
+
+### Fuentes primarias en línea
+
+Corán 53 y 22:52. *Sahih al-Bukhari* 3887, 4788 y 4750 (sunnah.com).
+
+### Fuentes de apoyo
+
+Anotaciones de Paul Brians (brians.wsu.edu); Wilson Center (fatwa y cronología); New Statesman (Bradford); artículos de Wikipedia sobre «Satanic Verses», «Mahound», «Hind bint Utba» y «ʿAbd Allāh ibn Saʿd».
+
+### No verificadas
+
+*In Good Faith* (Rushdie, 1990), la contribución de Talal Asad, las obras de Watt, Qāḍī ʿIyāḍ, al-Rāzī, Ibn Kathīr, Ibn Ḥajar e Ibn Taymiyya, citadas a través de resúmenes.
 # Registro de fuentes (capítulos 1 a 4)
 
 **Leyenda.** ✔ comprobado en esta investigación contra la fuente indicada. ◐ conocido a través de una reseña o un resumen, sin acceso al texto completo. ✘ no comprobado; solo punto de partida. **(polémica)** la fuente tiene intención apologética o antiislámica y se usa solo para localizar argumentos, nunca como prueba.
