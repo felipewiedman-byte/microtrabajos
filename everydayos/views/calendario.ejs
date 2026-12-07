@@ -50,7 +50,7 @@
         </span>
         <p class="text-slate-500 text-[11.5px] font-semibold">Total agendados</p>
       </div>
-      <p class="text-[26px] font-extrabold tracking-tight text-slate-900"><%= events.length %></p>
+      <p class="text-[26px] font-extrabold tracking-tight text-slate-900"><%= typeof totalEvents !== 'undefined' ? totalEvents : events.length %></p>
     </div>
   </div>
 
@@ -141,8 +141,9 @@
       <h3 id="cal-all" class="font-bold text-[15px] mr-auto">Todos tus eventos <span class="text-slate-400 font-semibold text-[12px]">(<%= events.length %>)</span></h3>
       <div class="flex gap-1 bg-slate-100 rounded-lg p-0.5" role="group" aria-label="Mostrar">
         <button type="button" class="ev-scope px-3 py-1 rounded-md text-[11.5px] font-bold bg-white shadow-sm" data-scope="next">Próximos</button>
+        <% if (typeof windowed !== 'undefined' && windowed) { %><a href="/calendario?todos=1" class="px-3 py-1 rounded-md text-[11.5px] font-bold text-slate-500 hover:bg-white">Ver anteriores</a><% } else { %>
         <button type="button" class="ev-scope px-3 py-1 rounded-md text-[11.5px] font-bold text-slate-500" data-scope="past">Pasados</button>
-        <button type="button" class="ev-scope px-3 py-1 rounded-md text-[11.5px] font-bold text-slate-500" data-scope="all">Todos</button>
+        <button type="button" class="ev-scope px-3 py-1 rounded-md text-[11.5px] font-bold text-slate-500" data-scope="all">Todos</button><% } %>
       </div>
       <label class="sr-only" for="ev-q">Buscar evento</label>
       <input id="ev-q" type="search" placeholder="Buscar evento…" class="rounded-lg border border-slate-200 px-3 py-1.5 text-[12.5px] w-full sm:w-52 focus:outline-none focus:ring-2 focus:ring-[#246bfd]/30">
@@ -264,7 +265,20 @@
       box.querySelectorAll('.calAdd').forEach(a => a.addEventListener('click', () => { const f = document.querySelector('input[name=eventDate]'); if (f) f.value = a.getAttribute('data-date'); }));
     }
 
+    // Meses anteriores a lo cargado: se piden solo cuando el usuario llega a ellos.
+    const FROM = '<%= typeof calFrom !== "undefined" ? calFrom : "0000-00" %>', asked = {};
+    function ensure() {
+      const ym = view.getFullYear() + '-' + pad(view.getMonth() + 1);
+      if (ym >= FROM || asked[ym]) return;
+      asked[ym] = 1;
+      fetch('/api/calendario?mes=' + ym, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : []).then(rows => {
+        const ev = rows.filter(r => r.k === 'event'); if (!ev.length) return;
+        ev.forEach(r => { const o = { id: r.id, date: r.d, time: r.t || '', title: r.l, category: r.c || 'General' }; events.push(o); (eventsByDate[r.d] = eventsByDate[r.d] || []).push(o); });
+        render();
+      }).catch(() => { asked[ym] = 0; });
+    }
     function render() {
+      ensure();
       document.getElementById('monthTitle').textContent = MESES[view.getMonth()] + ' ' + view.getFullYear();
       const grid = document.getElementById('monthGrid'); grid.innerHTML = '';
       const firstDay = new Date(view.getFullYear(), view.getMonth(), 1).getDay();

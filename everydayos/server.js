@@ -291,11 +291,11 @@ app.get('/api/calendario', requireAuth, async (req, res, next) => {
     const to = mes + '-31';
     const [tasks, events] = await Promise.all([
       db.query('SELECT id, title, due_date, is_done FROM tasks WHERE user_id = ? AND due_date BETWEEN ? AND ? ORDER BY due_date LIMIT 300', [req.session.userId, from, to]),
-      db.query('SELECT id, title, event_date, event_time FROM events WHERE user_id = ? AND event_date BETWEEN ? AND ? ORDER BY event_date, event_time LIMIT 300', [req.session.userId, from, to]),
+      db.query('SELECT id, title, event_date, event_time, category FROM events WHERE user_id = ? AND event_date BETWEEN ? AND ? ORDER BY event_date, event_time LIMIT 300', [req.session.userId, from, to]),
     ]);
     res.json([
       ...tasks.map((t) => ({ k: 'task', id: t.id, d: String(t.due_date).slice(0, 10), t: null, l: t.title, x: !!t.is_done })),
-      ...events.map((e) => ({ k: 'event', id: e.id, d: String(e.event_date).slice(0, 10), t: e.event_time ? String(e.event_time).slice(0, 5) : null, l: e.title, x: false })),
+      ...events.map((e) => ({ k: 'event', id: e.id, d: String(e.event_date).slice(0, 10), t: e.event_time ? String(e.event_time).slice(0, 5) : null, l: e.title, c: e.category || 'General', x: false })),
     ]);
   } catch (err) { next(err); }
 });
@@ -844,9 +844,9 @@ app.get('/nutricion', requireAuth, async (req, res, next) => {
     const uid = req.session.userId;
     const weekStart = mondayOf(new Date());
     const [recipes, planItems, shoppingLists, recentLogs, mealTypeRows] = await Promise.all([
-      db.query('SELECT * FROM recipes WHERE user_id = ? ORDER BY created_at DESC', [uid]),
+      db.query('SELECT * FROM recipes WHERE user_id = ? ORDER BY created_at DESC LIMIT 100', [uid]),
       db.query('SELECT * FROM meal_plan_items WHERE user_id = ? AND week_start = ?', [uid, weekStart]),
-      db.query('SELECT * FROM shopping_lists WHERE user_id = ? ORDER BY created_at DESC', [uid]),
+      db.query('SELECT * FROM shopping_lists WHERE user_id = ? ORDER BY created_at DESC LIMIT 30', [uid]),
       db.query('SELECT * FROM meal_logs WHERE user_id = ? ORDER BY log_date DESC, id DESC LIMIT 8', [uid]),
       db.query('SELECT meal_type, COUNT(*) AS c, COALESCE(SUM(CASE WHEN log_date = CURDATE() THEN kcal END), 0) AS kcal_today FROM meal_logs WHERE user_id = ? GROUP BY meal_type', [uid]),
     ]);
@@ -1019,12 +1019,14 @@ app.post('/nutricion/registro/:id/delete', requireAuth, async (req, res) => {
 app.get('/estudios', requireAuth, async (req, res, next) => {
   try {
     const uid = req.session.userId;
-    const [courses, sessions, notes, materials, goals] = await Promise.all([
-      db.query('SELECT * FROM courses WHERE user_id = ? ORDER BY created_at DESC', [uid]),
-      db.query('SELECT * FROM study_sessions WHERE user_id = ? ORDER BY session_date DESC, id DESC', [uid]),
+    const [courses, sessions, notes, materials, goals, agg] = await Promise.all([
+      db.query('SELECT * FROM courses WHERE user_id = ? ORDER BY created_at DESC LIMIT 100', [uid]),
+      db.query('SELECT * FROM study_sessions WHERE user_id = ? ORDER BY session_date DESC, id DESC LIMIT 8', [uid]),
       db.query('SELECT * FROM learning_notes WHERE user_id = ? ORDER BY created_at DESC LIMIT 10', [uid]),
       db.query('SELECT * FROM learning_materials WHERE user_id = ? ORDER BY created_at DESC LIMIT 10', [uid]),
-      db.query('SELECT * FROM learning_goals WHERE user_id = ? ORDER BY (due_date IS NULL), due_date ASC, id DESC', [uid]),
+      db.query('SELECT * FROM learning_goals WHERE user_id = ? ORDER BY (due_date IS NULL), due_date ASC, id DESC LIMIT 100', [uid]),
+      // Totales calculados en la base: ya no se cargan todas las sesiones históricas solo para sumarlas.
+      db.query('SELECT COALESCE(SUM(minutes), 0) AS total, COALESCE(SUM(CASE WHEN session_date >= ? THEN minutes END), 0) AS wk' + [0, 1, 2, 3, 4, 5, 6].map((d) => `, COALESCE(SUM(CASE WHEN session_date >= ? AND WEEKDAY(session_date) = ${d} THEN minutes END), 0) AS d${d}`).join('') + ' FROM study_sessions WHERE user_id = ?', [mondayOf(new Date()), ...[0, 1, 2, 3, 4, 5, 6].map(() => mondayOf(new Date())), uid]),
     ]);
     const courseIds = courses.map((c) => c.id);
     let lessonsByCourse = {};
@@ -1035,22 +1037,17 @@ app.get('/estudios', requireAuth, async (req, res, next) => {
       );
       lessons.forEach((l) => { (lessonsByCourse[l.course_id] = lessonsByCourse[l.course_id] || []).push(l); });
     }
-    const totalMinutes = sessions.reduce((s, x) => s + x.minutes, 0);
-    const weekStart = mondayOf(new Date());
-    const minutesThisWeek = sessions.filter((s) => s.session_date >= weekStart).reduce((s, x) => s + x.minutes, 0);
+    const totalMinutes = Number(agg[0].total);
+    const minutesThisWeek = Number(agg[0].wk);
 
     const weekdayNames7 = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-    const minutesByWeekday = [0, 0, 0, 0, 0, 0, 0];
-    sessions.filter((s) => s.session_date >= weekStart).forEach((s) => {
-      const jsDay = new Date(s.session_date).getDay();
-      minutesByWeekday[jsDay === 0 ? 6 : jsDay - 1] += s.minutes;
-    });
+    const minutesByWeekday = [0, 1, 2, 3, 4, 5, 6].map((d) => Number(agg[0]['d' + d]));
 
     res.render('estudios', {
       user: res.locals.user,
       courses,
       lessonsByCourse,
-      sessions: sessions.slice(0, 8),
+      sessions,
       notes,
       materials,
       goals,
@@ -1226,11 +1223,11 @@ app.get('/documentos', requireAuth, async (req, res, next) => {
     const folders = await db.query('SELECT * FROM doc_folders WHERE user_id = ? ORDER BY name', [uid]);
     let documents;
     if (q) {
-      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND title LIKE ? ORDER BY created_at DESC', [uid, `%${q}%`]);
+      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND title LIKE ? ORDER BY created_at DESC LIMIT 100', [uid, `%${q}%`]);
     } else if (folderId) {
-      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND folder_id = ? ORDER BY created_at DESC', [uid, folderId]);
+      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND folder_id = ? ORDER BY created_at DESC LIMIT 100', [uid, folderId]);
     } else {
-      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND folder_id IS NULL ORDER BY created_at DESC', [uid]);
+      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND folder_id IS NULL ORDER BY created_at DESC LIMIT 100', [uid]);
     }
     const favorites = await db.query('SELECT * FROM documents WHERE user_id = ? AND is_favorite = 1 ORDER BY created_at DESC LIMIT 6', [uid]);
     const recent = await db.query('SELECT * FROM documents WHERE user_id = ? ORDER BY created_at DESC LIMIT 6', [uid]);
@@ -1385,11 +1382,15 @@ app.post('/tareas/:id/delete', requireAuth, async (req, res) => {
 // ---------- Calendario ----------
 app.get('/calendario', requireAuth, async (req, res, next) => {
   try {
-    const events = await db.query(
-      'SELECT * FROM events WHERE user_id = ? ORDER BY event_date ASC, event_time ASC',
-      [req.session.userId]
-    );
-    res.render('calendario', { user: res.locals.user, events, flash: req.query.flash || null });
+    // Por defecto solo lo reciente y lo que viene; los eventos viejos se piden con ?todos=1 o al navegar a ese mes.
+    const all = req.query.todos === '1';
+    const winFrom = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    const [events, cnt] = await Promise.all([
+      db.query('SELECT id, title, event_date, event_time, category FROM events WHERE user_id = ?' + (all ? '' : ' AND event_date >= ?') + ' ORDER BY event_date ASC, event_time ASC LIMIT 3000', all ? [req.session.userId] : [req.session.userId, winFrom]),
+      db.query('SELECT COUNT(*) AS n FROM events WHERE user_id = ?', [req.session.userId]),
+    ]);
+    const totalEvents = Number(cnt[0].n);
+    res.render('calendario', { user: res.locals.user, events, totalEvents, windowed: !all && totalEvents > events.length, calFrom: all ? '0000-00' : winFrom.slice(0, 7), flash: req.query.flash || null });
   } catch (err) { next(err); }
 });
 
@@ -1514,7 +1515,7 @@ app.get('/salud', requireAuth, async (req, res, next) => {
   try {
     const [logs, appointments] = await Promise.all([
       db.query('SELECT * FROM health_logs WHERE user_id = ? ORDER BY log_date DESC, id DESC LIMIT 14', [req.session.userId]),
-      db.query('SELECT * FROM medical_appointments WHERE user_id = ? ORDER BY appt_date ASC, appt_time ASC', [req.session.userId]),
+      db.query('SELECT * FROM medical_appointments WHERE user_id = ? AND appt_date >= CURDATE() ORDER BY appt_date ASC, appt_time ASC LIMIT 100', [req.session.userId]),
     ]);
     const today = new Date().toISOString().slice(0, 10);
     const upcomingAppointments = appointments.filter((a) => a.appt_date >= today);
