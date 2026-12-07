@@ -450,13 +450,13 @@
   var key = function (y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); };
   var now = new Date(), todayK = key(now.getFullYear(), now.getMonth(), now.getDate());
   var view = new Date(now.getFullYear(), now.getMonth(), 1), sel = todayK;
-  var by = {}, seen = {}, asked = {}, FROM = '<%= stats.calFrom %>';
+  var by = {}, seen = {}, asked = {}, FROM = '<%= stats.calFrom %>', TO = '<%= stats.calTo %>';
   function add(i) { var id = i.k + i.id; if (seen[id]) return; seen[id] = 1; (by[i.d] = by[i.d] || []).push(i); }
   ITEMS.forEach(add);
-  // Meses anteriores a lo cargado: se piden solo cuando el usuario llega a ellos
+  // Meses fuera de lo cargado (anteriores o muy futuros): se piden solo cuando el usuario llega a ellos
   function ensure(y, m) {
     var ym = y + '-' + pad(m + 1);
-    if (key(y, m, 1) >= FROM || asked[ym]) return;
+    if ((key(y, m, 1) >= FROM && key(y, m, 1) < TO) || asked[ym]) return;
     asked[ym] = 1;
     fetch('/api/calendario?mes=' + ym, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) { if (!rows.length) return; rows.forEach(add); if (view.getFullYear() === y && view.getMonth() === m) { renderGrid(); renderDay(); } })

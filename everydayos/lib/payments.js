@@ -38,6 +38,10 @@ async function getMercadoPagoPayment({ accessToken, paymentId }) {
   return data;
 }
 
+// Monedas que PayPal acepta para cobrar (COP, por ejemplo, NO está). Si el producto está en otra moneda se paga solo con Mercado Pago.
+const PAYPAL_CURRENCIES = new Set(['AUD', 'BRL', 'CAD', 'CNY', 'CZK', 'DKK', 'EUR', 'HKD', 'HUF', 'ILS', 'JPY', 'MYR', 'MXN', 'TWD', 'NZD', 'NOK', 'PHP', 'PLN', 'GBP', 'SGD', 'SEK', 'CHF', 'THB', 'USD']);
+const paypalSupports = (currency) => PAYPAL_CURRENCIES.has(String(currency || '').toUpperCase());
+
 function paypalBaseUrl(mode) {
   return mode === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
 }
@@ -86,6 +90,7 @@ async function capturePaypalOrder({ clientId, secret, mode, orderId }) {
 }
 
 module.exports = {
+  paypalSupports,
   createMercadoPagoPreference,
   getMercadoPagoPayment,
   createPaypalOrder,

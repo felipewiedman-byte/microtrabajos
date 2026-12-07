@@ -56,18 +56,17 @@ const SCHEDULE = JSON.stringify([
     assert.strictEqual(await schedule.createRoutineEvents(7, { title: 'X', schedule_json: null }), 0);
     assert.strictEqual(into('events').length, 0);
   });
-  await t('createRoutineEvents: 2 días x 8 semanas = 16 eventos y 32 recordatorios', async () => {
+  await t('createRoutineEvents: 16 eventos; un INSERT de recordatorios (push+email) por evento, sin recordatorios ya pasados', async () => {
     const n = await schedule.createRoutineEvents(7, { title: 'Rutina', schedule_json: SCHEDULE });
     assert.strictEqual(n, 16);
     assert.strictEqual(into('events').length, 16);
     const rem = into('reminders');
-    assert.strictEqual(rem.length, 32);
-    assert.strictEqual(rem.filter((c) => c.sql.includes("'push'")).length, 16);
-    assert.strictEqual(rem.filter((c) => c.sql.includes("'email'")).length, 16);
+    assert.ok(rem.length >= 14 && rem.length <= 16, 'recordatorios: ' + rem.length);
+    rem.forEach((c) => { assert.ok(c.sql.includes("'push'") && c.sql.includes("'email'")); });
   });
   await t('createRoutineEvents: cada evento cae en el día de la semana pedido, hoy o después', async () => {
     await schedule.createRoutineEvents(7, { title: 'Rutina', schedule_json: SCHEDULE }, 3);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = require('../lib/dates').localToday();
     for (const c of into('events')) {
       const [uid, title, date, time] = c.params;
       assert.strictEqual(uid, 7);

@@ -8,6 +8,7 @@ const health = require('./lib/health');
 const multer = require('multer');
 
 const db = require('./lib/db');
+const dates = require('./lib/dates');
 const { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById, UserError } = require('./lib/auth');
 const { computeDashboard } = require('./lib/stats');
 const settings = require('./lib/settings');
@@ -191,7 +192,8 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
     const stats = await computeDashboard(req.session.userId);
     const today = duesLib.localToday();
     const dueRows = await db.query('SELECT id, title, category, amount, due_date, pay_url FROM dues WHERE user_id = ? AND is_paid = 0 ORDER BY due_date ASC, id ASC LIMIT 4', [req.session.userId]);
-    const [dueCount] = await db.query('SELECT COUNT(*) AS n FROM dues WHERE user_id = ?', [req.session.userId]);
+    // solo si no hay pendientes hace falta saber si existen vencimientos pagados (distingue "sin nada" de "al día")
+    const hasDues = dueRows.length > 0 || (await db.query('SELECT 1 FROM dues WHERE user_id = ? LIMIT 1', [req.session.userId])).length > 0;
     const upcomingDues = dueRows.map((d) => { const iso = String(d.due_date).slice(0, 10); return Object.assign({}, d, { iso, days: duesLib.daysBetween(today, iso), label: duesLib.dueLabel(iso, today) }); });
     const todayPlans = (await require('./lib/plans').view(req.session.userId, today)).filter((p) => p.status === 'activo' && p.cur && !p.cur.rest).slice(0, 4);
     const storeRows = await db.query(
@@ -199,7 +201,7 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
        FROM products p LEFT JOIN purchases purch ON purch.product_id = p.id AND purch.user_id = ?
        WHERE p.status = 'activo' AND purch.id IS NULL ORDER BY p.created_at DESC LIMIT 12`, [req.session.userId]);
     const storeItems = addPackInfo(storeRows);
-    res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues: Number(dueCount.n) > 0, todayPlans, storeItems });
+    res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues, todayPlans, storeItems });
   } catch (err) { next(err); }
 });
 
@@ -292,10 +294,10 @@ app.get('/api/calendario', requireAuth, async (req, res, next) => {
     const mes = String(req.query.mes || '');
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return res.status(400).json([]);
     const from = mes + '-01';
-    const to = mes + '-31';
+    const to = dates.nextMonthStart(mes);
     const [tasks, events] = await Promise.all([
-      db.query('SELECT id, title, due_date, is_done FROM tasks WHERE user_id = ? AND due_date BETWEEN ? AND ? ORDER BY due_date LIMIT 300', [req.session.userId, from, to]),
-      db.query('SELECT id, title, event_date, event_time FROM events WHERE user_id = ? AND event_date BETWEEN ? AND ? ORDER BY event_date, event_time LIMIT 300', [req.session.userId, from, to]),
+      db.query('SELECT id, title, due_date, is_done FROM tasks WHERE user_id = ? AND due_date >= ? AND due_date < ? ORDER BY due_date LIMIT 300', [req.session.userId, from, to]),
+      db.query('SELECT id, title, event_date, event_time FROM events WHERE user_id = ? AND event_date >= ? AND event_date < ? ORDER BY event_date, event_time LIMIT 300', [req.session.userId, from, to]),
     ]);
     res.json([
       ...tasks.map((t) => ({ k: 'task', id: t.id, d: String(t.due_date).slice(0, 10), t: null, l: t.title, x: !!t.is_done })),
@@ -307,7 +309,7 @@ app.get('/api/calendario', requireAuth, async (req, res, next) => {
 app.get('/api/notifications', requireAuth, async (req, res, next) => {
   try {
     const userId = req.session.userId;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = dates.localToday();
     const month = today.slice(0, 7);
     const [overdueTasks, todayEvents, budgets, monthTx, dueSoon] = await Promise.all([
       db.query('SELECT id, title, due_date FROM tasks WHERE user_id = ? AND is_done = 0 AND due_date IS NOT NULL AND due_date < ? ORDER BY due_date ASC LIMIT 5', [userId, today]),
@@ -774,30 +776,24 @@ app.get('/habitos', requireAuth, async (req, res, next) => {
     ]);
     const totalItems = nameRows.reduce((t, r) => t + Number(r.count), 0);
     const hiddenItems = Math.max(totalItems - items.length, 0);
-    const dates = new Set(dateRows.map((r) => r.d));
+    const habitDays = new Set(dateRows.map((r) => r.d));
     const weekMap = {};
     dateRows.forEach((r) => { weekMap[r.d] = Number(r.n); });
 
-    function streakFrom(startDate) {
-      let streak = 0;
-      for (let i = 0; i < 365; i++) {
-        const d = new Date(startDate);
-        d.setDate(d.getDate() - i);
-        const key = d.toISOString().slice(0, 10);
-        if (dates.has(key)) streak++;
-        else break;
-      }
-      return streak;
+    const todayK = dates.localToday();
+    let currentStreak = 0;
+    for (let i = 0; i < 365; i++) {
+      if (habitDays.has(dates.addDays(todayK, -i))) currentStreak++;
+      else break;
     }
-    const currentStreak = streakFrom(new Date());
 
     let bestStreak = 0;
-    const sortedDates = [...dates].sort();
+    const sortedDates = [...habitDays].sort();
     let run = 0;
     let prev = null;
     sortedDates.forEach((d) => {
       if (prev) {
-        const diffDays = (new Date(d) - new Date(prev)) / 86400000;
+        const diffDays = dates.daysBetween(prev, d);
         run = diffDays === 1 ? run + 1 : 1;
       } else {
         run = 1;
@@ -807,31 +803,14 @@ app.get('/habitos', requireAuth, async (req, res, next) => {
     });
 
     const weekdayNames7 = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-    const today = new Date();
-    const last7 = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      last7.push({ key: d.toISOString().slice(0, 10), label: weekdayNames7[d.getDay() === 0 ? 6 : d.getDay() - 1] });
-    }
+    const last7 = dates.lastDays(7, todayK).map((key) => ({ key, label: weekdayNames7[dates.weekdayIdx(key)] }));
     const weekCounts = last7.map((d) => weekMap[d.key] || 0);
-    const weekCompletionPct = Math.round((last7.filter((d) => dates.has(d.key)).length / 7) * 100);
+    const weekCompletionPct = Math.round((last7.filter((d) => habitDays.has(d.key)).length / 7) * 100);
 
-    const prevWeek = [];
-    for (let i = 13; i >= 7; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      prevWeek.push(d.toISOString().slice(0, 10));
-    }
-    const prevWeekCompletionPct = Math.round((prevWeek.filter((k) => dates.has(k)).length / 7) * 100);
+    const prevWeek = dates.lastDays(14, todayK).slice(0, 7);
+    const prevWeekCompletionPct = Math.round((prevWeek.filter((k) => habitDays.has(k)).length / 7) * 100);
 
-    const calendarDays = [];
-    for (let i = 34; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
-      calendarDays.push({ key, day: d.getDate(), filled: dates.has(key) });
-    }
+    const calendarDays = dates.lastDays(35, todayK).map((key) => ({ key, day: Number(key.slice(8)), filled: habitDays.has(key) }));
 
     // empates: primero el de registro más reciente (igual que al recorrer la lista por fecha descendente)
     const habitList = nameRows.map((r) => ({ name: r.name, count: Number(r.count), lastDate: r.lastDate, maxId: r.maxId }))
@@ -855,18 +834,12 @@ app.get('/habitos', requireAuth, async (req, res, next) => {
 });
 
 // ---------- Alimentación ----------
-function mondayOf(date) {
-  const d = new Date(date);
-  const day = d.getDay() === 0 ? 7 : d.getDay();
-  d.setDate(d.getDate() - (day - 1));
-  return d.toISOString().slice(0, 10);
-}
 const MEAL_TYPES = ['desayuno', 'almuerzo', 'cena', 'merienda'];
 
 app.get('/nutricion', requireAuth, async (req, res, next) => {
   try {
     const uid = req.session.userId;
-    const weekStart = mondayOf(new Date());
+    const weekStart = dates.mondayOf(dates.localToday());
     const [recipes, planItems, shoppingLists, recentLogs, mealTypeRows] = await Promise.all([
       db.query('SELECT * FROM recipes WHERE user_id = ? ORDER BY created_at DESC', [uid]),
       db.query('SELECT * FROM meal_plan_items WHERE user_id = ? AND week_start = ?', [uid, weekStart]),
@@ -959,7 +932,7 @@ app.post('/nutricion/ingredientes/:id/delete', requireAuth, async (req, res) => 
 app.post('/nutricion/plan', requireAuth, async (req, res) => {
   const { dayOfWeek, mealType, recipeId, title } = req.body;
   if (!MEAL_TYPES.includes(mealType)) return res.redirect('/nutricion');
-  const weekStart = mondayOf(new Date());
+  const weekStart = dates.mondayOf(dates.localToday());
   const day = Number(dayOfWeek);
   if (!Number.isInteger(day) || day < 0 || day > 6) return res.redirect('/nutricion');
   await db.query('DELETE FROM meal_plan_items WHERE user_id = ? AND week_start = ? AND day_of_week = ? AND meal_type = ?', [req.session.userId, weekStart, day, mealType]);
@@ -1030,7 +1003,7 @@ app.post('/nutricion/registro', requireAuth, async (req, res) => {
   // Calorías: las que escribe el usuario o, si las deja vacías, la estimación automática del texto.
   const manual = parseInt(req.body.kcal, 10);
   const kcal = manual > 0 && manual < 10000 ? manual : health.estimateMeal(title).kcal;
-  await db.query('INSERT INTO meal_logs (user_id, log_date, meal_type, title, kcal) VALUES (?, ?, ?, ?, ?)', [req.session.userId, logDate || new Date().toISOString().slice(0, 10), mealType, title.trim(), kcal]);
+  await db.query('INSERT INTO meal_logs (user_id, log_date, meal_type, title, kcal) VALUES (?, ?, ?, ?, ?)', [req.session.userId, logDate || dates.localToday(), mealType, title.trim(), kcal]);
   res.redirect('/nutricion');
 });
 
@@ -1060,14 +1033,13 @@ app.get('/estudios', requireAuth, async (req, res, next) => {
       lessons.forEach((l) => { (lessonsByCourse[l.course_id] = lessonsByCourse[l.course_id] || []).push(l); });
     }
     const totalMinutes = sessions.reduce((s, x) => s + x.minutes, 0);
-    const weekStart = mondayOf(new Date());
+    const weekStart = dates.mondayOf(dates.localToday());
     const minutesThisWeek = sessions.filter((s) => s.session_date >= weekStart).reduce((s, x) => s + x.minutes, 0);
 
     const weekdayNames7 = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
     const minutesByWeekday = [0, 0, 0, 0, 0, 0, 0];
     sessions.filter((s) => s.session_date >= weekStart).forEach((s) => {
-      const jsDay = new Date(s.session_date).getDay();
-      minutesByWeekday[jsDay === 0 ? 6 : jsDay - 1] += s.minutes;
+      minutesByWeekday[dates.weekdayIdx(s.session_date)] += s.minutes;
     });
 
     res.render('estudios', {
@@ -1145,7 +1117,7 @@ app.post('/estudios/sesiones', requireAuth, async (req, res) => {
   if (!Number.isFinite(mins) || mins <= 0) return res.redirect('/estudios');
   await db.query(
     'INSERT INTO study_sessions (user_id, course_id, session_date, minutes, notes) VALUES (?, ?, ?, ?, ?)',
-    [req.session.userId, courseId || null, sessionDate || new Date().toISOString().slice(0, 10), mins, (notes || '').trim() || null]
+    [req.session.userId, courseId || null, sessionDate || dates.localToday(), mins, (notes || '').trim() || null]
   );
   res.redirect('/estudios?flash=' + encodeURIComponent('¡Sesión registrada! Sigue así.'));
 });
@@ -1438,15 +1410,9 @@ app.get('/finanzas', requireAuth, async (req, res, next) => {
     const uid = req.session.userId;
     const MONTHS_BACK = 5;
     const months = [];
-    for (let i = MONTHS_BACK; i >= 0; i--) {
-      const d = new Date();
-      d.setMonth(d.getMonth() - i);
-      months.push(d.toISOString().slice(0, 7));
-    }
+    for (let i = MONTHS_BACK; i >= 0; i--) months.push(dates.monthKey(-i));
     const month = months[MONTHS_BACK];
-    const prevMonthDate = new Date();
-    prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
-    const prevMonth = prevMonthDate.toISOString().slice(0, 7);
+    const prevMonth = dates.monthKey(-1);
 
     // Todo el cálculo (mes, mes anterior, 6 meses, categorías) se hace en SQL con índices:
     // antes se traían TODOS los movimientos del usuario y se sumaban en JavaScript.
@@ -1523,7 +1489,7 @@ app.post('/finanzas', requireAuth, async (req, res) => {
   }
   await db.query(
     'INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, ?, ?, ?, ?, ?)',
-    [req.session.userId, type, amt, category.trim(), (description || '').trim() || null, txDate || new Date().toISOString().slice(0, 10)]
+    [req.session.userId, type, amt, category.trim(), (description || '').trim() || null, txDate || dates.localToday()]
   );
   res.redirect('/finanzas?flash=' + encodeURIComponent('¡Movimiento registrado! Ya puedes verlo en tus movimientos y estadísticas.'));
 });
@@ -1540,7 +1506,7 @@ app.get('/salud', requireAuth, async (req, res, next) => {
       db.query('SELECT * FROM health_logs WHERE user_id = ? ORDER BY log_date DESC, id DESC LIMIT 14', [req.session.userId]),
       db.query('SELECT * FROM medical_appointments WHERE user_id = ? ORDER BY appt_date ASC, appt_time ASC', [req.session.userId]),
     ]);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = dates.localToday();
     const upcomingAppointments = appointments.filter((a) => a.appt_date >= today);
     const latest = logs[0] || null;
     const withSleep = logs.filter((l) => l.sleep_hours !== null);
@@ -1564,7 +1530,7 @@ app.post('/salud/registro', requireAuth, async (req, res) => {
     'INSERT INTO health_logs (user_id, log_date, weight_kg, sleep_hours, mood, notes) VALUES (?, ?, ?, ?, ?, ?)',
     [
       req.session.userId,
-      logDate || new Date().toISOString().slice(0, 10),
+      logDate || dates.localToday(),
       weightKg ? parseFloat(weightKg) : null,
       sleepHours ? parseFloat(sleepHours) : null,
       mood || null,
@@ -1647,7 +1613,7 @@ app.get('/tienda/:id', requireAuth, async (req, res, next) => {
       product,
       pack,
       mpEnabled: !!ss.mercadopago_access_token,
-      ppEnabled: !!(ss.paypal_client_id && ss.paypal_secret),
+      ppEnabled: !!(ss.paypal_client_id && ss.paypal_secret) && payments.paypalSupports(product.currency),
       error: req.query.error || null,
     });
   } catch (err) { next(err); }
@@ -1669,6 +1635,7 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
     // Ya lo tiene: no se cobra dos veces.
     const [owned] = await db.query('SELECT id FROM purchases WHERE user_id = ? AND product_id = ?', [req.session.userId, product.id]);
     if (owned) return res.redirect('/mis-compras?flash=' + encodeURIComponent('Ya tienes este producto.'));
+    if (provider === 'paypal' && !payments.paypalSupports(product.currency)) return back('PayPal no admite pagos en ' + product.currency + '. Paga con Mercado Pago.');
     const ss = await settings.getAllSettings();
     if (provider === 'mercadopago' && !ss.mercadopago_access_token) return back('Mercado Pago no está configurado todavía');
     if (provider === 'paypal' && !(ss.paypal_client_id && ss.paypal_secret)) return back('PayPal no está configurado todavía');
@@ -1838,13 +1805,13 @@ app.get('/:mod', requireAuth, async (req, res, next) => {
     let burn = null;
     if (req.params.mod === 'fitness') {
       const wk = res.locals.user && res.locals.user.weight_kg;
-      const weekAgo = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+      const weekAgo = dates.addDays(dates.localToday(), -6);
       burn = { week: 0, today: 0, defaultWeight: !(Number(wk) > 20) };
-      const today = new Date().toISOString().slice(0, 10);
+      const today = dates.localToday();
       items.forEach((it) => {
         const b = health.estimateBurn((it.title || '') + ' ' + (it.category || ''), it.number_value, wk);
         it.kcal = b.kcal;
-        const d = (it.item_date || it.created_at) ? new Date(it.item_date || it.created_at).toISOString().slice(0, 10) : '';
+        const d = it.item_date ? String(it.item_date).slice(0, 10) : (it.created_at ? dates.localToday(new Date(it.created_at)) : '');
         if (b.kcal && d >= weekAgo) burn.week += b.kcal;
         if (b.kcal && d === today) burn.today += b.kcal;
       });

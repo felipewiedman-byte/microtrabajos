@@ -12,10 +12,7 @@ const DAY = 86400000;
 const toUTC = (iso) => { const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return Date.UTC(y, m - 1, d); };
 const isoOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 // Fecha de hoy en la zona horaria del servidor (no en UTC, para que "hoy" sea el día real).
-function localToday(now = new Date()) {
-  const z = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-  return z.toISOString().slice(0, 10);
-}
+const { localToday } = require('./dates');
 const daysBetween = (fromIso, toIso) => Math.round((toUTC(toIso) - toUTC(fromIso)) / DAY);
 
 function validDate(s) {
