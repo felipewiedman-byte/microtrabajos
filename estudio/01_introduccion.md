@@ -26,28 +26,6 @@ No se propone condenar ni absolver el libro, ni decidir si ofende. Distingue ent
 
 Tampoco ofrece una clave secreta. La novela invita a ello, porque está llena de nombres que se repiten, de dobles y de ecos, y el comentarista tiene la tentación de convertir cada eco en un mensaje cifrado. Cuando un eco puede sostenerse en el texto, se señala; cuando es una inferencia razonable, se dice que lo es; cuando es solo una posibilidad, se deja constancia de ello.
 
-### 1.4 Convenciones del estudio
+### 1.4 Plan
 
-Cada afirmación relevante lleva una marca que indica su estatuto:
-
-- **[T]** *Texto.* Lo que el libro dice, citado de la edición española. Las comillas indican cita literal. Todas las citas se han comprobado contra el PDF proporcionado.
-- **[A]** *Autor.* Lo que Rushdie ha afirmado fuera de la novela sobre sus propósitos. Solo se usa con testimonio verificable.
-- **[I]** *Inferencia.* Lo que puede deducirse razonablemente del texto o de su contexto, sin que ni uno ni otro lo afirmen.
-- **[H]** *Historiografía o tradición.* Lo que afirman las fuentes históricas o religiosas, con indicación de su fiabilidad.
-- **[?]** *Sin resolver.* Lo que la evidencia disponible no permite decidir.
-
-Las fuentes se clasifican en el **Registro de fuentes** (archivo aparte), con una marca de verificación: ✔ si el dato fue comprobado en esta investigación contra la fuente indicada, ◐ si se conoce de segunda mano a través de una reseña o un resumen fiable, ✘ si no pudo comprobarse y se cita solo como punto de partida. Cuando una fuente es polémica (apologética o antiislámica), se señala.
-
-### 1.5 Límites de esta investigación
-
-Conviene decir con claridad lo que no se ha podido hacer.
-
-**Primero**, el texto de referencia es una **traducción**. Toda afirmación sobre la letra del libro (un nombre, un matiz, una cifra) es una afirmación sobre la versión española y puede no coincidir con el original inglés, que no he podido cotejar. Un caso concreto aparece en el capítulo 3: la versión española habla de «cuarenta oraciones» diarias en el relato de la ascensión nocturna, mientras que la tradición recogida en *Sahih al-Bukhari* habla de cincuenta; no puedo decir si la diferencia es del autor o de la traducción.
-
-**Segundo**, la lectura del libro ha sido hasta ahora **desigual**. He leído íntegramente, y con atención a la letra, las partes II («Mahound») y VI («Regreso a Jahilia»), que contienen el episodio de los versos, la historia del escriba Salman y la del poeta Baal; el comienzo de la parte III; la apertura de la parte IV y el relato de Ayesha, y la apertura de la V; el desenlace de la parte VIII; y el final de la IX con sus apéndices. Las partes I y VII, y los tramos intermedios de III, IV, V y IX, **no los he leído todavía en detalle**: del primero he visto solo sus páginas iniciales, y de los demás conozco la estructura que muestran el índice y los fragmentos leídos. Lo que afirmo sobre ellos es de nivel estructural y se limita a lo que el texto leído permite sostener; los capítulos 5 a 7 exigirán su lectura directa, que haré antes de redactarlos. Esta limitación afecta a la exhaustividad del estudio, no a la exactitud de lo que ya se afirma, que se apoya únicamente en lo leído.
-
-**Tercero**, la bibliografía académica se ha consultado en parte mediante catálogos, reseñas y resúmenes, no mediante lectura íntegra de las obras. Las marcas ✔, ◐ y ✘ del registro de fuentes dicen exactamente qué se hizo con cada una.
-
-### 1.6 Plan
-
-El capítulo 2 describe qué es el libro: su arquitectura, sus capas narrativas y el mecanismo del sueño que organiza una parte del texto. El capítulo 3 expone el contexto histórico y religioso necesario para leerlo sin perderse. El capítulo 4 se dedica al episodio de los versos y a sus fuentes. A partir de ahí el estudio se ocupa de personajes, narraciones interiores, símbolos, preguntas filosóficas, controversia y balance.
+El capítulo 2 describe qué es el libro: su arquitectura, sus capas narrativas y el mecanismo del sueño que organiza una parte del texto. El capítulo 3 expone el contexto histórico y religioso necesario para leerlo sin perderse. El capítulo 4 se dedica al episodio de los versos y a sus fuentes. Las convenciones de citación y los límites de la investigación se explican en la nota metodológica del final. A partir de ahí el estudio se ocupa de personajes, narraciones interiores, símbolos, preguntas filosóficas, controversia y balance.
