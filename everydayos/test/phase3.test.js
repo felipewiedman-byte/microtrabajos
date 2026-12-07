@@ -61,6 +61,24 @@ const D = require('../lib/dates');
     const stats = fs.readFileSync(path.join(ROOT, 'lib/stats.js'), 'utf8');
     assert.ok(!/SELECT \* FROM transactions/.test(stats), 'dashboard trae todos los movimientos');
   });
+  await check('estudios/salud/documentos/trabajo/nutricion: consultas acotadas', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+    assert.ok(!/SELECT \* FROM study_sessions WHERE user_id = \? ORDER BY/.test(src), 'estudios trae todas las sesiones');
+    assert.ok(/FROM medical_appointments WHERE user_id = \? AND appt_date >= \?[^']*LIMIT 50/.test(src), 'salud sin filtro de citas futuras');
+    assert.ok(/folder_id IS NULL ORDER BY created_at DESC LIMIT 200/.test(src), 'documentos sin LIMIT');
+    assert.ok(/module = 'trabajo' ORDER BY[^"]*LIMIT 300/.test(src), 'trabajo sin LIMIT');
+    assert.ok(/FROM recipes WHERE user_id = \? ORDER BY created_at DESC LIMIT 200/.test(src), 'recetas sin LIMIT');
+  });
+  await check('getUserById: caché corta con invalidación al editar el perfil', () => {
+    const a = fs.readFileSync(path.join(ROOT, 'lib/auth.js'), 'utf8'), pr = fs.readFileSync(path.join(ROOT, 'lib/profile.js'), 'utf8');
+    assert.ok(/userCache/.test(a) && typeof require('../lib/auth').invalidateUser === 'function');
+    assert.ok((pr.match(/invalidateUser\(/g) || []).length >= 3, 'el perfil debe invalidar la caché');
+  });
+  await check('planificador: lotes por clave y deudas filtradas en SQL', () => {
+    const n = fs.readFileSync(path.join(ROOT, 'lib/notify.js'), 'utf8');
+    assert.ok(/inBatches/.test(n) && /LEAST\(t\.pay_day/.test(n));
+    assert.ok(!/DATE_FORMAT\(x\.pay_date/.test(n), 'consulta sin índice');
+  });
   if (failed) { console.log(failed + ' prueba(s) de la fase 3 fallaron'); process.exit(1); }
   console.log('Fase 3: todo en orden');
 })();

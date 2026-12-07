@@ -186,4 +186,4 @@ C4 (`/setup` del admin exige `ADMIN_SETUP_TOKEN`, crea un solo administrador aun
 - Rutinas compradas: un INSERT por evento para sus recordatorios (push+email), sin recordatorios ya pasados.
 - Correo: un transporte SMTP reutilizado con pool, `sendEmailReminder` comparte código con `sendEmail`; un recordatorio que falla se reintenta (se descarta a las 2 h).
 - `/api/notifications` con `Cache-Control: private, max-age=60`.
-- **Pendiente de esta fase (bajo impacto, se retoma si hace falta):** paginar `/nutricion`, `/estudios`, `/documentos`, `/trabajo`, `/salud`; caché corta de `getUserById`; lotes por clave en el planificador de presupuestos/ahorro/deudas.
+- Cierre: `/salud` (solo próximas citas), `/documentos` (LIMIT 200), `/estudios` (8 sesiones + minutos por SQL), `/trabajo` (LIMIT 300 + COUNT), `/nutricion` (recetas 200, listas 30); `getUserById` con caché de 30 s invalidada al editar el perfil (cambios del admin se ven en <= 30 s); planificador de presupuestos/ahorro/deudas por lotes de clave y deudas filtradas en SQL sin `DATE_FORMAT` en el índice.

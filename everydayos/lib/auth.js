@@ -59,9 +59,21 @@ async function verifyLogin(email, password) {
   return user && ok ? user : null;
 }
 
+// Caché corta por proceso: esta consulta corre en CADA petición autenticada. Se invalida al editar el perfil/contraseña;
+// un cambio hecho desde el panel admin (plan, suspensión) se ve en <= 30 s (la suspensión además destruye las sesiones).
+const USER_TTL_MS = 30000, USER_MAX = 2000;
+const userCache = new Map();
+function invalidateUser(id) { userCache.delete(Number(id)); }
 async function getUserById(id) {
+  const key = Number(id), hit = userCache.get(key);
+  if (hit && hit.exp > Date.now()) return hit.u;
   const rows = await db.query('SELECT id, name, email, plan, is_suspended, created_at, avatar_path, banner_path, phone, weight_kg FROM users WHERE id = ?', [id]);
-  return rows[0] || null;
+  const u = rows[0] || null;
+  if (u) {
+    if (userCache.size >= USER_MAX) userCache.delete(userCache.keys().next().value);
+    userCache.set(key, { u, exp: Date.now() + USER_TTL_MS });
+  }
+  return u;
 }
 
-module.exports = { UserError, checkPassword, requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById };
+module.exports = { UserError, checkPassword, requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById, invalidateUser };

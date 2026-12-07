@@ -729,13 +729,14 @@ const PROJECT_STATUSES = ['pendiente', 'en_progreso', 'completado'];
 app.get('/trabajo', requireAuth, async (req, res, next) => {
   try {
     const items = await db.query(
-      "SELECT * FROM module_items WHERE user_id = ? AND module = 'trabajo' ORDER BY item_date IS NULL, item_date ASC, id DESC",
+      "SELECT * FROM module_items WHERE user_id = ? AND module = 'trabajo' ORDER BY item_date IS NULL, item_date ASC, id DESC LIMIT 300",
       [req.session.userId]
     );
+    const [cnt] = await db.query("SELECT COUNT(*) total, COALESCE(SUM(status = 'completado'), 0) done FROM module_items WHERE user_id = ? AND module = 'trabajo'", [req.session.userId]);
     const byStatus = { pendiente: [], en_progreso: [], completado: [] };
     items.forEach((it) => { (byStatus[it.status] || byStatus.pendiente).push(it); });
-    const total = items.length;
-    const completedPct = total ? Math.round((byStatus.completado.length / total) * 100) : 0;
+    const total = Number(cnt.total) || 0;
+    const completedPct = total ? Math.round((Number(cnt.done) / total) * 100) : 0;
     res.render('trabajo', {
       user: res.locals.user,
       items,
@@ -845,9 +846,9 @@ app.get('/nutricion', requireAuth, async (req, res, next) => {
     const uid = req.session.userId;
     const weekStart = dates.mondayOf(dates.localToday());
     const [recipes, planItems, shoppingLists, recentLogs, mealTypeRows] = await Promise.all([
-      db.query('SELECT * FROM recipes WHERE user_id = ? ORDER BY created_at DESC', [uid]),
+      db.query('SELECT * FROM recipes WHERE user_id = ? ORDER BY created_at DESC LIMIT 200', [uid]),
       db.query('SELECT * FROM meal_plan_items WHERE user_id = ? AND week_start = ?', [uid, weekStart]),
-      db.query('SELECT * FROM shopping_lists WHERE user_id = ? ORDER BY created_at DESC', [uid]),
+      db.query('SELECT * FROM shopping_lists WHERE user_id = ? ORDER BY created_at DESC LIMIT 30', [uid]),
       db.query('SELECT * FROM meal_logs WHERE user_id = ? ORDER BY log_date DESC, id DESC LIMIT 8', [uid]),
       db.query('SELECT meal_type, COUNT(*) AS c, COALESCE(SUM(CASE WHEN log_date = CURDATE() THEN kcal END), 0) AS kcal_today FROM meal_logs WHERE user_id = ? GROUP BY meal_type', [uid]),
     ]);
@@ -1020,12 +1021,14 @@ app.post('/nutricion/registro/:id/delete', requireAuth, async (req, res) => {
 app.get('/estudios', requireAuth, async (req, res, next) => {
   try {
     const uid = req.session.userId;
-    const [courses, sessions, notes, materials, goals] = await Promise.all([
-      db.query('SELECT * FROM courses WHERE user_id = ? ORDER BY created_at DESC', [uid]),
-      db.query('SELECT * FROM study_sessions WHERE user_id = ? ORDER BY session_date DESC, id DESC', [uid]),
+    const [courses, sessions, notes, materials, goals, weekRows] = await Promise.all([
+      db.query('SELECT * FROM courses WHERE user_id = ? ORDER BY created_at DESC LIMIT 100', [uid]),
+      // 8 sesiones recientes + total de minutos (subconsulta); la semana sale agrupada por día: no se traen todas las sesiones
+      db.query('SELECT s.*, (SELECT COALESCE(SUM(minutes), 0) FROM study_sessions WHERE user_id = ?) AS total_minutes FROM study_sessions s WHERE s.user_id = ? ORDER BY s.session_date DESC, s.id DESC LIMIT 8', [uid, uid]),
       db.query('SELECT * FROM learning_notes WHERE user_id = ? ORDER BY created_at DESC LIMIT 10', [uid]),
       db.query('SELECT * FROM learning_materials WHERE user_id = ? ORDER BY created_at DESC LIMIT 10', [uid]),
-      db.query('SELECT * FROM learning_goals WHERE user_id = ? ORDER BY (due_date IS NULL), due_date ASC, id DESC', [uid]),
+      db.query('SELECT * FROM learning_goals WHERE user_id = ? ORDER BY (due_date IS NULL), due_date ASC, id DESC LIMIT 100', [uid]),
+      db.query('SELECT session_date AS d, SUM(minutes) AS m FROM study_sessions WHERE user_id = ? AND session_date >= ? GROUP BY session_date', [uid, dates.mondayOf(dates.localToday())]),
     ]);
     const courseIds = courses.map((c) => c.id);
     let lessonsByCourse = {};
@@ -1036,21 +1039,17 @@ app.get('/estudios', requireAuth, async (req, res, next) => {
       );
       lessons.forEach((l) => { (lessonsByCourse[l.course_id] = lessonsByCourse[l.course_id] || []).push(l); });
     }
-    const totalMinutes = sessions.reduce((s, x) => s + x.minutes, 0);
-    const weekStart = dates.mondayOf(dates.localToday());
-    const minutesThisWeek = sessions.filter((s) => s.session_date >= weekStart).reduce((s, x) => s + x.minutes, 0);
-
-    const weekdayNames7 = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const totalMinutes = sessions.length ? Number(sessions[0].total_minutes) : 0;
     const minutesByWeekday = [0, 0, 0, 0, 0, 0, 0];
-    sessions.filter((s) => s.session_date >= weekStart).forEach((s) => {
-      minutesByWeekday[dates.weekdayIdx(s.session_date)] += s.minutes;
-    });
+    weekRows.forEach((r) => { minutesByWeekday[dates.weekdayIdx(String(r.d).slice(0, 10))] += Number(r.m); });
+    const minutesThisWeek = minutesByWeekday.reduce((a, b) => a + b, 0);
+    const weekdayNames7 = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
     res.render('estudios', {
       user: res.locals.user,
       courses,
       lessonsByCourse,
-      sessions: sessions.slice(0, 8),
+      sessions,
       notes,
       materials,
       goals,
@@ -1223,14 +1222,14 @@ app.get('/documentos', requireAuth, async (req, res, next) => {
     const uid = req.session.userId;
     const folderId = req.query.folder ? Number(req.query.folder) : null;
     const q = (req.query.q || '').trim();
-    const folders = await db.query('SELECT * FROM doc_folders WHERE user_id = ? ORDER BY name', [uid]);
+    const folders = await db.query('SELECT * FROM doc_folders WHERE user_id = ? ORDER BY name LIMIT 300', [uid]);
     let documents;
     if (q) {
-      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND title LIKE ? ORDER BY created_at DESC', [uid, `%${q}%`]);
+      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND title LIKE ? ORDER BY created_at DESC LIMIT 200', [uid, `%${q}%`]);
     } else if (folderId) {
-      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND folder_id = ? ORDER BY created_at DESC', [uid, folderId]);
+      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND folder_id = ? ORDER BY created_at DESC LIMIT 200', [uid, folderId]);
     } else {
-      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND folder_id IS NULL ORDER BY created_at DESC', [uid]);
+      documents = await db.query('SELECT * FROM documents WHERE user_id = ? AND folder_id IS NULL ORDER BY created_at DESC LIMIT 200', [uid]);
     }
     const favorites = await db.query('SELECT * FROM documents WHERE user_id = ? AND is_favorite = 1 ORDER BY created_at DESC LIMIT 6', [uid]);
     const recent = await db.query('SELECT * FROM documents WHERE user_id = ? ORDER BY created_at DESC LIMIT 6', [uid]);
@@ -1508,7 +1507,8 @@ app.get('/salud', requireAuth, async (req, res, next) => {
   try {
     const [logs, appointments] = await Promise.all([
       db.query('SELECT * FROM health_logs WHERE user_id = ? ORDER BY log_date DESC, id DESC LIMIT 14', [req.session.userId]),
-      db.query('SELECT * FROM medical_appointments WHERE user_id = ? ORDER BY appt_date ASC, appt_time ASC', [req.session.userId]),
+      // solo se muestran las próximas citas: las pasadas no se traen
+      db.query('SELECT * FROM medical_appointments WHERE user_id = ? AND appt_date >= ? ORDER BY appt_date ASC, appt_time ASC LIMIT 50', [req.session.userId, dates.localToday()]),
     ]);
     const today = dates.localToday();
     const upcomingAppointments = appointments.filter((a) => a.appt_date >= today);

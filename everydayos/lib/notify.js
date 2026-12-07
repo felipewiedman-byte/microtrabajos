@@ -180,6 +180,19 @@ async function processFamily() {
 
 // Presupuestos: un correo al llegar al 80 % y otro al pasar el 100 %, una vez por categoría y mes.
 // Cada 10 minutos y de 7:00 a 21:00; budget_alerts evita repetir (INSERT con clave única).
+// Recorre una consulta por lotes con clave (id > ?) en vez de un LIMIT fijo que dejaba sin procesar lo que pasaba del tope.
+async function inBatches(fetch, size = 500, maxBatches = 20) {
+  const all = [];
+  let after = 0;
+  for (let i = 0; i < maxBatches; i++) {
+    const rows = await fetch(after, size);
+    all.push(...rows);
+    if (rows.length < size) break;
+    after = Number(rows[rows.length - 1].id);
+  }
+  return all;
+}
+
 async function processBudgetAlerts() {
   const host = await settings.getSetting('smtp_host');
   if (!host) return;
@@ -189,14 +202,15 @@ async function processBudgetAlerts() {
   const { localToday } = require('./dues');
   const today = localToday();
   const month = today.slice(0, 7);
-  const rows = await db.query(
-    `SELECT b.user_id, b.category, b.monthly_limit, COALESCE(SUM(t.amount), 0) AS spent, COALESCE(p.email_budget, 1) AS ok
+  const rows = await inBatches((after, size) => db.query(
+    `SELECT b.id, b.user_id, b.category, b.monthly_limit, COALESCE(SUM(t.amount), 0) AS spent, COALESCE(p.email_budget, 1) AS ok
        FROM budgets b
        LEFT JOIN transactions t ON t.user_id = b.user_id AND t.category = b.category AND t.type = 'gasto' AND t.tx_date >= ? AND t.tx_date < DATE_ADD(?, INTERVAL 1 MONTH)
        LEFT JOIN user_prefs p ON p.user_id = b.user_id
+      WHERE b.id > ?
       GROUP BY b.id, p.email_budget
      HAVING spent >= 0.8 * b.monthly_limit AND b.monthly_limit > 0
-      LIMIT 500`, [month + '-01', month + '-01']);
+      ORDER BY b.id LIMIT ${size}`, [month + '-01', month + '-01', after]));
   for (const r of rows) {
     const level = budget.levelFor(r.spent, r.monthly_limit);
     if (!level) continue;
@@ -222,10 +236,10 @@ async function processSavingsAlerts() {
   const savings = require('./savings');
   const { localToday } = require('./dues');
   const today = localToday(), month = today.slice(0, 7);
-  const rows = await db.query(
+  const rows = await inBatches((after, size) => db.query(
     `SELECT g.id, g.user_id, g.title, g.target, g.deadline, DATE(g.created_at) AS created, g.last_milestone, g.behind_month, COALESCE(p.email_savings, 1) AS ok, COALESCE(SUM(d.amount), 0) AS saved
        FROM savings_goals g LEFT JOIN savings_deposits d ON d.goal_id = g.id LEFT JOIN user_prefs p ON p.user_id = g.user_id
-      GROUP BY g.id, p.email_savings LIMIT 1000`);
+      WHERE g.id > ? GROUP BY g.id, p.email_savings ORDER BY g.id LIMIT ${size}`, [after]));
   for (const g of rows) {
     const pr = savings.progress({ target: g.target, deadline: g.deadline, created: g.created }, g.saved, today);
     let milestone = pr.status === 'done' ? 100 : pr.pct >= 50 ? 50 : 0;
@@ -264,11 +278,13 @@ async function processDebtDues() {
   const today = localToday(), month = today.slice(0, 7);
   const [y, m, d] = today.split('-').map(Number);
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const rows = await db.query(
+  // Solo las deudas cuyo aviso ya toca (pay_day - 3 <= hoy, con el último día del mes como tope) salen de SQL; antes se traían todas.
+  const rows = await inBatches((after, size) => db.query(
     `SELECT t.id, t.user_id, t.title, t.installment, t.pay_day, COALESCE(p.email_dues, 1) AS ok,
-            (SELECT COUNT(*) FROM debt_payments x WHERE x.debt_id = t.id AND DATE_FORMAT(x.pay_date, '%Y-%m') = ?) AS paid_now
+            (SELECT COUNT(*) FROM debt_payments x WHERE x.debt_id = t.id AND x.pay_date >= ? AND x.pay_date < DATE_ADD(?, INTERVAL 1 MONTH)) AS paid_now
        FROM debts t LEFT JOIN user_prefs p ON p.user_id = t.user_id
-      WHERE t.balance > 0 AND t.pay_day IS NOT NULL AND (t.reminded_month IS NULL OR t.reminded_month <> ?) LIMIT 500`, [month, month]);
+      WHERE t.balance > 0 AND t.pay_day IS NOT NULL AND (t.reminded_month IS NULL OR t.reminded_month <> ?)
+        AND LEAST(t.pay_day, ?) - 3 <= ? AND t.id > ? ORDER BY t.id LIMIT ${size}`, [month + '-01', month + '-01', month, last, d, after]));
   for (const r of rows) {
     const dueDay = Math.min(Number(r.pay_day), last);
     if (d < dueDay - 3) continue;

@@ -6,7 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 const bcrypt = require('bcryptjs');
-const { checkPassword } = require('./auth');
+const { checkPassword, invalidateUser } = require('./auth');
 const { failLimiter } = require('./security');
 const { MysqlSessionStore } = require('./session-store');
 
@@ -31,6 +31,7 @@ function mount(app, { requireAuth, db }) {
     const f = rows[0] && rows[0].f;
     if (f) fs.promises.unlink(path.join(ROOT, String(uid), path.basename(f))).catch(() => {});
     await db.query(`UPDATE users SET ${col[kind]} = NULL WHERE id = ?`, [uid]);
+    invalidateUser(uid);
   }
 
   app.get('/perfil', requireAuth, (req, res) => {
@@ -45,6 +46,7 @@ function mount(app, { requireAuth, db }) {
       const weight = wRaw >= 20 && wRaw <= 400 ? Math.round(wRaw * 10) / 10 : null;
       if (name.length < 2) return res.redirect('/perfil?error=' + encodeURIComponent('El nombre debe tener al menos 2 letras.'));
       await db.query('UPDATE users SET name = ?, phone = ?, weight_kg = ? WHERE id = ?', [name, phone || null, weight, req.session.userId]);
+      invalidateUser(req.session.userId);
       back(res, 'Datos guardados.');
     } catch (e) { next(e); }
   });
@@ -81,6 +83,7 @@ function mount(app, { requireAuth, db }) {
           await fs.promises.writeFile(path.join(dir, fname), req.file.buffer);
           await removeFile(uid, kind);
           await db.query(`UPDATE users SET ${col[kind]} = ? WHERE id = ?`, [fname, uid]);
+          invalidateUser(uid);
           back(res, kind === 'avatar' ? 'Foto de perfil actualizada.' : 'Banner actualizado.');
         } catch (e) { next(e); }
       });
