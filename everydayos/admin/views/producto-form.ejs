@@ -38,6 +38,7 @@
         <select name="status" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
           <option value="activo" <%= !product || product.status === 'activo' ? 'selected' : '' %>>Activo (visible en la tienda)</option>
           <option value="borrador" <%= product && product.status === 'borrador' ? 'selected' : '' %>>Borrador (oculto)</option>
+          <% if (product && product.status === 'archivado') { %><option value="archivado" selected>Archivado (tiene ventas; oculto)</option><% } %>
         </select>
       </div>
     </div>

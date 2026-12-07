@@ -26,7 +26,7 @@ function nextDateForWeekday(from, weekday, weeksAhead) {
 
 // Crea los eventos recurrentes (por defecto 8 semanas) y sus recordatorios.
 // Devuelve cuántos eventos se crearon.
-async function createRoutineEvents(userId, product, weeksAhead = 8) {
+async function createRoutineEvents(userId, product, weeksAhead = 8, q = db.query) {
   const schedule = parseSchedule(product.schedule_json);
   if (!schedule.length) return 0;
 
@@ -39,7 +39,7 @@ async function createRoutineEvents(userId, product, weeksAhead = 8) {
       const dateStr = nextDateForWeekday(now, item.weekday, w);
       const timeStr = /^\d{2}:\d{2}/.test(item.time) ? item.time : `${item.time}:00`;
 
-      const eventResult = await db.query(
+      const eventResult = await q(
         'INSERT INTO events (user_id, title, event_date, event_time, category, notes) VALUES (?, ?, ?, ?, ?, ?)',
         [userId, product.title, dateStr, timeStr, 'Rutina comprada', item.exercises || null]
       );
@@ -47,11 +47,11 @@ async function createRoutineEvents(userId, product, weeksAhead = 8) {
 
       const remindAt = `${dateStr} ${timeStr}`;
       const label = `${product.title} — ${timeStr.slice(0, 5)}`;
-      await db.query(
+      await q(
         "INSERT INTO reminders (user_id, event_id, title, remind_at, channel) VALUES (?, ?, ?, DATE_SUB(?, INTERVAL ? MINUTE), 'push')",
         [userId, eventResult.insertId, label, remindAt, minutesBefore]
       );
-      await db.query(
+      await q(
         "INSERT INTO reminders (user_id, event_id, title, remind_at, channel) VALUES (?, ?, ?, DATE_SUB(?, INTERVAL ? MINUTE), 'email')",
         [userId, eventResult.insertId, label, remindAt, minutesBefore]
       );

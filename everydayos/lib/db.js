@@ -23,6 +23,24 @@ async function query(sql, params) {
   return rows;
 }
 
+// Ejecuta fn(q) dentro de UNA transacción: q(sql, params) usa la misma conexión.
+// Si fn lanza un error se hace ROLLBACK (nada queda a medias); si termina, COMMIT.
+async function transaction(fn) {
+  const conn = await getPool().getConnection();
+  try {
+    await conn.beginTransaction();
+    const q = async (sql, params) => { const [rows] = await conn.execute(sql, params); return rows; };
+    const out = await fn(q);
+    await conn.commit();
+    return out;
+  } catch (err) {
+    try { await conn.rollback(); } catch { /* la conexión ya se perdió */ }
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
 async function ping() {
   await query('SELECT 1');
 }
@@ -570,4 +588,4 @@ async function migrate() {
   }
 }
 
-module.exports = { getPool, query, ping, migrate };
+module.exports = { getPool, query, transaction, ping, migrate };

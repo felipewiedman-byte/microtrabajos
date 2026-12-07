@@ -28,7 +28,7 @@
         </div>
         <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full <%= p.status === 'activo' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500' %>"><%= p.status %></span>
         <a href="/productos/<%= p.id %>/editar" class="text-[12px] font-bold text-indigo-600">Editar</a>
-        <form method="post" action="/productos/<%= p.id %>/eliminar" onsubmit="return confirm('¿Eliminar este producto?')">
+        <form method="post" action="/productos/<%= p.id %>/eliminar" onsubmit="return confirm('¿Eliminar este producto? Si tiene ventas se archiva y los clientes conservan su acceso.')">
           <button class="text-[12px] font-bold text-rose-500" type="submit">Eliminar</button>
         </form>
       </div>

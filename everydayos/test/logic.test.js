@@ -15,6 +15,7 @@ const fakeDb = {
     return [];
   },
 };
+fakeDb.transaction = (fn) => fn(fakeDb.query); // la transacción real usa una sola conexión; aquí basta el mismo simulacro
 const dbPath = require.resolve(path.join(__dirname, '..', 'lib', 'db'));
 require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: fakeDb };
 

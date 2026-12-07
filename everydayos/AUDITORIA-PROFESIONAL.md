@@ -163,3 +163,12 @@ Aislamiento por `user_id` en todas las consultas revisadas (sin IDOR de lectura/
 | **6. Limpieza** | sección 4 + ampliar pruebas (concurrencia, pagos, admin) | Bajo |
 
 Cada fase se entrega con `npm test` en verde, pruebas nuevas para lo corregido y sin quitar ninguna función existente.
+
+---
+
+## 7. Estado de correcciones
+
+**Fase 1 (dinero y datos) — HECHA, con pruebas (`test/phase1.test.js`, parte de `npm test`; verificada contra MariaDB 10.11):**
+C1 (el pago de Mercado Pago/PayPal debe ser de ESA orden, moneda y monto; `payment_id` solo dígitos), C2 (orden + compra + contenido en una transacción, idempotente y con reintento), C3 (producto con ventas se archiva, no se borra), A1 (factura, deuda, ahorro y compra duplicada), A7 (webhook devuelve 500 para que reintente, tiempo máximo de 10 s en proveedores, proveedor validado antes de crear la orden, tope de órdenes pendientes, captura PayPal ya cobrada se trata como completada), A9 ("hecho por" del hogar), A10 (planes cerrados: sección "Planes cerrados" con "Reiniciar plan"), emoji `🎉` retirado.
+**Pendiente de decisión dentro de A7:** PayPal no admite COP; hay que elegir entre convertir a USD o limitar PayPal a productos en USD.
+**Siguientes fases:** 2 (seguridad), 3 (rendimiento), 4 (validación), 5 (admin), 6 (limpieza).

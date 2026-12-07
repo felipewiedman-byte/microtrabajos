@@ -13,6 +13,7 @@ const { computeDashboard } = require('./lib/stats');
 const settings = require('./lib/settings');
 const payments = require('./lib/payments');
 const store = require('./lib/store');
+const orders = require('./lib/orders');
 const notify = require('./lib/notify');
 const duesLib = require('./lib/dues');
 const help = require('./lib/help');
@@ -413,7 +414,7 @@ app.post('/familia/item/:id/toggle', requireAuth, async (req, res, next) => {
   try {
     const house = await myHouse(req.session.userId);
     if (!house) return res.redirect('/familia');
-    await db.query("UPDATE household_items SET is_done = 1 - is_done, done_by = IF(is_done = 0, ?, NULL) WHERE id = ? AND household_id = ? AND kind <> 'gasto'", [req.session.userId, Number(req.params.id) || 0, house.id]);
+    await db.query("UPDATE household_items SET done_by = IF(is_done = 0, ?, NULL), is_done = 1 - is_done WHERE id = ? AND household_id = ? AND kind <> 'gasto'", [req.session.userId, Number(req.params.id) || 0, house.id]);
     res.redirect('/familia');
   } catch (err) { next(err); }
 });
@@ -509,12 +510,19 @@ app.post('/ahorro', requireAuth, async (req, res, next) => {
 app.post('/ahorro/:id/abonar', requireAuth, async (req, res, next) => {
   try {
     const userId = req.session.userId, id = Number(req.params.id) || 0;
-    const g = await db.query('SELECT g.id, COALESCE(SUM(d.amount), 0) AS saved FROM savings_goals g LEFT JOIN savings_deposits d ON d.goal_id = g.id WHERE g.id = ? AND g.user_id = ? GROUP BY g.id', [id, userId]);
-    if (!g.length) return res.redirect('/ahorro');
     const p = savingsLib.parseDeposit(req.body, duesLib.localToday());
     if (p.error) return ahorroBack(res, p.error, true);
-    if (p.value.amount < 0 && -p.value.amount > Number(g[0].saved)) return ahorroBack(res, 'No puedes retirar más de lo que has ahorrado en esta meta (' + savingsLib.money(g[0].saved) + ').', true);
-    await db.query('INSERT INTO savings_deposits (goal_id, user_id, amount, note, dep_date) VALUES (?, ?, ?, ?, ?)', [id, userId, p.value.amount, p.value.note, p.value.date]);
+    // La meta se bloquea mientras se comprueba el saldo: retiros simultáneos no superan lo ahorrado.
+    const out = await db.transaction(async (q) => {
+      const own = await q('SELECT id FROM savings_goals WHERE id = ? AND user_id = ? FOR UPDATE', [id, userId]);
+      if (!own.length) return { none: true };
+      const [g] = await q('SELECT COALESCE(SUM(amount), 0) AS saved FROM savings_deposits WHERE goal_id = ?', [id]);
+      if (p.value.amount < 0 && -p.value.amount > Number(g.saved)) return { error: 'No puedes retirar más de lo que has ahorrado en esta meta (' + savingsLib.money(g.saved) + ').' };
+      await q('INSERT INTO savings_deposits (goal_id, user_id, amount, note, dep_date) VALUES (?, ?, ?, ?, ?)', [id, userId, p.value.amount, p.value.note, p.value.date]);
+      return {};
+    });
+    if (out.none) return res.redirect('/ahorro');
+    if (out.error) return ahorroBack(res, out.error, true);
     ahorroBack(res, p.value.amount > 0 ? 'Abono guardado.' : 'Retiro registrado.');
   } catch (err) { next(err); }
 });
@@ -547,6 +555,12 @@ app.post('/planes/:id/ajustar', requireAuth, async (req, res, next) => {
   try {
     const r = await plansLib.setParams(req.session.userId, Number(req.params.id) || 0, req.body || {});
     planesBack(res, r.error || 'Plan ajustado. Ya puedes empezar.', !!r.error);
+  } catch (err) { next(err); }
+});
+app.post('/planes/:id/reiniciar', requireAuth, async (req, res, next) => {
+  try {
+    const r = await plansLib.restart(req.session.userId, Number(req.params.id) || 0, duesLib.localToday());
+    planesBack(res, r.error || 'Plan reiniciado desde hoy. ¡Vamos de nuevo!', !!r.error);
   } catch (err) { next(err); }
 });
 app.post('/planes/:id/abandonar', requireAuth, async (req, res, next) => {
@@ -582,17 +596,23 @@ app.post('/deudas', requireAuth, async (req, res, next) => {
 app.post('/deudas/:id/pagar', requireAuth, async (req, res, next) => {
   try {
     const userId = req.session.userId, id = Number(req.params.id) || 0;
-    const d = await db.query('SELECT id, title, balance FROM debts WHERE id = ? AND user_id = ?', [id, userId]);
-    if (!d.length) return res.redirect('/deudas');
     const p = debtsLib.parsePayment(req.body, duesLib.localToday());
     if (p.error) return deudasBack(res, p.error, true);
-    const bal = Number(d[0].balance);
-    if (bal <= 0) return deudasBack(res, 'Esa deuda ya está pagada.', true);
-    const amt = Math.min(p.value.amount, bal); // nunca baja de cero
-    await db.query('INSERT INTO debt_payments (debt_id, user_id, amount, note, pay_date) VALUES (?, ?, ?, ?, ?)', [id, userId, amt, p.value.note, p.value.date]);
-    await db.query('UPDATE debts SET balance = GREATEST(0, balance - ?), reminded_month = NULL WHERE id = ? AND user_id = ?', [amt, id, userId]);
-    if (p.value.asExpense) await db.query("INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, 'gasto', ?, 'Deudas', ?, ?)", [userId, amt, 'Pago: ' + d[0].title, p.value.date]);
-    deudasBack(res, amt >= bal ? '¡Deuda pagada por completo! 🎉' : 'Pago registrado: tu saldo bajó.');
+    // El saldo se lee BLOQUEADO dentro de la transacción: pagos simultáneos no superan lo que se debe.
+    const out = await db.transaction(async (q) => {
+      const [d] = await q('SELECT id, title, balance FROM debts WHERE id = ? AND user_id = ? FOR UPDATE', [id, userId]);
+      if (!d) return { none: true };
+      const bal = Number(d.balance);
+      if (bal <= 0) return { error: 'Esa deuda ya está pagada.' };
+      const amt = Math.min(p.value.amount, bal); // nunca baja de cero
+      await q('INSERT INTO debt_payments (debt_id, user_id, amount, note, pay_date) VALUES (?, ?, ?, ?, ?)', [id, userId, amt, p.value.note, p.value.date]);
+      await q('UPDATE debts SET balance = GREATEST(0, balance - ?), reminded_month = NULL WHERE id = ? AND user_id = ?', [amt, id, userId]);
+      if (p.value.asExpense) await q("INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, 'gasto', ?, 'Deudas', ?, ?)", [userId, amt, 'Pago: ' + d.title, p.value.date]);
+      return { paid: amt >= bal };
+    });
+    if (out.none) return res.redirect('/deudas');
+    if (out.error) return deudasBack(res, out.error, true);
+    deudasBack(res, out.paid ? '¡Deuda pagada por completo!' : 'Pago registrado: tu saldo bajó.');
   } catch (err) { next(err); }
 });
 app.post('/deudas/:id/saldo', requireAuth, async (req, res, next) => {
@@ -659,24 +679,25 @@ app.post('/facturas', requireAuth, async (req, res, next) => {
 // Si la factura tiene valor y "registrar gasto" activo, se crea el gasto en Finanzas.
 app.post('/facturas/:id/pagar', requireAuth, async (req, res, next) => {
   try {
-    const [d] = await db.query('SELECT * FROM dues WHERE id = ? AND user_id = ? AND is_paid = 0', [req.params.id, req.session.userId]);
-    if (!d) return res.redirect('/facturas');
     const today = duesLib.localToday();
-    let extra = '';
-    if (d.auto_expense && Number(d.amount) > 0) {
-      await db.query(
-        'INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, ?, ?, ?, ?, ?)',
-        [req.session.userId, 'gasto', d.amount, d.category, d.title, today]
-      );
-      extra = ' Se registró también como gasto en Finanzas.';
-    }
-    if (d.recurrence === 'monthly' || d.recurrence === 'yearly') {
-      const unit = d.recurrence === 'monthly' ? 'MONTH' : 'YEAR';
-      await db.query(`UPDATE dues SET due_date = DATE_ADD(due_date, INTERVAL 1 ${unit}), paid_at = ?, reminded_for = NULL WHERE id = ? AND user_id = ?`, [today, d.id, req.session.userId]);
-      return res.redirect('/facturas?flash=' + encodeURIComponent('¡Pagado! La próxima fecha ya quedó programada.' + extra));
-    }
-    await db.query('UPDATE dues SET is_paid = 1, paid_at = ? WHERE id = ? AND user_id = ?', [today, d.id, req.session.userId]);
-    res.redirect('/facturas?flash=' + encodeURIComponent('¡Marcado como pagado!' + extra));
+    // Todo en una transacción y con la fila bloqueada: dos clics/peticiones simultáneas no duplican el gasto.
+    const out = await db.transaction(async (q) => {
+      const [d] = await q('SELECT * FROM dues WHERE id = ? AND user_id = ? AND is_paid = 0 FOR UPDATE', [Number(req.params.id) || 0, req.session.userId]);
+      if (!d) return null;
+      let extra = '';
+      if (d.auto_expense && Number(d.amount) > 0) {
+        await q('INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, ?, ?, ?, ?, ?)', [req.session.userId, 'gasto', d.amount, d.category, d.title, today]);
+        extra = ' Se registró también como gasto en Finanzas.';
+      }
+      if (d.recurrence === 'monthly' || d.recurrence === 'yearly') {
+        const unit = d.recurrence === 'monthly' ? 'MONTH' : 'YEAR';
+        await q(`UPDATE dues SET due_date = DATE_ADD(due_date, INTERVAL 1 ${unit}), paid_at = ?, reminded_for = NULL WHERE id = ? AND user_id = ?`, [today, d.id, req.session.userId]);
+        return '¡Pagado! La próxima fecha ya quedó programada.' + extra;
+      }
+      await q('UPDATE dues SET is_paid = 1, paid_at = ? WHERE id = ? AND user_id = ?', [today, d.id, req.session.userId]);
+      return '¡Marcado como pagado!' + extra;
+    });
+    res.redirect(out ? '/facturas?flash=' + encodeURIComponent(out) : '/facturas');
   } catch (err) { next(err); }
 });
 
@@ -1640,7 +1661,17 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
     }
 
     const provider = req.body.provider;
+    const back = (msg) => res.redirect(`/tienda/${product.id}?error=` + encodeURIComponent(msg));
+    if (provider !== 'mercadopago' && provider !== 'paypal') return back('Método de pago no válido');
+    // Ya lo tiene: no se cobra dos veces.
+    const [owned] = await db.query('SELECT id FROM purchases WHERE user_id = ? AND product_id = ?', [req.session.userId, product.id]);
+    if (owned) return res.redirect('/mis-compras?flash=' + encodeURIComponent('Ya tienes este producto.'));
     const ss = await settings.getAllSettings();
+    if (provider === 'mercadopago' && !ss.mercadopago_access_token) return back('Mercado Pago no está configurado todavía');
+    if (provider === 'paypal' && !(ss.paypal_client_id && ss.paypal_secret)) return back('PayPal no está configurado todavía');
+    // Evita llenar la tabla de órdenes pendientes (reintentos o abuso).
+    const [pend] = await db.query("SELECT COUNT(*) AS n FROM orders WHERE user_id = ? AND status = 'pendiente' AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)", [req.session.userId]);
+    if (Number(pend.n) >= 10) return back('Tienes varios pagos en curso. Espera unos minutos e inténtalo de nuevo.');
     const amount = product.price_cents / 100;
     const orderResult = await db.query(
       'INSERT INTO orders (user_id, product_id, provider, amount_cents, currency, status) VALUES (?, ?, ?, ?, ?, ?)',
@@ -1650,7 +1681,6 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
     const base = baseUrl(req);
 
     if (provider === 'mercadopago') {
-      if (!ss.mercadopago_access_token) return res.redirect(`/tienda/${product.id}?error=` + encodeURIComponent('Mercado Pago no está configurado todavía'));
       const pref = await payments.createMercadoPagoPreference({
         accessToken: ss.mercadopago_access_token,
         title: product.title,
@@ -1666,7 +1696,6 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
     }
 
     if (provider === 'paypal') {
-      if (!ss.paypal_client_id || !ss.paypal_secret) return res.redirect(`/tienda/${product.id}?error=` + encodeURIComponent('PayPal no está configurado todavía'));
       const ppOrder = await payments.createPaypalOrder({
         clientId: ss.paypal_client_id,
         secret: ss.paypal_secret,
@@ -1682,41 +1711,51 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
       return res.redirect(approveLink ? approveLink.href : `/tienda/${product.id}?error=` + encodeURIComponent('No se pudo iniciar el pago con PayPal'));
     }
 
-    return res.redirect(`/tienda/${product.id}?error=` + encodeURIComponent('Método de pago no válido'));
+    return back('Método de pago no válido');
   } catch (err) {
     console.error('Error iniciando compra:', err.message);
     return res.redirect(`/tienda/${req.params.id}?error=` + encodeURIComponent('No se pudo iniciar el pago. Intenta de nuevo.'));
   }
 });
 
+const checkoutOk = (res, product) => res.redirect((product && product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
+
 app.get('/checkout/retorno/mercadopago', requireAuth, async (req, res, next) => {
   try {
     const { payment_id, external_reference, status } = req.query;
     const orderId = Number(external_reference);
-    const [order] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ?', [orderId, req.session.userId]);
+    const [order] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ? AND provider = ?', [orderId, req.session.userId, 'mercadopago']);
     if (!order) return res.redirect('/tienda?error=' + encodeURIComponent('Orden no encontrada'));
-    if (order.status === 'pagado') return res.redirect('/mis-compras?flash=' + encodeURIComponent('Compra confirmada'));
-
     const ss = await settings.getAllSettings();
+    if (order.status === 'pagado') {
+      // Ya cobrada: si por un fallo anterior no se entregó, se entrega ahora (idempotente).
+      const r = await orders.settleOrder(orderId, null);
+      return r.ok ? checkoutOk(res, r.product) : res.redirect('/tienda?error=' + encodeURIComponent(r.error));
+    }
     if (payment_id && ss.mercadopago_access_token) {
       const payment = await payments.getMercadoPagoPayment({ accessToken: ss.mercadopago_access_token, paymentId: payment_id });
-      if (payment.status === 'approved') {
-        await db.query("UPDATE orders SET status = 'pagado', provider_ref = ?, paid_at = NOW() WHERE id = ?", [String(payment_id), orderId]);
-        const [product] = await db.query('SELECT * FROM products WHERE id = ?', [order.product_id]);
-        if (product) await store.grantPurchase(req.session.userId, product, orderId);
-        return res.redirect((product && product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
+      // El pago debe ser de ESTA orden (referencia, moneda y monto), no cualquier pago aprobado.
+      const bad = orders.checkMercadoPagoPayment(payment, order);
+      if (!bad) {
+        const r = await orders.settleOrder(orderId, payment_id);
+        return r.ok ? checkoutOk(res, r.product) : res.redirect('/tienda?error=' + encodeURIComponent(r.error));
       }
+      if (payment.status === 'approved') return res.redirect('/tienda?error=' + encodeURIComponent(bad));
     }
-    return res.redirect('/tienda?error=' + encodeURIComponent(`El pago quedó en estado: ${status || 'pendiente'}`));
+    return res.redirect('/tienda?error=' + encodeURIComponent(`El pago quedó en estado: ${String(status || 'pendiente').slice(0, 30)}`));
   } catch (err) { next(err); }
 });
 
 app.get('/checkout/retorno/paypal', requireAuth, async (req, res, next) => {
   try {
     const orderId = Number(req.query.order);
-    const [order] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ?', [orderId, req.session.userId]);
+    const [order] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ? AND provider = ?', [orderId, req.session.userId, 'paypal']);
     if (!order) return res.redirect('/tienda?error=' + encodeURIComponent('Orden no encontrada'));
-    if (order.status === 'pagado') return res.redirect('/mis-compras?flash=' + encodeURIComponent('Compra confirmada'));
+    if (order.status === 'pagado') {
+      const r = await orders.settleOrder(orderId, null);
+      return r.ok ? checkoutOk(res, r.product) : res.redirect('/tienda?error=' + encodeURIComponent(r.error));
+    }
+    if (!order.provider_ref) return res.redirect('/tienda?error=' + encodeURIComponent('El pago no se completó'));
 
     const ss = await settings.getAllSettings();
     const capture = await payments.capturePaypalOrder({
@@ -1725,36 +1764,33 @@ app.get('/checkout/retorno/paypal', requireAuth, async (req, res, next) => {
       mode: ss.paypal_mode || 'sandbox',
       orderId: order.provider_ref,
     });
-    if (capture.status === 'COMPLETED') {
-      await db.query("UPDATE orders SET status = 'pagado', paid_at = NOW() WHERE id = ?", [orderId]);
-      const [product] = await db.query('SELECT * FROM products WHERE id = ?', [order.product_id]);
-      if (product) await store.grantPurchase(req.session.userId, product, orderId);
-      return res.redirect((product && product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
-    }
-    return res.redirect('/tienda?error=' + encodeURIComponent('El pago no se completó'));
+    const bad = orders.checkPaypalCapture(capture, order);
+    if (bad) return res.redirect('/tienda?error=' + encodeURIComponent(bad));
+    const r = await orders.settleOrder(orderId, order.provider_ref);
+    return r.ok ? checkoutOk(res, r.product) : res.redirect('/tienda?error=' + encodeURIComponent(r.error));
   } catch (err) { next(err); }
 });
 
 app.post('/webhooks/mercadopago', async (req, res) => {
   try {
     const paymentId = req.query['data.id'] || (req.body && req.body.data && req.body.data.id);
-    if (!paymentId) return res.sendStatus(200);
+    if (!paymentId || !/^\d{1,20}$/.test(String(paymentId))) return res.sendStatus(200);
     const accessToken = await settings.getSetting('mercadopago_access_token');
     if (!accessToken) return res.sendStatus(200);
     const payment = await payments.getMercadoPagoPayment({ accessToken, paymentId });
     const orderId = Number(payment.external_reference);
     if (payment.status === 'approved' && orderId) {
-      const [order] = await db.query('SELECT * FROM orders WHERE id = ?', [orderId]);
-      if (order && order.status !== 'pagado') {
-        await db.query("UPDATE orders SET status = 'pagado', provider_ref = ?, paid_at = NOW() WHERE id = ?", [String(paymentId), orderId]);
-        const [product] = await db.query('SELECT * FROM products WHERE id = ?', [order.product_id]);
-        if (product) await store.grantPurchase(order.user_id, product, orderId);
+      const [order] = await db.query("SELECT * FROM orders WHERE id = ? AND provider = 'mercadopago'", [orderId]);
+      if (order && !orders.checkMercadoPagoPayment(payment, order)) {
+        const r = await orders.settleOrder(orderId, paymentId);
+        if (!r.ok) console.error('Webhook MP: orden', orderId, r.error);
       }
     }
     res.sendStatus(200);
   } catch (err) {
+    // 500 (no 200): Mercado Pago reintenta el aviso más tarde; con 200 se perdería la compra.
     console.error('Error en webhook de Mercado Pago:', err.message);
-    res.sendStatus(200);
+    res.sendStatus(500);
   }
 });
 

@@ -284,7 +284,7 @@ app.post('/productos/:id', requireAdminAuth, upload.single('image_file'), async 
     const finalImageUrl = await resolveUploadedUrl(req.file, image_url ?? product.image_url);
     await db.query(
       'UPDATE products SET type=?, title=?, description=?, content_body=?, image_url=?, price_cents=?, currency=?, is_free=?, status=?, schedule_json=?, finance_amount_cents=? WHERE id=?',
-      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, finalImageUrl, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson, financeAmountCents, product.id]
+      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, finalImageUrl, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : (product.status === 'archivado' && status !== 'activo' ? 'archivado' : 'activo'), scheduleJson, financeAmountCents, product.id]
     );
     res.redirect('/productos?flash=' + encodeURIComponent('Producto actualizado'));
   } catch (err) {
@@ -295,7 +295,15 @@ app.post('/productos/:id', requireAdminAuth, upload.single('image_file'), async 
 
 app.post('/productos/:id/eliminar', requireAdminAuth, async (req, res, next) => {
   try {
-    await db.query('DELETE FROM products WHERE id = ?', [req.params.id]);
+    // Un producto con ventas NO se borra: el borrado en cascada eliminaría las compras de los clientes y el historial de ingresos.
+    // Se archiva (deja de venderse y de verse en la tienda; los clientes conservan su acceso). Sin ventas, se elimina de verdad.
+    const id = Number(req.params.id) || 0;
+    const [{ n }] = await db.query('SELECT (SELECT COUNT(*) FROM orders WHERE product_id = ?) + (SELECT COUNT(*) FROM purchases WHERE product_id = ?) + (SELECT COUNT(*) FROM user_plans WHERE product_id = ?) AS n', [id, id, id]);
+    if (Number(n) > 0) {
+      await db.query("UPDATE products SET status = 'archivado' WHERE id = ?", [id]);
+      return res.redirect('/productos?flash=' + encodeURIComponent('El producto tiene ventas: se archivó (ya no se vende) y los clientes conservan su acceso.'));
+    }
+    await db.query('DELETE FROM products WHERE id = ?', [id]);
     res.redirect('/productos?flash=' + encodeURIComponent('Producto eliminado'));
   } catch (err) { next(err); }
 });
