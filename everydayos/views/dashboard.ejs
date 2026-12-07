@@ -228,6 +228,39 @@
     </section>
   </div>
 
+  <% const _co = typeof coach !== 'undefined' ? coach : [], _cs = typeof coachStart !== 'undefined' ? coachStart : []; if (_co.length || _cs.length) { %>
+  <section id="coachCard" class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 mb-3 fade-up fade-d3" aria-labelledby="dash-coach">
+    <div class="flex items-center justify-between mb-3">
+      <h3 id="dash-coach" class="font-bold text-[12px] uppercase tracking-wider text-slate-500" style="border:0;padding:0;margin:0"><%= _cs.length ? '¿Qué quieres mejorar primero?' : 'Tu siguiente mejor paso' %></h3>
+      <button type="button" id="coachHide" class="text-[11px] font-semibold text-slate-400 hover:text-slate-700 px-2 py-1 rounded-md hover:bg-slate-100">Ocultar</button>
+    </div>
+    <div class="grid grid-cols-1 <%= (_co.length || _cs.length) > 1 ? 'md:grid-cols-3' : '' %> gap-2.5">
+      <% _cs.forEach(function (g) { %>
+        <a href="/tienda/<%= g.productId %>" class="rounded-lg p-3 bg-slate-50 hover:bg-blue-50 transition-colors">
+          <p class="text-[13.5px] font-bold text-slate-900"><%= g.label %></p>
+          <p class="text-[12px] text-slate-500 mt-0.5 leading-snug"><%= g.text %></p>
+          <p class="mt-2 text-[11.5px] font-bold text-blue-700"><%= g.free ? 'Gratis · empezar' : 'Ver plan' %></p>
+        </a>
+      <% }); %>
+      <% _co.forEach(function (r) { %>
+        <a href="/tienda/<%= r.productId %>" class="rounded-lg p-3 bg-slate-50 hover:bg-blue-50 transition-colors flex flex-col">
+          <p class="text-[13.5px] font-bold text-slate-900 leading-snug"><%= r.title %></p>
+          <p class="text-[12px] text-slate-500 mt-1 leading-snug flex-1"><%= r.reason %></p>
+          <p class="mt-2 text-[11.5px] font-bold text-blue-700"><%= r.free ? 'Gratis · activar' : 'Desde $' + Number(r.price).toLocaleString('es-CO') %></p>
+        </a>
+      <% }); %>
+    </div>
+    <p class="text-[10.5px] text-slate-400 mt-2.5">Sugerencias según lo que registras. Son una guía personal, no asesoría financiera ni médica.</p>
+  </section>
+  <script>
+    (function () {
+      var c = document.getElementById('coachCard'), K = 'nx-coach-hide';
+      try { var t = +localStorage.getItem(K); if (t && Date.now() - t < 6048e5) { c.style.display = 'none'; return; } } catch (e) {}
+      document.getElementById('coachHide').addEventListener('click', function () { c.style.display = 'none'; try { localStorage.setItem(K, Date.now()); } catch (e) {} });
+    })();
+  </script>
+  <% } %>
+
   <% const _tp = typeof todayPlans !== 'undefined' ? todayPlans : []; if (_tp.length) { %>
   <section class="rounded-xl p-4 mb-3 fade-up fade-d3" style="background:#0f2a6b" aria-labelledby="dash-plans">
     <div class="flex items-center justify-between mb-3"><h3 id="dash-plans" class="font-bold text-[12px] uppercase tracking-wider text-blue-200" style="border:0;padding:0;margin:0">Tu plan de hoy</h3><a href="/planes" class="text-[11.5px] text-white font-bold">Ver planes →</a></div>

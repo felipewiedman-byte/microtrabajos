@@ -201,7 +201,19 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
        FROM products p LEFT JOIN purchases purch ON purch.product_id = p.id AND purch.user_id = ?
        WHERE p.status = 'activo' AND purch.id IS NULL ORDER BY p.created_at DESC LIMIT 12`, [req.session.userId]);
     const storeItems = addPackInfo(storeRows);
-    res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues, todayPlans, storeItems });
+    // Recomendador "siguiente mejor paso": 2 consultas acotadas (planes que aún no tiene + señales de uso).
+    const coachLib = require('./lib/coach');
+    const [coachProducts, sigRows] = await Promise.all([
+      db.query("SELECT p.id, p.title, p.pack_key, p.price_cents, p.is_free FROM products p LEFT JOIN purchases purch ON purch.product_id = p.id AND purch.user_id = ? WHERE p.status = 'activo' AND p.pack_key IS NOT NULL AND purch.id IS NULL LIMIT 60", [req.session.userId]),
+      db.query("SELECT (SELECT COUNT(*) FROM module_items WHERE user_id = ? AND module = 'fitness' AND item_date >= ?) AS fit, (SELECT COUNT(*) FROM savings_goals WHERE user_id = ?) AS goals, (SELECT COUNT(*) FROM debts WHERE user_id = ?) AS debts", [req.session.userId, dates.addDays(today, -14), req.session.userId, req.session.userId]),
+    ]);
+    const sg = sigRows[0] || {};
+    const hasData = !!(stats.income || stats.expense || stats.habitStreak || Number(sg.goals) || Number(sg.debts) || Number(sg.fit) || stats.taskTotal);
+    const coach = hasData
+      ? coachLib.recommend({ income: stats.income, expense: stats.expense, topCategories: stats.topCategories, habitStreak: stats.habitStreak, hasFitness: Number(sg.fit) > 0, hasGoals: Number(sg.goals) > 0, hasDebts: Number(sg.debts) > 0 }, coachProducts)
+      : [];
+    const coachStart = hasData ? [] : coachLib.starterGoals(coachProducts);
+    res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues, todayPlans, storeItems, coach, coachStart });
   } catch (err) { next(err); }
 });
 

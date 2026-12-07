@@ -16,4 +16,11 @@ t('todos los planes generan cada día sin error', () => { packs.PACKS.forEach((p
 t('claves de planes únicas', () => assert.strictEqual(new Set(packs.PACKS.map((p) => p.key)).size, packs.PACKS.length));
 t('un número sin unidad no cuenta como minutos', () => { assert.strictEqual(h.estimateBurn('Rutina de fuerza 3 días principiantes', null, 70).kcal, null); assert.strictEqual(h.parseMinutes('4 series de 10'), 0); });
 t('"30 minutos" en el título sí cuenta', () => assert.strictEqual(h.estimateBurn('Correr 30 Minutos', null, 70).kcal, 343));
+const coach = require('../lib/coach');
+const P = (k, free) => ({ id: k.length, title: k, pack_key: k, price_cents: free ? 0 : 790000, is_free: free ? 1 : 0 });
+const ALL = packs.PACKS.map((p) => P(p.key, p.priceCop === 0));
+t('coach: gasta casi todo -> auditoría primero, con cifras reales', () => { const r = coach.recommend({ income: 2000000, expense: 1900000, topCategories: [{ category: 'Mercado', total: 700000 }], habitStreak: 3, hasFitness: true, hasGoals: true, hasDebts: false }, ALL); assert.strictEqual(r[0].key, 'auditoria-gastos-14'); assert.ok(/1\.900\.000/.test(r[0].reason)); });
+t('coach: con deudas, ordenar deudas va primero', () => assert.strictEqual(coach.recommend({ income: 1, expense: 0, topCategories: [], habitStreak: 1, hasFitness: true, hasGoals: true, hasDebts: true }, ALL)[0].key, 'ordena-tus-deudas-90'));
+t('coach: máximo 3, sin repetidos y solo planes disponibles', () => { const r = coach.recommend({ income: 3000000, expense: 1000000, topCategories: [{ category: 'Comida', total: 300000 }], habitStreak: 0, hasFitness: false, hasGoals: false, hasDebts: false }, ALL); assert.ok(r.length === 3 && new Set(r.map((x) => x.key)).size === 3); assert.deepStrictEqual(coach.recommend({ income: 3000000, expense: 1000000, topCategories: [], habitStreak: 0, hasFitness: false, hasGoals: false, hasDebts: false }, []), []); });
+t('coach: cuentas nuevas reciben objetivos para elegir', () => assert.ok(coach.starterGoals(ALL).length >= 4));
 if (fail) { console.log(fail + ' FAIL'); process.exit(1); }
