@@ -99,7 +99,7 @@ const throws = (f, re) => assert.throws(f, (e) => e instanceof V.InputError && (
     });
     await check('barrido: ninguna ruta POST autenticada responde 500 a campos basura', async () => {
       const fs = require('fs');
-      const src = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+      const src = require('./helpers/server-src')();
       const routes = [...src.matchAll(/^app\.post\('([^']+)'/gm)].map((m) => m[1]).filter((r) => !/login|register|logout|webhooks|tienda|push|asistente|familia\/unirse/.test(r));
       const junk = { title: 'x', name: 'x', category: 'x', amount: 'abc', kcal: 'zz', minutes: 'q', dueDate: 'zz', eventDate: 'zz', itemDate: 'zz', numberValue: 'zz', balance: 'zz', target: 'zz', deadline: 'zz', startDate: 'zz', payDay: '99', installment: 'zz', rate: 'zz', payDate: 'zz', priority: 'zz', status: 'zz', progressPct: 'zz', mood: 'zz', type: 'zz', dayOfWeek: 'zz', mealType: 'zz', recipeId: 'zz', courseId: 'zz', url: 'javascript:alert(1)' };
       const fails = [];

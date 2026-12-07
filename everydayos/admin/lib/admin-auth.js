@@ -51,4 +51,14 @@ async function getAdminById(id) {
   return rows[0] || null;
 }
 
-module.exports = { requireAdminAuth, redirectIfAdminAuthed, anyAdminExists, createAdmin, verifyAdminLogin, getAdminById };
+// Cambia la clave del administrador (exige la actual). Devuelve true/false (false: la actual no coincide).
+async function changeAdminPassword(adminId, current, next) {
+  const rows = await db.query('SELECT password_hash FROM admins WHERE id = ?', [adminId]);
+  if (!rows.length || !(await bcrypt.compare(String(current || ''), rows[0].password_hash))) return false;
+  const weak = checkPassword(next);
+  if (weak) throw new UserError(weak);
+  await db.query('UPDATE admins SET password_hash = ? WHERE id = ?', [await bcrypt.hash(String(next), 10), adminId]);
+  return true;
+}
+
+module.exports = { changeAdminPassword, requireAdminAuth, redirectIfAdminAuthed, anyAdminExists, createAdmin, verifyAdminLogin, getAdminById };

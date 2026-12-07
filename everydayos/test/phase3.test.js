@@ -48,21 +48,21 @@ const D = require('../lib/dates');
     assert.strictEqual(p.paypalSupports('COP'), false);
   });
   await check('el código de usuario ya no calcula "hoy" ni meses con toISOString/setMonth (UTC y desbordes)', () => {
-    for (const f of ['server.js', 'lib/stats.js', 'lib/schedule.js']) {
+    for (const f of ['server.js', 'lib/stats.js', 'lib/schedule.js', ...fs.readdirSync(path.join(ROOT, 'routes')).map((x) => 'routes/' + x)]) {
       const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
       assert.ok(!/new Date\(\)\.toISOString\(\)\.slice\(0, 1?0\)/.test(src), f + ' usa fecha UTC para hoy');
       assert.ok(!/setMonth\(/.test(src), f + ' usa setMonth');
     }
   });
   await check('listas pesadas acotadas: módulos, facturas y dashboard no traen todo el historial', () => {
-    const src = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+    const src = require('./helpers/server-src')();
     assert.ok(/ORDER BY item_date IS NULL, item_date DESC, id DESC' \+ \(showAll \? '' : ' LIMIT 150'\)/.test(src), 'módulos sin LIMIT');
     assert.ok(/UNION ALL \(SELECT \* FROM dues WHERE user_id = \? AND is_paid = 1[^)]*LIMIT 100\)/.test(src), 'facturas pagadas sin LIMIT');
     const stats = fs.readFileSync(path.join(ROOT, 'lib/stats.js'), 'utf8');
     assert.ok(!/SELECT \* FROM transactions/.test(stats), 'dashboard trae todos los movimientos');
   });
   await check('estudios/salud/documentos/trabajo/nutricion: consultas acotadas', () => {
-    const src = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+    const src = require('./helpers/server-src')();
     assert.ok(!/SELECT \* FROM study_sessions WHERE user_id = \? ORDER BY/.test(src), 'estudios trae todas las sesiones');
     assert.ok(/FROM medical_appointments WHERE user_id = \? AND appt_date >= \?[^']*LIMIT 50/.test(src), 'salud sin filtro de citas futuras');
     assert.ok(/folder_id IS NULL ORDER BY created_at DESC LIMIT 200/.test(src), 'documentos sin LIMIT');

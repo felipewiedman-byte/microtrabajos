@@ -10,7 +10,7 @@ const { safeJson } = require('../lib/security');
 let n = 0;
 function t(name, fn) { try { fn(); n++; console.log('ok - ' + name); } catch (e) { console.error('FAIL - ' + name + '\n  ' + e.message); process.exit(1); } }
 
-const serverSrc = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+const serverSrc = require('./helpers/server-src')();
 const SELECTORS = new Set(['@menu', '@search', '@notif', '@help', '@form', '@kpis', '@chart', '@list']);
 
 t('cada sección de ayuda tiene texto, ruta real y pasos válidos', () => {

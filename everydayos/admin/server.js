@@ -15,7 +15,7 @@ const { UserError } = require('../lib/auth');
 const V = require('../lib/validate');
 const { SECRET_KEYS } = require('../lib/settings');
 const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('../lib/session-store');
-const { requireAdminAuth, redirectIfAdminAuthed, anyAdminExists, createAdmin, verifyAdminLogin, getAdminById } = require('./lib/admin-auth');
+const { requireAdminAuth, redirectIfAdminAuthed, anyAdminExists, createAdmin, verifyAdminLogin, getAdminById, changeAdminPassword } = require('./lib/admin-auth');
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
 
@@ -451,6 +451,54 @@ app.post('/ventas/:id/entregar', requireAdminAuth, async (req, res, next) => {
     audit(req, 'entrega_reparada', 'orden ' + id, r.ok ? 'ok' : r.error);
     res.redirect('/ventas?flash=' + encodeURIComponent(r.ok ? 'Entrega reparada: el cliente ya tiene su producto' : r.error));
   } catch (err) { next(err); }
+});
+
+// ---------- Administradores: lista, alta, baja y cambio de la propia contraseña ----------
+const passLimiter = failLimiter({ max: 5, key: (req) => 'adm' + req.session.adminId });
+app.get('/administradores', requireAdminAuth, async (req, res, next) => {
+  try {
+    const admins = await db.query('SELECT id, name, email, created_at FROM admins ORDER BY id LIMIT 100');
+    res.render('administradores', { admins, flash: req.query.flash || null });
+  } catch (err) { next(err); }
+});
+app.post('/administradores', requireAdminAuth, async (req, res, next) => {
+  try {
+    const a = await createAdmin(req.body);
+    audit(req, 'admin_creado', a.email);
+    res.redirect('/administradores?flash=' + encodeURIComponent('Administrador creado: ' + a.email));
+  } catch (err) {
+    if (err instanceof UserError) return res.redirect('/administradores?flash=' + encodeURIComponent(err.message));
+    next(err);
+  }
+});
+app.post('/administradores/:id/eliminar', requireAdminAuth, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id) || 0;
+    if (id === req.session.adminId) return res.redirect('/administradores?flash=' + encodeURIComponent('No puedes eliminar tu propia cuenta'));
+    // Nunca se deja el panel sin administradores: la baja solo procede si queda al menos uno más.
+    // con las filas bloqueadas: dos bajas simultáneas no pueden dejar el panel sin administradores
+    const r = await db.transaction(async (q) => {
+      const all = await q('SELECT id FROM admins FOR UPDATE');
+      if (all.length < 2 || !all.some((a) => a.id === id)) return { affectedRows: 0 };
+      return q('DELETE FROM admins WHERE id = ?', [id]);
+    });
+    if (r.affectedRows) { await require('../lib/session-store').MysqlSessionStore.destroyForAdmin(id); audit(req, 'admin_eliminado', 'admin ' + id); }
+    res.redirect('/administradores?flash=' + encodeURIComponent(r.affectedRows ? 'Administrador eliminado' : 'No se pudo eliminar (debe quedar al menos un administrador)'));
+  } catch (err) { next(err); }
+});
+app.post('/administradores/clave', requireAdminAuth, passLimiter.guard, async (req, res, next) => {
+  try {
+    if (String(req.body.nueva || '') !== String(req.body.repetir || '')) return res.redirect('/administradores?flash=' + encodeURIComponent('Las contraseñas nuevas no coinciden'));
+    const ok = await changeAdminPassword(req.session.adminId, req.body.actual, req.body.nueva);
+    if (!ok) { passLimiter.fail(req); return res.redirect('/administradores?flash=' + encodeURIComponent('La contraseña actual no es correcta')); }
+    passLimiter.clear(req);
+    await require('../lib/session-store').MysqlSessionStore.destroyForAdmin(req.session.adminId, req.sessionID); // las demás sesiones se cierran
+    audit(req, 'admin_clave_cambiada', 'admin ' + req.session.adminId);
+    res.redirect('/administradores?flash=' + encodeURIComponent('Contraseña actualizada. Se cerraron tus otras sesiones.'));
+  } catch (err) {
+    if (err instanceof UserError) return res.redirect('/administradores?flash=' + encodeURIComponent(err.message));
+    next(err);
+  }
 });
 
 app.get('/auditoria', requireAdminAuth, async (req, res, next) => {

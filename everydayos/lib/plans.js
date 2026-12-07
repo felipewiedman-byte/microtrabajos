@@ -5,7 +5,7 @@
 const db = require('./db');
 const packs = require('./packs');
 
-const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+const { addDays } = require('./dates');
 const parse = (s) => { try { return JSON.parse(s) || {}; } catch (e) { return {}; } };
 const clip = (t, n) => (t && t.length > n ? t.slice(0, n - 1) + '…' : t);
 const MAX_ACTIVE = 8;
@@ -22,9 +22,13 @@ async function activate(userId, product, today, q = db.query) {
   const pack = packs.get(product.pack_key);
   if (!pack) return null;
   const params = packs.resolveParams(pack, {});
-  const r = await q('INSERT IGNORE INTO user_plans (user_id, pack_key, product_id, title, start_date, params) VALUES (?, ?, ?, ?, ?, ?)', [userId, pack.key, product.id, clip(product.title || pack.title, 160), today, JSON.stringify(params)]);
+  // Tope de planes activos: el cliente ya pagó, así que el plan SIEMPRE se entrega; si ya tiene MAX_ACTIVE activos queda
+  // en "Planes cerrados" y lo inicia con "Reiniciar plan" cuando cierre alguno (antes el tope no se aplicaba al comprar).
+  const [{ n }] = await q("SELECT COUNT(*) AS n FROM user_plans WHERE user_id = ? AND status = 'activo'", [userId]);
+  const status = Number(n) >= MAX_ACTIVE ? 'abandonado' : 'activo';
+  const r = await q('INSERT IGNORE INTO user_plans (user_id, pack_key, product_id, title, start_date, params, status) VALUES (?, ?, ?, ?, ?, ?, ?)', [userId, pack.key, product.id, clip(product.title || pack.title, 160), today, JSON.stringify(params), status]);
   if (!r.affectedRows) return null;
-  const goalId = await createGoal(userId, pack, params, today, q);
+  const goalId = status === 'activo' ? await createGoal(userId, pack, params, today, q) : null; // la meta de ahorro nace al iniciar el plan
   if (goalId) await q('UPDATE user_plans SET goal_id = ? WHERE id = ?', [goalId, r.insertId]);
   return r.insertId;
 }

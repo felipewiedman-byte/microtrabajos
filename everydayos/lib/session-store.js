@@ -54,6 +54,13 @@ class MysqlSessionStore extends session.Store {
     await db.query('DELETE FROM sessions WHERE user_id = ? AND sid <> ?', [userId, exceptSid || '']);
   }
 
+  // Cierra todas las sesiones de un administrador (cambio de clave, baja), salvo `exceptSid`. Las sesiones del admin guardan {"adminId":N} en `data`.
+  static async destroyForAdmin(adminId, exceptSid) {
+    const id = Number(adminId);
+    if (!Number.isInteger(id) || id <= 0) return;
+    await db.query('DELETE FROM sessions WHERE data REGEXP ? AND sid <> ?', ['"adminId":' + id + '([,}])', exceptSid || '']);
+  }
+
   destroy(sid, cb) {
     this.lastTouch.delete(sid);
     db.query('DELETE FROM sessions WHERE sid = ?', [sid])
