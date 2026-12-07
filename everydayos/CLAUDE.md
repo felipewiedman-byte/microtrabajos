@@ -14,7 +14,7 @@ Antes de entregar CUALQUIER cambio:
 4. Nada de `SELECT *` sin LIMIT en tablas que crecen; nada de trabajo pesado o síncrono en el camino de una petición.
 5. Nada de scripts o estilos de CDNs en las vistas; recursos propios con `?v=<assetV>` y caché larga.
 6. Ajustes: las vistas solo reciben `getPublicSettings()`; las credenciales se leen con `getAllSettings()` en la ruta que las necesita.
-7. `npm run e2e` (recorre las 28 pantallas en escritorio y móvil: errores de JS, desbordes, botón de ayuda fijo, campana) debe terminar en `ok` en todo cambio visual.
+7. `npm run e2e` (recorre las 28 pantallas en escritorio y móvil y crea/elimina un registro en 9 módulos: errores de JS, desbordes, botón de ayuda fijo, campana) debe terminar en `ok` en todo cambio visual.
 8. Verificar en el navegador real (capturas de escritorio y móvil, sin desbordes ni errores de JS) antes de decir que quedó listo.
 
 ## Estilo (pedido por el dueño)

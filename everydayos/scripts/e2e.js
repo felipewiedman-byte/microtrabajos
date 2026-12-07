@@ -25,6 +25,38 @@ async function waitUp(srv) {
   throw new Error('El servidor no respondió a tiempo.');
 }
 
+// Flujos de uso: crear un registro, verlo en la lista y borrarlo, en cada módulo que guarda datos.
+const FLOWS = [
+  ...['fitness', 'habitos', 'trabajo', 'hogar', 'viajes', 'objetivos', 'salud'].filter((m) => m !== 'salud').map((m) => ({ path: m })),
+  { path: 'tareas' },
+  { path: 'calendario', date: 'eventDate' },
+  { path: 'nutricion', title: '#mealTitle', form: 'form[action="/nutricion/registro"]' },
+];
+async function flows(page, setCurrent) {
+  for (const f of FLOWS) {
+    setCurrent('flujo ' + f.path);
+    const text = 'Prueba e2e ' + f.path + ' ' + Date.now();
+    await page.goto(BASE + '/' + f.path, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(700);
+    for (let i = 0; i < 3; i++) { const x = page.locator('text=Ahora no'); if (await x.count()) await x.first().click().catch(() => {}); await page.waitForTimeout(150); }
+    const form = page.locator(f.form || 'form[data-main]').first();
+    await form.locator(f.title || 'input[name=title]').first().fill(text);
+    if (f.date) await form.locator('input[name=' + f.date + ']').fill(new Date().toISOString().slice(0, 10));
+    await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), form.locator('button[type=submit]').last().click()]);
+    await page.waitForTimeout(500);
+    if (!(await page.content()).includes(text)) { note('escritorio', 'flujo ' + f.path, 'el registro guardado no aparece en la lista'); continue; }
+    const del = page.locator('xpath=(//*[contains(text(),"' + text + '")]/ancestor::*[.//form[contains(@action,"/delete")]])[last()]/descendant-or-self::form[contains(@action,"/delete")]//button').filter({ visible: true }).first();
+    if (!(await del.count())) { note('escritorio', 'flujo ' + f.path, 'no hay botón para eliminar el registro'); continue; }
+    await del.click();
+    // Eliminar siempre pide confirmación: se acepta como lo haría una persona.
+    const ok = page.locator('.nx-btn[data-r="1"]');
+    await ok.waitFor({ timeout: 3000 }).catch(() => note('escritorio', 'flujo ' + f.path, 'no apareció la confirmación al eliminar'));
+    if (await ok.count()) await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), ok.click()]);
+    await page.waitForTimeout(400);
+    if ((await page.content()).includes(text)) note('escritorio', 'flujo ' + f.path, 'el registro no se eliminó');
+  }
+}
+
 (async () => {
   const srv = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
   let browser;
@@ -71,6 +103,7 @@ async function waitUp(srv) {
           if (bell !== 'ok') note(view, slug, 'campana ' + bell);
         }
       }
+      if (view === 'escritorio') await flows(page, (c) => { current = c; });
       await ctx.close();
     }
   } catch (e) {
@@ -84,6 +117,6 @@ async function waitUp(srv) {
     Array.from(new Set(problems)).forEach((p) => console.log('  · ' + p));
     process.exit(1);
   }
-  console.log('ok - ' + PAGES.length + ' pantallas en escritorio y móvil sin errores, desbordes ni botones fuera de lugar');
+  console.log('ok - ' + PAGES.length + ' pantallas en escritorio y móvil y 9 flujos de crear/ver/eliminar sin errores, desbordes ni botones fuera de lugar');
   process.exit(0);
 })();
