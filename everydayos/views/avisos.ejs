@@ -21,6 +21,7 @@
       <script>
       (function () {
         var b = document.getElementById('pushBtn');
+        if (!window.isSecureContext) { b.disabled = true; b.className = 'bg-slate-100 text-slate-400 font-bold text-[13px] px-4 py-2 rounded-lg'; b.textContent = 'Requiere HTTPS'; b.parentNode.firstElementChild.lastElementChild.textContent = 'Los navegadores solo permiten notificaciones en sitios con conexión segura (HTTPS). Estarán disponibles cuando el sitio tenga su dominio con candado.'; return; }
         if (!('serviceWorker' in navigator) || !('PushManager' in window)) { document.getElementById('pushCard').style.display = 'none'; return; }
         if (window.Notification && Notification.permission === 'granted') { b.textContent = 'Notificaciones activas'; b.disabled = true; b.className = 'bg-emerald-50 text-emerald-700 font-bold text-[13px] px-4 py-2 rounded-lg'; }
         b.addEventListener('click', function () { activarAvisosPush(<%- JSON.stringify(siteSettings.vapid_public_key) %>).then(function () { if (Notification.permission === 'granted') { b.textContent = 'Notificaciones activas'; b.disabled = true; b.className = 'bg-emerald-50 text-emerald-700 font-bold text-[13px] px-4 py-2 rounded-lg'; } }); });
