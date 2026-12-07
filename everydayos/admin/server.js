@@ -442,6 +442,19 @@ app.get('/recomendaciones', requireAdminAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Envía la sugerencia semanal real al usuario que tenga el correo del administrador (no marca la semana como enviada).
+app.post('/recomendaciones/prueba', requireAdminAuth, async (req, res, next) => {
+  try {
+    const email = res.locals.admin && res.locals.admin.email;
+    const u = email ? await db.query('SELECT id FROM users WHERE email = ? LIMIT 1', [email]) : [];
+    if (!u.length) return res.redirect('/recomendaciones?flash=' + encodeURIComponent('No hay una cuenta de usuario con tu correo de administrador: crea una en la web con ese correo.'));
+    const site = String(await settings.getSetting('site_url') || '').replace(/\/+$/, '');
+    const r = await notify.sendCoachTo(u[0].id, site, require('../lib/dues').localToday(), { mark: false });
+    const msg = !r.recs ? 'No hay sugerencias para tu cuenta todavía: registra algún gasto, meta o hábito.' : `Prueba enviada: correo ${r.mail ? 'enviado' : 'no enviado (revisa el SMTP)'}, push ${r.push ? 'enviado' : 'sin dispositivo'}.`;
+    res.redirect('/recomendaciones?flash=' + encodeURIComponent(msg));
+  } catch (err) { next(err); }
+});
+
 app.get('/ventas', requireAdminAuth, async (req, res, next) => {
   try {
     const status = ['pagado', 'pendiente'].includes(req.query.estado) ? req.query.estado : '';

@@ -13,6 +13,20 @@
   <div class="flex flex-col gap-3">
     <aside class="grid grid-cols-1 lg:grid-cols-2 gap-3" data-tour-list>
       <% if (!smtpOk) { %><section class="rounded-xl p-4 text-[13px] text-amber-800 bg-amber-50 leading-relaxed"><b>El envío de correos aún no está activo en este sitio.</b> Tus preferencias se guardan y los avisos empezarán a llegar cuando el administrador configure el correo.</section><% } %>
+      <% if (siteSettings && siteSettings.vapid_public_key) { %>
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 text-[12.5px] text-slate-500 leading-relaxed lg:col-span-2 flex flex-wrap items-center gap-3 justify-between" id="pushCard">
+        <div><h3 class="font-bold text-[14px] text-slate-900 mb-0.5">Notificaciones en este dispositivo</h3><p>Recibe tus recordatorios y sugerencias como notificación, aunque no tengas la web abierta.</p></div>
+        <button type="button" id="pushBtn" class="bg-[#246bfd] hover:bg-[#1455d9] text-white font-bold text-[13px] px-4 py-2 rounded-lg">Activar notificaciones</button>
+      </section>
+      <script>
+      (function () {
+        var b = document.getElementById('pushBtn');
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) { document.getElementById('pushCard').style.display = 'none'; return; }
+        if (window.Notification && Notification.permission === 'granted') { b.textContent = 'Notificaciones activas'; b.disabled = true; b.className = 'bg-emerald-50 text-emerald-700 font-bold text-[13px] px-4 py-2 rounded-lg'; }
+        b.addEventListener('click', function () { activarAvisosPush(<%- JSON.stringify(siteSettings.vapid_public_key) %>).then(function () { if (Notification.permission === 'granted') { b.textContent = 'Notificaciones activas'; b.disabled = true; b.className = 'bg-emerald-50 text-emerald-700 font-bold text-[13px] px-4 py-2 rounded-lg'; } }); });
+      })();
+      </script>
+      <% } %>
       <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 text-[12.5px] text-slate-500 leading-relaxed <%= smtpOk ? 'lg:col-span-2' : '' %>">
         <h3 class="font-bold text-[14px] text-slate-900 mb-1">Cómo te cuidamos el correo</h3>
         <p>Cada aviso se envía una sola vez. Nunca compartimos tu correo ni mandamos publicidad: solo avisos de lo que tú registraste.</p>
