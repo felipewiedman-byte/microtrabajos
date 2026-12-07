@@ -7,6 +7,11 @@
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1300px]">
   <h1 class="text-[22px] font-extrabold mb-1">Recomendaciones</h1>
   <p class="text-[13px] text-slate-500 mb-5">Últimos 90 días. Personas distintas que vieron, abrieron o recibieron cada plan sugerido, y cuántas lo compraron o activaron dentro de los 14 días siguientes al clic.</p>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5 text-[12.5px]">
+    <% [['Correo (SMTP)', status.smtp ? 'Configurado' : 'Falta configurar', status.smtp], ['Notificaciones push', status.vapid ? 'Claves listas · ' + status.devices + ' con dispositivo' : 'Faltan las claves VAPID', status.vapid && status.devices > 0], ['Dirección del sitio', status.site || 'Falta: los correos no llevan enlace', !!status.site], ['Último correo enviado', status.lastMail ? new Date(status.lastMail).toISOString().slice(0, 10) : 'Aún ninguno', !!status.lastMail]].forEach(function (c) { %>
+    <div class="bg-white rounded-xl border border-slate-100 p-3.5"><div class="text-[11px] uppercase tracking-wide text-slate-400 font-bold mb-1"><%= c[0] %></div><div class="font-semibold <%= c[2] ? 'text-emerald-700' : 'text-amber-600' %>"><%= c[1] %></div></div>
+    <% }); %>
+  </div>
   <% if (!rows.length) { %>
     <div class="bg-white rounded-xl border border-slate-100 p-6 text-[13px] text-slate-500">Aún no hay datos: aparecerán cuando los usuarios vean su tarjeta «Tu siguiente mejor paso» o reciban la sugerencia semanal.</div>
   <% } else { %>

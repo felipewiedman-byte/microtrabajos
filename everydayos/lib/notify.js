@@ -339,6 +339,7 @@ async function processCoachDigest(now = new Date(), onlyUser = null) {
   const D = require('./dates');
   const coachData = require('./coach-data');
   const today = localToday();
+  const site = String(await settings.getSetting('site_url') || '').replace(/\/+$/, '');
   const rows = await db.query(
     `SELECT u.id FROM users u LEFT JOIN user_prefs p ON p.user_id = u.id
       WHERE u.is_suspended = 0 AND COALESCE(p.email_coach, 1) = 1 AND (p.last_coach_mail IS NULL OR p.last_coach_mail < ?)${onlyUser ? ' AND u.id = ?' : ''} LIMIT 200`, onlyUser ? [D.addDays(today, -6), onlyUser] : [D.addDays(today, -6)]);
@@ -348,7 +349,11 @@ async function processCoachDigest(now = new Date(), onlyUser = null) {
       const recs = await coachData.recommendFor(r.id, today);
       if (!recs.length) continue;
       const keys = recs.map((x) => x.key);
-      const sent = await sendEmail(r.id, 'Tu siguiente mejor paso en NEXORA', (row) => `Hola ${row.name || ''},\n\nEstas son las ideas de esta semana según lo que registras:\n\n${recs.map((x) => `• ${x.title}${x.free ? ' (gratis)' : ''}\n  ${x.reason}`).join('\n\n')}\n\nAbre NEXORA → Tienda para activarlo con un clic. Son sugerencias de organización personal, no asesoría financiera ni médica. Puedes apagarlas en el menú «Avisos».\n\n— NEXORA`);
+      const sent = await sendEmail(r.id, 'Tu siguiente mejor paso en NEXORA', (row) => {
+        const list = recs.map((x) => `• ${x.title}${x.free ? ' (gratis)' : ''}\n  ${x.reason}${site ? `\n  Verlo: ${site}/coach/ir/${x.key}` : ''}`).join('\n\n');
+        const off = site ? `\n\nNo recibir más sugerencias: ${site}/coach/baja?u=${r.id}&t=${coachData.unsubToken(r.id)}` : ' Puedes apagarlas en el menú «Avisos».';
+        return `Hola ${row.name || ''},\n\nEstas son las ideas de esta semana según lo que registras:\n\n${list}\n\n${site ? '' : 'Abre NEXORA → Tienda para activarlo. '}Son sugerencias de organización personal, no asesoría financiera ni médica.${off}\n\n— NEXORA`;
+      });
       if (sent) await coachData.log(r.id, keys, 'correo', today);
       const hasDevice = (await db.query('SELECT 1 FROM push_subscriptions WHERE user_id = ? LIMIT 1', [r.id])).length > 0;
       if (hasDevice && (await sendPush(r.id, `Tu siguiente mejor paso: ${recs[0].title}`).catch(() => false))) await coachData.log(r.id, [keys[0]], 'push', today);

@@ -54,6 +54,17 @@ const t = async (n, f) => { try { await f(); console.log('ok   ' + n); } catch (
       const [p] = await db.query('SELECT last_coach_mail FROM user_prefs WHERE user_id = ?', [uid]);
       assert.ok(!p.last_coach_mail);
     });
+    await t('el enlace de baja solo vale firmado por el servidor', async () => {
+      const a = coachData.unsubToken(uid), b = coachData.unsubToken(uid + 1);
+      assert.ok(/^[0-9a-f]{32}$/.test(a) && a !== b && a === coachData.unsubToken(uid));
+    });
+    await t('un plan enviado 3 veces sin clic descansa; con clic no', async () => {
+      const D = require('../lib/dates');
+      await db.query("INSERT IGNORE INTO coach_events (user_id, pack_key, kind, day) VALUES (?, 'reto-ahorro-30', 'correo', ?), (?, 'reto-ahorro-30', 'correo', ?), (?, 'reto-ahorro-30', 'correo', ?)", [uid, today, uid, D.addDays(today, -7), uid, D.addDays(today, -14)]);
+      assert.ok((await coachData.ignoredKeys(uid, today)).has('reto-ahorro-30'));
+      await db.query("INSERT IGNORE INTO coach_events (user_id, pack_key, kind, day) VALUES (?, 'reto-ahorro-30', 'clic', ?)", [uid, today]);
+      assert.ok(!(await coachData.ignoredKeys(uid, today)).has('reto-ahorro-30'));
+    });
   } finally {
     await db.query('DELETE FROM users WHERE id = ?', [uid]);
   }

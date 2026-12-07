@@ -224,6 +224,16 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Baja desde el enlace del correo (firmado): apaga las sugerencias sin necesidad de iniciar sesión.
+app.get('/coach/baja', async (req, res, next) => {
+  try {
+    const uid = Number(req.query.u) || 0, cd = require('./lib/coach-data');
+    const ok = uid > 0 && String(req.query.t || '') === cd.unsubToken(uid);
+    if (ok) await db.query('INSERT INTO user_prefs (user_id, email_coach) SELECT id, 0 FROM users WHERE id = ? ON DUPLICATE KEY UPDATE email_coach = 0', [uid]);
+    res.status(ok ? 200 : 400).type('html').send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sugerencias</title><body style="font-family:system-ui;max-width:420px;margin:15vh auto;padding:0 20px;color:#0f172a"><h2 style="font-size:20px">${ok ? 'Listo, no recibirás más sugerencias' : 'Enlace no válido'}</h2><p style="color:#64748b">${ok ? 'Puedes volver a activarlas cuando quieras en Avisos.' : 'Abre NEXORA y cambia esta opción en Avisos.'}</p>`);
+  } catch (err) { next(err); }
+});
+
 // La tarjeta se mostró de verdad (el navegador avisa una vez): se registra para medir qué recomendaciones se ven.
 app.post('/coach/visto', requireAuth, (req, res) => {
   const packs = require('./lib/packs');

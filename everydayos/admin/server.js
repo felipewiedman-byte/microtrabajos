@@ -231,6 +231,7 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
       reminder_minutes_before: String(Number(req.body.reminder_minutes_before || 30) || 30),
       vapid_public_key: req.body.vapid_public_key || '',
       vapid_private_key: keep('vapid_private_key'),
+      site_url: /^https?:\/\/[^\s]+$/i.test(req.body.site_url || '') ? String(req.body.site_url).trim().replace(/\/+$/, '').slice(0, 200) : '',
       smtp_host: req.body.smtp_host || '',
       smtp_port: req.body.smtp_port || '587',
       smtp_user: req.body.smtp_user || '',
@@ -431,7 +432,13 @@ app.get('/recomendaciones', requireAdminAuth, async (req, res, next) => {
          FROM coach_events e LEFT JOIN products p ON p.pack_key = e.pack_key
         WHERE e.day >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
         GROUP BY e.pack_key ORDER BY clics DESC, vistos DESC LIMIT 60`);
-    res.render('recomendaciones', { admin: res.locals.admin, rows, flash: req.query.flash || null });
+    const [all, dev, last] = await Promise.all([
+      settings.getAllSettings(),
+      db.query('SELECT COUNT(DISTINCT user_id) AS n FROM push_subscriptions'),
+      db.query("SELECT MAX(day) AS d FROM coach_events WHERE kind = 'correo'"),
+    ]);
+    const status = { smtp: !!(all.smtp_host && all.smtp_user && all.smtp_pass), vapid: !!(all.vapid_public_key && all.vapid_private_key), site: all.site_url || '', devices: Number(dev[0].n) || 0, lastMail: last[0].d };
+    res.render('recomendaciones', { admin: res.locals.admin, rows, status, flash: req.query.flash || null });
   } catch (err) { next(err); }
 });
 

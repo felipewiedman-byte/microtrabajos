@@ -18,6 +18,7 @@ const DEFAULTS = {
   reminder_minutes_before: '30',
   vapid_public_key: '',
   vapid_private_key: '',
+  site_url: '',
   smtp_host: '',
   smtp_port: '587',
   smtp_user: '',

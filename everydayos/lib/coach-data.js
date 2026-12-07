@@ -32,10 +32,22 @@ async function signalsFor(userId, today) {
   return { hasData, income, expense, topCategories, habitStreak, hasFitness: extra.fit > 0, hasGoals: extra.goals > 0, hasDebts: extra.debts > 0 };
 }
 
+// Firma del enlace de baja: solo quien recibió el correo puede apagar sus sugerencias.
+const unsubToken = (userId) => require('crypto').createHmac('sha256', process.env.SESSION_SECRET || 'everydayos-dev-secret-change-me').update('coach-baja:' + Number(userId)).digest('hex').slice(0, 32);
+
+// Planes que ya se enviaron 3 veces por correo en 60 días sin ningún clic: se dejan descansar para no insistir.
+async function ignoredKeys(userId, today) {
+  const rows = await db.query(
+    `SELECT pack_key FROM coach_events WHERE user_id = ? AND day >= ? GROUP BY pack_key
+      HAVING SUM(kind = 'correo') >= 3 AND SUM(kind = 'clic') = 0 LIMIT 60`, [userId, require('./dates').addDays(today, -60)]);
+  return new Set(rows.map((r) => r.pack_key));
+}
+
 async function recommendFor(userId, today) {
   const sig = await signalsFor(userId, today);
   if (!sig.hasData) return [];
-  return coach.recommend(sig, await productsFor(userId));
+  const [products, skip] = await Promise.all([productsFor(userId), ignoredKeys(userId, today)]);
+  return coach.recommend(sig, products.filter((p) => !skip.has(p.pack_key)));
 }
 
 // Registra eventos sin bloquear la respuesta: una sola consulta; (usuario, plan, tipo, día) no se repite.
@@ -45,4 +57,4 @@ function log(userId, keys, kind, today) {
   return db.query('INSERT IGNORE INTO coach_events (user_id, pack_key, kind, day) VALUES ' + list.map(() => '(?, ?, ?, ?)').join(','), list.flatMap((k) => [userId, k, kind, today])).catch((e) => console.error('[coach] log', e.message));
 }
 
-module.exports = { productsFor, extraSignals, signalsFor, recommendFor, log };
+module.exports = { unsubToken, ignoredKeys, productsFor, extraSignals, signalsFor, recommendFor, log };
