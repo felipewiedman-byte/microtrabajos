@@ -528,6 +528,7 @@ const EXTRA_COLUMNS = [
   { table: 'meal_logs', name: 'kcal', ddl: 'ADD COLUMN kcal INT NULL' },
   { table: 'household_items', name: 'notified', ddl: 'ADD COLUMN notified TINYINT(1) NOT NULL DEFAULT 0' },
   { table: 'household_items', name: 'reminded_for', ddl: 'ADD COLUMN reminded_for DATE NULL' },
+  { table: 'sessions', name: 'user_id', ddl: 'ADD COLUMN user_id INT NULL' },
 ];
 
 // Índices compuestos (user_id + fecha/estado): las consultas filtran por usuario
@@ -544,6 +545,7 @@ const INDEXES = [
   { table: 'courses', name: 'idx_courses_user_created', cols: 'user_id, created_at' },
   { table: 'recipes', name: 'idx_recipes_user_created', cols: 'user_id, created_at' },
   { table: 'orders', name: 'idx_orders_user_status', cols: 'user_id, status' },
+  { table: 'sessions', name: 'idx_sessions_user', cols: 'user_id' },
 ];
 
 // Añade las columnas que falten en `table` (migración aditiva, idempotente).

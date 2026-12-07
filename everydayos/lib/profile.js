@@ -6,6 +6,9 @@ const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 const bcrypt = require('bcryptjs');
+const { checkPassword } = require('./auth');
+const { failLimiter } = require('./security');
+const { MysqlSessionStore } = require('./session-store');
 
 const ROOT = path.join(__dirname, '..', 'uploads', 'profile');
 const MAX = { avatar: 2 * 1024 * 1024, banner: 5 * 1024 * 1024 };
@@ -46,14 +49,20 @@ function mount(app, { requireAuth, db }) {
     } catch (e) { next(e); }
   });
 
-  app.post('/perfil/clave', requireAuth, async (req, res, next) => {
+  // La contraseña actual se pide aquí: solo cuentan los fallos (6 cada 15 min por usuario) para que una sesión robada no sirva para adivinarla.
+  const claveLimiter = failLimiter({ max: 6, key: (req) => 'u' + req.session.userId });
+  app.post('/perfil/clave', requireAuth, claveLimiter.guard, async (req, res, next) => {
     try {
       const rows = await db.query('SELECT password_hash FROM users WHERE id = ?', [req.session.userId]);
       const { actual, nueva } = req.body;
-      if (!rows[0] || !(await bcrypt.compare(String(actual || ''), rows[0].password_hash))) return res.redirect('/perfil?error=' + encodeURIComponent('La contraseña actual no es correcta.'));
-      if (String(nueva || '').length < 8) return res.redirect('/perfil?error=' + encodeURIComponent('La nueva contraseña debe tener al menos 8 caracteres.'));
+      if (!rows[0] || !(await bcrypt.compare(String(actual || ''), rows[0].password_hash))) { claveLimiter.fail(req); return res.redirect('/perfil?error=' + encodeURIComponent('La contraseña actual no es correcta.')); }
+      const weak = checkPassword(nueva);
+      if (weak) return res.redirect('/perfil?error=' + encodeURIComponent(weak));
+      claveLimiter.clear(req);
       await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [await bcrypt.hash(String(nueva), 10), req.session.userId]);
-      back(res, 'Contraseña actualizada.');
+      // Cierra las demás sesiones abiertas (si alguien tenía acceso, deja de tenerlo); esta sigue activa.
+      await MysqlSessionStore.destroyForUser(req.session.userId, req.sessionID);
+      back(res, 'Contraseña actualizada. Cerramos tus otras sesiones abiertas.');
     } catch (e) { next(e); }
   });
 

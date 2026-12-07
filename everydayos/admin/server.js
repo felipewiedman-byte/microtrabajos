@@ -9,7 +9,10 @@ const db = require('../lib/db');
 const settings = require('../lib/settings');
 const notify = require('../lib/notify');
 const storage = require('../lib/storage');
-const { securityHeaders, csrf, rateLimit, safeJson } = require('../lib/security');
+const { securityHeaders, csrf, failLimiter, safeJson } = require('../lib/security');
+const crypto = require('crypto');
+const { UserError } = require('../lib/auth');
+const { SECRET_KEYS } = require('../lib/settings');
 const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('../lib/session-store');
 const { requireAdminAuth, redirectIfAdminAuthed, anyAdminExists, createAdmin, verifyAdminLogin, getAdminById } = require('./lib/admin-auth');
 
@@ -26,6 +29,8 @@ async function resolveUploadedUrl(file, fallbackUrl) {
 
 const app = express();
 const PORT = process.env.ADMIN_PORT || 3101;
+require('../lib/async-routes').wrapAsyncRoutes(app);
+require('../lib/lifecycle').installProcessGuards('nexora-admin');
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -49,7 +54,16 @@ app.use(session({
   cookie: cookieOptions(1000 * 60 * 60 * 12),
 }));
 app.use(csrf({ exemptPrefixes: [] }));
-const authLimiter = rateLimit({ max: 10 });
+// Solo cuentan los intentos fallidos (por IP + correo y por IP en total).
+const adminKey = (req) => req.ip + '|' + String((req.body && req.body.email) || '').trim().toLowerCase().slice(0, 190);
+const loginLimiter = failLimiter({ max: 5, key: adminKey });
+const loginIpLimiter = failLimiter({ max: 20, key: (req) => req.ip });
+const setupLimiter = failLimiter({ max: 5, key: (req) => req.ip });
+
+// Instalación inicial: exige ADMIN_SETUP_TOKEN (en .env) para que nadie más pueda crear el primer administrador.
+// Sin token configurado, /setup queda cerrado: se crea con `node scripts/crear-admin.js`.
+const setupToken = () => process.env.ADMIN_SETUP_TOKEN || '';
+const sameToken = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); };
 
 app.use(async (req, res, next) => {
   res.locals.admin = null;
@@ -66,16 +80,21 @@ app.get('/', async (req, res) => {
 
 app.get('/setup', async (req, res) => {
   if (await anyAdminExists()) return res.redirect('/login');
-  res.render('setup', { error: null });
+  res.render('setup', { error: null, needsToken: !!setupToken(), closed: !setupToken() });
 });
-app.post('/setup', authLimiter, async (req, res) => {
+app.post('/setup', setupLimiter.guard, async (req, res) => {
+  const view = (error) => res.render('setup', { error, needsToken: !!setupToken(), closed: !setupToken() });
   try {
     if (await anyAdminExists()) return res.redirect('/login');
-    const admin = await createAdmin(req.body);
+    if (!setupToken()) return view('La instalación está cerrada. Define ADMIN_SETUP_TOKEN en .env o usa: node scripts/crear-admin.js');
+    if (!sameToken(req.body.setup_token, setupToken())) { setupLimiter.fail(req); return view('El código de instalación no es correcto.'); }
+    const admin = await createAdmin(req.body, { onlyIfNone: true });
+    await new Promise((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve())));
     req.session.adminId = admin.id;
     res.redirect('/dashboard');
   } catch (err) {
-    res.render('setup', { error: err.message });
+    if (!(err instanceof UserError)) console.error('[admin setup]', err);
+    view(err instanceof UserError ? err.message : 'No se pudo crear el administrador. Revisa el registro del servidor.');
   }
 });
 
@@ -83,9 +102,10 @@ app.get('/login', redirectIfAdminAuthed, async (req, res) => {
   if (!(await anyAdminExists())) return res.redirect('/setup');
   res.render('login', { error: null });
 });
-app.post('/login', authLimiter, redirectIfAdminAuthed, async (req, res) => {
+app.post('/login', loginIpLimiter.guard, loginLimiter.guard, redirectIfAdminAuthed, async (req, res) => {
   const admin = await verifyAdminLogin(req.body.email, req.body.password);
-  if (!admin) return res.render('login', { error: 'Correo o contraseña incorrectos' });
+  if (!admin) { loginLimiter.fail(req); loginIpLimiter.fail(req); return res.render('login', { error: 'Correo o contraseña incorrectos' }); }
+  loginLimiter.clear(req);
   await new Promise((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve()))); // anti fijación de sesión
   req.session.adminId = admin.id;
   res.redirect('/dashboard');
@@ -140,16 +160,22 @@ app.post('/ajustes/probar-correo', requireAdminAuth, async (req, res, next) => {
       const t = nodemailer.createTransport({ host: all.smtp_host, port: Number(all.smtp_port) || 587, secure: Number(all.smtp_port) === 465, auth: { user: all.smtp_user, pass: all.smtp_pass }, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000 });
       await t.sendMail({ from: await notify.fromHeader(all.smtp_from, all.smtp_user), to, subject: 'Prueba de correo de NEXORA', text: 'Si lees esto, el correo de NEXORA está bien configurado y los avisos podrán llegar a tus usuarios.\n\n— NEXORA' });
     } catch (err) {
-      return res.render('ajustes', { settings: all, saved: null, error: 'No se pudo enviar el correo de prueba: ' + err.message });
+      return res.render('ajustes', { settings: maskSecrets(all), saved: null, error: 'No se pudo enviar el correo de prueba: ' + err.message });
     }
     res.redirect('/ajustes?saved=mail');
   } catch (err) { next(err); }
 });
 
+// Las credenciales nunca se vuelven a escribir en el HTML: se muestra solo si hay una guardada (settings._has).
+function maskSecrets(all) {
+  const out = { ...all, _has: {} };
+  SECRET_KEYS.forEach((k) => { out._has[k] = !!all[k]; out[k] = ''; });
+  return out;
+}
 app.get('/ajustes', requireAdminAuth, async (req, res, next) => {
   try {
     const all = await settings.getAllSettings();
-    res.render('ajustes', { settings: all, saved: req.query.saved || null, error: null });
+    res.render('ajustes', { settings: maskSecrets(all), saved: req.query.saved || null, error: null });
   } catch (err) { next(err); }
 });
 const ajustesUpload = upload.fields([
@@ -166,6 +192,9 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
       resolveUploadedUrl(files.favicon_file && files.favicon_file[0], req.body.favicon_url),
       resolveUploadedUrl(files.seo_image_file && files.seo_image_file[0], req.body.seo_image),
     ]);
+    const prev = await settings.getAllSettings();
+    // Un campo de credencial vacío significa "dejar la que ya está guardada" (antes la borraba).
+    const keep = (k) => (req.body[k] ? req.body[k] : prev[k] || '');
     await settings.setSettings({
       site_name: require('../lib/brand').clean(req.body.site_name),
       mail_from_name: require('../lib/brand').clean(req.body.mail_from_name),
@@ -177,21 +206,21 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
       seo_image: seoImageUrl || '',
       brand_color: /^#[0-9a-fA-F]{6}$/.test(req.body.brand_color || '') ? req.body.brand_color : '#246bfd',
       mercadopago_public_key: req.body.mercadopago_public_key || '',
-      mercadopago_access_token: req.body.mercadopago_access_token || '',
+      mercadopago_access_token: keep('mercadopago_access_token'),
       paypal_client_id: req.body.paypal_client_id || '',
-      paypal_secret: req.body.paypal_secret || '',
+      paypal_secret: keep('paypal_secret'),
       paypal_mode: req.body.paypal_mode === 'live' ? 'live' : 'sandbox',
       reminder_minutes_before: String(Number(req.body.reminder_minutes_before || 30) || 30),
       vapid_public_key: req.body.vapid_public_key || '',
-      vapid_private_key: req.body.vapid_private_key || '',
+      vapid_private_key: keep('vapid_private_key'),
       smtp_host: req.body.smtp_host || '',
       smtp_port: req.body.smtp_port || '587',
       smtp_user: req.body.smtp_user || '',
-      smtp_pass: req.body.smtp_pass || '',
+      smtp_pass: keep('smtp_pass'),
       smtp_from: req.body.smtp_from || '',
       r2_account_id: req.body.r2_account_id || '',
       r2_access_key_id: req.body.r2_access_key_id || '',
-      r2_secret_access_key: req.body.r2_secret_access_key || '',
+      r2_secret_access_key: keep('r2_secret_access_key'),
       r2_bucket: req.body.r2_bucket || '',
       r2_public_url: req.body.r2_public_url || '',
     });
@@ -200,7 +229,7 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
   } catch (err) {
     try {
       const all = await settings.getAllSettings();
-      return res.render('ajustes', { settings: all, saved: null, error: err.message });
+      return res.render('ajustes', { settings: maskSecrets(all), saved: null, error: err.message });
     } catch { return next(err); }
   }
 });
@@ -317,7 +346,10 @@ app.get('/usuarios', requireAdminAuth, async (req, res, next) => {
 
 app.post('/usuarios/:id/suspender', requireAdminAuth, async (req, res, next) => {
   try {
-    await db.query('UPDATE users SET is_suspended = NOT is_suspended WHERE id = ?', [req.params.id]);
+    const id = Number(req.params.id) || 0;
+    await db.query('UPDATE users SET is_suspended = NOT is_suspended WHERE id = ?', [id]);
+    const [u] = await db.query('SELECT is_suspended FROM users WHERE id = ?', [id]);
+    if (u && u.is_suspended) await require('../lib/session-store').MysqlSessionStore.destroyForUser(id); // fuera de inmediato
     res.redirect('/usuarios');
   } catch (err) { next(err); }
 });
@@ -340,17 +372,22 @@ app.get('/ventas', requireAdminAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+app.use((req, res) => res.status(404).send('No encontrado'));
 app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).send('Error interno: ' + err.message);
+  const id = crypto.randomBytes(3).toString('hex');
+  console.error('[admin error ' + id + ']', req.method, req.originalUrl, err);
+  if (res.headersSent) return next(err);
+  res.status(500).type('text/plain').send('Error interno (código ' + id + '). El detalle está en el registro del servidor.');
 });
 
 db.ping()
   .then(() => db.migrate())
+  .then(() => settings.encryptExisting().catch((e) => console.error('[seguridad] cifrado de credenciales:', e.message)))
   .then(() => {
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`Panel de administración NEXORA escuchando en http://localhost:${PORT}`);
     });
+    require('../lib/lifecycle').shutdownOnSignals(server, 'nexora-admin', () => db.getPool().end());
   })
   .catch((err) => {
     console.error('No se pudo conectar a la base de datos:', err.message);

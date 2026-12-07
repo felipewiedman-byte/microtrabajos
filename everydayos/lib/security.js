@@ -23,9 +23,14 @@ function securityHeaders(req, res, next) {
 function csrf({ exemptPrefixes = ['/webhooks/'] } = {}) {
   return (req, res, next) => {
     if (!req.session) return next();
-    if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(24).toString('hex');
-    const token = req.session.csrfToken;
-    res.locals.csrfToken = token;
+    // El token se crea SOLO cuando hace falta (al pintar un formulario o en una sesión iniciada).
+    // Antes se creaba en todas las peticiones: cada bot o escáner dejaba una sesión nueva en la BD.
+    const ensure = () => {
+      if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(24).toString('hex');
+      res.locals.csrfToken = req.session.csrfToken;
+      return req.session.csrfToken;
+    };
+    if (req.session.csrfToken) res.locals.csrfToken = req.session.csrfToken;
 
     // Inyección en el HTML renderizado.
     const origRender = res.render;
@@ -33,7 +38,8 @@ function csrf({ exemptPrefixes = ['/webhooks/'] } = {}) {
       if (typeof options === 'function') { callback = options; options = undefined; }
       origRender.call(this, view, options, (err, html) => {
         if (err) return callback ? callback(err) : req.next(err);
-        const out = injectToken(html, token);
+        const needs = typeof html === 'string' && (req.session.userId || req.session.adminId || /<form\b[^>]*method\s*=\s*["']?post/i.test(html));
+        const out = needs ? injectToken(html, ensure()) : html;
         return callback ? callback(null, out) : this.send(out);
       });
     };
@@ -41,8 +47,9 @@ function csrf({ exemptPrefixes = ['/webhooks/'] } = {}) {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
     if (exemptPrefixes.some((p) => req.path.startsWith(p))) return next();
 
+    const token = req.session.csrfToken;
     const sent = req.get('x-csrf-token') || (req.body && req.body._csrf) || req.query._csrf;
-    if (typeof sent === 'string' && sent.length === token.length
+    if (token && typeof sent === 'string' && sent.length === token.length
         && crypto.timingSafeEqual(Buffer.from(sent), Buffer.from(token))) {
       return next();
     }
@@ -69,25 +76,58 @@ function injectToken(html, token) {
 }
 
 // ---------------- Límite de intentos ----------------
-// En memoria por IP (suficiente para un solo proceso pm2).
-function rateLimit({ windowMs = 15 * 60 * 1000, max = 10 } = {}) {
+// En memoria (suficiente para un solo proceso pm2). Acotado: nunca guarda más de MAX_KEYS claves.
+const MAX_KEYS = 20000;
+function makeStore(windowMs) {
   const hits = new Map();
   const timer = setInterval(() => {
     const now = Date.now();
     for (const [k, v] of hits) if (v.reset <= now) hits.delete(k);
-  }, windowMs);
+  }, Math.min(windowMs, 60 * 1000));
   timer.unref();
+  const get = (key, now) => {
+    let h = hits.get(key);
+    if (!h || h.reset <= now) {
+      if (hits.size >= MAX_KEYS) hits.delete(hits.keys().next().value); // descarta la más antigua
+      h = { n: 0, reset: now + windowMs }; hits.set(key, h);
+    }
+    return h;
+  };
+  return { hits, get };
+}
+const tooMany = (res, h, now) => {
+  res.setHeader('Retry-After', Math.ceil((h.reset - now) / 1000));
+  return res.status(429).send('Demasiados intentos. Espera unos minutos e inténtalo de nuevo.');
+};
+
+// Cuenta TODAS las peticiones por clave (por defecto la IP). Útil para registro, búsquedas, compras…
+function rateLimit({ windowMs = 15 * 60 * 1000, max = 10, key = (req) => req.ip } = {}) {
+  const st = makeStore(windowMs);
   return (req, res, next) => {
     const now = Date.now();
-    const key = req.ip;
-    let h = hits.get(key);
-    if (!h || h.reset <= now) { h = { n: 0, reset: now + windowMs }; hits.set(key, h); }
+    const h = st.get(String(key(req)), now);
     h.n += 1;
-    if (h.n > max) {
-      res.setHeader('Retry-After', Math.ceil((h.reset - now) / 1000));
-      return res.status(429).send('Demasiados intentos. Espera unos minutos e inténtalo de nuevo.');
-    }
+    if (h.n > max) return tooMany(res, h, now);
     next();
+  };
+}
+
+// Cuenta SOLO los intentos fallidos (contraseña incorrecta) y se vacía al acertar. Así 10 inicios de sesión
+// correctos desde una misma oficina no bloquean a nadie, y un atacante solo bloquea el par IP+cuenta que ataca.
+//   const lim = failLimiter({ max: 8, key: (req) => req.ip + '|' + email });
+//   router.post('/login', lim.guard, … lim.fail(req) si falla … lim.clear(req) si acierta)
+function failLimiter({ windowMs = 15 * 60 * 1000, max = 8, key = (req) => req.ip } = {}) {
+  const st = makeStore(windowMs);
+  const k = (req) => String(key(req));
+  return {
+    guard(req, res, next) {
+      const now = Date.now();
+      const h = st.hits.get(k(req));
+      if (h && h.reset > now && h.n >= max) return tooMany(res, h, now);
+      next();
+    },
+    fail(req) { st.get(k(req), Date.now()).n += 1; },
+    clear(req) { st.hits.delete(k(req)); },
   };
 }
 
@@ -101,4 +141,4 @@ function safeJson(value) {
     .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }
 
-module.exports = { securityHeaders, csrf, rateLimit, injectToken, safeJson };
+module.exports = { securityHeaders, csrf, rateLimit, failLimiter, injectToken, safeJson };

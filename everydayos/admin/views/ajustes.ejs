@@ -83,7 +83,7 @@
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Secret Access Key</label>
-          <input type="password" name="r2_secret_access_key" value="<%= settings.r2_secret_access_key %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[12px] font-mono">
+          <input type="password" name="r2_secret_access_key" value="" autocomplete="new-password" placeholder="<%= settings._has.r2_secret_access_key ? '•••••••• guardada (déjalo vacío para conservarla)' : 'Sin configurar' %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[12px] font-mono">
         </div>
         <div class="sm:col-span-2">
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">URL pública del bucket</label>
@@ -102,7 +102,7 @@
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Access token</label>
-          <input type="password" name="mercadopago_access_token" value="<%= settings.mercadopago_access_token %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <input type="password" name="mercadopago_access_token" value="" autocomplete="new-password" placeholder="<%= settings._has.mercadopago_access_token ? '•••••••• guardada (déjalo vacío para conservarla)' : 'Sin configurar' %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
         </div>
       </div>
     </div>
@@ -117,7 +117,7 @@
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Secret</label>
-          <input type="password" name="paypal_secret" value="<%= settings.paypal_secret %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <input type="password" name="paypal_secret" value="" autocomplete="new-password" placeholder="<%= settings._has.paypal_secret ? '•••••••• guardada (déjalo vacío para conservarla)' : 'Sin configurar' %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Modo</label>
@@ -148,7 +148,7 @@
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Clave privada</label>
-          <input type="password" name="vapid_private_key" value="<%= settings.vapid_private_key %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[11.5px] font-mono">
+          <input type="password" name="vapid_private_key" value="" autocomplete="new-password" placeholder="<%= settings._has.vapid_private_key ? '•••••••• guardada (déjalo vacío para conservarla)' : 'Sin configurar' %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[11.5px] font-mono">
         </div>
       </div>
     </div>
@@ -171,7 +171,7 @@
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Contraseña / API key</label>
-          <input type="password" name="smtp_pass" value="<%= settings.smtp_pass %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <input type="password" name="smtp_pass" value="" autocomplete="new-password" placeholder="<%= settings._has.smtp_pass ? '•••••••• guardada (déjalo vacío para conservarla)' : 'Sin configurar' %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
         </div>
         <div class="sm:col-span-2">
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Nombre con el que llegan los correos</label>

@@ -8,7 +8,7 @@ const health = require('./lib/health');
 const multer = require('multer');
 
 const db = require('./lib/db');
-const { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById } = require('./lib/auth');
+const { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById, UserError } = require('./lib/auth');
 const { computeDashboard } = require('./lib/stats');
 const settings = require('./lib/settings');
 const payments = require('./lib/payments');
@@ -18,24 +18,14 @@ const notify = require('./lib/notify');
 const duesLib = require('./lib/dues');
 const help = require('./lib/help');
 const assistant = require('./lib/assistant');
-const { securityHeaders, csrf, rateLimit, safeJson } = require('./lib/security');
+const { securityHeaders, csrf, rateLimit, failLimiter, safeJson } = require('./lib/security');
 const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('./lib/session-store');
 
 const app = express();
 const PORT = process.env.PORT || 3100;
 
-// Un handler async que falla no debe dejar la página colgada: su error pasa al
-// manejador de errores (que muestra un mensaje amable).
-['get', 'post', 'put', 'patch', 'delete'].forEach((m) => {
-  const orig = app[m].bind(app);
-  app[m] = (...args) => {
-    if (m === 'get' && args.length === 1) return orig(...args); // app.get('ajuste')
-    return orig(...args.map((h) => (typeof h === 'function' && h.length < 4
-      ? (req, res, next) => Promise.resolve(h(req, res, next)).catch(next)
-      : h)));
-  };
-});
-
+require('./lib/async-routes').wrapAsyncRoutes(app);
+require('./lib/lifecycle').installProcessGuards('nexora');
 
 // Compresión gzip si el paquete está instalado (npm install). Sin él la app funciona igual.
 try { app.use(require('compression')()); } catch { /* opcional */ }
@@ -68,7 +58,19 @@ app.use(session({
   cookie: cookieOptions(1000 * 60 * 60 * 24 * 30),
 }));
 app.use(csrf());
-const authLimiter = rateLimit({ max: 10 });
+// Inicio de sesión: solo cuentan los intentos FALLIDOS, por IP + correo (8 cada 15 min) y por IP en total (40).
+// Registro: 15 por IP cada 15 min. Así una oficina entera no se bloquea por iniciar sesión bien.
+const loginKey = (req) => req.ip + '|' + String((req.body && req.body.email) || '').trim().toLowerCase().slice(0, 190);
+const loginLimiter = failLimiter({ max: 8, key: loginKey });
+const loginIpLimiter = failLimiter({ max: 40, key: (req) => req.ip });
+const registerLimiter = rateLimit({ max: 15 });
+const searchLimiter = rateLimit({ windowMs: 60 * 1000, max: 90, key: (req) => req.session.userId || req.ip });
+// Mensaje que sí puede ver el usuario: solo los errores pensados para él; el resto se registra y se oculta.
+const safeMessage = (err, req, fallback) => {
+  if (err instanceof UserError) return err.message;
+  console.error('[error]', req.method, req.path, err);
+  return fallback;
+};
 
 // Avisos de una sola vez guardados en la sesión (no viajan en la URL: nadie puede
 // fabricar un enlace con un mensaje falso). Las rutas siguen usando
@@ -137,26 +139,27 @@ function signIn(req, userId) {
 }
 
 app.get('/login', redirectIfAuthed, (req, res) => res.render('login', { error: req.query.suspended ? 'Esta cuenta está suspendida. Contacta a soporte.' : null }));
-app.post('/login', authLimiter, redirectIfAuthed, async (req, res) => {
+app.post('/login', loginIpLimiter.guard, loginLimiter.guard, redirectIfAuthed, async (req, res) => {
   try {
     const user = await verifyLogin(req.body.email, req.body.password);
-    if (!user) return res.render('login', { error: 'Correo o contraseña incorrectos' });
+    if (!user) { loginLimiter.fail(req); loginIpLimiter.fail(req); return res.render('login', { error: 'Correo o contraseña incorrectos' }); }
     if (user.is_suspended) return res.render('login', { error: 'Esta cuenta está suspendida. Contacta a soporte.' });
+    loginLimiter.clear(req);
     await signIn(req, user.id);
     res.redirect('/dashboard');
   } catch (err) {
-    res.render('login', { error: err.message });
+    res.render('login', { error: safeMessage(err, req, 'No pudimos iniciar tu sesión ahora. Inténtalo de nuevo en un momento.') });
   }
 });
 
 app.get('/register', redirectIfAuthed, (req, res) => res.render('register', { error: null }));
-app.post('/register', authLimiter, redirectIfAuthed, async (req, res) => {
+app.post('/register', registerLimiter, redirectIfAuthed, async (req, res) => {
   try {
     const user = await registerUser(req.body);
     await signIn(req, user.id);
     res.redirect('/dashboard');
   } catch (err) {
-    res.render('register', { error: err.message });
+    res.render('register', { error: safeMessage(err, req, 'No pudimos crear tu cuenta ahora. Inténtalo de nuevo en un momento.') });
   }
 });
 
@@ -257,7 +260,7 @@ app.get('/asistente', requireAuth, (req, res) => {
   res.render('asistente', { user: res.locals.user });
 });
 
-app.get('/api/search', requireAuth, async (req, res, next) => {
+app.get('/api/search', requireAuth, searchLimiter, async (req, res, next) => {
   try {
     const q = (req.query.q || '').trim();
     if (q.length < 2) return res.json({ results: [] });
@@ -1882,12 +1885,14 @@ app.use((err, req, res, next) => {
 
 db.ping()
   .then(() => db.migrate())
+  .then(() => settings.encryptExisting().catch((e) => console.error('[seguridad] cifrado de credenciales:', e.message)))
   .then(() => require('./lib/plans').seedOnce().catch((e) => console.error('[planes] catálogo', e.message)))
   .then(() => {
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`NEXORA escuchando en http://localhost:${PORT}`);
       notify.startScheduler();
     });
+    require('./lib/lifecycle').shutdownOnSignals(server, 'nexora', () => db.getPool().end());
   })
   .catch((err) => {
     console.error('No se pudo conectar a la base de datos:', err.message);

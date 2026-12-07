@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const db = require('../../lib/db');
+const { UserError, checkPassword } = require('../../lib/auth');
 
 function requireAdminAuth(req, res, next) {
   if (req.session && req.session.adminId) return next();
@@ -16,15 +17,22 @@ async function anyAdminExists() {
   return rows.length > 0;
 }
 
-async function createAdmin({ name, email, password }) {
+// Crea un administrador. Con { onlyIfNone: true } (instalación inicial) lo hace en UNA sola sentencia que
+// falla si ya existe alguno: dos peticiones simultáneas a /setup no pueden crear dos administradores.
+async function createAdmin({ name, email, password }, { onlyIfNone = false } = {}) {
   email = String(email || '').trim().toLowerCase();
   name = String(name || '').trim();
-  if (!name || !email || !password) throw new Error('Completa todos los campos');
-  if (password.length < 6) throw new Error('La contraseña debe tener al menos 6 caracteres');
+  if (!name || !email || !password) throw new UserError('Completa todos los campos');
+  if (name.length > 120 || email.length > 190 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new UserError('Revisa el nombre y el correo');
+  const weak = checkPassword(password);
+  if (weak) throw new UserError(weak);
   const existing = await db.query('SELECT id FROM admins WHERE email = ?', [email]);
-  if (existing.length) throw new Error('Ya existe un administrador con ese correo');
+  if (existing.length) throw new UserError('Ya existe un administrador con ese correo');
   const passwordHash = await bcrypt.hash(password, 10);
-  const result = await db.query('INSERT INTO admins (name, email, password_hash) VALUES (?, ?, ?)', [name, email, passwordHash]);
+  const result = onlyIfNone
+    ? await db.query('INSERT INTO admins (name, email, password_hash) SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM admins)', [name, email, passwordHash])
+    : await db.query('INSERT INTO admins (name, email, password_hash) VALUES (?, ?, ?)', [name, email, passwordHash]);
+  if (onlyIfNone && !result.affectedRows) throw new UserError('Este panel ya tiene un administrador. Inicia sesión.');
   return { id: result.insertId, name, email };
 }
 

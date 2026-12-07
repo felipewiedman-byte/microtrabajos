@@ -1,4 +1,5 @@
 const db = require('./db');
+const secrets = require('./secrets');
 
 const DEFAULTS = {
   site_name: 'NEXORA',
@@ -40,7 +41,7 @@ async function getAllSettings() {
   if (cache.map && Date.now() - cache.at < TTL_MS) return cache.map;
   const rows = await db.query('SELECT setting_key, setting_value FROM site_settings');
   const map = { ...DEFAULTS };
-  rows.forEach((r) => { map[r.setting_key] = r.setting_value ?? ''; });
+  rows.forEach((r) => { map[r.setting_key] = secrets.SECRET_KEYS.includes(r.setting_key) ? secrets.decrypt(r.setting_value ?? '') : (r.setting_value ?? ''); });
   cache = { at: Date.now(), map };
   return map;
 }
@@ -65,7 +66,7 @@ async function setSetting(key, value) {
   cache = { at: 0, map: null };
   await db.query(
     'INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)',
-    [key, value == null ? '' : String(value)]
+    [key, secrets.SECRET_KEYS.includes(key) ? secrets.encrypt(value == null ? '' : String(value)) : (value == null ? '' : String(value))]
   );
 }
 
@@ -75,4 +76,22 @@ async function setSettings(obj) {
   }
 }
 
-module.exports = { DEFAULTS, getAllSettings, getPublicSettings, getSetting, setSetting, setSettings };
+// Cifra las credenciales que aún están en claro (se llama al arrancar; idempotente y sin efecto si no hay SETTINGS_KEY).
+async function encryptExisting() {
+  if (!secrets.enabled()) {
+    console.warn('[seguridad] SETTINGS_KEY no está definida en .env: las credenciales (pagos, correo, R2) se guardan SIN cifrar.');
+    return 0;
+  }
+  const rows = await db.query('SELECT setting_key, setting_value FROM site_settings WHERE setting_key IN (' + secrets.SECRET_KEYS.map(() => '?').join(',') + ')', secrets.SECRET_KEYS);
+  let n = 0;
+  for (const r of rows) {
+    if (r.setting_value && !secrets.isEncrypted(r.setting_value)) {
+      await db.query('UPDATE site_settings SET setting_value = ? WHERE setting_key = ?', [secrets.encrypt(r.setting_value), r.setting_key]);
+      n++;
+    }
+  }
+  if (n) cache = { at: 0, map: null };
+  return n;
+}
+
+module.exports = { DEFAULTS, encryptExisting, SECRET_KEYS: secrets.SECRET_KEYS, getAllSettings, getPublicSettings, getSetting, setSetting, setSettings };

@@ -1,6 +1,17 @@
 const bcrypt = require('bcryptjs');
 const db = require('./db');
 
+// Error con un mensaje pensado para mostrarse al usuario tal cual. Cualquier otro error (BD, red…) NO se muestra.
+class UserError extends Error {}
+
+// Política única de contraseñas (usuarios y administradores): 8 a 72 bytes (bcrypt ignora lo que pase de 72).
+function checkPassword(pw) {
+  pw = String(pw || '');
+  if (pw.length < 8) return 'La contraseña debe tener al menos 8 caracteres';
+  if (Buffer.byteLength(pw) > 72) return 'La contraseña es demasiado larga (máximo 72 caracteres)';
+  return null;
+}
+
 // Hash válido de una contraseña al azar, para igualar tiempos cuando el usuario no existe.
 const DUMMY_HASH = bcrypt.hashSync('nx-dummy-' + Math.random(), 10);
 
@@ -17,17 +28,22 @@ function redirectIfAuthed(req, res, next) {
 async function registerUser({ name, email, password }) {
   email = String(email || '').trim().toLowerCase();
   name = String(name || '').trim();
-  if (!name || !email || !password) throw new Error('Completa todos los campos');
-  if (password.length < 6) throw new Error('La contraseña debe tener al menos 6 caracteres');
+  if (!name || !email || !password) throw new UserError('Completa todos los campos');
+  if (name.length > 120 || email.length > 190 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new UserError('Revisa el nombre y el correo');
+  const weak = checkPassword(password);
+  if (weak) throw new UserError(weak);
 
   const existing = await db.query('SELECT id FROM users WHERE email = ?', [email]);
-  if (existing.length) throw new Error('Ya existe una cuenta con ese correo');
+  if (existing.length) throw new UserError('Ya existe una cuenta con ese correo');
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const result = await db.query(
-    'INSERT INTO users (name, email, password_hash, plan) VALUES (?, ?, ?, ?)',
-    [name, email, passwordHash, 'free']
-  );
+  let result;
+  try {
+    result = await db.query('INSERT INTO users (name, email, password_hash, plan) VALUES (?, ?, ?, ?)', [name, email, passwordHash, 'free']);
+  } catch (err) {
+    if (err && err.code === 'ER_DUP_ENTRY') throw new UserError('Ya existe una cuenta con ese correo'); // registro simultáneo con el mismo correo
+    throw err;
+  }
   return { id: result.insertId, name, email, plan: 'free' };
 }
 
@@ -48,4 +64,4 @@ async function getUserById(id) {
   return rows[0] || null;
 }
 
-module.exports = { requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById };
+module.exports = { UserError, checkPassword, requireAuth, redirectIfAuthed, registerUser, verifyLogin, getUserById };
