@@ -95,7 +95,7 @@ function parseMinutes(text, number) {
   const m = /(\d+)\s*(minutos?|mins?|min|m)\b/.exec(t);
   if (h) mins += parseFloat(h[1].replace(',', '.')) * 60;
   if (m) mins += parseInt(m[1], 10);
-  if (!h && !m) { const bare = /\b(\d{1,3})\b/.exec(t); if (bare) mins = parseInt(bare[1], 10); }
+  // Un número suelto ("3 días", "4 series") NO son minutos: sin unidad de tiempo no se inventa la duración.
   return mins > 0 ? mins : 0;
 }
 
