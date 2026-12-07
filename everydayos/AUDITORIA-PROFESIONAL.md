@@ -187,3 +187,10 @@ C4 (`/setup` del admin exige `ADMIN_SETUP_TOKEN`, crea un solo administrador aun
 - Correo: un transporte SMTP reutilizado con pool, `sendEmailReminder` comparte código con `sendEmail`; un recordatorio que falla se reintenta (se descarta a las 2 h).
 - `/api/notifications` con `Cache-Control: private, max-age=60`.
 - Cierre: `/salud` (solo próximas citas), `/documentos` (LIMIT 200), `/estudios` (8 sesiones + minutos por SQL), `/trabajo` (LIMIT 300 + COUNT), `/nutricion` (recetas 200, listas 30); `getUserById` con caché de 30 s invalidada al editar el perfil (cambios del admin se ven en <= 30 s); planificador de presupuestos/ahorro/deudas por lotes de clave y deudas filtradas en SQL sin `DATE_FORMAT` en el índice.
+
+**Fase 4 (validación de entradas) — HECHA, con pruebas (`test/phase4.test.js`, parte de `npm test`):**
+- `lib/validate.js`: `text`, `date` (fecha real, 1900-2100), `time`, `num` (respeta DECIMAL de la columna, acepta coma, rechaza NaN/Infinity/1e9999), `int`, `oneOf`; rechaza campos repetidos/anidados. Un valor inválido lanza `InputError` y el manejador de errores devuelve al usuario a su formulario con el motivo (flash), en vez de la página 500.
+- Aplicado a: tareas, calendario, finanzas (movimientos y presupuestos), salud (registros y citas), trabajo, módulos genéricos (`/:mod`), estudios (cursos, sesiones, objetivos, notas, materiales) y nutrición (registro y plan).
+- Vincular un curso o receta ajeno/inexistente ya no da error de llave foránea ni permite usar datos de otro usuario (`ownedCourse`, receta del usuario).
+- Enlaces de materiales de estudio: solo `http(s)://` (antes un `javascript:` quedaba como enlace).
+- La prueba hace un barrido: todas las rutas POST autenticadas reciben campos basura y ninguna responde 500.

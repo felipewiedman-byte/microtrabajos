@@ -103,6 +103,7 @@ app.use((req, res, next) => {
 });
 
 
+const V = require('./lib/validate');
 const NAV = require('./lib/nav');
 app.use(async (req, res, next) => {
   res.locals.navGroups = NAV.GROUPS;
@@ -749,11 +750,12 @@ app.get('/trabajo', requireAuth, async (req, res, next) => {
 });
 
 app.post('/trabajo', requireAuth, async (req, res) => {
-  const { title, category, itemDate, numberValue, notes, status } = req.body;
-  if (!title || !title.trim()) return res.redirect('/trabajo');
+  const { category, itemDate, numberValue, notes, status } = req.body;
+  const title = V.text(req.body.title, { max: 255, label: 'El título' });
+  if (!title) return res.redirect('/trabajo');
   await db.query(
     'INSERT INTO module_items (user_id, module, title, category, item_date, number_value, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [req.session.userId, 'trabajo', title.trim(), (category || '').trim() || null, itemDate || null, (numberValue === '' || numberValue === undefined) ? null : numberValue, PROJECT_STATUSES.includes(status) ? status : 'pendiente', (notes || '').trim() || null]
+    [req.session.userId, 'trabajo', title, V.text(category, { max: 120, label: 'La categoría' }), V.date(itemDate), V.num(numberValue), PROJECT_STATUSES.includes(status) ? status : 'pendiente', V.text(notes, { max: 500, label: 'Las notas' })]
   );
   res.redirect('/trabajo?flash=' + encodeURIComponent('¡Proyecto creado! Aparece en la columna “Por hacer”.'));
 });
@@ -935,16 +937,19 @@ app.post('/nutricion/ingredientes/:id/delete', requireAuth, async (req, res) => 
 });
 
 app.post('/nutricion/plan', requireAuth, async (req, res) => {
-  const { dayOfWeek, mealType, recipeId, title } = req.body;
+  const { dayOfWeek, mealType } = req.body;
+  const title = V.text(req.body.title, { max: 255, label: 'La comida' });
+  const rid = V.int(req.body.recipeId, { min: 1, label: 'La receta' });
+  const recipeId = rid ? ((await db.query('SELECT id FROM recipes WHERE id = ? AND user_id = ?', [rid, req.session.userId]))[0] || {}).id || null : null;
   if (!MEAL_TYPES.includes(mealType)) return res.redirect('/nutricion');
   const weekStart = dates.mondayOf(dates.localToday());
   const day = Number(dayOfWeek);
   if (!Number.isInteger(day) || day < 0 || day > 6) return res.redirect('/nutricion');
   await db.query('DELETE FROM meal_plan_items WHERE user_id = ? AND week_start = ? AND day_of_week = ? AND meal_type = ?', [req.session.userId, weekStart, day, mealType]);
-  if (recipeId || (title && title.trim())) {
+  if (recipeId || title) {
     await db.query(
       'INSERT INTO meal_plan_items (user_id, week_start, day_of_week, meal_type, recipe_id, title) VALUES (?, ?, ?, ?, ?, ?)',
-      [req.session.userId, weekStart, day, mealType, recipeId || null, (title || '').trim() || null]
+      [req.session.userId, weekStart, day, mealType, recipeId, title]
     );
   }
   res.redirect('/nutricion');
@@ -1003,12 +1008,13 @@ app.get('/api/estimar', requireAuth, (req, res) => {
 });
 
 app.post('/nutricion/registro', requireAuth, async (req, res) => {
-  const { logDate, mealType, title } = req.body;
-  if (!MEAL_TYPES.includes(mealType) || !title || !title.trim()) return res.redirect('/nutricion');
+  const { logDate, mealType } = req.body;
+  const title = V.text(req.body.title, { max: 255, label: 'La comida' });
+  if (!MEAL_TYPES.includes(mealType) || !title) return res.redirect('/nutricion');
   // Calorías: las que escribe el usuario o, si las deja vacías, la estimación automática del texto.
   const manual = parseInt(req.body.kcal, 10);
   const kcal = manual > 0 && manual < 10000 ? manual : health.estimateMeal(title).kcal;
-  await db.query('INSERT INTO meal_logs (user_id, log_date, meal_type, title, kcal) VALUES (?, ?, ?, ?, ?)', [req.session.userId, logDate || dates.localToday(), mealType, title.trim(), kcal]);
+  await db.query('INSERT INTO meal_logs (user_id, log_date, meal_type, title, kcal) VALUES (?, ?, ?, ?, ?)', [req.session.userId, V.date(logDate, { def: dates.localToday(), label: 'La fecha' }), mealType, title, kcal]);
   res.redirect('/nutricion');
 });
 
@@ -1062,10 +1068,17 @@ app.get('/estudios', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Un curso solo se puede vincular si es del usuario (evita errores de llave foránea y vincular cursos ajenos).
+async function ownedCourse(userId, id) {
+  const n = V.int(id, { min: 1, label: 'El curso' });
+  if (!n) return null;
+  const [c] = await db.query('SELECT id FROM courses WHERE id = ? AND user_id = ?', [n, userId]);
+  return c ? c.id : null;
+}
 app.post('/estudios/cursos', requireAuth, async (req, res) => {
-  const { title, category } = req.body;
-  if (!title || !title.trim()) return res.redirect('/estudios');
-  await db.query('INSERT INTO courses (user_id, title, category) VALUES (?, ?, ?)', [req.session.userId, title.trim(), (category || '').trim() || null]);
+  const title = V.text(req.body.title, { max: 255, label: 'El título' });
+  if (!title) return res.redirect('/estudios');
+  await db.query('INSERT INTO courses (user_id, title, category) VALUES (?, ?, ?)', [req.session.userId, title, V.text(req.body.category, { max: 80, label: 'La categoría' })]);
   res.redirect('/estudios?flash=' + encodeURIComponent('¡Curso creado! Agrega lecciones para ir marcando tu avance.'));
 });
 
@@ -1116,11 +1129,11 @@ app.post('/estudios/lecciones/:id/toggle', requireAuth, async (req, res) => {
 
 app.post('/estudios/sesiones', requireAuth, async (req, res) => {
   const { courseId, sessionDate, minutes, notes } = req.body;
-  const mins = parseInt(minutes, 10);
-  if (!Number.isFinite(mins) || mins <= 0) return res.redirect('/estudios');
+  const mins = V.int(minutes, { min: 0, max: 1440, label: 'Los minutos' });
+  if (!mins) return res.redirect('/estudios');
   await db.query(
     'INSERT INTO study_sessions (user_id, course_id, session_date, minutes, notes) VALUES (?, ?, ?, ?, ?)',
-    [req.session.userId, courseId || null, sessionDate || dates.localToday(), mins, (notes || '').trim() || null]
+    [req.session.userId, await ownedCourse(req.session.userId, courseId), V.date(sessionDate, { def: dates.localToday(), label: 'La fecha' }), mins, V.text(notes, { max: 500, label: 'Las notas' })]
   );
   res.redirect('/estudios?flash=' + encodeURIComponent('¡Sesión registrada! Sigue así.'));
 });
@@ -1131,9 +1144,10 @@ app.post('/estudios/sesiones/:id/delete', requireAuth, async (req, res) => {
 });
 
 app.post('/estudios/notas', requireAuth, async (req, res) => {
-  const { title, body, courseId } = req.body;
-  if (!title || !title.trim()) return res.redirect('/estudios');
-  await db.query('INSERT INTO learning_notes (user_id, course_id, title, body) VALUES (?, ?, ?, ?)', [req.session.userId, courseId || null, title.trim(), (body || '').trim() || null]);
+  const { body, courseId } = req.body;
+  const title = V.text(req.body.title, { max: 255, label: 'El título' });
+  if (!title) return res.redirect('/estudios');
+  await db.query('INSERT INTO learning_notes (user_id, course_id, title, body) VALUES (?, ?, ?, ?)', [req.session.userId, await ownedCourse(req.session.userId, courseId), title, V.text(body, { max: 20000, label: 'El contenido' })]);
   res.redirect('/estudios');
 });
 
@@ -1143,9 +1157,12 @@ app.post('/estudios/notas/:id/delete', requireAuth, async (req, res) => {
 });
 
 app.post('/estudios/materiales', requireAuth, async (req, res) => {
-  const { title, url, type, courseId } = req.body;
-  if (!title || !title.trim()) return res.redirect('/estudios');
-  await db.query('INSERT INTO learning_materials (user_id, course_id, title, url, type) VALUES (?, ?, ?, ?, ?)', [req.session.userId, courseId || null, title.trim(), (url || '').trim() || null, (type || '').trim() || null]);
+  const title = V.text(req.body.title, { max: 255, label: 'El título' });
+  if (!title) return res.redirect('/estudios');
+  const url = V.text(req.body.url, { max: 500, label: 'El enlace' });
+  // el enlace se muestra como <a href>: solo http(s) (un "javascript:" sería un XSS al hacer clic)
+  if (url && !/^https?:\/\//i.test(url)) throw new V.InputError('El enlace debe empezar por http:// o https://');
+  await db.query('INSERT INTO learning_materials (user_id, course_id, title, url, type) VALUES (?, ?, ?, ?, ?)', [req.session.userId, await ownedCourse(req.session.userId, req.body.courseId), title, url, V.text(req.body.type, { max: 40, label: 'El tipo' })]);
   res.redirect('/estudios');
 });
 
@@ -1155,11 +1172,12 @@ app.post('/estudios/materiales/:id/delete', requireAuth, async (req, res) => {
 });
 
 app.post('/estudios/objetivos', requireAuth, async (req, res) => {
-  const { title, description, courseId, startDate, dueDate } = req.body;
-  if (!title || !title.trim()) return res.redirect('/estudios');
+  const { description, courseId, startDate, dueDate } = req.body;
+  const title = V.text(req.body.title, { max: 255, label: 'El título' });
+  if (!title) return res.redirect('/estudios');
   await db.query(
     'INSERT INTO learning_goals (user_id, course_id, title, description, start_date, due_date) VALUES (?, ?, ?, ?, ?, ?)',
-    [req.session.userId, courseId || null, title.trim(), (description || '').trim() || null, startDate || null, dueDate || null]
+    [req.session.userId, await ownedCourse(req.session.userId, courseId), title, V.text(description, { max: 1000, label: 'La descripción' }), V.date(startDate, { label: 'La fecha de inicio' }), V.date(dueDate, { label: 'La fecha límite' })]
   );
   res.redirect('/estudios?flash=' + encodeURIComponent('¡Objetivo creado! Actualiza su progreso cuando avances.'));
 });
@@ -1359,11 +1377,11 @@ app.get('/tareas', requireAuth, async (req, res, next) => {
 });
 
 app.post('/tareas', requireAuth, async (req, res) => {
-  const { title, dueDate, priority, area } = req.body;
-  if (!title || !title.trim()) return res.redirect('/tareas');
+  const title = V.text(req.body.title, { max: 255, label: 'El título' });
+  if (!title) return res.redirect('/tareas');
   await db.query(
     'INSERT INTO tasks (user_id, title, due_date, priority, area) VALUES (?, ?, ?, ?, ?)',
-    [req.session.userId, title.trim(), dueDate || null, priority || 'media', (area || '').trim() || null]
+    [req.session.userId, title, V.date(req.body.dueDate, { label: 'La fecha límite' }), V.oneOf(req.body.priority, ['baja', 'media', 'alta'], { def: 'media', label: 'La prioridad' }), V.text(req.body.area, { max: 80, label: 'El área' })]
   );
   res.redirect('/tareas?flash=' + encodeURIComponent('¡Tarea añadida! Ya aparece en tu lista.'));
 });
@@ -1393,11 +1411,11 @@ app.get('/calendario', requireAuth, async (req, res, next) => {
 });
 
 app.post('/calendario', requireAuth, async (req, res) => {
-  const { title, eventDate, eventTime, category } = req.body;
-  if (!title || !title.trim() || !eventDate) return res.redirect('/calendario');
+  const title = V.text(req.body.title, { max: 255, label: 'El título' });
+  if (!title || !req.body.eventDate) return res.redirect('/calendario');
   await db.query(
     'INSERT INTO events (user_id, title, event_date, event_time, category) VALUES (?, ?, ?, ?, ?)',
-    [req.session.userId, title.trim(), eventDate, eventTime || null, (category || '').trim() || null]
+    [req.session.userId, title, V.date(req.body.eventDate, { required: true, label: 'La fecha del evento' }), V.time(req.body.eventTime), V.text(req.body.category, { max: 80, label: 'La categoría' })]
   );
   res.redirect('/calendario?flash=' + encodeURIComponent('¡Evento agendado! Ya está en tu calendario.'));
 });
@@ -1469,12 +1487,12 @@ app.get('/finanzas', requireAuth, async (req, res, next) => {
 });
 
 app.post('/finanzas/presupuesto', requireAuth, async (req, res) => {
-  const { category, monthlyLimit } = req.body;
-  const limit = parseFloat(monthlyLimit);
-  if (!category || !category.trim() || !Number.isFinite(limit) || limit <= 0) return res.redirect('/finanzas');
+  const category = V.text(req.body.category, { max: 80, label: 'La categoría' });
+  const limit = V.num(req.body.monthlyLimit, { min: 0, label: 'El límite mensual' });
+  if (!category || !limit || limit <= 0) return res.redirect('/finanzas');
   await db.query(
     'INSERT INTO budgets (user_id, category, monthly_limit) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE monthly_limit = VALUES(monthly_limit)',
-    [req.session.userId, category.trim(), limit]
+    [req.session.userId, category, limit]
   );
   res.redirect('/finanzas?flash=' + encodeURIComponent('¡Presupuesto guardado! Te mostraremos cuánto llevas gastado.'));
 });
@@ -1485,14 +1503,13 @@ app.post('/finanzas/presupuesto/:id/delete', requireAuth, async (req, res) => {
 });
 
 app.post('/finanzas', requireAuth, async (req, res) => {
-  const { type, amount, category, description, txDate } = req.body;
-  const amt = parseFloat(amount);
-  if (!['ingreso', 'gasto'].includes(type) || !Number.isFinite(amt) || amt <= 0 || !category || !category.trim()) {
-    return res.redirect('/finanzas');
-  }
+  const type = req.body.type;
+  const amt = V.num(req.body.amount, { min: 0, label: 'El monto' });
+  const category = V.text(req.body.category, { max: 80, label: 'La categoría' });
+  if (!['ingreso', 'gasto'].includes(type) || !amt || amt <= 0 || !category) return res.redirect('/finanzas');
   await db.query(
     'INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, ?, ?, ?, ?, ?)',
-    [req.session.userId, type, amt, category.trim(), (description || '').trim() || null, txDate || dates.localToday()]
+    [req.session.userId, type, amt, category, V.text(req.body.description, { max: 255, label: 'La descripción' }), V.date(req.body.txDate, { def: dates.localToday(), label: 'La fecha' })]
   );
   res.redirect('/finanzas?flash=' + encodeURIComponent('¡Movimiento registrado! Ya puedes verlo en tus movimientos y estadísticas.'));
 });
@@ -1534,11 +1551,11 @@ app.post('/salud/registro', requireAuth, async (req, res) => {
     'INSERT INTO health_logs (user_id, log_date, weight_kg, sleep_hours, mood, notes) VALUES (?, ?, ?, ?, ?, ?)',
     [
       req.session.userId,
-      logDate || dates.localToday(),
-      weightKg ? parseFloat(weightKg) : null,
-      sleepHours ? parseFloat(sleepHours) : null,
-      mood || null,
-      (notes || '').trim() || null,
+      V.date(logDate, { def: dates.localToday(), label: 'La fecha' }),
+      V.num(weightKg, { min: 1, digits: 5, label: 'El peso' }),
+      V.num(sleepHours, { min: 0, max: 24, digits: 4, label: 'Las horas de sueño' }),
+      V.oneOf(mood, ['mal', 'regular', 'bien', 'excelente'], { label: 'El ánimo' }),
+      V.text(notes, { max: 500, label: 'Las notas' }),
     ]
   );
   res.redirect('/salud?flash=' + encodeURIComponent('¡Registro guardado! Verás tu evolución en las gráficas.'));
@@ -1550,11 +1567,11 @@ app.post('/salud/registro/:id/delete', requireAuth, async (req, res) => {
 });
 
 app.post('/salud/citas', requireAuth, async (req, res) => {
-  const { title, specialty, apptDate, apptTime, notes } = req.body;
-  if (!title || !title.trim() || !apptDate) return res.redirect('/salud');
+  const title = V.text(req.body.title, { max: 255, label: 'El título' });
+  if (!title || !req.body.apptDate) return res.redirect('/salud');
   await db.query(
     'INSERT INTO medical_appointments (user_id, title, specialty, appt_date, appt_time, notes) VALUES (?, ?, ?, ?, ?, ?)',
-    [req.session.userId, title.trim(), (specialty || '').trim() || null, apptDate, apptTime || null, (notes || '').trim() || null]
+    [req.session.userId, title, V.text(req.body.specialty, { max: 120, label: 'La especialidad' }), V.date(req.body.apptDate, { required: true, label: 'La fecha de la cita' }), V.time(req.body.apptTime), V.text(req.body.notes, { max: 500, label: 'Las notas' })]
   );
   res.redirect('/salud?flash=' + encodeURIComponent('¡Cita agendada! La verás en “Próximas”.'));
 });
@@ -1839,11 +1856,12 @@ app.get('/:mod', requireAuth, async (req, res, next) => {
 app.post('/:mod', requireAuth, async (req, res, next) => {
   const cfg = MODULES[req.params.mod];
   if (!cfg) return next();
-  const { title, category, itemDate, numberValue, notes } = req.body;
-  if (!title || !title.trim()) return res.redirect('/' + req.params.mod);
+  const { category, itemDate, numberValue, notes } = req.body;
+  const title = V.text(req.body.title, { max: 255, label: 'El título' });
+  if (!title) return res.redirect('/' + req.params.mod);
   await db.query(
     'INSERT INTO module_items (user_id, module, title, category, item_date, number_value, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [req.session.userId, req.params.mod, title.trim(), (category || '').trim() || null, itemDate || null, (numberValue === '' || numberValue === undefined) ? null : numberValue, (notes || '').trim() || null]
+    [req.session.userId, req.params.mod, title, V.text(category, { max: 120, label: 'La categoría' }), V.date(itemDate), V.num(numberValue), V.text(notes, { max: 500, label: 'Las notas' })]
   );
   res.redirect('/' + req.params.mod + '?flash=' + encodeURIComponent('¡Registro guardado! Ya aparece en tu historial.'));
 });
@@ -1860,6 +1878,12 @@ function friendly(req, res, status, title, text) {
 }
 app.use((req, res) => friendly(req, res, 404, 'No encontramos esa página', 'Puede que el enlace esté mal escrito o que la página ya no exista.'));
 app.use((err, req, res, next) => {
+  // Entrada inválida de un formulario: se vuelve a la página de origen con el motivo (no es un error del servidor).
+  if (err instanceof V.InputError && !res.headersSent && req.method === 'POST') {
+    let back = '/dashboard';
+    try { const r = req.get('referer'); if (r) back = new URL(r).pathname; } catch { /* sin referer */ }
+    return res.redirect(back + '?flash=' + encodeURIComponent(err.message));
+  }
   const id = crypto.randomBytes(3).toString('hex');
   console.error('[error ' + id + ']', req.method, req.originalUrl, err);
   if (res.headersSent) return next(err);
