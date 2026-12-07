@@ -25,7 +25,8 @@
     <% if (user.banner_path) { %><form method="post" action="/perfil/banner/quitar" class="mt-2"><button class="text-[12px] font-semibold text-slate-500 hover:text-rose-600" type="submit">Quitar banner y volver al predeterminado</button></form><% } %>
   </section>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4 items-start">
+    <div class="flex flex-col gap-4">
     <section class="bg-white rounded-xl p-4">
       <h3 class="font-bold mb-3">Foto de perfil</h3>
       <div class="flex items-center gap-4 mb-3">
@@ -39,6 +40,15 @@
       <p class="text-[11.5px] text-slate-500 mt-1.5">JPG, PNG o WebP · máximo 2 MB · mejor si es cuadrada.</p>
       <% if (user.avatar_path) { %><form method="post" action="/perfil/avatar/quitar" class="mt-2"><button class="text-[12px] font-semibold text-slate-500 hover:text-rose-600" type="submit">Quitar foto</button></form><% } %>
     </section>
+  <section class="bg-white rounded-xl p-4">
+    <h3 class="font-bold mb-3">Cambiar contraseña</h3>
+    <form method="post" action="/perfil/clave" class="flex flex-col gap-3">
+      <input type="password" name="actual" placeholder="Contraseña actual" required autocomplete="current-password" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      <input type="password" name="nueva" placeholder="Nueva contraseña (mínimo 8 caracteres)" required minlength="8" autocomplete="new-password" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      <button class="self-start bg-[#1e3a8a] text-white text-[13px] font-semibold rounded-lg px-4 py-2" type="submit">Actualizar contraseña</button>
+    </form>
+  </section>
+    </div>
 
     <section class="bg-white rounded-xl p-4">
       <h3 class="font-bold mb-3">Mis datos</h3>
@@ -56,14 +66,7 @@
     </section>
   </div>
 
-  <section class="bg-white rounded-xl p-4 max-w-[520px]">
-    <h3 class="font-bold mb-3">Cambiar contraseña</h3>
-    <form method="post" action="/perfil/clave" class="flex flex-col gap-3">
-      <input type="password" name="actual" placeholder="Contraseña actual" required autocomplete="current-password" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
-      <input type="password" name="nueva" placeholder="Nueva contraseña (mínimo 8 caracteres)" required minlength="8" autocomplete="new-password" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
-      <button class="self-start bg-[#1e3a8a] text-white text-[13px] font-semibold rounded-lg px-4 py-2" type="submit">Actualizar contraseña</button>
-    </form>
-  </section>
+
   </div>
 </div>
 </body>

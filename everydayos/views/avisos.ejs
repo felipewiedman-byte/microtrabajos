@@ -10,11 +10,18 @@
   <%- include('partials/topbar', { title: 'Avisos por correo', subtitle: 'Que nada se te pase, sin tener que abrir la app' }) %>
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
 
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-    <section class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-100 p-5" aria-labelledby="av-t" data-tour-form>
+  <div class="flex flex-col gap-3">
+    <aside class="grid grid-cols-1 lg:grid-cols-2 gap-3" data-tour-list>
+      <% if (!smtpOk) { %><section class="rounded-xl p-4 text-[13px] text-amber-800 bg-amber-50 leading-relaxed"><b>El envío de correos aún no está activo en este sitio.</b> Tus preferencias se guardan y los avisos empezarán a llegar cuando el administrador configure el correo.</section><% } %>
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 text-[12.5px] text-slate-500 leading-relaxed <%= smtpOk ? 'lg:col-span-2' : '' %>">
+        <h3 class="font-bold text-[14px] text-slate-900 mb-1">Cómo te cuidamos el correo</h3>
+        <p>Cada aviso se envía una sola vez. Nunca compartimos tu correo ni mandamos publicidad: solo avisos de lo que tú registraste.</p>
+      </section>
+    </aside>
+    <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-5" aria-labelledby="av-t" data-tour-form>
       <h3 id="av-t" class="font-bold text-[15px] mb-1">¿Qué quieres recibir?</h3>
       <p class="nx-formintro">Te escribimos a <b><%= email %></b>.</p>
-      <form method="post" action="/avisos" class="flex flex-col gap-3">
+      <form method="post" action="/avisos" class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <% [
           ['dues', 'Facturas y cuotas por vencer', 'Un correo cuando se acerca el vencimiento de una factura tuya (SOAT, servicios…) y 3 días antes de la cuota de una deuda. Para las facturas, solo si tienen activado “avisarme por correo”.', prefs.dues, '#fff4e0'],
           ['family', 'Novedades de la familia', 'Un solo correo con lo que otros agregaron en tu hogar, y aviso de las facturas del hogar 3 días antes.', prefs.family, '#e9f0ff'],
@@ -28,16 +35,9 @@
             <span><span class="block text-[14px] font-bold"><%= r[1] %></span><span class="block text-[12.5px] text-slate-600 leading-relaxed"><%= r[2] %></span></span>
           </label>
         <% }); %>
-        <button class="self-start bg-[#246bfd] hover:bg-[#1455d9] text-white font-bold text-[13px] px-5 py-2.5 rounded-lg" type="submit">Guardar</button>
+        <button class="md:col-span-2 self-start justify-self-start bg-[#246bfd] hover:bg-[#1455d9] text-white font-bold text-[13px] px-5 py-2.5 rounded-lg" type="submit">Guardar</button>
       </form>
     </section>
-    <aside class="lg:col-span-5 flex flex-col gap-3" data-tour-list>
-      <% if (!smtpOk) { %><section class="rounded-xl p-4 text-[13px] text-amber-800 bg-amber-50 leading-relaxed"><b>El envío de correos aún no está activo en este sitio.</b> Tus preferencias se guardan y los avisos empezarán a llegar cuando el administrador configure el correo.</section><% } %>
-      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 text-[12.5px] text-slate-500 leading-relaxed">
-        <h3 class="font-bold text-[14px] text-slate-900 mb-1">Cómo te cuidamos el correo</h3>
-        <p>Cada aviso se envía una sola vez. Nunca compartimos tu correo ni mandamos publicidad: solo avisos de lo que tú registraste.</p>
-      </section>
-    </aside>
   </div>
   </div>
 </div>

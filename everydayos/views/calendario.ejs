@@ -80,7 +80,7 @@
     <section class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex-1" aria-labelledby="cal-prox">
       <div class="flex items-center justify-between mb-2"><h3 id="cal-prox" class="font-bold text-[14.5px]">Lo que viene</h3><span class="text-[10.5px] font-semibold text-slate-400">próximos 7 días</span></div>
       <% if (!thisWeek.length) { %><p class="text-[12.5px] text-slate-500 py-3">No tienes nada en los próximos 7 días.</p><% } else { %>
-      <ul class="flex flex-col gap-1 max-h-[230px] overflow-y-auto pr-1">
+      <ul class="flex flex-col gap-1 max-h-[320px] overflow-y-auto pr-1">
         <% thisWeek.slice(0, 12).forEach(function (e) { const d = new Date(e.event_date); %>
           <li class="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 hover:bg-slate-50"><span class="w-9 text-center leading-none shrink-0"><span class="block text-[9px] font-bold text-indigo-500 uppercase"><%= d.toLocaleDateString('es-CO', { weekday: 'short' }) %></span><span class="block text-[16px] font-extrabold"><%= d.getDate() %></span></span><span class="flex-1 min-w-0"><span class="block truncate text-[12.5px] font-semibold text-slate-800"><%= e.title %></span><span class="block text-[10.5px] text-slate-400"><%= e.category || 'General' %><% if (e.event_time) { %> · <%= e.event_time.slice(0,5) %><% } %></span></span></li>
         <% }); %>
