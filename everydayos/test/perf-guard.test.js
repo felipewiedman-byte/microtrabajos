@@ -58,7 +58,7 @@ check('presupuesto de peso: tw.css ≤ 80 KB, CSS+JS propios ≤ 140 KB, cada vi
 
 // ---------- 4. Seguridad / bloqueo del servidor ----------
 check('sin bcrypt síncrono en el código de peticiones', () => {
-  const offenders = ['server.js', ...files('lib', '.js'), 'admin/server.js', ...files('admin/lib', '.js')]
+  const offenders = ['server.js', ...files('routes', '.js'), ...files('lib', '.js'), 'admin/server.js', ...files('admin/lib', '.js')]
     .filter((f) => /bcrypt\.(hash|compare)Sync/.test(read(f).replace(/DUMMY_HASH = bcrypt\.hashSync[^\n]*/g, '')));
   assert.deepStrictEqual(offenders, [], 'bcrypt síncrono bloquea el servidor: ' + offenders.join(', '));
 });
@@ -74,7 +74,7 @@ check('el planificador no solapa trabajos y la sesión limita sus escrituras', (
 // ---------- 5. Límite que solo puede bajar: las consultas sin límite no pueden aumentar ----------
 check('consultas SELECT * sin LIMIT no superan la línea base (22): al añadir una, pagina o limita', () => {
   let n = 0;
-  ['server.js', ...files('lib', '.js')].forEach((f) => {
+  ['server.js', ...files('routes', '.js'), ...files('lib', '.js')].forEach((f) => {
     for (const m of read(f).matchAll(/db\.query\(\s*([`'"])(SELECT \*[^`'"]*?)\1/gs)) {
       const q = m[2];
       if (!/LIMIT/i.test(q) && !/WHERE (h\.)?id\s*=/.test(q)) n++;

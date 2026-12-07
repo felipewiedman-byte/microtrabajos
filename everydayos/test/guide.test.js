@@ -10,14 +10,15 @@ const { safeJson } = require('../lib/security');
 let n = 0;
 function t(name, fn) { try { fn(); n++; console.log('ok - ' + name); } catch (e) { console.error('FAIL - ' + name + '\n  ' + e.message); process.exit(1); } }
 
-const serverSrc = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+const ROOT_ = path.join(__dirname, '..');
+const serverSrc = [path.join(ROOT_, 'server.js'), ...fs.readdirSync(path.join(ROOT_, 'routes')).map((f) => path.join(ROOT_, 'routes', f))].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const SELECTORS = new Set(['@menu', '@search', '@notif', '@help', '@form', '@kpis', '@chart', '@list']);
 
 t('cada sección de ayuda tiene texto, ruta real y pasos válidos', () => {
   for (const [key, p] of Object.entries(help.PAGES)) {
     assert.ok(p.label && p.intro && p.path === '/' + key || key === 'dashboard', 'datos básicos: ' + key);
     const routed = serverSrc.includes(`'/${key}'`) || serverSrc.includes(`  ${key}: {`) || key === 'dashboard';
-    assert.ok(routed, 'la ruta /' + key + ' no existe en server.js');
+    assert.ok(routed, 'la ruta /' + key + ' no existe en server.js ni en routes/');
     const viewSrc = require('fs').existsSync(__dirname + '/../views/' + key + '.ejs') ? require('fs').readFileSync(__dirname + '/../views/' + key + '.ejs', 'utf8') : '';
     for (const s of p.steps) {
       const m = s.sel && s.sel.match(/^\[action="([^"]+)"\]$/);
