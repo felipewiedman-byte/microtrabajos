@@ -308,6 +308,7 @@ app.get('/api/calendario', requireAuth, async (req, res, next) => {
 
 app.get('/api/notifications', requireAuth, async (req, res, next) => {
   try {
+    res.set('Cache-Control', 'private, max-age=60');
     const userId = req.session.userId;
     const today = dates.localToday();
     const month = today.slice(0, 7);
@@ -656,7 +657,10 @@ app.post('/resumen/correo', requireAuth, async (req, res, next) => {
 app.get('/vencimientos', requireAuth, (req, res) => res.redirect('/facturas'));
 app.get('/facturas', requireAuth, async (req, res, next) => {
   try {
-    const rows = await db.query('SELECT * FROM dues WHERE user_id = ? ORDER BY due_date ASC, id ASC', [req.session.userId]);
+    // Pendientes (tope 500) + los 100 pagados más recientes: el historial pagado crece sin límite y no se necesita completo.
+    const rows = await db.query(
+      '(SELECT * FROM dues WHERE user_id = ? AND is_paid = 0 ORDER BY due_date ASC, id ASC LIMIT 500) UNION ALL (SELECT * FROM dues WHERE user_id = ? AND is_paid = 1 ORDER BY paid_at DESC, id DESC LIMIT 100)',
+      [req.session.userId, req.session.userId]);
     const today = duesLib.localToday();
     const view = duesLib.classify(rows, today);
     res.render('facturas', {
@@ -1798,25 +1802,37 @@ app.get('/:mod', requireAuth, async (req, res, next) => {
   const cfg = MODULES[req.params.mod];
   if (!cfg) return next();
   try {
+    // Lista acotada a los 150 registros más recientes; "?todo=1" carga el historial. Los totales salen de un COUNT.
+    const showAll = req.query.todo === '1';
     const items = await db.query(
-      'SELECT * FROM module_items WHERE user_id = ? AND module = ? ORDER BY item_date IS NULL, item_date DESC, id DESC',
+      'SELECT * FROM module_items WHERE user_id = ? AND module = ? ORDER BY item_date IS NULL, item_date DESC, id DESC' + (showAll ? '' : ' LIMIT 150'),
       [req.session.userId, req.params.mod]
     );
+    let hiddenItems = 0;
+    if (!showAll && items.length === 150) {
+      const [c] = await db.query('SELECT COUNT(*) n FROM module_items WHERE user_id = ? AND module = ?', [req.session.userId, req.params.mod]);
+      hiddenItems = Math.max(Number(c.n) - items.length, 0);
+    }
     let burn = null;
     if (req.params.mod === 'fitness') {
       const wk = res.locals.user && res.locals.user.weight_kg;
       const weekAgo = dates.addDays(dates.localToday(), -6);
       burn = { week: 0, today: 0, defaultWeight: !(Number(wk) > 20) };
       const today = dates.localToday();
-      items.forEach((it) => {
-        const b = health.estimateBurn((it.title || '') + ' ' + (it.category || ''), it.number_value, wk);
-        it.kcal = b.kcal;
+      const kcalOf = (it) => health.estimateBurn((it.title || '') + ' ' + (it.category || ''), it.number_value, wk).kcal;
+      items.forEach((it) => { it.kcal = kcalOf(it); });
+      // el gasto calórico de la semana se calcula con los registros de los últimos 7 días, no solo con la lista visible
+      const recent = hiddenItems
+        ? await db.query('SELECT * FROM module_items WHERE user_id = ? AND module = ? AND (item_date >= ? OR (item_date IS NULL AND created_at >= ?)) LIMIT 500', [req.session.userId, req.params.mod, weekAgo, weekAgo])
+        : items;
+      recent.forEach((it) => {
+        const kcal = it.kcal !== undefined ? it.kcal : kcalOf(it);
         const d = it.item_date ? String(it.item_date).slice(0, 10) : (it.created_at ? dates.localToday(new Date(it.created_at)) : '');
-        if (b.kcal && d >= weekAgo) burn.week += b.kcal;
-        if (b.kcal && d === today) burn.today += b.kcal;
+        if (kcal && d >= weekAgo) burn.week += kcal;
+        if (kcal && d === today) burn.today += kcal;
       });
     }
-    res.render('module', { user: res.locals.user, mod: req.params.mod, cfg, items, burn, flash: req.query.flash || null });
+    res.render('module', { user: res.locals.user, mod: req.params.mod, cfg, items, burn, hiddenItems, flash: req.query.flash || null });
   } catch (err) { next(err); }
 });
 

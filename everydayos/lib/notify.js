@@ -43,6 +43,17 @@ async function fromHeader(from, user) {
 
 // Envía un correo de texto a un usuario con el SMTP configurado en el panel de administración.
 // Devuelve false si no hay SMTP o el usuario no existe (no lanza error).
+// Un solo transporte SMTP reutilizado (pool de conexiones) mientras no cambie la configuración: antes se creaba uno por correo.
+let mailer = null, mailerKey = '';
+function getTransporter(host, port, user, pass) {
+  const key = [host, port, user, pass].join('|');
+  if (mailer && key === mailerKey) return mailer;
+  if (mailer) { try { mailer.close(); } catch { /* ya cerrado */ } }
+  mailerKey = key;
+  mailer = nodemailer.createTransport({ host, port: Number(port) || 587, secure: Number(port) === 465, auth: { user, pass }, pool: true, maxConnections: 2 });
+  return mailer;
+}
+
 async function sendEmail(userId, subject, buildText) {
   const [host, port, user, pass, from] = await Promise.all([
     settings.getSetting('smtp_host'), settings.getSetting('smtp_port'), settings.getSetting('smtp_user'),
@@ -51,7 +62,7 @@ async function sendEmail(userId, subject, buildText) {
   if (!host || !user || !pass) return false;
   const rows = await db.query('SELECT email, name FROM users WHERE id = ?', [userId]);
   if (!rows.length) return false;
-  const transporter = nodemailer.createTransport({ host, port: Number(port) || 587, secure: Number(port) === 465, auth: { user, pass } });
+  const transporter = getTransporter(host, port, user, pass);
   const bn = await brand.getName();
   await transporter.sendMail({ from: await fromHeader(from, user), to: rows[0].email, subject: brand.apply(subject, bn), text: brand.apply(await buildText(rows[0]), bn) });
   return true;
@@ -77,46 +88,27 @@ async function processWeeklyDigest() {
   }
 }
 
+// Mismo envío que sendEmail (una sola ruta de código); los errores de envío sí se propagan para poder reintentar.
 async function sendEmailReminder(userId, title) {
-  const [host, port, user, pass, from] = await Promise.all([
-    settings.getSetting('smtp_host'),
-    settings.getSetting('smtp_port'),
-    settings.getSetting('smtp_user'),
-    settings.getSetting('smtp_pass'),
-    settings.getSetting('smtp_from'),
-  ]);
-  if (!host || !user || !pass) return;
-
-  const rows = await db.query('SELECT email, name FROM users WHERE id = ?', [userId]);
-  if (!rows.length) return;
-
-  const transporter = nodemailer.createTransport({
-    host,
-    port: Number(port) || 587,
-    secure: Number(port) === 465,
-    auth: { user, pass },
-  });
-
-  await transporter.sendMail({
-    from: await fromHeader(from, user),
-    to: rows[0].email,
-    subject: `Recordatorio — ${title}`,
-    text: brand.apply(`Hola ${rows[0].name || ''},\n\nTienes esto programado: ${title}\n\n— NEXORA`, await brand.getName()),
-  });
+  return sendEmail(userId, `Recordatorio — ${title}`, (row) => `Hola ${row.name || ''},\n\nTienes esto programado: ${title}\n\n— NEXORA`);
 }
 
 // Revisa los recordatorios vencidos (remind_at <= ahora, sent = 0) y envía
 // el aviso por el canal que les corresponde. Se llama cada minuto.
 async function processDueReminders() {
-  const due = await db.query('SELECT * FROM reminders WHERE sent = 0 AND remind_at <= NOW() LIMIT 200');
+  const due = await db.query('SELECT * FROM reminders WHERE sent = 0 AND remind_at <= NOW() ORDER BY remind_at, id LIMIT 200');
   for (const r of due) {
+    let ok = true;
     try {
       if (r.channel === 'push') await sendPush(r.user_id, r.title);
       if (r.channel === 'email') await sendEmailReminder(r.user_id, r.title);
     } catch (err) {
+      ok = false;
       console.error('[notify] error enviando recordatorio', r.id, err.message);
     }
-    await db.query('UPDATE reminders SET sent = 1 WHERE id = ?', [r.id]);
+    // Si falló se reintenta en el siguiente minuto; pasadas 2 horas se descarta para no enviarlo ya fuera de tiempo.
+    if (ok) await db.query('UPDATE reminders SET sent = 1 WHERE id = ?', [r.id]);
+    else await db.query('UPDATE reminders SET sent = 1 WHERE id = ? AND remind_at < DATE_SUB(NOW(), INTERVAL 2 HOUR)', [r.id]);
   }
 }
 
