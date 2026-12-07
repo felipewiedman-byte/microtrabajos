@@ -5,8 +5,8 @@
 ## A. Fuente principal
 
 - Rushdie, Salman, *Los versos satánicos*, traducción de J. L. Miranda, primera edición, mayo de 1989 (© 1988, Salman Rushdie; depósito legal B. 13.329-1989). PDF aportado por el usuario, 319 páginas, con capa de texto. ✔ Todas las citas con marca [T] se han comprobado contra este texto. **Es una traducción: no se ha cotejado con el original inglés.**
-  - Partes leídas íntegramente: II («Mahound») y VI («Regreso a Jahilia»); apertura de la III; apertura de la IV y el relato de Ayesha; apertura de la V; desenlace de la VIII; final de la IX, agradecimientos, glosario e índice.
-  - Pendiente de lectura detallada: parte I, parte VII y los tramos intermedios de III, IV, V, VIII y IX.
+  - Partes leídas: II y VI íntegras; la mayor parte de la I; el sanatorio de la III; el relato de Ayesha (IV); el Café Shaandaar (V); la trompeta, el planteamiento de Yago y el fuego (VII); el desenlace de la VIII; y la IX en lo relativo al padre de Chamcha y al final.
+  - Pendiente de lectura detallada: los tramos intermedios de III, IV, V, VII, VIII y IX.
 
 ## B. Fuentes primarias islámicas (en traducción o en línea)
 

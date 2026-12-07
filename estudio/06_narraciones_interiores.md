@@ -44,6 +44,18 @@ La novela contiene cuatro relatos que se presentan como sueños de Gibreel o com
 
 Rosa Diamond es la anciana inglesa que recoge a los supervivientes en la playa y vive de sus recuerdos; ve alrededor de Gibreel un resplandor dorado y confunde presente y pasado. El texto la usa para introducir una dimensión histórica inglesa (colonial) que contrasta con la historia religiosa de los otros relatos. Como el resto de la parte III no lo he leído en detalle, no afirmo más sobre ella.
 
-### 6.5 El marco: la parte IX
+### 6.5 El sanatorio y el centro de detención
+
+**Ubicación.** Parte III.
+
+Chamcha despierta en un hospital donde la fisioterapeuta Hyacinth Phillips le golpea el tórax para sacarle del pulmón un fluido verde, y un médico, Stein, le sugiere que no presente denuncia. De noche, los pacientes (inmigrantes convertidos en bestias o en monstruos) conversan entre sí; el hombre-tigre, el Mantícora, le explica el mecanismo de la mutación («Nos describen»). Una noche se produce una fuga colectiva por un agujero abierto a dentelladas en la valla del contiguo Centro de Detención. No es un sueño de Gibreel sino una peripecia del plano «real» de la novela, pero está contada con las leyes del cuento fantástico, y la mezcla de registros es uno de los rasgos que más definen el libro. Cabe inferir que sirve de contrapeso a los otros relatos: si los sueños de Gibreel hablan del origen de una fe, este habla del origen de un prejuicio.
+
+### 6.6 La tragedia de Otelo como relato interior
+
+**Ubicación.** Parte VII.
+
+El narrador convierte la venganza telefónica de Chamcha contra Gibreel en una versión de *Otelo* y la anuncia como «tragedia o, por lo menos, eco de tragedia», propia de una época «degradada y mimética». Funciona como un relato interior de otro tipo: el de una obra literaria que se repite, parodiada, en la vida de los personajes, en paralelo con la que se repite en sueños (la de los orígenes de una religión). La novela hace así de la repetición su método: Mahound repite a Mahoma, Hind repite a Hind, Chamcha repite a Yago.
+
+### 6.7 El marco: la parte IX
 
 El desenlace cierra los relatos sin armonizarlos. Gibreel, tras matar a Sisodia según su propia confesión, se pega un tiro; Salahuddin vuelve a Bombay junto a su padre moribundo, con quien el texto muestra una larga relación de distancia, y se reconcilia con su pasado. No hay revelación sobre la verdad de lo soñado. La decisión de Salahuddin de «no creer ya en cuentos de hadas» puede leerse como la posición del autor o como la de un personaje, y el texto no obliga a elegir.
