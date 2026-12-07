@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head><%- include('partials/head', { pageTitle: 'Auditoría — Panel NEXORA' }) %></head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'auditoria', admin }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1300px]">
+  <h1 class="text-[22px] font-extrabold mb-1">Registro de acciones</h1>
+  <p class="text-slate-400 text-[12.5px] mb-5">Las últimas 200 acciones sensibles hechas desde este panel.</p>
+  <% if (!rows.length) { %>
+    <div class="bg-white rounded-xl shadow-sm p-10 text-center border border-slate-100"><p class="text-slate-400 text-[13px]">Todavía no hay acciones registradas.</p></div>
+  <% } else { %>
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-x-auto">
+    <table class="w-full text-[12.5px]">
+      <thead><tr class="text-left text-slate-400 text-[10.5px] uppercase font-bold border-b border-slate-100">
+        <th class="px-4 py-3">Fecha</th><th class="px-4 py-3">Administrador</th><th class="px-4 py-3">Acción</th><th class="px-4 py-3">Sobre</th><th class="px-4 py-3">Detalle</th>
+      </tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        <% rows.forEach(function (r) { %>
+        <tr>
+          <td class="px-4 py-2.5 text-slate-500 whitespace-nowrap"><%= new Date(r.created_at).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) %></td>
+          <td class="px-4 py-2.5"><%= r.adminEmail || '—' %></td>
+          <td class="px-4 py-2.5 font-semibold"><%= r.action.replace(/_/g, ' ') %></td>
+          <td class="px-4 py-2.5"><%= r.target %></td>
+          <td class="px-4 py-2.5 text-slate-500"><%= r.detail || '' %></td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+  </div>
+</div>
+</body>
+</html>

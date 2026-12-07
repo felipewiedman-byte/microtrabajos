@@ -1,0 +1,10 @@
+<% if (pages > 1) { const qs = Object.assign({}, query || {}); delete qs.p;
+     const href = function (n) { const u = new URLSearchParams(Object.assign({}, qs, { p: n })); return '?' + u.toString(); }; %>
+<div class="flex items-center justify-between mt-3 text-[12.5px]">
+  <span class="text-slate-400">Página <%= page %> de <%= pages %> · <%= total %> en total</span>
+  <span class="flex gap-2">
+    <% if (page > 1) { %><a class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-semibold hover:bg-slate-50" href="<%= href(page - 1) %>">Anterior</a><% } %>
+    <% if (page < pages) { %><a class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-semibold hover:bg-slate-50" href="<%= href(page + 1) %>">Siguiente</a><% } %>
+  </span>
+</div>
+<% } %>

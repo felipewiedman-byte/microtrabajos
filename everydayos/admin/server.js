@@ -12,6 +12,7 @@ const storage = require('../lib/storage');
 const { securityHeaders, csrf, failLimiter, safeJson } = require('../lib/security');
 const crypto = require('crypto');
 const { UserError } = require('../lib/auth');
+const V = require('../lib/validate');
 const { SECRET_KEYS } = require('../lib/settings');
 const { MysqlSessionStore, cookieOptions, warnIfDefaultSecret } = require('../lib/session-store');
 const { requireAdminAuth, redirectIfAdminAuthed, anyAdminExists, createAdmin, verifyAdminLogin, getAdminById } = require('./lib/admin-auth');
@@ -65,6 +66,28 @@ const setupLimiter = failLimiter({ max: 5, key: (req) => req.ip });
 const setupToken = () => process.env.ADMIN_SETUP_TOKEN || '';
 const sameToken = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); };
 
+// Registro de acciones sensibles del panel (no debe tumbar la acción si falla al escribir).
+const audit = (req, action, target, detail) => db.query('INSERT INTO admin_audit (admin_id, action, target, detail) VALUES (?, ?, ?, ?)', [req.session.adminId || null, action, String(target || '').slice(0, 120), detail ? String(detail).slice(0, 255) : null]).catch((e) => console.error('[auditoría]', e.message));
+const PAGE = 50;
+const pageOf = (req) => Math.max(1, Math.min(10000, parseInt(req.query.p, 10) || 1));
+const PRODUCT_TYPES = ['nutricion', 'fitness', 'habitos', 'finanzas', 'estudios', 'salud', 'trabajo', 'hogar', 'viajes', 'objetivos', 'otro'];
+
+// Producto: valida tipo, precio, moneda y monto de finanzas (antes `Math.round(Number(price) * 100)` aceptaba NaN, negativos y absurdos).
+function parseProduct(body, current) {
+  const title = V.text(body.title, { max: 255, required: true, label: 'El título' });
+  const type = V.oneOf(body.type, current && !PRODUCT_TYPES.includes(current.type) ? [...PRODUCT_TYPES, current.type] : PRODUCT_TYPES, { def: 'otro', label: 'El tipo' });
+  const price = V.num(body.price, { min: 0, max: 20000000, label: 'El precio' }) || 0;
+  const currency = V.oneOf(body.currency, ['COP', 'USD'], { def: 'COP', label: 'La moneda' });
+  const fin = type === 'finanzas' ? V.num(body.finance_amount, { min: 0, max: 20000000, label: 'El monto del plan de ahorro' }) : null;
+  return {
+    type, title, currency,
+    description: V.text(body.description, { max: 5000, label: 'La descripción' }),
+    content: V.text(body.content_body, { max: 60000, label: 'El contenido' }),
+    priceCents: Math.round(price * 100),
+    financeAmountCents: fin ? Math.round(fin * 100) : null,
+  };
+}
+
 app.use(async (req, res, next) => {
   res.locals.admin = null;
   if (req.session.adminId) {
@@ -114,17 +137,12 @@ app.post('/logout', (req, res) => { req.session.destroy(() => res.redirect('/log
 
 app.get('/dashboard', requireAdminAuth, async (req, res, next) => {
   try {
-    const [usersRow] = await db.query('SELECT COUNT(*) AS totalUsers FROM users');
-    const [productsRow] = await db.query('SELECT COUNT(*) AS totalProducts FROM products');
-    const [ordersRow] = await db.query(
-      "SELECT COUNT(*) AS totalPaidOrders, COALESCE(SUM(amount_cents),0) AS totalRevenueCents FROM orders WHERE status = 'pagado'"
-    );
-    const [purchasesRow] = await db.query('SELECT COUNT(*) AS totalPurchases FROM purchases');
-    const totalUsers = usersRow.totalUsers;
-    const totalProducts = productsRow.totalProducts;
-    const totalPaidOrders = ordersRow.totalPaidOrders;
-    const totalRevenueCents = ordersRow.totalRevenueCents;
-    const totalPurchases = purchasesRow.totalPurchases;
+    const [counts] = await db.query('SELECT (SELECT COUNT(*) FROM users) AS totalUsers, (SELECT COUNT(*) FROM products) AS totalProducts, (SELECT COUNT(*) FROM purchases) AS totalPurchases');
+    // Ingresos por moneda: sumar COP y USD en un solo número no significa nada.
+    const revenue = (await db.query("SELECT currency, COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS cents FROM orders WHERE status = 'pagado' AND provider <> 'manual' GROUP BY currency ORDER BY cents DESC")).map((r) => ({ currency: r.currency, n: Number(r.n), cents: Number(r.cents) }));
+    const { totalUsers, totalProducts, totalPurchases } = counts;
+    const totalPaidOrders = revenue.reduce((t, r) => t + r.n, 0);
+    const chartCurrency = revenue.length ? revenue[0].currency : 'COP';
     const recentOrders = await db.query(
       `SELECT o.*, u.name AS userName, u.email AS userEmail, p.title AS productTitle
        FROM orders o JOIN users u ON u.id = o.user_id JOIN products p ON p.id = o.product_id
@@ -132,10 +150,10 @@ app.get('/dashboard', requireAdminAuth, async (req, res, next) => {
     );
     const salesByDay = await db.query(
       `SELECT DATE(paid_at) AS d, COALESCE(SUM(amount_cents),0) AS total
-       FROM orders WHERE status = 'pagado' AND paid_at >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)
-       GROUP BY DATE(paid_at) ORDER BY d`
+       FROM orders WHERE status = 'pagado' AND provider <> 'manual' AND currency = ? AND paid_at >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)
+       GROUP BY DATE(paid_at) ORDER BY d`, [chartCurrency]
     );
-    res.render('dashboard', { totalUsers, totalProducts, totalPaidOrders, totalRevenueCents, totalPurchases, recentOrders, salesByDay });
+    res.render('dashboard', { totalUsers, totalProducts, totalPaidOrders, revenue, chartCurrency, totalPurchases, recentOrders, salesByDay });
   } catch (err) { next(err); }
 });
 
@@ -255,12 +273,12 @@ function buildScheduleJson(body) {
 
 app.get('/productos', requireAdminAuth, async (req, res, next) => {
   try {
-    const products = await db.query('SELECT * FROM products ORDER BY created_at DESC');
+    const products = await db.query('SELECT * FROM products ORDER BY created_at DESC LIMIT 500');
     res.render('productos', { products, flash: req.query.flash || null });
   } catch (err) { next(err); }
 });
 
-// Carga el catálogo de planes guiados como productos en borrador (no se muestran hasta que los actives).
+// Carga el catálogo de planes guiados como productos ACTIVOS (visibles en la Tienda); el precio y la imagen se editan después.
 app.post('/productos/cargar-planes', requireAdminAuth, async (req, res, next) => {
   try {
     const n = await require('../lib/plans').loadCatalog('activo');
@@ -274,15 +292,13 @@ app.get('/productos/nuevo', requireAdminAuth, (req, res) => {
 
 app.post('/productos', requireAdminAuth, upload.single('image_file'), async (req, res, next) => {
   try {
-    const { type, title, description, content_body, image_url, price, currency, is_free, status, finance_amount } = req.body;
-    if (!title || !title.trim()) return res.render('producto-form', { product: req.body, error: 'El título es obligatorio', scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
-    const priceCents = Math.round(Number(price || 0) * 100);
-    const scheduleJson = SCHEDULE_TYPES.has(type) ? buildScheduleJson(req.body) : null;
-    const financeAmountCents = type === 'finanzas' && finance_amount ? Math.round(Number(finance_amount) * 100) : null;
+    const { image_url, is_free, status } = req.body;
+    const pr = parseProduct(req.body);
+    const scheduleJson = SCHEDULE_TYPES.has(pr.type) ? buildScheduleJson(req.body) : null;
     const finalImageUrl = await resolveUploadedUrl(req.file, image_url);
     await db.query(
       'INSERT INTO products (type, title, description, content_body, image_url, price_cents, currency, is_free, status, schedule_json, finance_amount_cents) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, finalImageUrl, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson, financeAmountCents]
+      [pr.type, pr.title, pr.description, pr.content, finalImageUrl, pr.priceCents, pr.currency, is_free ? 1 : 0, status === 'borrador' ? 'borrador' : 'activo', scheduleJson, pr.financeAmountCents]
     );
     res.redirect('/productos?flash=' + encodeURIComponent('Producto creado'));
   } catch (err) {
@@ -305,15 +321,13 @@ app.post('/productos/:id', requireAdminAuth, upload.single('image_file'), async 
   try {
     [product] = await db.query('SELECT * FROM products WHERE id = ?', [req.params.id]);
     if (!product) return next();
-    const { type, title, description, content_body, image_url, price, currency, is_free, status, finance_amount } = req.body;
-    if (!title || !title.trim()) return res.render('producto-form', { product: { ...product, ...req.body, id: product.id }, error: 'El título es obligatorio', scheduleTypes: [...SCHEDULE_TYPES], weekdayLabels: WEEKDAY_LABELS, schedule: [] });
-    const priceCents = Math.round(Number(price || 0) * 100);
-    const scheduleJson = SCHEDULE_TYPES.has(type) ? buildScheduleJson(req.body) : null;
-    const financeAmountCents = type === 'finanzas' && finance_amount ? Math.round(Number(finance_amount) * 100) : null;
+    const { image_url, is_free, status } = req.body;
+    const pr = parseProduct(req.body, product);
+    const scheduleJson = SCHEDULE_TYPES.has(pr.type) ? buildScheduleJson(req.body) : null;
     const finalImageUrl = await resolveUploadedUrl(req.file, image_url ?? product.image_url);
     await db.query(
       'UPDATE products SET type=?, title=?, description=?, content_body=?, image_url=?, price_cents=?, currency=?, is_free=?, status=?, schedule_json=?, finance_amount_cents=? WHERE id=?',
-      [type || 'otro', title.trim(), (description || '').trim() || null, (content_body || '').trim() || null, finalImageUrl, priceCents, currency || 'COP', is_free ? 1 : 0, status === 'borrador' ? 'borrador' : (product.status === 'archivado' && status !== 'activo' ? 'archivado' : 'activo'), scheduleJson, financeAmountCents, product.id]
+      [pr.type, pr.title, pr.description, pr.content, finalImageUrl, pr.priceCents, pr.currency, is_free ? 1 : 0, status === 'borrador' ? 'borrador' : (product.status === 'archivado' && status !== 'activo' ? 'archivado' : 'activo'), scheduleJson, pr.financeAmountCents, product.id]
     );
     res.redirect('/productos?flash=' + encodeURIComponent('Producto actualizado'));
   } catch (err) {
@@ -330,17 +344,49 @@ app.post('/productos/:id/eliminar', requireAdminAuth, async (req, res, next) => 
     const [{ n }] = await db.query('SELECT (SELECT COUNT(*) FROM orders WHERE product_id = ?) + (SELECT COUNT(*) FROM purchases WHERE product_id = ?) + (SELECT COUNT(*) FROM user_plans WHERE product_id = ?) AS n', [id, id, id]);
     if (Number(n) > 0) {
       await db.query("UPDATE products SET status = 'archivado' WHERE id = ?", [id]);
+      audit(req, 'producto_archivado', 'producto ' + id);
       return res.redirect('/productos?flash=' + encodeURIComponent('El producto tiene ventas: se archivó (ya no se vende) y los clientes conservan su acceso.'));
     }
     await db.query('DELETE FROM products WHERE id = ?', [id]);
+    audit(req, 'producto_eliminado', 'producto ' + id);
     res.redirect('/productos?flash=' + encodeURIComponent('Producto eliminado'));
   } catch (err) { next(err); }
 });
 
 app.get('/usuarios', requireAdminAuth, async (req, res, next) => {
   try {
-    const users = await db.query('SELECT id, name, email, plan, is_suspended, created_at FROM users ORDER BY created_at DESC');
-    res.render('usuarios', { users, flash: req.query.flash || null });
+    const q = String(req.query.q || '').trim().slice(0, 100);
+    const page = pageOf(req);
+    const where = q ? 'WHERE name LIKE ? OR email LIKE ?' : '';
+    const args = q ? [`%${q}%`, `%${q}%`] : [];
+    const [users, [tot], products] = await Promise.all([
+      db.query(`SELECT id, name, email, plan, is_suspended, created_at FROM users ${where} ORDER BY created_at DESC, id DESC LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`, args),
+      db.query(`SELECT COUNT(*) AS n FROM users ${where}`, args),
+      db.query("SELECT id, title FROM products WHERE status <> 'archivado' ORDER BY title LIMIT 300"),
+    ]);
+    res.render('usuarios', { users, products, q, page, pages: Math.max(1, Math.ceil(Number(tot.n) / PAGE)), total: Number(tot.n), flash: req.query.flash || null });
+  } catch (err) { next(err); }
+});
+
+// Otorgar un producto a mano (cortesía, soporte): queda como orden pagada de $0 con proveedor "manual" para que sea rastreable.
+app.post('/usuarios/otorgar', requireAdminAuth, async (req, res, next) => {
+  try {
+    const email = V.text(req.body.email, { max: 190, required: true, label: 'El correo' }).toLowerCase();
+    const productId = V.int(req.body.product_id, { min: 1, required: true, label: 'El producto' });
+    const out = await db.transaction(async (q) => {
+      const [u] = await q('SELECT id FROM users WHERE email = ?', [email]);
+      const [p] = await q('SELECT * FROM products WHERE id = ?', [productId]);
+      if (!u) return 'No hay ningún usuario con ese correo';
+      if (!p) return 'Ese producto no existe';
+      const [have] = await q('SELECT id FROM purchases WHERE user_id = ? AND product_id = ?', [u.id, p.id]);
+      if (have) return 'Ese usuario ya tiene el producto';
+      const o = await q("INSERT INTO orders (user_id, product_id, provider, amount_cents, currency, status, paid_at) VALUES (?, ?, 'manual', 0, ?, 'pagado', NOW())", [u.id, p.id, p.currency]);
+      await require('../lib/store').grantPurchase(u.id, p, o.insertId, q);
+      return null;
+    });
+    if (out) return res.redirect('/usuarios?flash=' + encodeURIComponent(out));
+    audit(req, 'producto_otorgado', email, 'producto ' + productId);
+    res.redirect('/usuarios?flash=' + encodeURIComponent('Producto otorgado: ya aparece en Mis compras del usuario'));
   } catch (err) { next(err); }
 });
 
@@ -350,25 +396,67 @@ app.post('/usuarios/:id/suspender', requireAdminAuth, async (req, res, next) => 
     await db.query('UPDATE users SET is_suspended = NOT is_suspended WHERE id = ?', [id]);
     const [u] = await db.query('SELECT is_suspended FROM users WHERE id = ?', [id]);
     if (u && u.is_suspended) await require('../lib/session-store').MysqlSessionStore.destroyForUser(id); // fuera de inmediato
+    audit(req, u && u.is_suspended ? 'usuario_suspendido' : 'usuario_reactivado', 'usuario ' + id);
     res.redirect('/usuarios');
   } catch (err) { next(err); }
 });
 
 app.post('/usuarios/:id/eliminar', requireAdminAuth, async (req, res, next) => {
   try {
-    await db.query('DELETE FROM users WHERE id = ?', [req.params.id]);
-    res.redirect('/usuarios?flash=' + encodeURIComponent('Usuario eliminado'));
+    const id = Number(req.params.id) || 0;
+    const [u] = await db.query('SELECT id, email FROM users WHERE id = ?', [id]);
+    if (!u) return res.redirect('/usuarios?flash=' + encodeURIComponent('Ese usuario ya no existe'));
+    // confirmación en el servidor: hay que escribir el correo exacto de la cuenta
+    if (String(req.body.confirm_email || '').trim().toLowerCase() !== String(u.email).toLowerCase()) {
+      return res.redirect('/usuarios?flash=' + encodeURIComponent('No se eliminó: el correo escrito no coincide con el de la cuenta'));
+    }
+    await require('../lib/account').deleteUserAccount(id);
+    audit(req, 'usuario_eliminado', 'usuario ' + id, u.email);
+    res.redirect('/usuarios?flash=' + encodeURIComponent('Usuario eliminado con sus datos y archivos'));
   } catch (err) { next(err); }
 });
 
 app.get('/ventas', requireAdminAuth, async (req, res, next) => {
   try {
-    const orders = await db.query(
-      `SELECT o.*, u.name AS userName, u.email AS userEmail, p.title AS productTitle
-       FROM orders o JOIN users u ON u.id = o.user_id JOIN products p ON p.id = o.product_id
-       ORDER BY o.created_at DESC LIMIT 200`
-    );
-    res.render('ventas', { orders });
+    const status = ['pagado', 'pendiente'].includes(req.query.estado) ? req.query.estado : '';
+    const q = String(req.query.q || '').trim().slice(0, 100);
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.desde || '') ? req.query.desde : '';
+    const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.hasta || '') ? req.query.hasta : '';
+    const page = pageOf(req);
+    const cond = [], args = [];
+    if (status) { cond.push('o.status = ?'); args.push(status); }
+    if (q) { cond.push('(u.email LIKE ? OR u.name LIKE ? OR p.title LIKE ? OR o.provider_ref = ?)'); args.push(`%${q}%`, `%${q}%`, `%${q}%`, q); }
+    if (from) { cond.push('o.created_at >= ?'); args.push(from); }
+    if (to) { cond.push('o.created_at < DATE_ADD(?, INTERVAL 1 DAY)'); args.push(to); }
+    const where = cond.length ? 'WHERE ' + cond.join(' AND ') : '';
+    const base = `FROM orders o JOIN users u ON u.id = o.user_id JOIN products p ON p.id = o.product_id ${where}`;
+    const [orders, [tot]] = await Promise.all([
+      // undelivered: orden pagada sin su compra (el pago llegó pero la entrega falló): se puede reparar con un clic
+      db.query(`SELECT o.*, u.name AS userName, u.email AS userEmail, p.title AS productTitle,
+                  (o.status = 'pagado' AND NOT EXISTS (SELECT 1 FROM purchases pu WHERE pu.user_id = o.user_id AND pu.product_id = o.product_id)) AS undelivered
+                ${base} ORDER BY o.created_at DESC, o.id DESC LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`, args),
+      db.query(`SELECT COUNT(*) AS n ${base}`, args),
+    ]);
+    res.render('ventas', { orders, filters: { estado: status, q, desde: from, hasta: to }, page, pages: Math.max(1, Math.ceil(Number(tot.n) / PAGE)), total: Number(tot.n), flash: req.query.flash || null });
+  } catch (err) { next(err); }
+});
+
+// Reparar una entrega: la orden ya está pagada pero el cliente no recibió el producto. settleOrder es idempotente.
+app.post('/ventas/:id/entregar', requireAdminAuth, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id) || 0;
+    const [o] = await db.query('SELECT id, status FROM orders WHERE id = ?', [id]);
+    if (!o || o.status !== 'pagado') return res.redirect('/ventas?flash=' + encodeURIComponent('Solo se puede reparar la entrega de una orden pagada'));
+    const r = await require('../lib/orders').settleOrder(id, null);
+    audit(req, 'entrega_reparada', 'orden ' + id, r.ok ? 'ok' : r.error);
+    res.redirect('/ventas?flash=' + encodeURIComponent(r.ok ? 'Entrega reparada: el cliente ya tiene su producto' : r.error));
+  } catch (err) { next(err); }
+});
+
+app.get('/auditoria', requireAdminAuth, async (req, res, next) => {
+  try {
+    const rows = await db.query('SELECT a.*, ad.email AS adminEmail FROM admin_audit a LEFT JOIN admins ad ON ad.id = a.admin_id ORDER BY a.id DESC LIMIT 200');
+    res.render('auditoria', { rows });
   } catch (err) { next(err); }
 });
 

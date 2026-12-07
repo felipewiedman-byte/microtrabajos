@@ -340,6 +340,17 @@ const MIGRATIONS = [
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
 
+  // Registro de acciones del panel admin (quién hizo qué y sobre qué): suspender, borrar, otorgar, reparar, borrar productos.
+  `CREATE TABLE IF NOT EXISTS admin_audit (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    admin_id INT NULL,
+    action VARCHAR(40) NOT NULL,
+    target VARCHAR(120) NULL,
+    detail VARCHAR(255) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_admin_audit_created (created_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS households (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(80) NOT NULL,

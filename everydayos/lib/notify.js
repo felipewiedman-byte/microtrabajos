@@ -4,33 +4,44 @@ const db = require('./db');
 const settings = require('./settings');
 const brand = require('./brand');
 
-let vapidReady = false;
+let vapidReady = false, vapidKey = '';
 
+// Aplica las llaves VAPID guardadas en Ajustes. Se llama antes de cada envío: los ajustes tienen caché de 15 s,
+// así que una llave generada o cambiada desde el panel admin (otro proceso) se aplica sin reiniciar la app.
 async function configureWebPush() {
-  const pub = await settings.getSetting('vapid_public_key');
-  const priv = await settings.getSetting('vapid_private_key');
+  const [pub, priv] = await Promise.all([settings.getSetting('vapid_public_key'), settings.getSetting('vapid_private_key')]);
   if (pub && priv) {
-    webpush.setVapidDetails('mailto:soporte@nexora.app', pub, priv);
+    const key = pub + '|' + priv;
+    if (key !== vapidKey) {
+      webpush.setVapidDetails(process.env.VAPID_CONTACT || 'mailto:soporte@nexora.app', pub, priv);
+      vapidKey = key;
+    }
     vapidReady = true;
   } else {
-    vapidReady = false;
+    vapidReady = false; vapidKey = '';
   }
   return vapidReady;
 }
 
+// true: entregado (o el usuario no tiene dispositivos suscritos); false: push sin configurar; lanza si todos los envíos fallaron.
 async function sendPush(userId, title) {
-  if (!vapidReady) return;
-  const subs = await db.query('SELECT * FROM push_subscriptions WHERE user_id = ?', [userId]);
+  if (!(await configureWebPush())) return false;
+  const subs = await db.query('SELECT * FROM push_subscriptions WHERE user_id = ? LIMIT 20', [userId]);
+  if (!subs.length) return true;
+  const payload = JSON.stringify({ title: await brand.getName(), body: title });
+  let delivered = 0, lastErr = null;
   for (const s of subs) {
     const subscription = { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } };
     try {
-      await webpush.sendNotification(subscription, JSON.stringify({ title: await brand.getName(), body: title }));
+      await webpush.sendNotification(subscription, payload);
+      delivered++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) {
-        await db.query('DELETE FROM push_subscriptions WHERE id = ?', [s.id]);
-      }
+      if (err.statusCode === 404 || err.statusCode === 410) await db.query('DELETE FROM push_subscriptions WHERE id = ?', [s.id]);
+      else lastErr = err;
     }
   }
+  if (!delivered && lastErr) throw lastErr;
+  return true;
 }
 
 // Remitente con nombre de la marca: "NEXORA" <correo>. Si el remitente ya trae nombre, se respeta.
@@ -100,7 +111,7 @@ async function processDueReminders() {
   for (const r of due) {
     let ok = true;
     try {
-      if (r.channel === 'push') await sendPush(r.user_id, r.title);
+      if (r.channel === 'push' && (await sendPush(r.user_id, r.title)) === false) ok = false; // push sin configurar: se reintenta hasta 2 h
       if (r.channel === 'email') await sendEmailReminder(r.user_id, r.title);
     } catch (err) {
       ok = false;
