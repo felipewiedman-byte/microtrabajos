@@ -236,14 +236,14 @@
     </div>
     <div class="grid grid-cols-1 <%= (_co.length || _cs.length) > 1 ? 'md:grid-cols-3' : '' %> gap-2.5">
       <% _cs.forEach(function (g) { %>
-        <a href="/tienda/<%= g.productId %>" class="rounded-lg p-3 bg-slate-50 hover:bg-blue-50 transition-colors">
+        <a href="/coach/ir/<%= g.key %>" class="rounded-lg p-3 bg-slate-50 hover:bg-blue-50 transition-colors">
           <p class="text-[13.5px] font-bold text-slate-900"><%= g.label %></p>
           <p class="text-[12px] text-slate-500 mt-0.5 leading-snug"><%= g.text %></p>
           <p class="mt-2 text-[11.5px] font-bold text-blue-700"><%= g.free ? 'Gratis · empezar' : 'Ver plan' %></p>
         </a>
       <% }); %>
       <% _co.forEach(function (r) { %>
-        <a href="/tienda/<%= r.productId %>" class="rounded-lg p-3 bg-slate-50 hover:bg-blue-50 transition-colors flex flex-col">
+        <a href="/coach/ir/<%= r.key %>" class="rounded-lg p-3 bg-slate-50 hover:bg-blue-50 transition-colors flex flex-col">
           <p class="text-[13.5px] font-bold text-slate-900 leading-snug"><%= r.title %></p>
           <p class="text-[12px] text-slate-500 mt-1 leading-snug flex-1"><%= r.reason %></p>
           <p class="mt-2 text-[11.5px] font-bold text-blue-700"><%= r.free ? 'Gratis · activar' : 'Desde $' + Number(r.price).toLocaleString('es-CO') %></p>
@@ -256,6 +256,8 @@
     (function () {
       var c = document.getElementById('coachCard'), K = 'nx-coach-hide';
       try { var t = +localStorage.getItem(K); if (t && Date.now() - t < 6048e5) { c.style.display = 'none'; return; } } catch (e) {}
+      var keys = <%- safeJson(_co.concat(_cs).map(function (r) { return r.key; })) %>, tk = document.querySelector('meta[name="csrf-token"]');
+      try { fetch('/coach/visto', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json', 'x-csrf-token': tk ? tk.content : '' }, body: JSON.stringify({ keys: keys }) }); } catch (e) {}
       document.getElementById('coachHide').addEventListener('click', function () { c.style.display = 'none'; try { localStorage.setItem(K, Date.now()); } catch (e) {} });
     })();
   </script>

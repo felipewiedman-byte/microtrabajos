@@ -416,6 +416,25 @@ app.post('/usuarios/:id/eliminar', requireAdminAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Recomendaciones: qué planes se sugieren, cuántos las ven, hacen clic, las reciben por correo/push y compran después (14 días).
+app.get('/recomendaciones', requireAdminAuth, async (req, res, next) => {
+  try {
+    const rows = await db.query(
+      `SELECT e.pack_key, COALESCE(MAX(p.title), e.pack_key) AS title,
+              COUNT(DISTINCT CASE WHEN e.kind = 'visto' THEN e.user_id END) AS vistos,
+              COUNT(DISTINCT CASE WHEN e.kind = 'clic' THEN e.user_id END) AS clics,
+              COUNT(DISTINCT CASE WHEN e.kind IN ('correo', 'push') THEN e.user_id END) AS enviados,
+              COUNT(DISTINCT CASE WHEN e.kind = 'clic' AND EXISTS (
+                SELECT 1 FROM purchases pu JOIN products pr ON pr.id = pu.product_id
+                 WHERE pu.user_id = e.user_id AND pr.pack_key = e.pack_key AND pu.created_at >= e.created_at AND pu.created_at < DATE_ADD(e.created_at, INTERVAL 14 DAY)
+              ) THEN e.user_id END) AS compras
+         FROM coach_events e LEFT JOIN products p ON p.pack_key = e.pack_key
+        WHERE e.day >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
+        GROUP BY e.pack_key ORDER BY clics DESC, vistos DESC LIMIT 60`);
+    res.render('recomendaciones', { admin: res.locals.admin, rows, flash: req.query.flash || null });
+  } catch (err) { next(err); }
+});
+
 app.get('/ventas', requireAdminAuth, async (req, res, next) => {
   try {
     const status = ['pagado', 'pendiente'].includes(req.query.estado) ? req.query.estado : '';

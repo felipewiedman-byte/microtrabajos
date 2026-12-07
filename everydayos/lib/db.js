@@ -428,6 +428,18 @@ const MIGRATIONS = [
     CONSTRAINT fk_sd_goal FOREIGN KEY (goal_id) REFERENCES savings_goals(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS coach_events (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    pack_key VARCHAR(60) NOT NULL,
+    kind VARCHAR(10) NOT NULL,
+    day DATE NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_ce (user_id, pack_key, kind, day),
+    INDEX idx_ce_pack (pack_key, kind, day),
+    CONSTRAINT fk_ce_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS user_plans (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -536,6 +548,8 @@ const EXTRA_COLUMNS = [
   { table: 'user_prefs', name: 'email_budget', ddl: 'ADD COLUMN email_budget TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'user_prefs', name: 'email_plans', ddl: 'ADD COLUMN email_plans TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'user_prefs', name: 'last_plan_mail', ddl: 'ADD COLUMN last_plan_mail DATE NULL' },
+  { table: 'user_prefs', name: 'email_coach', ddl: 'ADD COLUMN email_coach TINYINT(1) NOT NULL DEFAULT 1' },
+  { table: 'user_prefs', name: 'last_coach_mail', ddl: 'ADD COLUMN last_coach_mail DATE NULL' },
   { table: 'meal_logs', name: 'kcal', ddl: 'ADD COLUMN kcal INT NULL' },
   { table: 'household_items', name: 'notified', ddl: 'ADD COLUMN notified TINYINT(1) NOT NULL DEFAULT 0' },
   { table: 'household_items', name: 'reminded_for', ddl: 'ADD COLUMN reminded_for DATE NULL' },

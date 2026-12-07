@@ -331,6 +331,31 @@ async function processPlanDigest() {
   }
 }
 
+// Sugerencias para ti: una vez por semana (miércoles 10:00-12:00), por correo y notificación, con el plan que mejor
+// encaja con lo que el usuario registra. Solo si tiene algo que sugerir; cada usuario se marca aunque no haya nada.
+async function processCoachDigest(now = new Date(), onlyUser = null) {
+  if (now.getDay() !== 3 || now.getHours() < 10 || now.getHours() >= 12) return;
+  const { localToday } = require('./dues');
+  const D = require('./dates');
+  const coachData = require('./coach-data');
+  const today = localToday();
+  const rows = await db.query(
+    `SELECT u.id FROM users u LEFT JOIN user_prefs p ON p.user_id = u.id
+      WHERE u.is_suspended = 0 AND COALESCE(p.email_coach, 1) = 1 AND (p.last_coach_mail IS NULL OR p.last_coach_mail < ?)${onlyUser ? ' AND u.id = ?' : ''} LIMIT 200`, onlyUser ? [D.addDays(today, -6), onlyUser] : [D.addDays(today, -6)]);
+  for (const r of rows) {
+    try {
+      await db.query('INSERT INTO user_prefs (user_id, last_coach_mail) VALUES (?, ?) ON DUPLICATE KEY UPDATE last_coach_mail = VALUES(last_coach_mail)', [r.id, today]);
+      const recs = await coachData.recommendFor(r.id, today);
+      if (!recs.length) continue;
+      const keys = recs.map((x) => x.key);
+      const sent = await sendEmail(r.id, 'Tu siguiente mejor paso en NEXORA', (row) => `Hola ${row.name || ''},\n\nEstas son las ideas de esta semana según lo que registras:\n\n${recs.map((x) => `• ${x.title}${x.free ? ' (gratis)' : ''}\n  ${x.reason}`).join('\n\n')}\n\nAbre NEXORA → Tienda para activarlo con un clic. Son sugerencias de organización personal, no asesoría financiera ni médica. Puedes apagarlas en el menú «Avisos».\n\n— NEXORA`);
+      if (sent) await coachData.log(r.id, keys, 'correo', today);
+      const hasDevice = (await db.query('SELECT 1 FROM push_subscriptions WHERE user_id = ? LIMIT 1', [r.id])).length > 0;
+      if (hasDevice && (await sendPush(r.id, `Tu siguiente mejor paso: ${recs[0].title}`).catch(() => false))) await coachData.log(r.id, [keys[0]], 'push', today);
+    } catch (err) { console.error('[notify] error sugerencias', r.id, err.message); }
+  }
+}
+
 // Cada trabajo corre de a uno: si el anterior sigue en curso cuando llega el siguiente minuto
 // (SMTP lento, muchos usuarios) se omite el turno en vez de solaparse y duplicar correos/avisos.
 const running = new Set();
@@ -357,8 +382,9 @@ function startScheduler() {
       runJob('planes', processPlanDigest);
       runJob('facturas', processDueDues);
       runJob('resumen semanal', processWeeklyDigest);
+      runJob('sugerencias', processCoachDigest);
     }
   }, 60 * 1000);
 }
 
-module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, processBudgetAlerts, processSavingsAlerts, processDebtDues, processPlanDigest, sendEmail, configureWebPush };
+module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, processBudgetAlerts, processSavingsAlerts, processDebtDues, processPlanDigest, processCoachDigest, sendEmail, configureWebPush };

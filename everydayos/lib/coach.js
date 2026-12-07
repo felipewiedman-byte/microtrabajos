@@ -58,7 +58,7 @@ function recommend(sig, products) {
 function starterGoals(products) {
   const byKey = {};
   (products || []).forEach((p) => { if (p.pack_key) byKey[p.pack_key] = p; });
-  return GOALS.filter((g) => byKey[g.pack]).map((g) => ({ key: g.key, label: g.label, text: g.text, productId: byKey[g.pack].id, free: !!byKey[g.pack].is_free || Number(byKey[g.pack].price_cents) === 0 }));
+  return GOALS.filter((g) => byKey[g.pack]).map((g) => ({ key: g.pack, goal: g.key, label: g.label, text: g.text, productId: byKey[g.pack].id, free: !!byKey[g.pack].is_free || Number(byKey[g.pack].price_cents) === 0 }));
 }
 
 module.exports = { recommend, starterGoals, money };

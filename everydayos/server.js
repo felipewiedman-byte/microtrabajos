@@ -196,24 +196,50 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
     const hasDues = dueRows.length > 0 || (await db.query('SELECT 1 FROM dues WHERE user_id = ? LIMIT 1', [req.session.userId])).length > 0;
     const upcomingDues = dueRows.map((d) => { const iso = String(d.due_date).slice(0, 10); return Object.assign({}, d, { iso, days: duesLib.daysBetween(today, iso), label: duesLib.dueLabel(iso, today) }); });
     const todayPlans = (await require('./lib/plans').view(req.session.userId, today)).filter((p) => p.status === 'activo' && p.cur && !p.cur.rest).slice(0, 4);
-    const storeRows = await db.query(
-      `SELECT p.id, p.title, p.type, p.price_cents, p.currency, p.is_free, p.image_url, p.pack_key
-       FROM products p LEFT JOIN purchases purch ON purch.product_id = p.id AND purch.user_id = ?
-       WHERE p.status = 'activo' AND purch.id IS NULL ORDER BY p.created_at DESC LIMIT 12`, [req.session.userId]);
+    // Una sola consulta sirve a la Tienda del inicio y al recomendador: los planes que aún no tiene + sus señales de uso.
+    const uid = req.session.userId;
+    const mixed = await db.query(
+      `(SELECT p.id, p.title, p.type, p.price_cents, p.currency, p.is_free, p.image_url, p.pack_key, NULL AS fit, NULL AS goals, NULL AS debts
+          FROM products p LEFT JOIN purchases purch ON purch.product_id = p.id AND purch.user_id = ?
+         WHERE p.status = 'activo' AND purch.id IS NULL ORDER BY p.created_at DESC LIMIT 80)
+       UNION ALL
+       (SELECT NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+          (SELECT COUNT(*) FROM module_items WHERE user_id = ? AND module = 'fitness' AND item_date >= ?),
+          (SELECT COUNT(*) FROM savings_goals WHERE user_id = ?), (SELECT COUNT(*) FROM debts WHERE user_id = ?))`,
+      [uid, uid, dates.addDays(today, -14), uid, uid]);
+    const sgRow = mixed.find((r) => r.fit !== null) || {};
+    const prodRows = mixed.filter((r) => r.fit === null);
+    const storeRows = prodRows.slice(0, 12);
+    const sg = { fit: Number(sgRow.fit) || 0, goals: Number(sgRow.goals) || 0, debts: Number(sgRow.debts) || 0 };
+    const coachProducts = prodRows.filter((r) => r.pack_key);
     const storeItems = addPackInfo(storeRows);
-    // Recomendador "siguiente mejor paso": 2 consultas acotadas (planes que aún no tiene + señales de uso).
+    // Recomendador "siguiente mejor paso": usa los datos de la consulta de arriba, sin consultas extra.
     const coachLib = require('./lib/coach');
-    const [coachProducts, sigRows] = await Promise.all([
-      db.query("SELECT p.id, p.title, p.pack_key, p.price_cents, p.is_free FROM products p LEFT JOIN purchases purch ON purch.product_id = p.id AND purch.user_id = ? WHERE p.status = 'activo' AND p.pack_key IS NOT NULL AND purch.id IS NULL LIMIT 60", [req.session.userId]),
-      db.query("SELECT (SELECT COUNT(*) FROM module_items WHERE user_id = ? AND module = 'fitness' AND item_date >= ?) AS fit, (SELECT COUNT(*) FROM savings_goals WHERE user_id = ?) AS goals, (SELECT COUNT(*) FROM debts WHERE user_id = ?) AS debts", [req.session.userId, dates.addDays(today, -14), req.session.userId, req.session.userId]),
-    ]);
-    const sg = sigRows[0] || {};
-    const hasData = !!(stats.income || stats.expense || stats.habitStreak || Number(sg.goals) || Number(sg.debts) || Number(sg.fit) || stats.taskTotal);
+    const hasData = !!(stats.income || stats.expense || stats.habitStreak || sg.goals || sg.debts || sg.fit || stats.taskTotal);
     const coach = hasData
-      ? coachLib.recommend({ income: stats.income, expense: stats.expense, topCategories: stats.topCategories, habitStreak: stats.habitStreak, hasFitness: Number(sg.fit) > 0, hasGoals: Number(sg.goals) > 0, hasDebts: Number(sg.debts) > 0 }, coachProducts)
+      ? coachLib.recommend({ income: stats.income, expense: stats.expense, topCategories: stats.topCategories, habitStreak: stats.habitStreak, hasFitness: sg.fit > 0, hasGoals: sg.goals > 0, hasDebts: sg.debts > 0 }, coachProducts)
       : [];
     const coachStart = hasData ? [] : coachLib.starterGoals(coachProducts);
     res.render('dashboard', { user: res.locals.user, stats, upcomingDues, hasDues, todayPlans, storeItems, coach, coachStart });
+  } catch (err) { next(err); }
+});
+
+// La tarjeta se mostró de verdad (el navegador avisa una vez): se registra para medir qué recomendaciones se ven.
+app.post('/coach/visto', requireAuth, (req, res) => {
+  const packs = require('./lib/packs');
+  const keys = (Array.isArray(req.body && req.body.keys) ? req.body.keys : []).map((k) => String(k).slice(0, 60)).filter((k) => packs.get(k)).slice(0, 5);
+  require('./lib/coach-data').log(req.session.userId, keys, 'visto', duesLib.localToday());
+  res.status(204).end();
+});
+
+// Clic en una recomendación: se registra (para medir qué funciona) y se abre el plan en la Tienda.
+app.get('/coach/ir/:key', requireAuth, async (req, res, next) => {
+  try {
+    const key = String(req.params.key || '').slice(0, 60);
+    const [p] = await db.query("SELECT id FROM products WHERE pack_key = ? AND status = 'activo' LIMIT 1", [key]);
+    if (!p) return res.redirect('/tienda');
+    require('./lib/coach-data').log(req.session.userId, [key], 'clic', duesLib.localToday());
+    res.redirect('/tienda/' + p.id);
   } catch (err) { next(err); }
 });
 
@@ -474,19 +500,19 @@ app.post('/familia/miembro/:uid/quitar', requireAuth, async (req, res, next) => 
 app.get('/avisos', requireAuth, async (req, res, next) => {
   try {
     const [pref, smtp, u] = await Promise.all([
-      db.query('SELECT weekly_email, email_dues, email_family, email_budget, email_savings, email_plans FROM user_prefs WHERE user_id = ?', [req.session.userId]),
+      db.query('SELECT weekly_email, email_dues, email_family, email_budget, email_savings, email_plans, email_coach FROM user_prefs WHERE user_id = ?', [req.session.userId]),
       require('./lib/settings').getSetting('smtp_host'),
       db.query('SELECT email FROM users WHERE id = ?', [req.session.userId]),
     ]);
-    const p = pref[0] || { weekly_email: 0, email_dues: 1, email_family: 1, email_budget: 1, email_savings: 1, email_plans: 1 };
-    res.render('avisos', { user: res.locals.user, email: u[0] ? u[0].email : '', prefs: { weekly: !!p.weekly_email, dues: !!p.email_dues, family: !!p.email_family, budget: !!p.email_budget, savings: !!p.email_savings, plans: !!p.email_plans }, smtpOk: !!smtp, flash: req.query.flash || null });
+    const p = pref[0] || { weekly_email: 0, email_dues: 1, email_family: 1, email_budget: 1, email_savings: 1, email_plans: 1, email_coach: 1 };
+    res.render('avisos', { user: res.locals.user, email: u[0] ? u[0].email : '', prefs: { weekly: !!p.weekly_email, dues: !!p.email_dues, family: !!p.email_family, budget: !!p.email_budget, savings: !!p.email_savings, plans: !!p.email_plans, coach: !!p.email_coach }, smtpOk: !!smtp, flash: req.query.flash || null });
   } catch (err) { next(err); }
 });
 app.post('/avisos', requireAuth, async (req, res, next) => {
   try {
     const b = req.body || {};
-    await db.query('INSERT INTO user_prefs (user_id, weekly_email, email_dues, email_family, email_budget, email_savings, email_plans) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE weekly_email = VALUES(weekly_email), email_dues = VALUES(email_dues), email_family = VALUES(email_family), email_budget = VALUES(email_budget), email_savings = VALUES(email_savings), email_plans = VALUES(email_plans)',
-      [req.session.userId, b.weekly ? 1 : 0, b.dues ? 1 : 0, b.family ? 1 : 0, b.budget ? 1 : 0, b.savings ? 1 : 0, b.plans ? 1 : 0]);
+    await db.query('INSERT INTO user_prefs (user_id, weekly_email, email_dues, email_family, email_budget, email_savings, email_plans, email_coach) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE weekly_email = VALUES(weekly_email), email_dues = VALUES(email_dues), email_family = VALUES(email_family), email_budget = VALUES(email_budget), email_savings = VALUES(email_savings), email_plans = VALUES(email_plans), email_coach = VALUES(email_coach)',
+      [req.session.userId, b.weekly ? 1 : 0, b.dues ? 1 : 0, b.family ? 1 : 0, b.budget ? 1 : 0, b.savings ? 1 : 0, b.plans ? 1 : 0, b.coach ? 1 : 0]);
     res.redirect('/avisos?flash=' + encodeURIComponent('Listo, guardamos tus avisos por correo.'));
   } catch (err) { next(err); }
 });
