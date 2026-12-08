@@ -8,6 +8,7 @@
   <%- include('partials/sidebar', { active: 'dashboard', user }) %>
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
   <%- include('partials/topbar', { title: 'Mi espacio', subtitle: 'Organiza tu día, tus hábitos y tus proyectos en un solo lugar.' }) %>
+  <%- include('partials/rapido') %>
   <%
     const firstName = (user.name || 'ahí').split(' ')[0];
     const ringData = [

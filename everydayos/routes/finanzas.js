@@ -92,6 +92,24 @@ app.post('/finanzas', requireAuth, async (req, res) => {
   res.redirect('/finanzas?flash=' + encodeURIComponent('¡Movimiento registrado! Ya puedes verlo en tus movimientos y estadísticas.'));
 });
 
+// Captura rápida: la vista previa no toca la base de datos; guardar re-interpreta la frase en el servidor (no se confía en el navegador).
+const quick = require('../lib/quick');
+app.get('/api/rapido', requireAuth, (req, res) => {
+  const r = quick.parseQuick(req.query.q, dates.localToday());
+  res.json(r.ok ? { ...r, categories: quick.CATEGORIES } : r);
+});
+app.post('/api/rapido', requireAuth, async (req, res, next) => {
+  try {
+    const r = quick.parseQuick(req.body && req.body.text, dates.localToday());
+    if (!r.ok) return res.status(400).json(r);
+    const type = ['ingreso', 'gasto'].includes(req.body.type) ? req.body.type : r.type;
+    const category = quick.CATEGORIES[type].includes(req.body.category) ? req.body.category : (type === r.type ? r.category : quick.CATEGORIES[type].slice(-1)[0]);
+    await db.query('INSERT INTO transactions (user_id, type, amount, category, description, tx_date) VALUES (?, ?, ?, ?, ?, ?)',
+      [req.session.userId, type, r.amount, category, r.description, r.date]);
+    res.json({ ok: true, type, amount: r.amount, category, date: r.date });
+  } catch (err) { next(err); }
+});
+
 app.post('/finanzas/:id/delete', requireAuth, async (req, res) => {
   await db.query('DELETE FROM transactions WHERE id = ? AND user_id = ?', [req.params.id, req.session.userId]);
   res.redirect('/finanzas');
