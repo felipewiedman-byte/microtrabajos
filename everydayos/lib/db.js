@@ -440,6 +440,22 @@ const MIGRATIONS = [
     CONSTRAINT fk_ce_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS recurring_tx (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    type VARCHAR(10) NOT NULL,
+    amount DECIMAL(14,2) NOT NULL,
+    category VARCHAR(80) NOT NULL,
+    description VARCHAR(255) NULL,
+    day_of_month TINYINT NOT NULL,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    last_run DATE NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_rtx_user (user_id),
+    INDEX idx_rtx_due (active, last_run),
+    CONSTRAINT fk_rtx_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS user_plans (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -551,6 +567,7 @@ const EXTRA_COLUMNS = [
   { table: 'user_prefs', name: 'email_coach', ddl: 'ADD COLUMN email_coach TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'user_prefs', name: 'last_coach_mail', ddl: 'ADD COLUMN last_coach_mail DATE NULL' },
   { table: 'meal_logs', name: 'kcal', ddl: 'ADD COLUMN kcal INT NULL' },
+  { table: 'transactions', name: 'recurring_id', ddl: 'ADD COLUMN recurring_id INT NULL' },
   { table: 'household_items', name: 'notified', ddl: 'ADD COLUMN notified TINYINT(1) NOT NULL DEFAULT 0' },
   { table: 'household_items', name: 'reminded_for', ddl: 'ADD COLUMN reminded_for DATE NULL' },
   { table: 'sessions', name: 'user_id', ddl: 'ADD COLUMN user_id INT NULL' },
@@ -563,6 +580,7 @@ const INDEXES = [
   { table: 'events', name: 'idx_events_user_date', cols: 'user_id, event_date' },
   { table: 'transactions', name: 'idx_tx_user_date', cols: 'user_id, tx_date' },
   { table: 'transactions', name: 'idx_tx_user_type_date', cols: 'user_id, type, tx_date' },
+  { table: 'transactions', name: 'idx_tx_recurring', cols: 'recurring_id, tx_date' },
   { table: 'health_logs', name: 'idx_health_user_date', cols: 'user_id, log_date' },
   { table: 'medical_appointments', name: 'idx_appt_user_date', cols: 'user_id, appt_date' },
   { table: 'module_items', name: 'idx_mi_user_module_date', cols: 'user_id, module, item_date' },

@@ -17,7 +17,7 @@
       if (!d.ok) { cur = null; sum.textContent = d.error; ok.classList.add('hidden'); cat.classList.add('hidden'); return; }
       cur = d; ok.classList.remove('hidden'); cat.classList.remove('hidden');
       cat.innerHTML = ''; d.categories[d.type].forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c; if (c === d.category) o.selected = true; cat.appendChild(o); });
-      sum.textContent = (d.type === 'ingreso' ? 'Ingreso ' : 'Gasto ') + money(d.amount) + ' · ' + fmtDate(d.date) + ' · ' + d.description;
+      sum.textContent = (d.type === 'ingreso' ? 'Ingreso ' : 'Gasto ') + money(d.amount) + ' · ' + fmtDate(d.date) + ' · ' + d.description + (d.monthly ? ' · se repetirá cada mes' : '');
     }).catch(function () {});
   }
   function save() {
@@ -27,7 +27,7 @@
       .then(function (r) { return r.json(); }).then(function (d) {
         ok.disabled = false;
         if (!d.ok) { msg.textContent = d.error || 'No se pudo guardar.'; return; }
-        msg.textContent = (d.type === 'ingreso' ? 'Ingreso anotado: ' : 'Gasto anotado: ') + money(d.amount) + ' en ' + d.category + '.';
+        msg.textContent = (d.type === 'ingreso' ? 'Ingreso anotado: ' : 'Gasto anotado: ') + money(d.amount) + ' en ' + d.category + '.' + (d.monthly ? ' Se repetirá solo cada mes.' : '');
         q.value = ''; last = ''; hide(); q.focus();
       }).catch(function () { ok.disabled = false; msg.textContent = 'No se pudo guardar. Revisa tu conexión.'; });
   }

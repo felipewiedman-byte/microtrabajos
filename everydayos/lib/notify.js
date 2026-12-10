@@ -400,6 +400,7 @@ function startScheduler() {
       runJob('facturas', processDueDues);
       runJob('resumen semanal', processWeeklyDigest);
       runJob('sugerencias', processCoachDigest);
+      runJob('fijos', () => require('./recurring').processRecurring(db, require('./dues').localToday()));
     }
   }, 60 * 1000);
 }

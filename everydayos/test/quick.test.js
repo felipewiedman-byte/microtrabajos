@@ -19,6 +19,8 @@ t('categoría desconocida se marca para que el usuario elija', () => eq('xyz 500
 t('sin monto no inventa nada', () => { assert.strictEqual(p('hola', T).ok, false); assert.strictEqual(p('', T).ok, false); assert.strictEqual(p('almuerzo', T).ok, false); });
 t('un monto absurdo se rechaza', () => assert.strictEqual(p('compra 99999999999999', T).ok, false));
 t('una fecha futura se ignora (queda hoy)', () => eq('cine 30/12 20 mil', { amount: 20000, date: T }));
+t('"todos los meses" marca el movimiento como fijo y no ensucia la descripción', () => eq('arriendo 800 mil todos los meses', { amount: 800000, category: 'Arriendo', monthly: true, description: 'Arriendo' }));
+t('sin esa frase no es fijo', () => eq('almuerzo 18 mil', { monthly: false }));
 t('texto largo o raro no rompe', () => { const r = p('x'.repeat(500) + ' 100', T); assert.ok(r.ok === true || r.ok === false); });
 console.log(fail ? `\n${fail} FAIL` : '\nCaptura rápida: todo en orden');
 process.exit(fail ? 1 : 0);

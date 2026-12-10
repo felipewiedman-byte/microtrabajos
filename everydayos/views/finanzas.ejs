@@ -130,6 +130,34 @@
   </div>
 
   <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
+    <h3 class="font-bold text-[14.5px]">Fijos del mes</h3>
+    <p class="nx-formintro">Sueldo, arriendo, suscripciones: se anotan solos cada mes, el día que elijas. Así no tienes que acordarte.</p>
+    <% const _fx = typeof fixedRows !== 'undefined' ? fixedRows : []; if (_fx.length) { %>
+    <div class="mb-3">
+      <% _fx.forEach(function (f) { %>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 border-b border-slate-100 last:border-0 <%= f.active ? '' : 'opacity-60' %>">
+        <span class="w-8 h-8 rounded-lg flex items-center justify-center text-sm shrink-0 <%= f.type === 'ingreso' ? 'bg-blue-50 text-blue-600' : 'bg-violet-50 text-violet-600' %>"><%= f.type === 'ingreso' ? '↑' : '↓' %></span>
+        <div class="flex-1 min-w-[9rem]"><p class="text-[13px] font-semibold truncate"><%= f.description || f.category %></p><p class="text-[11px] text-slate-400"><%= f.category %> · el día <%= f.day_of_month %> de cada mes<%= f.active ? '' : ' · en pausa' %></p></div>
+        <p class="text-[13.5px] font-bold <%= f.type === 'ingreso' ? 'text-blue-600' : 'text-violet-600' %>"><%= f.type === 'ingreso' ? '+' : '-' %>$<%= Number(f.amount).toLocaleString('es-CO') %></p>
+        <div class="flex items-center gap-1 w-full sm:w-auto justify-end">
+          <form method="post" action="/finanzas/fijos/<%= f.id %>/toggle"><button class="text-[11.5px] text-slate-500 hover:bg-slate-100 font-semibold px-2 py-1 rounded" type="submit"><%= f.active ? 'Pausar' : 'Reanudar' %></button></form>
+          <form method="post" action="/finanzas/fijos/<%= f.id %>/delete"><button class="text-[11.5px] text-slate-400 hover:text-rose-600 font-semibold px-2 py-1" type="submit">Eliminar</button></form>
+        </div>
+      </div>
+      <% }); %>
+    </div>
+    <% } %>
+    <form method="post" action="/finanzas/fijos" class="bg-slate-50 rounded-xl p-3 grid grid-cols-2 lg:grid-cols-6 gap-2.5">
+      <select name="type" aria-label="Tipo" class="rounded-lg border border-slate-200 px-2.5 py-2 text-[13px]"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select>
+      <input type="number" step="0.01" min="0" name="amount" placeholder="Monto" required aria-label="Monto" class="rounded-lg border border-slate-200 px-2.5 py-2 text-[13px]">
+      <input type="text" name="category" placeholder="Categoría (ej: Arriendo)" required aria-label="Categoría" class="rounded-lg border border-slate-200 px-2.5 py-2 text-[13px]">
+      <input type="text" name="description" placeholder="Detalle (opcional)" aria-label="Detalle" class="rounded-lg border border-slate-200 px-2.5 py-2 text-[13px]">
+      <input type="number" min="1" max="31" name="day" placeholder="Día del mes" required aria-label="Día del mes" class="rounded-lg border border-slate-200 px-2.5 py-2 text-[13px]">
+      <button class="bg-[#246bfd] hover:bg-[#1455d9] text-white font-bold text-[12.5px] px-4 py-2 rounded-lg" type="submit">Agregar fijo</button>
+    </form>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d2">
     <div class="flex items-center gap-2.5 mb-4">
       <span class="w-8 h-8 rounded-xl flex items-center justify-center shadow-md" style="background:linear-gradient(135deg,#1e3a8a,#334155)">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5" stroke="#fff" stroke-width="1.6"/></svg>
@@ -177,7 +205,7 @@
         <span class="w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0 <%= t.type === 'ingreso' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600' %>"><%= t.type === 'ingreso' ? '↑' : '↓' %></span>
         <div class="flex-1 min-w-0">
           <p class="text-[13.5px] font-semibold truncate"><%= t.description || t.category %></p>
-          <p class="mt-0.5 text-[11px] text-slate-400"><%= t.category %> · <%= new Date(t.tx_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %></p>
+          <p class="mt-0.5 text-[11px] text-slate-400"><%= t.category %> · <%= new Date(t.tx_date).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) %><%= t.recurring_id ? ' · automático' : '' %></p>
         </div>
         <p class="text-[14.5px] font-bold <%= t.type === 'ingreso' ? 'text-emerald-600' : 'text-rose-600' %>"><%= t.type === 'ingreso' ? '+' : '-' %>$<%= Number(t.amount).toLocaleString('es-CO') %></p>
         <form method="post" action="/finanzas/<%= t.id %>/delete"><button class="text-[12px] text-slate-400 hover:text-rose-600 font-semibold px-2" type="submit">Eliminar</button></form>

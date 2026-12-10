@@ -15,6 +15,7 @@ const DATE_WORDS = [
   [/\bayer\b/i, -1],
   [/\bhoy\b/i, 0],
 ];
+const MONTHLY_RE = /\b(todos los meses|cada mes|mensual(?:mente)?|fijo)\b/i;
 const AGO_RE = /\bhace\s+(\d{1,2})\s+d[ií]as?\b/i;
 
 const INCOME_RE = /\b(ingreso|ingres[eé]|recib[ií]|cobr[eé]|me pagaron|me pag[oó]|me consignaron|me depositaron|me giraron|salario|sueldo|n[oó]mina|quincena|vend[ií]|gan[eé]|honorarios|comisi[oó]n|reembolso|bono)\b/i;
@@ -64,6 +65,8 @@ function parseQuick(input, today) {
   if (original.length < 2) return { ok: false, error: 'Escribe algo como: almuerzo 18 mil' };
   let rest = original;
   let date = today, removed = [];
+  const monthly = MONTHLY_RE.test(rest);
+  if (monthly) rest = rest.replace(MONTHLY_RE, ' ');
 
   // Fecha: palabras ("ayer", "hace 3 días") o dd/mm. Se quita del texto para no confundirla con el monto.
   const ago = AGO_RE.exec(rest);
@@ -100,7 +103,7 @@ function parseQuick(input, today) {
   rest = rest.replace(best.text, ' ');
 
   const type = INCOME_RE.test(original) ? 'ingreso' : 'gasto';
-  const tn = norm(original.replace(best.text, ' '));
+  const tn = norm(original.replace(best.text, ' ').replace(MONTHLY_RE, ' '));
   const { category, guessed } = type === 'ingreso' ? pickCategory(tn, INCOME_CATS, 'Otros ingresos') : pickCategory(tn, EXPENSE_CATS, 'Otros');
 
   // Descripción: lo que queda, sin muletillas del inicio ("gasté", "pagué", "en", "de").
@@ -108,7 +111,7 @@ function parseQuick(input, today) {
   for (let i = 0; i < 3; i++) desc = desc.replace(/^(gast[eé]|pagu[eé]|compr[eé]|recib[ií]|cobr[eé]|me pagaron|en|de|por|un|una|el|la)\s+/i, '');
   desc = desc.replace(/\s+(en|de|por)$/i, '').trim();
   if (desc) desc = desc.charAt(0).toUpperCase() + desc.slice(1);
-  return { ok: true, type, amount: best.v, category, description: (desc || category).slice(0, 255), date, guessed };
+  return { ok: true, type, amount: best.v, category, description: (desc || category).slice(0, 255), date, guessed, monthly };
 }
 
 module.exports = { parseQuick, CATEGORIES };
