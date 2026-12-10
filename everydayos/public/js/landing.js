@@ -9,17 +9,22 @@
     setTimeout(function () { rv.forEach(function (n) { n.classList.add('in'); }); }, 3500);
   } else rv.forEach(function (n) { n.classList.add('in'); });
   // Pestañas de módulos (teclado: flechas)
+  var ai = 0;
   var tabs = [].slice.call(document.querySelectorAll('.tab'));
   function show(t) {
+    ai = tabs.indexOf(t);
     tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b === t)); b.tabIndex = b === t ? 0 : -1; });
     document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + t.dataset.t); });
   }
+  var auto = true, sec = document.getElementById('modulos'), vis = false;
+  if ('IntersectionObserver' in window && sec) new IntersectionObserver(function (e) { vis = e[0].isIntersecting; }).observe(sec);
+  setInterval(function () { if (auto && vis && !document.hidden) { ai = (ai + 1) % tabs.length; show(tabs[ai]); } }, 5500);
   tabs.forEach(function (b, i) {
     b.tabIndex = i ? -1 : 0;
-    b.addEventListener('click', function () { show(b); });
+    b.addEventListener('click', function () { auto = false; show(b); });
     b.addEventListener('keydown', function (e) {
       var n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!n) return;
-      var t = tabs[(i + n + tabs.length) % tabs.length]; t.focus(); show(t); e.preventDefault();
+      auto = false; var t = tabs[(i + n + tabs.length) % tabs.length]; t.focus(); show(t); e.preventDefault();
     });
   });
   // Tablero de ejemplo: contadores y tareas que se completan en bucle
