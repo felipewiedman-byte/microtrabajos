@@ -23,11 +23,20 @@ function send(res, st) {
   // Tamaños elegidos en el admin (Páginas → Página de bienvenida), siempre dentro de un rango razonable.
   const px = (k, d, lo, hi) => { const n = parseInt(st[k], 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
   const sizes = `--bvl:${px('bv_logo', 30, 16, 120)}px;--bvlife:${px('bv_life', 30, 16, 120)}px;--bvt:${px('bv_title', 60, 28, 120)}px;--bvp:${px('bv_text', 17, 12, 28)}px`;
-  if (!memo || memo.m !== m || memo.logo !== logo || memo.life !== life || memo.sizes !== sizes) {
-    let html = fs.readFileSync(FILE, 'utf8').replace('</head>', `<style>:root{${sizes}}</style>\n</head>`);
+  // Vista previa al compartir (WhatsApp, Facebook, X): usa la imagen SEO del admin (Ajustes → SEO).
+  const base = String(res.locals.baseUrl || '').replace(/\/$/, '');
+  const img = base && /^[\w.-]+$/.test(st.seo_image || '') ? `${base}/m/${st.seo_image}` : '';
+  if (!memo || memo.m !== m || memo.img !== img || memo.logo !== logo || memo.life !== life || memo.sizes !== sizes) {
+    let html = fs.readFileSync(FILE, 'utf8');
+    const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const ttl = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || 'Cloubly', dsc = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
+    const og = `<meta property="og:type" content="website"><meta property="og:locale" content="es_LA"><meta property="og:site_name" content="Cloubly"><meta property="og:title" content="${ttl}"><meta property="og:description" content="${dsc}">` +
+      (base ? `<link rel="canonical" href="${esc(base)}/"><meta property="og:url" content="${esc(base)}/">` : '') +
+      (img ? `<meta property="og:image" content="${esc(img)}"><meta property="og:image:alt" content="Cloubly y Cloubly Life"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(img)}">` : '<meta name="twitter:card" content="summary">');
+    html = html.replace('</head>', `${og}<style>:root{${sizes}}</style>\n</head>`);
     if (logo && /^[\w.-]+$/.test(logo)) html = html.replace('id="logo"', `id="logo" data-src="/m/${logo}" data-w="${white}"`);
     if (life) html = html.replace('id="logo-life"', `id="logo-life" data-src="${life}"`);
-    memo = { m, logo, life, sizes, html, origin: life ? new URL(life).origin : '' };
+    memo = { m, logo, life, sizes, img, html, origin: life ? new URL(life).origin : '' };
   }
   // El logo de Life vive en otro sitio: solo esa dirección se agrega a las imágenes permitidas de esta página.
   const csp = res.get('Content-Security-Policy');
