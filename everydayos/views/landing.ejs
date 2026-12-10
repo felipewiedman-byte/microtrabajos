@@ -23,12 +23,17 @@
 </div></header>
 
 <main id="contenido">
+<% const _pl = typeof planLim !== 'undefined' ? planLim : { tasks: 7, habits: 2, goals: 1 }; const _pp = typeof planPrice !== 'undefined' ? planPrice : '11.990'; %>
 <section class="hero"><span class="blob b1"></span><span class="blob b2"></span>
 <div class="wrap hero-grid"><div class="hero-l">
   <span class="eyebrow"><i class="dot"></i> Tu vida organizada · En vivo</span>
   <h1>Tu vida entera, <em>en un solo lugar.</em></h1>
   <p class="lead">Anota un gasto en una línea; tareas, citas, hábitos y metas viven en un panel que te dice qué hacer ahora.</p>
   <div class="hero-cta"><a class="btn btn-p btn-lg" href="/register">Empezar gratis</a><a class="btn btn-g btn-lg" href="#panel">Ver el panel</a></div>
+<div class="hero-plans" aria-label="Planes">
+  <a class="hp" href="#planes"><span class="hp-n">Gratis</span><strong>$0</strong><span class="hp-d"><%= _pl.tasks %> tareas, <%= _pl.habits %> hábitos, <%= _pl.goals %> meta</span></a>
+  <a class="hp hp-pro" href="#planes"><span class="hp-n">Life Pro</span><strong>$<%= _pp %> <small>COP por mes</small></strong><span class="hp-d">Sin límites y todas las secciones</span></a>
+</div>
   <div class="hero-note"><span>Sin tarjeta de crédito</span><span>Celular y computador</span><span>Ingreso con Google</span></div>
 </div><div class="stage" aria-hidden="true">
   <div class="sm"><div class="sm-h"><div><small>Jueves 10 de diciembre</small><strong>Tu día, ordenado</strong></div><span class="dl up" id="sCount">1 de 4 listo</span></div>
@@ -38,7 +43,8 @@
   <div class="fl f1"><span class="fi" style="background:#e3f8ee;color:#047857"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 8l2 4-2 4-2-4z"/></svg></span><div><small>Tu siguiente mejor paso</small><strong>Paga la luz antes de mañana</strong></div></div>
   <div class="fl f2"><div class="mini"><i style="--h:55;--c:#5b9bff"></i><i style="--h:80;--c:#a78bfa"></i><i style="--h:100;--c:#34d399"></i><i style="--h:70;--c:#fbbf24"></i><i style="--h:90;--c:#22d3ee"></i></div><div><small>Esta semana</small><strong>6 de 7 hábitos</strong></div></div>
   <div class="fl f3"><div class="rg" style="--p:64"><b>64%</b></div><div><small>Fondo de emergencia</small><strong>$ 9.650 ahorrados</strong></div></div>
-</div></div></section>
+</div></div>
+</section>
 <section class="showcase" id="panel"><div class="wrap"><div class="sec-h rv"><span class="k">Tu panel</span><h2>Todo tu día, de un vistazo</h2><p>Dinero, tareas, hábitos y metas con gráficas que se actualizan con tus registros.</p></div><div class="dash" aria-hidden="true">
   <div class="dash-top"><i></i><i></i><i></i><b>Mi espacio · Diciembre</b><span class="dchip">Datos de ejemplo</span></div>
   <div class="dgrid">
@@ -64,7 +70,6 @@
 </div></div>
 
 <div class="mq" aria-hidden="true"><div class="mq-t"><span style="--c:#246bfd"><i></i>Tareas</span><span style="--c:#06b6d4"><i></i>Calendario</span><span style="--c:#7c5cff"><i></i>Finanzas</span><span style="--c:#10b981"><i></i>Ahorro</span><span style="--c:#10b981"><i></i>Hábitos</span><span style="--c:#ef4444"><i></i>Salud</span><span style="--c:#f59e0b"><i></i>Alimentación</span><span style="--c:#f59e0b"><i></i>Estudios</span><span style="--c:#246bfd"><i></i>Proyectos</span><span style="--c:#7c5cff"><i></i>Documentos</span><span style="--c:#ef4444"><i></i>Familia</span><span style="--c:#06b6d4"><i></i>Facturas</span><span style="--c:#246bfd"><i></i>Tareas</span><span style="--c:#06b6d4"><i></i>Calendario</span><span style="--c:#7c5cff"><i></i>Finanzas</span><span style="--c:#10b981"><i></i>Ahorro</span><span style="--c:#10b981"><i></i>Hábitos</span><span style="--c:#ef4444"><i></i>Salud</span><span style="--c:#f59e0b"><i></i>Alimentación</span><span style="--c:#f59e0b"><i></i>Estudios</span><span style="--c:#246bfd"><i></i>Proyectos</span><span style="--c:#7c5cff"><i></i>Documentos</span><span style="--c:#ef4444"><i></i>Familia</span><span style="--c:#06b6d4"><i></i>Facturas</span></div></div>
-<% const _pl = typeof planLim !== 'undefined' ? planLim : { tasks: 7, habits: 2, goals: 1 }; const _pp = typeof planPrice !== 'undefined' ? planPrice : '11.990'; %>
 <section id="planes"><div class="wrap">
   <div class="sec-h rv"><span class="k">Planes</span><h2>Empieza gratis, crece cuando quieras</h2><p>Sin tarjeta para empezar. Pasa a Pro cuando necesites más.</p></div>
   <div class="plans">

@@ -244,3 +244,12 @@ footer nav{margin-left:auto;display:flex;gap:20px}footer a:hover{color:#fff}
 .plan li{display:flex;gap:9px;align-items:flex-start;line-height:1.4}.plan li svg{flex:none;margin-top:2px}
 .btn-g2{background:#eef3ff;color:#1e3a8a;border:1px solid #d3e0fb}.btn-g2:hover{background:#dde8ff}
 @media (max-width:760px){.plans{grid-template-columns:1fr}}
+
+.hero-plans{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px;margin:22px 0 0}
+.hp{display:flex;flex-direction:column;gap:2px;padding:11px 14px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#fff;transition:background-color .2s}
+.hp:hover{background:rgba(255,255,255,.14)}
+.hp-pro{background:rgba(36,107,253,.28);border-color:rgba(120,160,255,.5)}.hp-pro:hover{background:rgba(36,107,253,.4)}
+.hp-n{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#a9bbea}
+.hp strong{font-size:20px;letter-spacing:-.02em}.hp strong small{font-size:12px;font-weight:600;opacity:.7}
+.hp-d{font-size:12.5px;color:#c3d0f2;line-height:1.4}
+@media (max-width:640px){.hero-plans{grid-template-columns:1fr}}
