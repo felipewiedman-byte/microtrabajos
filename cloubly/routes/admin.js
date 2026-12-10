@@ -319,10 +319,7 @@ r.post('/marca', brandUp, U.csrfMultipart, async (req, res, next) => {
 });
 
 // ---------- Páginas y secciones ----------
-r.get('/paginas', (req, res) => V(res, 'pages', { title: 'Páginas', tab: 'paginas', rows: Pages.list(), builtin: Pages.BUILTIN, dualOn: Pages.dualOn() }));
-r.post('/paginas/portada-doble', (req, res, next) => {
-  try { const on = Pages.toggleDual(); req.flash('ok', on ? 'Portada doble activada: ya se ve en la página principal.' : 'Portada doble desactivada.'); res.redirect('/admin/paginas'); } catch (e) { next(e); }
-});
+r.get('/paginas', (req, res) => V(res, 'pages', { title: 'Páginas', tab: 'paginas', rows: Pages.list(), builtin: Pages.BUILTIN }));
 r.post('/paginas', (req, res, next) => {
   try {
     const slug = String(req.body.slug || '').toLowerCase().trim().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 40), title = U.clean(req.body.title, 80);

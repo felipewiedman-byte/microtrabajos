@@ -13,11 +13,6 @@ const TYPES = {
     ['pill', 'Etiqueta superior', 'text'], ['title', 'Título', 'text'], ['hl', 'Parte destacada del título', 'text'], ['lead', 'Texto de apoyo', 'textarea'],
     ['buttons', 'Botones', 'lines', BTN_HINT], ['checks', 'Puntos de confianza (uno por línea)', 'lines'], ['showPrice', 'Mostrar “Planes desde $X al mes”', 'check'],
     ['visual', 'Imagen de la derecha', 'select', [['app', 'Capturas de la app'], ['upload', 'Mi propia imagen'], ['', 'Ninguna']]], ['image', 'Mi propia imagen', 'image']] },
-  dual: { label: 'Portada doble (dos productos)', fields: [
-    ['mid', 'Texto central', 'text', 'Ej.: ¿Qué quieres hacer hoy?'],
-    ['lkicker', 'Izquierda: etiqueta', 'text'], ['ltitle', 'Izquierda: título', 'text'], ['ltext', 'Izquierda: texto', 'textarea'], ['lbtn', 'Izquierda: botón (Texto | enlace)', 'text'], ['lchip', 'Izquierda: etiqueta flotante', 'text'],
-    ['rkicker', 'Derecha: etiqueta', 'text'], ['rtitle', 'Derecha: título', 'text'], ['rtext', 'Derecha: texto', 'textarea'], ['rbtn', 'Derecha: botón (Texto | enlace)', 'text'], ['rchip', 'Derecha: etiqueta flotante', 'text'],
-    ['ritems', 'Derecha: lista de ejemplo (Hora | Texto | color en #hex)', 'lines'], ['anchor', 'Ancla para el menú (opcional)', 'text']] },
   strip: { label: 'Franja de canales', fields: [['label', 'Texto', 'text'], ['items', 'Elementos (icono | texto)', 'lines', 'Iconos: ' + ICONS], ...common] },
   steps: { label: 'Pasos numerados', fields: [['kicker', 'Etiqueta', 'text'], ['title', 'Título', 'text'], ['sub', 'Subtítulo', 'text'], ['items', 'Pasos (Título | Texto)', 'lines'], ...common] },
   features: { label: 'Tarjetas de funciones', fields: [['kicker', 'Etiqueta', 'text'], ['title', 'Título', 'text'], ['sub', 'Subtítulo', 'text'], ['items', 'Tarjetas (icono | Título | Texto)', 'lines', 'Iconos: ' + ICONS], ...common] },
