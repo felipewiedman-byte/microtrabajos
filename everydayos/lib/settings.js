@@ -4,6 +4,7 @@ const secrets = require('./secrets');
 const DEFAULTS = {
   site_name: 'NEXORA',
   logo_url: '',
+  logo_wide_url: '',
   favicon_url: '',
   seo_title: 'NEXORA — Tu vida organizada en un solo lugar',
   seo_description: 'Tareas, calendario, finanzas, hábitos, alimentación y más en una sola app.',
@@ -53,7 +54,7 @@ async function getAllSettings() {
 // Lista blanca de lo que una vista puede ver (marca, SEO, logos y la llave pública de avisos push).
 // Contraseñas, tokens y llaves privadas NUNCA llegan a las vistas: las rutas que las necesitan
 // (pagos, correo) llaman a getAllSettings() directamente.
-const PUBLIC_KEYS = ['site_name', 'logo_url', 'favicon_url', 'seo_title', 'seo_description', 'seo_keywords', 'seo_image', 'brand_color', 'vapid_public_key', 'google_on'];
+const PUBLIC_KEYS = ['site_name', 'logo_url', 'logo_wide_url', 'favicon_url', 'seo_title', 'seo_description', 'seo_keywords', 'seo_image', 'brand_color', 'vapid_public_key', 'google_on'];
 async function getPublicSettings() {
   const all = await getAllSettings();
   const out = {};

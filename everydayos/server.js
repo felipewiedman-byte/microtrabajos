@@ -131,6 +131,11 @@ app.use(brand.middleware());
 
 app.get(['/privacidad', '/terminos'], (req, res) => res.render('legal', { kind: req.path.slice(1) }));
 app.get('/', (req, res) => (req.session.userId ? res.redirect('/dashboard') : res.render('landing')));
+// Datos públicos de la marca (nombre y logos) para que otros sitios del dueño (la pantalla de bienvenida de Cloubly) muestren el logo configurado aquí.
+app.get('/api/marca', (req, res) => {
+  const ss = res.locals.siteSettings || {};
+  res.set('Cache-Control', 'public, max-age=300').json({ name: ss.site_name || '', logo: ss.logo_url || '', logo_wide: ss.logo_wide_url || '' });
+});
 
 // Inicia sesión con un identificador NUEVO (evita la fijación de sesión) conservando el aviso pendiente.
 function signIn(req, userId) {

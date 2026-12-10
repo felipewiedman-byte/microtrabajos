@@ -19,8 +19,8 @@ a{color:inherit;text-decoration:none}
 
 /* Fondo estático: sin animaciones en las capas grandes (así no puede parpadear) */
 .side{position:fixed;inset:0;display:block}
-.r{background:linear-gradient(160deg,#0b1f4d,#1d4fd1 65%,#5b36e0)}
-.l{background:linear-gradient(160deg,#064e47,#0f766e 55%,#14a094);clip-path:polygon(0 0,57% 0,43% 100%,0 100%)}
+.r{background:linear-gradient(160deg,#0a2a99,#0047d9 55%,#5b36e0)}
+.l{background:linear-gradient(160deg,#055c52,#00725f 55%,#00927f);clip-path:polygon(0 0,57% 0,43% 100%,0 100%)}
 .in{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:80px 0 70px}
 .l .in{left:6vw;width:36vw}
 .r .in{left:calc(50% + 13vw);right:5vw}
@@ -33,9 +33,7 @@ h2{font-size:clamp(36px,6vw,88px);line-height:1.02;font-weight:700;letter-spacin
 .r:hover .go{background:#1639a8;color:#fff;gap:16px}
 .go svg{width:18px;height:18px}
 
-.top{position:fixed;z-index:3;top:0;left:0;right:0;display:flex;justify-content:center;padding:22px;pointer-events:none}
-.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:24px;letter-spacing:-.02em}
-.logo svg{width:34px;height:34px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:28px;letter-spacing:-.02em}.logo svg{width:38px;height:38px}.logo img{height:42px;width:auto;max-width:250px;display:block}.logo small{font-size:.62em;font-weight:400;letter-spacing:.05em;margin:6px 0 0 6px;opacity:.95}
 .mid{position:fixed;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#0b1220;border-radius:999px;padding:13px 22px;font-weight:700;font-size:15px;box-shadow:0 24px 50px -14px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none}
 .foot{position:fixed;z-index:3;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:16px 26px;font-size:13px;font-weight:500}
 .foot a{opacity:.85}.foot a:hover{opacity:1;text-decoration:underline}
@@ -43,7 +41,7 @@ h2{font-size:clamp(36px,6vw,88px);line-height:1.02;font-weight:700;letter-spacin
 
 /* Única animación: los textos entran una vez al abrir la página */
 .in>*{animation:rise .7s both}
-.in>*:nth-child(2){animation-delay:.08s}.in>*:nth-child(3){animation-delay:.16s}.in>*:nth-child(4){animation-delay:.24s}
+.in>*:nth-child(2){animation-delay:.07s}.in>*:nth-child(3){animation-delay:.14s}.in>*:nth-child(4){animation-delay:.21s}.in>*:nth-child(5){animation-delay:.28s}
 @keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 
 @media (max-width:860px){
@@ -55,7 +53,7 @@ h2{font-size:clamp(36px,6vw,88px);line-height:1.02;font-weight:700;letter-spacin
   .foot{justify-content:center;padding:12px 18px;font-size:12px}.foot .c{gap:14px}.foot .sitio{display:none}
   .go{padding:12px 20px;font-size:15px}
 }
-@media (max-width:860px){.logo img{height:30px!important}.top{padding:16px}.logo svg{width:28px;height:28px}.logo{font-size:21px}}
+@media (max-width:860px){.logo img{height:30px}.logo svg{width:28px;height:28px}.logo{font-size:21px}}
 @media (max-width:860px) and (max-height:720px){
   .l .in{padding:56px 0 22px;gap:8px}.r .in{padding:36px 0 48px;gap:8px}
   h2{font-size:clamp(26px,7.5vw,36px)}.k{font-size:11px}
@@ -70,9 +68,9 @@ h2{font-size:clamp(36px,6vw,88px);line-height:1.02;font-weight:700;letter-spacin
 </style>
 </head>
 <body>
-<div class="top" aria-hidden="true"><span class="logo" id="logo"><svg viewBox="0 0 40 40" fill="none"><path d="M12 29a7 7 0 01-.8-13.9A9 9 0 0128.6 13 7.5 7.5 0 0128 29H12z" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>cloubly</span></div>
 <a class="side r" href="https://life.cloubly.com/register" aria-label="Cloubly Life: organizar mi vida">
   <div class="in">
+    <span class="logo" id="logo-life"><svg viewBox="0 0 40 40" fill="none"><path d="M12 29a7 7 0 01-.8-13.9A9 9 0 0128.6 13 7.5 7.5 0 0128 29H12z" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>cloubly<small>LIFE</small></span>
     <span class="k">Para tu vida</span>
     <h2>Ordena<br>tu día</h2>
     <p class="sub">Tareas, dinero, hábitos y salud en un solo panel que te dice qué hacer hoy.</p>
@@ -81,6 +79,7 @@ h2{font-size:clamp(36px,6vw,88px);line-height:1.02;font-weight:700;letter-spacin
 </a>
 <a class="side l" href="/registro" aria-label="Cloubly: crear mi tienda">
   <div class="in">
+    <span class="logo" id="logo"><svg viewBox="0 0 40 40" fill="none"><path d="M12 29a7 7 0 01-.8-13.9A9 9 0 0128.6 13 7.5 7.5 0 0128 29H12z" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>cloubly</span>
     <span class="k">Para tu negocio</span>
     <h2>Vende por<br>internet</h2>
     <p class="sub">Tu tienda con enlace propio, pedidos y citas directo a tu WhatsApp. Lista en minutos.</p>
@@ -89,6 +88,6 @@ h2{font-size:clamp(36px,6vw,88px);line-height:1.02;font-weight:700;letter-spacin
 </a>
 <div class="mid" aria-hidden="true">¿Qué quieres hacer hoy?</div>
 <div class="foot"><a class="sitio" href="/?sitio=1">Ver la web de Cloubly</a><span class="c"><a href="/ingresar">Ya tengo tienda · Ingresar</a><a href="https://life.cloubly.com/login">Ya uso Life · Entrar</a></span><span></span></div>
-<script src="/static/js/bienvenida.js?v=3" defer></script>
+<script src="/static/js/bienvenida.js?v=5" defer></script>
 </body>
 </html>

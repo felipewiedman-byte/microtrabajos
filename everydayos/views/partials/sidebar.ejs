@@ -4,6 +4,9 @@
     const _siteName = _ss.site_name || 'NEXORA';
   %>
   <div class="flex items-center gap-2.5 px-2.5 mb-7">
+    <% if (_ss.logo_wide_url) { %>
+      <img src="<%= _ss.logo_wide_url %>" alt="<%= _siteName %>" style="height:30px;width:auto;max-width:170px">
+    <% } else { %>
     <% if (_ss.logo_url) { %>
       <img src="<%= _ss.logo_url %>" alt="<%= _siteName %>" class="w-8 h-8 rounded-full shrink-0 object-cover">
     <% } else { %>
@@ -13,6 +16,7 @@
       <p class="font-extrabold text-[16px] text-white tracking-tight"><%= _siteName %><span class="text-indigo-400">.</span></p>
       <p class="text-[9.5px] text-[#8795bf] font-medium -mt-0.5">Your life. One place.</p>
     </div>
+    <% } %>
   </div>
 
   <nav class="nx-sidenav flex flex-col gap-0.5 flex-1 overflow-y-auto overflow-x-hidden">

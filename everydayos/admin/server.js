@@ -198,6 +198,7 @@ app.get('/ajustes', requireAdminAuth, async (req, res, next) => {
 });
 const ajustesUpload = upload.fields([
   { name: 'logo_file', maxCount: 1 },
+  { name: 'logo_wide_file', maxCount: 1 },
   { name: 'favicon_file', maxCount: 1 },
   { name: 'seo_image_file', maxCount: 1 },
 ]);
@@ -205,8 +206,9 @@ const ajustesUpload = upload.fields([
 app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => {
   try {
     const files = req.files || {};
-    const [logoUrl, faviconUrl, seoImageUrl] = await Promise.all([
+    const [logoUrl, logoWideUrl, faviconUrl, seoImageUrl] = await Promise.all([
       resolveUploadedUrl(files.logo_file && files.logo_file[0], req.body.logo_url),
+      resolveUploadedUrl(files.logo_wide_file && files.logo_wide_file[0], req.body.logo_wide_url),
       resolveUploadedUrl(files.favicon_file && files.favicon_file[0], req.body.favicon_url),
       resolveUploadedUrl(files.seo_image_file && files.seo_image_file[0], req.body.seo_image),
     ]);
@@ -217,6 +219,7 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
       site_name: require('../lib/brand').clean(req.body.site_name),
       mail_from_name: require('../lib/brand').clean(req.body.mail_from_name),
       logo_url: logoUrl || '',
+      logo_wide_url: logoWideUrl || '',
       favicon_url: faviconUrl || '',
       seo_title: req.body.seo_title || '',
       seo_description: req.body.seo_description || '',

@@ -26,6 +26,13 @@
           <input type="text" name="logo_url" value="<%= settings.logo_url %>" placeholder="O pega una URL" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[11.5px]">
         </div>
         <div class="sm:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Logo completo (horizontal, con el nombre)</label>
+          <% if (settings.logo_wide_url) { %><img src="<%= settings.logo_wide_url %>" style="height:40px;width:auto;max-width:240px;background:#0b1220;padding:6px 10px;border-radius:8px" class="mb-1.5"><% } %>
+          <input type="file" name="logo_wide_file" accept="image/*" class="w-full text-[12px] mb-1">
+          <input type="text" name="logo_wide_url" value="<%= settings.logo_wide_url %>" placeholder="O pega una URL" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[11.5px]">
+          <p class="text-[11.5px] text-slate-400 mt-1">Es el logo que se muestra en la portada, el ingreso, el registro, el menú y en la pantalla de bienvenida de Cloubly. Si lo dejas vacío se usa el ícono redondo de arriba. Para que se vea sobre fondos oscuros, sube la versión blanca.</p>
+        </div>
+        <div class="sm:col-span-2">
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Favicon (ícono del navegador)</label>
           <% if (settings.favicon_url) { %><img src="<%= settings.favicon_url %>" class="h-8 w-8 object-cover rounded mb-1.5 border border-slate-200"><% } %>
           <input type="file" name="favicon_file" accept="image/*" class="w-full text-[12px] mb-1">
