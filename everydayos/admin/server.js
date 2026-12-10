@@ -220,6 +220,7 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
       mail_from_name: require('../lib/brand').clean(req.body.mail_from_name),
       logo_url: logoUrl || '',
       logo_wide_url: logoWideUrl || '',
+      logo_height: String(Math.min(80, Math.max(16, parseInt(req.body.logo_height, 10) || 0)) || ''),
       favicon_url: faviconUrl || '',
       seo_title: req.body.seo_title || '',
       seo_description: req.body.seo_description || '',

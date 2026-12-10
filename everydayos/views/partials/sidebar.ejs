@@ -5,7 +5,7 @@
   %>
   <div class="flex items-center gap-2.5 px-2.5 mb-7">
     <% if (_ss.logo_wide_url) { %>
-      <img src="<%= _ss.logo_wide_url %>" alt="<%= _siteName %>" style="height:30px;width:auto;max-width:170px">
+      <img src="<%= _ss.logo_wide_url %>" alt="<%= _siteName %>" style="height:<%= _ss.logo_height ? Math.min(_ss.logo_height, 44) : 30 %>px;width:auto;max-width:170px">
     <% } else { %>
     <% if (_ss.logo_url) { %>
       <img src="<%= _ss.logo_url %>" alt="<%= _siteName %>" class="w-8 h-8 rounded-full shrink-0 object-cover">

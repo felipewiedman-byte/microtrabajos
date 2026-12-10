@@ -31,6 +31,8 @@
           <input type="file" name="logo_wide_file" accept="image/*" class="w-full text-[12px] mb-1">
           <input type="text" name="logo_wide_url" value="<%= settings.logo_wide_url %>" placeholder="O pega una URL" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[11.5px]">
           <p class="text-[11.5px] text-slate-400 mt-1">Es el logo que se muestra en la portada, el ingreso, el registro, el menú y en la pantalla de bienvenida de Cloubly. Si lo dejas vacío se usa el ícono redondo de arriba. Para que se vea sobre fondos oscuros, sube la versión blanca.</p>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mt-2 mb-1.5">Tamaño del logo completo (alto en píxeles, entre 16 y 80)</label>
+          <input type="number" name="logo_height" min="16" max="80" value="<%= settings.logo_height %>" placeholder="30" class="w-24 rounded-lg border border-slate-200 px-3 py-2 text-[13px]">
         </div>
         <div class="sm:col-span-2">
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Favicon (ícono del navegador)</label>

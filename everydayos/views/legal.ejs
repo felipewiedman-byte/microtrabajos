@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/css/legal.css?v=<%= typeof assetV !== 'undefined' ? assetV : 2 %>">
 </head>
 <body>
-<header><a href="/"><% if (_ss.logo_wide_url) { %><img src="<%= _ss.logo_wide_url %>" alt="<%= N %>" style="height:28px;width:auto;max-width:190px"><% } else { %><% if (_ss.logo_url) { %><img src="<%= _ss.logo_url %>" alt="" width="28" height="28"><% } %><span><%= N %></span><% } %></a><nav><a href="/login">Entrar</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a></nav></header>
+<header><a href="/"><% if (_ss.logo_wide_url) { %><img src="<%= _ss.logo_wide_url %>" alt="<%= N %>" style="height:<%= _ss.logo_height || 28 %>px;width:auto;max-width:260px"><% } else { %><% if (_ss.logo_url) { %><img src="<%= _ss.logo_url %>" alt="" width="28" height="28"><% } %><span><%= N %></span><% } %></a><nav><a href="/login">Entrar</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a></nav></header>
 <main>
 <% if (priv) { %>
 <h1>Política de privacidad</h1>

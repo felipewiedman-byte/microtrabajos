@@ -20,11 +20,14 @@ function send(res, st) {
   if (Date.now() - lifeAt > 11 * 60 * 1000) refreshLife();
   const logo = st.logo_dark || st.logo_light || '', white = st.logo_dark ? '0' : '1'; // sin logo para fondo oscuro, se tiñe de blanco
   const m = fs.statSync(FILE).mtimeMs;
-  if (!memo || memo.m !== m || memo.logo !== logo || memo.life !== life) {
-    let html = fs.readFileSync(FILE, 'utf8');
+  // Tamaños elegidos en el admin (Páginas → Página de bienvenida), siempre dentro de un rango razonable.
+  const px = (k, d, lo, hi) => { const n = parseInt(st[k], 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  const sizes = `--bvl:${px('bv_logo', 30, 16, 120)}px;--bvlife:${px('bv_life', 30, 16, 120)}px;--bvt:${px('bv_title', 60, 28, 120)}px;--bvp:${px('bv_text', 17, 12, 28)}px`;
+  if (!memo || memo.m !== m || memo.logo !== logo || memo.life !== life || memo.sizes !== sizes) {
+    let html = fs.readFileSync(FILE, 'utf8').replace('</head>', `<style>:root{${sizes}}</style>\n</head>`);
     if (logo && /^[\w.-]+$/.test(logo)) html = html.replace('id="logo"', `id="logo" data-src="/m/${logo}" data-w="${white}"`);
     if (life) html = html.replace('id="logo-life"', `id="logo-life" data-src="${life}"`);
-    memo = { m, logo, life, html, origin: life ? new URL(life).origin : '' };
+    memo = { m, logo, life, sizes, html, origin: life ? new URL(life).origin : '' };
   }
   // El logo de Life vive en otro sitio: solo esa dirección se agrega a las imágenes permitidas de esta página.
   const csp = res.get('Content-Security-Policy');
