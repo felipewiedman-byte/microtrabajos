@@ -1,0 +1,66 @@
+<%
+  const _ss = (typeof siteSettings !== 'undefined' && siteSettings) ? siteSettings : {};
+  const N = _ss.site_name || 'Cloubly Life';
+  const priv = kind === 'privacidad';
+%>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= priv ? 'Política de privacidad' : 'Términos del servicio' %> · <%= N %></title>
+<meta name="description" content="<%= priv ? 'Cómo ' + N + ' recopila, usa y protege tus datos, incluido el ingreso con Google.' : 'Condiciones de uso de ' + N + '.' %>">
+<% if (_ss.favicon_url) { %><link rel="icon" href="<%= _ss.favicon_url %>"><% } %>
+<link rel="stylesheet" href="/css/legal.css?v=<%= typeof assetV !== 'undefined' ? assetV : 2 %>">
+</head>
+<body>
+<header><a href="/"><% if (_ss.logo_url) { %><img src="<%= _ss.logo_url %>" alt="" width="28" height="28"><% } %><span><%= N %></span></a><nav><a href="/login">Entrar</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a></nav></header>
+<main>
+<% if (priv) { %>
+<h1>Política de privacidad</h1>
+<p class="d">Última actualización: diciembre de 2026</p>
+<p><%= N %> (<a href="https://life.cloubly.com">life.cloubly.com</a>) es una aplicación web para organizar tu vida en un solo lugar: tareas, calendario, finanzas personales, hábitos, salud, alimentación, estudios y documentos. Esta política explica qué datos recopilamos, para qué los usamos y qué control tienes sobre ellos.</p>
+<h2>Datos que recopilamos</h2>
+<ul>
+<li><b>Datos de cuenta:</b> nombre, correo electrónico y una contraseña protegida con cifrado irreversible (hash). Si ingresas con Google no recibimos ni guardamos tu contraseña de Google.</li>
+<li><b>Datos que tú escribes:</b> tareas, eventos, movimientos financieros, hábitos, registros de salud y nutrición, notas y documentos que decides guardar.</li>
+<li><b>Datos técnicos mínimos:</b> cookie de sesión para mantenerte conectado y registros de seguridad (por ejemplo, intentos de acceso) para prevenir abusos.</li>
+</ul>
+<h2>Ingreso con Google</h2>
+<p>Si eliges «Continuar con Google», solicitamos únicamente los permisos básicos de identidad (<i>openid</i>, <i>email</i> y <i>profile</i>). A través de ellos recibimos tu nombre, tu dirección de correo verificada y un identificador de cuenta de Google. Los usamos solo para crear o reconocer tu cuenta en <%= N %>. No accedemos a tu Gmail, contactos, calendario, Drive ni a ningún otro dato de tu cuenta de Google.</p>
+<p>El uso que hacemos de la información recibida de las APIs de Google cumple la <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Política de datos de usuario de los servicios de API de Google</a>, incluidos los requisitos de uso limitado. No usamos estos datos para publicidad, no los vendemos ni los transferimos a terceros, y no los usamos para entrenar modelos de inteligencia artificial.</p>
+<h2>Para qué usamos tus datos</h2>
+<ul>
+<li>Prestarte el servicio y mostrarte tus propios datos, gráficas y resúmenes.</li>
+<li>Enviarte avisos que tú activas: recordatorios, notificaciones y un resumen semanal con sugerencias. Puedes darte de baja desde el enlace de cada correo o desde tu perfil.</li>
+<li>Mantener la seguridad del servicio y prevenir fraudes o abusos.</li>
+</ul>
+<h2>Con quién se comparten</h2>
+<p>No vendemos ni compartimos tus datos con terceros para publicidad. Solo usamos proveedores necesarios para operar el servicio: alojamiento del servidor, envío de correo y almacenamiento de archivos. Pueden tratar los datos únicamente para prestarnos ese servicio. También podemos divulgar información si una ley o autoridad competente lo exige.</p>
+<h2>Seguridad y conservación</h2>
+<p>Usamos conexión cifrada (HTTPS), contraseñas con hash, credenciales sensibles cifradas, límites de intentos de acceso y validación de datos. Conservamos tu información mientras tu cuenta esté activa. Si eliminas tu cuenta o nos lo pides, borramos tus datos, salvo lo que debamos conservar por obligación legal.</p>
+<h2>Tus derechos</h2>
+<p>Puedes acceder, corregir, exportar o eliminar tus datos, y retirar el acceso de Google en cualquier momento desde <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>. Para ejercer estos derechos escríbenos a <a href="mailto:cloubly-soporte@googlegroups.com">cloubly-soporte@googlegroups.com</a>.</p>
+<h2>Menores y cambios</h2>
+<p>El servicio no está dirigido a menores de 13 años. Si actualizamos esta política, publicaremos la nueva versión en esta página con su fecha.</p>
+<% } else { %>
+<h1>Términos del servicio</h1>
+<p class="d">Última actualización: diciembre de 2026</p>
+<p>Al crear una cuenta o usar <%= N %> aceptas estos términos.</p>
+<h2>El servicio</h2>
+<p><%= N %> es una herramienta personal para organizar tareas, calendario, finanzas, hábitos, salud, alimentación, estudios y documentos. Es una ayuda de organización: no ofrece asesoría financiera, médica ni legal.</p>
+<h2>Tu cuenta</h2>
+<p>Eres responsable de mantener segura tu contraseña y de la actividad de tu cuenta. Debes dar información veraz. Podemos suspender cuentas que incumplan estos términos o pongan en riesgo el servicio.</p>
+<h2>Uso aceptable</h2>
+<p>No uses el servicio para actividades ilegales, para vulnerar la seguridad, para enviar spam ni para almacenar contenido que infrinja derechos de terceros.</p>
+<h2>Tus datos</h2>
+<p>Los datos que guardas son tuyos. Los tratamos según nuestra <a href="/privacidad">política de privacidad</a>. Puedes exportarlos o eliminar tu cuenta cuando quieras.</p>
+<h2>Disponibilidad y responsabilidad</h2>
+<p>Trabajamos para mantener el servicio disponible, pero se ofrece «tal cual», sin garantía de funcionamiento ininterrumpido. En la medida permitida por la ley, no respondemos por pérdidas indirectas derivadas de su uso. Conserva copias de la información que consideres crítica.</p>
+<h2>Cambios y contacto</h2>
+<p>Podemos actualizar estos términos y publicaremos la versión vigente aquí. Dudas: <a href="mailto:cloubly-soporte@googlegroups.com">cloubly-soporte@googlegroups.com</a>.</p>
+<% } %>
+</main>
+<footer>© <%= new Date().getFullYear() %> <%= N %></footer>
+</body>
+</html>

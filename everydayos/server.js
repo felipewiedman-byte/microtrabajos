@@ -129,6 +129,7 @@ app.use(async (req, res, next) => {
 });
 app.use(brand.middleware());
 
+app.get(['/privacidad', '/terminos'], (req, res) => res.render('legal', { kind: req.path.slice(1) }));
 app.get('/', (req, res) => (req.session.userId ? res.redirect('/dashboard') : res.render('landing')));
 
 // Inicia sesión con un identificador NUEVO (evita la fijación de sesión) conservando el aviso pendiente.
