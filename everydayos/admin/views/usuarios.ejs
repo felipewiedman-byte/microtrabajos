@@ -44,7 +44,7 @@
         <tr>
           <td class="px-4 py-3 font-semibold"><%= u.name %></td>
           <td class="px-4 py-3 text-slate-500"><%= u.email %></td>
-          <td class="px-4 py-3 text-slate-500"><%= u.plan %></td>
+          <td class="px-4 py-3 text-slate-500"><%= u.pro_until && new Date(u.pro_until) > new Date() ? 'Pro hasta ' + new Date(u.pro_until).toLocaleDateString('es-CO') : 'gratis' %></td>
           <td class="px-4 py-3 text-slate-500"><%= new Date(u.created_at).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'numeric'}) %></td>
           <td class="px-4 py-3">
             <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full <%= u.is_suspended ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700' %>"><%= u.is_suspended ? 'Suspendido' : 'Activo' %></span>

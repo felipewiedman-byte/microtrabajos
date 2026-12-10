@@ -99,6 +99,22 @@ async function processWeeklyDigest() {
   }
 }
 
+// Life Pro: aviso por correo unos 3 días antes de vencer (una sola vez por vencimiento; si renueva y vuelve a vencer, avisa otra vez).
+async function processProExpiry() {
+  if (!(await settings.getSetting('smtp_host'))) return;
+  const users = await db.query("SELECT id, pro_until FROM users WHERE pro_until > NOW() AND pro_until <= DATE_ADD(NOW(), INTERVAL 3 DAY) AND (pro_notified IS NULL OR pro_notified <> pro_until) AND is_suspended = 0 LIMIT 100");
+  const site = String(await settings.getSetting('site_url') || '').replace(/\/$/, '');
+  for (const u of users) {
+    try {
+      const fecha = new Date(u.pro_until).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' });
+      const ok = await sendEmail(u.id, 'Tu Life Pro vence pronto', (row) => `Hola ${row.name || ''},\n\nTu Life Pro vence el ${fecha}. Si renuevas antes, los días que te quedan se suman.\n\nRenovar: ${site ? site + '/pro' : 'entra a Life Pro desde el menú'}\n\nTus datos no se borran, aunque venza: solo vuelven los límites del plan gratis.\n\n— NEXORA`);
+      if (ok) await db.query('UPDATE users SET pro_notified = pro_until WHERE id = ?', [u.id]);
+    } catch (err) {
+      console.error('[notify] error aviso Life Pro', u.id, err.message);
+    }
+  }
+}
+
 // Mismo envío que sendEmail (una sola ruta de código); los errores de envío sí se propagan para poder reintentar.
 async function sendEmailReminder(userId, title) {
   return sendEmail(userId, `Recordatorio — ${title}`, (row) => `Hola ${row.name || ''},\n\nTienes esto programado: ${title}\n\n— NEXORA`);
@@ -398,6 +414,7 @@ function startScheduler() {
       runJob('metas', processSavingsAlerts);
       runJob('cuotas', processDebtDues);
       runJob('planes', processPlanDigest);
+      runJob('vencimiento Pro', processProExpiry);
       runJob('facturas', processDueDues);
       runJob('resumen semanal', processWeeklyDigest);
       runJob('sugerencias', processCoachDigest);
@@ -406,4 +423,4 @@ function startScheduler() {
   }, 60 * 1000);
 }
 
-module.exports = { fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, processBudgetAlerts, processSavingsAlerts, processDebtDues, processPlanDigest, processCoachDigest, sendCoachTo, sendEmail, configureWebPush };
+module.exports = { processProExpiry, fromHeader, startScheduler, processDueReminders, processDueDues, processWeeklyDigest, processFamily, processBudgetAlerts, processSavingsAlerts, processDebtDues, processPlanDigest, processCoachDigest, sendCoachTo, sendEmail, configureWebPush };

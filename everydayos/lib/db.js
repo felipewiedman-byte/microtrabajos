@@ -548,6 +548,7 @@ const USER_COLUMNS = [
   { name: 'weight_kg', ddl: 'ADD COLUMN weight_kg DECIMAL(5,1) NULL' },
   { name: 'google_sub', ddl: 'ADD COLUMN google_sub VARCHAR(64) NULL' },
   { name: 'pro_until', ddl: 'ADD COLUMN pro_until DATETIME NULL' },
+  { name: 'pro_notified', ddl: 'ADD COLUMN pro_notified DATETIME NULL' },
 ];
 
 // Columna aditiva: define por día de la semana + hora + ejercicios una

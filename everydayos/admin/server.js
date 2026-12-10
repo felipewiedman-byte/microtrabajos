@@ -373,7 +373,7 @@ app.get('/usuarios', requireAdminAuth, async (req, res, next) => {
     const where = q ? 'WHERE name LIKE ? OR email LIKE ?' : '';
     const args = q ? [`%${q}%`, `%${q}%`] : [];
     const [users, [tot], products] = await Promise.all([
-      db.query(`SELECT id, name, email, plan, is_suspended, created_at FROM users ${where} ORDER BY created_at DESC, id DESC LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`, args),
+      db.query(`SELECT id, name, email, plan, pro_until, is_suspended, created_at FROM users ${where} ORDER BY created_at DESC, id DESC LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`, args),
       db.query(`SELECT COUNT(*) AS n FROM users ${where}`, args),
       db.query("SELECT id, title FROM products WHERE status <> 'archivado' ORDER BY title LIMIT 300"),
     ]);

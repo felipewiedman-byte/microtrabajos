@@ -19,7 +19,7 @@ const finish = () => { console.log(failed ? `\n${failed} comprobación(es) de Li
   const prods = await db.query("SELECT * FROM products WHERE type = 'pro' ORDER BY pro_months");
   const port = 39900 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + port;
   const srv = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
-  let cookie = '', uid2 = 0;
+  let cookie = '', uid2 = 0, gid = 0;
   const req = async (p, o = {}) => {
     const r = await fetch(B + p, { redirect: 'manual', ...o, headers: { cookie, ...(o.headers || {}) } });
     const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : []; if (sc.length) cookie = sc.map((c) => c.split(';')[0]).join('; ');
@@ -52,6 +52,11 @@ const finish = () => { console.log(failed ? `\n${failed} comprobación(es) de Li
       for (let i = 0; i < lim.goals; i++) await post('/ahorro', { title: 'meta ' + i, target: '100000' });
       const r = await post('/ahorro', { title: 'meta extra', target: '100000' }); assert.ok(r.loc.startsWith('/pro?limit='), r.loc + ' ' + (await pro.usage.goals(uid)));
     });
+    await check('gratis: "ver todo el historial" lleva a /pro; lo reciente sigue abierto', async () => {
+      for (const p of ['/habitos?todo=1', '/tareas?todas=1', '/fitness?todo=1']) { const r = await req(p); assert.ok(r.status === 302 && r.loc.startsWith('/pro?limit='), p + ' -> ' + r.status + ' ' + r.loc); }
+      assert.strictEqual((await req('/habitos')).status, 200); assert.strictEqual((await req('/tareas')).status, 200);
+      assert.strictEqual((await req('/estadisticas')).status, 200);
+    });
     // Pago: se cierra una orden de 1 mes dos veces (retorno + webhook) y suma una sola vez.
     const mk = async (p) => (await db.query("INSERT INTO orders (user_id, product_id, provider, amount_cents, currency, status) VALUES (?, ?, 'paypal', ?, ?, 'pendiente')", [uid, p.id, p.price_cents, p.currency])).insertId;
     const o1 = await mk(prods[0]);
@@ -80,9 +85,32 @@ const finish = () => { console.log(failed ? `\n${failed} comprobación(es) de Li
       assert.strictEqual(pro.isPro({ pro_until: new Date(Date.now() + 86400000) }), true);
       assert.strictEqual(await pro.usage.tasks(uid), before);
     });
+    await check('el admin puede regalar Pro con "Otorgar producto" (orden manual): suma tiempo una vez', async () => {
+      const [pm] = prods; const em = `pro-gift-${Date.now()}@example.com`; await registerUser({ name: 'Regalo', email: em, password: pass });
+      const [g] = await db.query('SELECT id FROM users WHERE email = ?', [em]); gid = g.id;
+      const o = (await db.query("INSERT INTO orders (user_id, product_id, provider, amount_cents, currency, status, paid_at) VALUES (?, ?, 'manual', 0, ?, 'pagado', NOW())", [gid, pm.id, pm.currency])).insertId;
+      assert.strictEqual(await store.grantPurchase(gid, pm, o), true); assert.strictEqual(await store.grantPurchase(gid, pm, o), false);
+      const [r] = await db.query('SELECT TIMESTAMPDIFF(DAY, NOW(), pro_until) d FROM users WHERE id = ?', [gid]); assert.ok(r.d >= 27 && r.d <= 31, 'dias=' + r.d);
+    });
+    await check('aviso de vencimiento: llega 1 sola vez por correo a quien vence en menos de 3 días', async () => {
+      const net = require('net'), got = [];
+      const smtp = net.createServer((c) => { let data = false, buf = ''; c.write('220 x ESMTP\r\n'); c.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\r\n')) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (data) { if (l === '.') { data = false; c.write('250 ok\r\n'); } else got.push(l); continue; }
+        if (/^EHLO|^HELO/i.test(l)) c.write('250-x\r\n250 AUTH PLAIN LOGIN\r\n'); else if (/^AUTH/i.test(l)) c.write('235 ok\r\n'); else if (/^DATA/i.test(l)) { data = true; c.write('354 go\r\n'); } else if (/^QUIT/i.test(l)) { c.write('221 bye\r\n'); c.end(); } else c.write('250 ok\r\n'); } }); });
+      await new Promise((r) => smtp.listen(0, '127.0.0.1', r));
+      const settings = require('../lib/settings'), prev = await settings.getAllSettings();
+      await settings.setSettings({ smtp_host: '127.0.0.1', smtp_port: String(smtp.address().port), smtp_user: 'u', smtp_pass: 'p', smtp_from: 'a@b.com' });
+      try {
+        await db.query('UPDATE users SET pro_until = DATE_ADD(NOW(), INTERVAL 2 DAY), pro_notified = NULL WHERE id = ?', [gid]);
+        const notify = require('../lib/notify');
+        await notify.processProExpiry(); await notify.processProExpiry();
+        const body = got.join('\n'); assert.ok(body.includes('Life Pro vence'), 'no llegó el correo'); assert.strictEqual((body.match(/Subject: Tu Life Pro vence pronto/g) || []).length, 1, 'debe llegar una sola vez');
+        const [r] = await db.query('SELECT pro_notified IS NOT NULL n FROM users WHERE id = ?', [gid]); assert.strictEqual(Number(r.n), 1);
+      } finally { await settings.setSettings({ smtp_host: prev.smtp_host || '', smtp_port: prev.smtp_port || '587', smtp_user: prev.smtp_user || '', smtp_pass: prev.smtp_pass || '', smtp_from: prev.smtp_from || '' }); smtp.close(); }
+    });
   } finally {
     srv.kill();
-    await db.query('DELETE FROM users WHERE id IN (?, ?)', [uid, uid2 || 0]);
+    await db.query('DELETE FROM users WHERE id IN (?, ?, ?)', [uid, uid2 || 0, gid || 0]);
   }
   finish();
 })().catch((e) => { failed++; console.log('FAIL - Life Pro: ' + e.stack); finish(); });

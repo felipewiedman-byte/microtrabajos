@@ -126,6 +126,10 @@ app.use(async (req, res, next) => {
   if (res.locals.user && !res.locals.isPro) {
     const sec = /^\/(asistente|deudas|familia|documentos)(\/|$)/.exec(req.path);
     if (sec) return res.redirect('/pro?need=' + sec[1]);
+    // Historial completo ("ver todos los registros anteriores"): solo Pro. Lo reciente sigue a la vista.
+    if (req.method === 'GET' && ((req.query.todo === '1' && /^\/[a-z-]+$/.test(req.path)) || (req.path === '/tareas' && req.query.todas === '1'))) {
+      return res.redirect('/pro?limit=' + encodeURIComponent('El historial completo es parte de Life Pro. Tus registros recientes siguen a la vista.'));
+    }
   }
   try {
     res.locals.siteSettings = await settings.getPublicSettings();
@@ -291,6 +295,8 @@ app.get('/coach/ir/:key', requireAuth, async (req, res, next) => {
 app.get('/estadisticas', requireAuth, async (req, res, next) => {
   try {
     const stats = await computeDashboard(req.session.userId);
+    // Plan gratis: la tendencia mensual muestra solo los últimos 2 meses (Pro ve los 6).
+    if (!res.locals.isPro && Array.isArray(stats.monthlyTrend)) stats.monthlyTrend = stats.monthlyTrend.slice(-2);
     res.render('estadisticas', { user: res.locals.user, stats });
   } catch (err) { next(err); }
 });
