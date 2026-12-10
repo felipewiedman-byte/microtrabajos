@@ -72,6 +72,37 @@ r.post('/bienvenida/tamanos', (req, res, next) => {
   }
 }
 
+// 4) Textos de la bienvenida (titulares, descripciones y botones) editables en el admin (solo la primera vez)
+{
+  const admCur = out.adm || src.adm, MK = '// BIENVENIDA-TAMANOS\n';
+  if (!admCur.includes('BIENVENIDA-TEXTOS')) {
+    if (!admCur.includes(MK)) { console.error('No encuentro los tamaños ya instalados en routes/admin.js; no se cambió nada.'); process.exit(1); }
+    out.adm = admCur.replace(MK, MK + `// BIENVENIDA-TEXTOS
+const BV_T = ['bv_cl_h', 'bv_cl_p', 'bv_cl_go', 'bv_li_h', 'bv_li_p', 'bv_li_go'];
+r.use((req, res, next) => { const s = require('../lib/db').settings(); res.locals.bvTxt = {}; BV_T.forEach((k) => { res.locals.bvTxt[k] = s[k] || ''; }); next(); });
+r.post('/bienvenida/textos', (req, res, next) => {
+  try { const D = require('../lib/db'); BV_T.forEach((k) => D.setSetting(k, String(req.body[k] || '').replace(/[\\u0000-\\u0009\\u000b-\\u001f]/g, '').trim().slice(0, 160)));
+    req.flash('ok', 'Textos de la bienvenida guardados.'); res.redirect('/admin/paginas'); } catch (e) { next(e); }
+});
+`);
+  }
+  const vCur = out.view || src.view;
+  if (!vCur.includes('bvTxt')) {
+    const i = vCur.indexOf('action="/admin/bienvenida/tamanos"'), j = i < 0 ? -1 : vCur.indexOf('</form>', i);
+    if (j < 0) { console.error('No encuentro el formulario de tamaños en views/admin/pages.ejs; no se cambió nada.'); process.exit(1); }
+    const T = (k, l, rows, ph) => `<label class="small muted" style="display:block;margin-bottom:8px">${l}<br><textarea name="${k}" rows="${rows}" maxlength="160" placeholder="${ph}" style="width:100%"><%= locals.bvTxt ? bvTxt.${k} : '' %></textarea></label>`;
+    const F = `
+  <form method="post" action="/admin/bienvenida/textos" style="margin-top:16px"><input type="hidden" name="_csrf" value="<%= csrf %>">
+    <p class="small muted" style="margin:0 0 8px">Textos de la bienvenida. Vacío = el texto de siempre. En los titulares, una línea nueva es un salto de línea.</p>
+    <div class="row" style="gap:16px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:260px"><b>Lado Cloubly</b>
+      ${T('bv_cl_h', 'Titular', 2, 'Vende por internet')}${T('bv_cl_p', 'Descripción', 3, 'Tu tienda con enlace propio, pedidos y citas...')}${T('bv_cl_go', 'Botón', 1, 'Conocer Cloubly')}</div>
+    <div style="flex:1;min-width:260px"><b>Lado Cloubly Life</b>
+      ${T('bv_li_h', 'Titular', 2, 'Ordena tu día')}${T('bv_li_p', 'Descripción', 3, 'Tareas, dinero, hábitos y salud...')}${T('bv_li_go', 'Botón', 1, 'Conocer Life')}</div></div>
+    <button class="btn">Guardar textos</button></form>`;
+    out.view = vCur.slice(0, j + 7) + F + vCur.slice(j + 7);
+  }
+}
+
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const cur = fs.existsSync(f.lib) ? fs.readFileSync(f.lib, 'utf8') : null;
 if (!Object.keys(out).length && cur === mine) { console.log('Ya estaba al día.'); process.exit(0); }
