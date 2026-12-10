@@ -28,7 +28,7 @@ const finish = () => { console.log(failed ? `\n${failed} comprobación(es) de Li
   const token = async () => (/name="csrf-token" content="([^"]+)"/.exec((await req('/dashboard')).body) || [])[1];
   const post = async (p, form) => { const t = await token(); return req(p, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-csrf-token': t }, body: new URLSearchParams({ ...form, _csrf: t }) }); };
   try {
-    for (let i = 0; i < 40; i++) { try { await fetch(B + '/login'); break; } catch { await new Promise((r) => setTimeout(r, 250)); } }
+    for (let i = 0; i < 120; i++) { try { await fetch(B + "/login"); break; } catch { await new Promise((r) => setTimeout(r, 250)); } }
     await req('/login'); const lt = (/name="_csrf" value="([^"]+)"|name="csrf-token" content="([^"]+)"/.exec((await req('/login')).body) || []); const t0 = lt[1] || lt[2];
     const li = await req('/login', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-csrf-token': t0 }, body: new URLSearchParams({ email, password: pass, _csrf: t0 }) });
     assert.ok(li.status === 302 && li.loc.includes('/dashboard'), 'no se pudo iniciar sesión de prueba: ' + li.status + ' ' + li.loc);

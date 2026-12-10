@@ -79,6 +79,7 @@ app.get('/documentos', requireAuth, async (req, res, next) => {
     }
     const favorites = await db.query('SELECT * FROM documents WHERE user_id = ? AND is_favorite = 1 ORDER BY created_at DESC LIMIT 6', [uid]);
     const recent = await db.query('SELECT * FROM documents WHERE user_id = ? ORDER BY created_at DESC LIMIT 6', [uid]);
+    const writings = await db.query('SELECT id, kind, title, bytes, updated_at FROM writings WHERE user_id = ? ORDER BY updated_at DESC LIMIT 100', [uid]);
     const currentFolder = folderId ? folders.find((f) => f.id === folderId) : null;
 
     const [totalRow] = await db.query('SELECT COUNT(*) AS c, COALESCE(SUM(file_size), 0) AS bytes FROM documents WHERE user_id = ?', [uid]);
@@ -93,6 +94,7 @@ app.get('/documentos', requireAuth, async (req, res, next) => {
 
     res.render('documentos', {
       user: res.locals.user,
+      writings,
       folders,
       documents,
       favorites,

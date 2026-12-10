@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const settings = require('./settings');
 
 // Cloudflare R2 es compatible con la API S3, así que se sube con el mismo
@@ -45,4 +45,27 @@ async function uploadBuffer(buffer, mime, folder = 'uploads') {
   return `${publicUrl.replace(/\/$/, '')}/${key}`;
 }
 
-module.exports = { uploadBuffer, getClient };
+// Almacenamiento PRIVADO (documentos del usuario): no se publica ninguna URL; solo el servidor lee el objeto.
+// Devuelven null/false si R2 no está configurado (el llamador usa la base de datos como respaldo).
+async function privateTarget() {
+  const [client, bucket] = await Promise.all([getClient(), settings.getSetting('r2_bucket')]);
+  return client && bucket ? { client, bucket } : null;
+}
+async function putPrivate(key, buffer) {
+  const t = await privateTarget(); if (!t) return false;
+  await t.client.send(new PutObjectCommand({ Bucket: t.bucket, Key: key, Body: buffer, ContentType: 'application/octet-stream' }));
+  return true;
+}
+async function getPrivate(key) {
+  const t = await privateTarget(); if (!t) return null;
+  const r = await t.client.send(new GetObjectCommand({ Bucket: t.bucket, Key: key }));
+  const chunks = []; for await (const c of r.Body) chunks.push(c);
+  return Buffer.concat(chunks);
+}
+async function deletePrivate(key) {
+  const t = await privateTarget(); if (!t) return false;
+  await t.client.send(new DeleteObjectCommand({ Bucket: t.bucket, Key: key }));
+  return true;
+}
+
+module.exports = { uploadBuffer, getClient, putPrivate, getPrivate, deletePrivate };

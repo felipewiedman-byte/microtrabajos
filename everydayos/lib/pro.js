@@ -67,4 +67,31 @@ async function seedProducts(conn) {
   }
 }
 
-module.exports = { PRO_TYPE, SECTIONS, isPro, limits, overLimit, requireProSection, grantFromOrder, extend, seedProducts, usage };
+// Portada (con el precio de Pro) y pantalla "Hazte Pro". Se monta en el mismo lugar donde estaba la portada.
+function mount(app, { db: _db, requireAuth }) {
+  let planCache = { at: 0, price: '11.990' };
+  async function landingPlans() {
+    if (Date.now() - planCache.at < 300000) return planCache; // 5 min en memoria: la portada no consulta la base en cada visita
+    try {
+      const [r] = await _db.query("SELECT MIN(price_cents) AS m FROM products WHERE type = 'pro' AND status = 'activo' AND pro_months = 1");
+      if (r && r.m) planCache = { at: Date.now(), price: Math.round(Number(r.m) / 100).toLocaleString('es-CO') };
+      else planCache.at = Date.now();
+    } catch { planCache.at = Date.now(); }
+    return planCache;
+  }
+  app.get('/', async (req, res, next) => {
+    if (req.session.userId) return res.redirect('/dashboard');
+    try { res.render('landing', { planPrice: (await landingPlans()).price, planLim: await limits() }); } catch (err) { next(err); }
+  });
+  app.get('/pro', requireAuth, async (req, res, next) => {
+    try {
+      const [products, lim] = await Promise.all([
+        _db.query("SELECT id, title, price_cents, currency, pro_months FROM products WHERE type = 'pro' AND status = 'activo' ORDER BY pro_months"),
+        limits(),
+      ]);
+      res.render('pro', { user: res.locals.user, products, lim, need: SECTIONS[req.query.need] || null, limitMsg: String(req.query.limit || '').slice(0, 160) || null, flash: req.query.flash || null });
+    } catch (err) { next(err); }
+  });
+}
+
+module.exports = { mount, PRO_TYPE, SECTIONS, isPro, limits, overLimit, requireProSection, grantFromOrder, extend, seedProducts, usage };

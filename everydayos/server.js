@@ -36,7 +36,9 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(securityHeaders);
 app.locals.safeJson = safeJson;
 app.use(express.urlencoded({ extended: false }));
-app.use(express.json());
+// Los escritos (documentos y hojas) llevan su propio lector de JSON con un tope mayor; el resto de la app conserva el tope por defecto.
+const jsonDefault = express.json();
+app.use((req, res, next) => (req.path.startsWith('/documentos/e/') ? next() : jsonDefault(req, res, next)));
 const brand = require('./lib/brand');
 // guide.js lleva un texto con el nombre de la marca: se sirve ya reemplazado.
 let guideSrc = null; // guide.js se lee del disco una sola vez (antes: en cada petición)
@@ -141,21 +143,7 @@ app.use(async (req, res, next) => {
 app.use(brand.middleware());
 
 app.get(['/privacidad', '/terminos'], (req, res) => res.render('legal', { kind: req.path.slice(1) }));
-// Precio "desde" de Life Pro para la portada: se guarda 5 min en memoria (la portada no consulta la base en cada visita).
-let planCache = { at: 0, price: '11.990' };
-async function landingPlans() {
-  if (Date.now() - planCache.at < 300000) return planCache;
-  try {
-    const [r] = await db.query("SELECT MIN(price_cents) AS m FROM products WHERE type = 'pro' AND status = 'activo' AND pro_months = 1");
-    if (r && r.m) planCache = { at: Date.now(), price: Math.round(Number(r.m) / 100).toLocaleString('es-CO') };
-    else planCache.at = Date.now();
-  } catch { planCache.at = Date.now(); }
-  return planCache;
-}
-app.get('/', async (req, res, next) => {
-  if (req.session.userId) return res.redirect('/dashboard');
-  try { res.render('landing', { planPrice: (await landingPlans()).price, planLim: await proLib.limits() }); } catch (err) { next(err); }
-});
+proLib.mount(app, { db, requireAuth });
 // Datos públicos de la marca (nombre y logos) para que otros sitios del dueño (la pantalla de bienvenida de Cloubly) muestren el logo configurado aquí.
 app.get('/api/marca', (req, res) => {
   const ss = res.locals.siteSettings || {};
@@ -949,6 +937,7 @@ require('./routes/estudios')(app, routeCtx);
 
 require('./lib/profile').mount(app, { requireAuth, db });
 
+require('./routes/escritos')(app, routeCtx);
 require('./routes/documentos')(app, routeCtx);
 require('./routes/tareas-calendario')(app, routeCtx);
 require('./routes/finanzas')(app, routeCtx);
@@ -966,16 +955,6 @@ const MODULES = {
 function baseUrl(req) {
   return `${req.protocol}://${req.get('host')}`;
 }
-
-app.get('/pro', requireAuth, async (req, res, next) => {
-  try {
-    const [products, lim] = await Promise.all([
-      db.query("SELECT id, title, price_cents, currency, pro_months FROM products WHERE type = 'pro' AND status = 'activo' ORDER BY pro_months"),
-      proLib.limits(),
-    ]);
-    res.render('pro', { user: res.locals.user, products, lim, need: proLib.SECTIONS[req.query.need] || null, limitMsg: String(req.query.limit || '').slice(0, 160) || null, flash: req.query.flash || null });
-  } catch (err) { next(err); }
-});
 
 app.get('/tienda', requireAuth, async (req, res, next) => {
   try {

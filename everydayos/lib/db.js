@@ -49,6 +49,20 @@ async function ping() {
 // así que correrlas en cada arranque es seguro e idempotente. Nunca
 // contienen DROP ni ALTER destructivo, y nunca tocan tablas existentes.
 const MIGRATIONS = [
+  // ---------- Escritos (documentos y hojas livianos) ----------
+  `CREATE TABLE IF NOT EXISTS writings (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    kind VARCHAR(10) NOT NULL DEFAULT 'doc',
+    title VARCHAR(120) NOT NULL,
+    bytes INT NOT NULL DEFAULT 0,
+    r2_key VARCHAR(200) NULL,
+    body MEDIUMBLOB NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_writings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_writings_user (user_id, updated_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   // ---------- Alimentación ----------
   `CREATE TABLE IF NOT EXISTS recipes (
     id INT AUTO_INCREMENT PRIMARY KEY,

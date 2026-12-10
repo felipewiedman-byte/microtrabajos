@@ -37,6 +37,27 @@
   </div>
   <% } %>
 
+  <% const _wr = typeof writings !== 'undefined' ? writings : []; %>
+  <div class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+      <h3 class="font-bold text-[15px]">Escribir y calcular</h3>
+      <div class="flex gap-2">
+        <form method="post" action="/documentos/e/nuevo"><input type="hidden" name="kind" value="doc"><button type="submit" class="px-3 py-2 rounded-lg bg-indigo-600 text-white text-[12.5px] font-semibold hover:bg-indigo-700">Nuevo documento</button></form>
+        <form method="post" action="/documentos/e/nuevo"><input type="hidden" name="kind" value="sheet"><button type="submit" class="px-3 py-2 rounded-lg bg-white border border-slate-200 text-[12.5px] font-semibold hover:bg-slate-50">Nueva hoja</button></form>
+      </div>
+    </div>
+    <% if (!_wr.length) { %><p class="text-[12.5px] text-slate-500">Crea documentos y hojas de cálculo livianos, se guardan solos y los exportas a PDF, Word o Excel.</p><% } else { %>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+      <% _wr.forEach(function(x) { %>
+      <a href="/documentos/e/<%= x.id %>" class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2.5 hover:bg-slate-50">
+        <span class="min-w-0"><span class="block text-[13px] font-semibold truncate"><%= x.title %></span><span class="block text-[11px] text-slate-400"><%= x.kind === 'sheet' ? 'Hoja' : 'Documento' %> · <%= x.bytes < 1024 ? x.bytes + ' B' : (x.bytes / 1024).toFixed(1) + ' KB' %></span></span>
+        <span class="text-[11px] text-slate-400 shrink-0"><%= new Date(x.updated_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) %></span>
+      </a>
+      <% }) %>
+    </div>
+    <% } %>
+  </div>
+
   <div class="flex flex-wrap items-center gap-2 mb-4 fade-up">
     <form method="get" action="/documentos" class="flex-1 min-w-[220px]">
       <input type="text" name="q" value="<%= q %>" placeholder="Buscar documentos..." class="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-indigo-500">

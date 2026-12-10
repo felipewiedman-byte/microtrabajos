@@ -53,6 +53,9 @@ check('presupuesto de peso: tw.css ≤ 80 KB, CSS+JS propios ≤ 140 KB, cada vi
   assert.ok(size('public/css/tw.css') <= 80 * 1024, 'tw.css demasiado grande');
   const own = [...files('public/css', '.css'), ...files('public/js', '.js')].filter((f) => !f.endsWith('tw.css')).reduce((s, f) => s + size(f), 0);
   assert.ok(own <= 140 * 1024, `CSS+JS propios ${Math.round(own / 1024)} KB`);
+  // El editor de escritos vive en public/lazy: solo se descarga al abrir un documento u hoja, no pesa en el resto de la app.
+  const lazy = files('public/lazy', '.js').concat(files('public/lazy', '.css')).reduce((s2, f) => s2 + size(f), 0);
+  assert.ok(lazy <= 45 * 1024, `editor de escritos (carga diferida) ${Math.round(lazy / 1024)} KB, máximo 45 KB`);
   files('views', '.ejs').forEach((f) => assert.ok(size(f) <= 65 * 1024, f + ' supera 65 KB'));
 });
 

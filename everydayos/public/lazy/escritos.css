@@ -1,0 +1,30 @@
+.es-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.es-top input#es-title{flex:1;min-width:180px;font-size:18px;font-weight:700;border:1px solid #e2e8f0;border-radius:6px;padding:8px 12px;background:#fff}
+.es-status{font-size:12px;color:#64748b;min-width:120px}
+.es-tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.es-b{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:7px 11px;font-size:12.5px;font-weight:600;color:#1e293b;cursor:pointer}
+.es-b:hover{background:#eef2ff}
+.es-b.pri{background:#246bfd;border-color:#246bfd;color:#fff}.es-b.pri:hover{background:#1d58d6}
+.es-sep{width:1px;background:#e2e8f0;margin:0 4px}
+.es-ed{background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:28px 32px;min-height:60vh;max-width:860px;font-size:15px;line-height:1.65;outline:0;overflow-wrap:anywhere}
+.es-ed h1{font-size:28px;font-weight:800;margin:.4em 0 .3em}.es-ed h2{font-size:21px;font-weight:700;margin:.4em 0 .3em}
+.es-ed ul{list-style:disc;padding-left:1.5em}.es-ed ol{list-style:decimal;padding-left:1.5em}
+.es-ed table{border-collapse:collapse;width:100%;margin:.6em 0}.es-ed td{border:1px solid #cbd5e1;padding:6px 8px;min-width:60px}
+.es-gridwrap{background:#fff;border:1px solid #e2e8f0;border-radius:6px;overflow:auto;max-height:72vh}
+.es-grid table{border-collapse:collapse;font-size:13px}
+.es-grid th{background:#f1f5f9;color:#64748b;font-weight:600;font-size:11.5px;padding:4px 8px;border:1px solid #e2e8f0;position:sticky;top:0;z-index:1}
+.es-grid tbody th{position:sticky;left:0;top:auto;text-align:center;min-width:34px}
+.es-grid td{border:1px solid #e2e8f0;padding:0}
+.es-grid input{width:104px;border:0;padding:6px 8px;font-size:13px;background:transparent;outline:0}
+.es-grid input:focus{background:#eef4ff;box-shadow:inset 0 0 0 2px #246bfd}
+.es-grid input.es-err{color:#b91c1c}
+.es-hint{font-size:11.5px;color:#64748b;margin-top:8px}
+@media (max-width:640px){.es-ed{padding:16px}.es-grid input{width:84px}}
+@media print{
+  body *{visibility:hidden!important}
+  #es-print,#es-print *{visibility:visible!important}
+  #es-print{position:absolute;left:0;top:0;width:100%}
+  .es-ed{border:0;padding:0;max-width:none;min-height:0}
+  .es-gridwrap{border:0;max-height:none;overflow:visible}.es-grid th{position:static}
+  .es-grid input{width:auto;min-width:70px}
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: (w.title || 'Escrito') + ' — NEXORA' }) %>
+<% const _v = (typeof assetV !== 'undefined') ? assetV : 1; %>
+<link rel="stylesheet" href="/lazy/escritos.css?v=<%= _v %>">
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'documentos', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: w.kind === 'sheet' ? 'Hoja' : 'Documento', subtitle: 'Se guarda solo y pesa muy poco' }) %>
+
+  <div id="es" data-kind="<%= w.kind %>" data-id="<%= w.id %>" data-v="<%= _v %>">
+    <div class="es-top">
+      <a href="/documentos" class="es-b" style="text-decoration:none">← Documentos</a>
+      <input id="es-title" maxlength="120" value="<%= w.title %>" aria-label="Título">
+      <span id="es-status" class="es-status" role="status"></span>
+      <button type="button" class="es-b pri" data-cmd="save">Guardar</button>
+      <form method="post" action="/documentos/e/<%= w.id %>/eliminar" onsubmit="return confirm('¿Eliminar este escrito? No se puede deshacer.')"><button class="es-b" type="submit">Eliminar</button></form>
+    </div>
+
+    <% if (w.kind === 'sheet') { %>
+    <div class="es-tools">
+      <button type="button" class="es-b" data-cmd="row">+ Filas</button>
+      <button type="button" class="es-b" data-cmd="col">+ Columna</button>
+      <span class="es-sep"></span>
+      <button type="button" class="es-b" data-cmd="x:xlsx">Exportar Excel</button>
+      <button type="button" class="es-b" data-cmd="x:csv">Exportar CSV</button>
+      <button type="button" class="es-b" data-cmd="x:pdf">PDF / Imprimir</button>
+    </div>
+    <div id="es-print"><div class="es-gridwrap es-grid" id="es-grid"></div></div>
+    <p class="es-hint">Fórmulas: <b>=A1+B1</b>, <b>=SUM(A1:A9)</b>, AVERAGE, MIN, MAX, COUNT, ROUND, y + − * / ^. Enter baja a la celda de abajo.</p>
+    <% } else { %>
+    <div class="es-tools">
+      <button type="button" class="es-b" data-cmd="h1" title="Título grande">T1</button>
+      <button type="button" class="es-b" data-cmd="h2" title="Subtítulo">T2</button>
+      <button type="button" class="es-b" data-cmd="p" title="Párrafo">Texto</button>
+      <span class="es-sep"></span>
+      <button type="button" class="es-b" data-cmd="bold"><b>N</b></button>
+      <button type="button" class="es-b" data-cmd="italic"><i>K</i></button>
+      <button type="button" class="es-b" data-cmd="underline"><u>S</u></button>
+      <span class="es-sep"></span>
+      <button type="button" class="es-b" data-cmd="insertUnorderedList">• Lista</button>
+      <button type="button" class="es-b" data-cmd="insertOrderedList">1. Lista</button>
+      <button type="button" class="es-b" data-cmd="table">Tabla</button>
+      <button type="button" class="es-b" data-cmd="undo">Deshacer</button>
+      <span class="es-sep"></span>
+      <button type="button" class="es-b" data-cmd="x:docx">Exportar Word</button>
+      <button type="button" class="es-b" data-cmd="x:txt">Texto</button>
+      <button type="button" class="es-b" data-cmd="x:pdf">PDF / Imprimir</button>
+    </div>
+    <div id="es-print"><div id="es-ed" class="es-ed" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Contenido del documento"></div></div>
+    <% } %>
+    <p class="es-hint">Se guarda automáticamente en tu nube. Máximo <%= maxKb %> KB de texto por escrito. Para PDF elige “Guardar como PDF” en la ventana de impresión.</p>
+  </div>
+  </div>
+</div>
+<script type="application/json" id="es-data"><%- dataJson %></script>
+<% if (w.kind === 'sheet') { %><script src="/lazy/escritos-calc.js?v=<%= _v %>"></script><% } %>
+<script src="/lazy/escritos.js?v=<%= _v %>" defer></script>
+</body>
+</html>
