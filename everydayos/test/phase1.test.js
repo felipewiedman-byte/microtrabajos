@@ -41,7 +41,7 @@ const payments = require('../lib/payments');
   await db.migrate();
   const stamp = Date.now();
   const email = `fase1${stamp}@ej.com`;
-  const ins = await db.query('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)', ['Fase1', email, 'x']);
+  const ins = await db.query("INSERT INTO users (name, email, password_hash, pro_until) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 1 DAY))", ['Fase1', email, 'x']);
   const uid = ins.insertId;
   const prod = await db.query("INSERT INTO products (type, title, price_cents, currency, status, content_body) VALUES ('nutricion', 'Receta F1', 5000000, 'COP', 'activo', 'cuerpo')", []);
   const pid = prod.insertId;
@@ -90,6 +90,7 @@ const payments = require('../lib/payments');
     await get('/register');
     const e2 = `fase1b${stamp}@ej.com`;
     await post('/register', { name: 'Carreras', email: e2, password: 'secreto123' });
+    await db.query("UPDATE users SET pro_until = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE email = ?", [e2]);
     await get('/dashboard');
     const u2 = (await db.query('SELECT id FROM users WHERE email = ?', [e2]))[0].id;
     try {

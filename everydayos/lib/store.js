@@ -110,6 +110,8 @@ async function unlockProductContent(userId, product, q = db.query) {
 // del checkout y por el webhook) y, solo la primera vez, crea el contenido
 // real en su sección.
 async function grantPurchase(userId, product, orderId, q) {
+  // Life Pro suma tiempo de acceso (una sola vez por orden) en vez de registrar una compra única.
+  if (product.type === 'pro') return orderId ? require('./pro').grantFromOrder({ id: orderId, user_id: userId }, product, q || db.query) : false;
   const run = async (qq) => {
     const result = await qq(
       'INSERT IGNORE INTO purchases (user_id, product_id, order_id) VALUES (?, ?, ?)',

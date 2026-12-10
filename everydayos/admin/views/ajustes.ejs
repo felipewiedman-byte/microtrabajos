@@ -35,6 +35,15 @@
           <input type="number" name="logo_height" min="16" max="80" value="<%= settings.logo_height %>" placeholder="30" class="w-24 rounded-lg border border-slate-200 px-3 py-2 text-[13px]">
         </div>
         <div class="sm:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Topes del plan gratis (Life Pro no tiene topes)</label>
+          <div class="flex flex-wrap gap-3 items-end">
+            <label class="text-[12px] text-slate-500">Tareas activas<input type="number" name="free_limit_tasks" min="0" max="1000" value="<%= settings.free_limit_tasks %>" class="block w-24 mt-1 rounded-lg border border-slate-200 px-3 py-2 text-[13px]"></label>
+            <label class="text-[12px] text-slate-500">Hábitos<input type="number" name="free_limit_habits" min="0" max="1000" value="<%= settings.free_limit_habits %>" class="block w-24 mt-1 rounded-lg border border-slate-200 px-3 py-2 text-[13px]"></label>
+            <label class="text-[12px] text-slate-500">Metas de ahorro<input type="number" name="free_limit_goals" min="0" max="1000" value="<%= settings.free_limit_goals %>" class="block w-24 mt-1 rounded-lg border border-slate-200 px-3 py-2 text-[13px]"></label>
+          </div>
+          <p class="text-[11.5px] text-slate-400 mt-1">Quien ya tiene más de esto no pierde nada: solo no puede crear más hasta pasar a Pro.</p>
+        </div>
+        <div class="sm:col-span-2">
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Favicon (ícono del navegador)</label>
           <% if (settings.favicon_url) { %><img src="<%= settings.favicon_url %>" class="h-8 w-8 object-cover rounded mb-1.5 border border-slate-200"><% } %>
           <input type="file" name="favicon_file" accept="image/*" class="w-full text-[12px] mb-1">

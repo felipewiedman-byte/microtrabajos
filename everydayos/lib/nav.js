@@ -19,6 +19,7 @@ const TABS = {
   avisos: ["Avisos", "<path d=\"M4 6h16v12H4zM4 7l8 6 8-6\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>"],
   estadisticas: ["Estadísticas", "<path d=\"M4 20V10M11 20V4M18 20v-7\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>"],
   tienda: ["Tienda", "<path d=\"M4 9l1.5-5h13L20 9M4 9h16M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>"],
+  pro: ["Life Pro", "<path d=\"M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3z\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>"],
   ayuda: ["Centro de ayuda", "<circle cx=\"12\" cy=\"12\" r=\"9\" stroke=\"currentColor\" stroke-width=\"1.6\"/><path d=\"M9.5 9.5a2.5 2.5 0 114 2c-.8.6-1.5 1-1.5 2M12 17h.01\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>"],
   "mis-compras": ["Mis compras", "<rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\" stroke=\"currentColor\" stroke-width=\"1.6\"/><path d=\"M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2\" stroke=\"currentColor\" stroke-width=\"1.6\"/>"],
   salud: ["Salud", "<path d=\"M12 21s-7-4.35-9.5-8.5C.8 9 2 5 6 5c2 0 3.5 1.2 4 2 0.5-0.8 2-2 4-2 4 0 5.2 4 3.5 7.5C19 16.65 12 21 12 21z\" stroke=\"currentColor\" stroke-width=\"1.6\"/>"],
@@ -36,7 +37,7 @@ const GROUPS = [
   { title: "Bienestar", href: '/nutricion', icon: TABS.nutricion[1], items: [['nutricion', NAMES['nutricion'] || TABS.nutricion[0]], ['fitness', NAMES['fitness'] || TABS.fitness[0]], ['salud', NAMES['salud'] || TABS.salud[0]]] },
   { title: "Aprender y trabajar", href: '/estudios', icon: TABS.estudios[1], items: [['estudios', NAMES['estudios'] || TABS.estudios[0]], ['trabajo', NAMES['trabajo'] || TABS.trabajo[0]], ['documentos', NAMES['documentos'] || TABS.documentos[0]]] },
   { title: "Hogar y viajes", href: '/hogar', icon: TABS.hogar[1], items: [['hogar', NAMES['hogar'] || TABS.hogar[0]], ['familia', NAMES['familia'] || TABS.familia[0]], ['viajes', NAMES['viajes'] || TABS.viajes[0]]] },
-  { title: "Tienda", href: '/tienda', icon: TABS.tienda[1], items: [['tienda', NAMES['tienda'] || TABS.tienda[0]], ['mis-compras', NAMES['mis-compras'] || TABS['mis-compras'][0]]] },
+  { title: "Tienda", href: '/tienda', icon: TABS.tienda[1], items: [['tienda', NAMES['tienda'] || TABS.tienda[0]], ['pro', TABS.pro[0]], ['mis-compras', NAMES['mis-compras'] || TABS['mis-compras'][0]]] },
   { title: "Ayuda", href: '/ayuda', icon: TABS.ayuda[1], items: [['ayuda', NAMES['ayuda'] || TABS.ayuda[0]], ['asistente', NAMES['asistente'] || TABS.asistente[0]]] },
 ];
 const BY_SLUG = {};

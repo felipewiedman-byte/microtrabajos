@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Life Pro — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'tienda', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Life Pro', subtitle: 'Sin límites y con todas las secciones' }) %>
+
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+  <% if (limitMsg) { %><div class="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2.5 rounded-xl text-sm"><%= limitMsg %></div><% } %>
+  <% if (need) { %><div class="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2.5 rounded-xl text-sm"><%= need.charAt(0).toUpperCase() + need.slice(1) %> es parte de Life Pro.</div><% } %>
+
+  <% const proUntil = user && user.pro_until && new Date(user.pro_until) > new Date() ? new Date(user.pro_until) : null; %>
+  <% if (proUntil) { %>
+  <div class="mb-5 bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+    <p class="text-[15px] font-bold">Life Pro activo</p>
+    <p class="text-[13px] text-slate-500 mt-1">Vence el <%= proUntil.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) %>. Si renuevas antes, los días que te quedan se suman.</p>
+  </div>
+  <% } %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <p class="text-[15px] font-bold mb-2">Plan gratis</p>
+      <ul class="text-[13px] text-slate-600 space-y-1.5">
+        <li>Hasta <%= lim.tasks %> tareas activas</li>
+        <li>Hasta <%= lim.habits %> hábitos</li>
+        <li>Hasta <%= lim.goals %> meta de ahorro</li>
+        <li>Compra de planes sueltos en la Tienda</li>
+      </ul>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <p class="text-[15px] font-bold mb-2">Life Pro</p>
+      <ul class="text-[13px] text-slate-600 space-y-1.5">
+        <li>Tareas, hábitos y metas sin límite</li>
+        <li>Asistente, Deudas, Familia y Documentos</li>
+        <li>Tus datos nunca se borran, aunque Pro venza</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="text-[15px] font-bold mb-3"><%= proUntil ? 'Renovar' : 'Elige cuánto tiempo' %></h2>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <% products.forEach(function(p) { %>
+    <a href="/tienda/<%= p.id %>" class="block bg-white rounded-xl shadow-sm border border-slate-100 p-5 hover:bg-slate-50">
+      <p class="text-[14px] font-bold"><%= p.title %></p>
+      <p class="text-[22px] font-extrabold mt-1">$<%= Math.round(p.price_cents / 100).toLocaleString('es-CO') %> <span class="text-[12px] font-semibold text-slate-400"><%= p.currency %></span></p>
+      <p class="text-[12px] text-slate-400 mt-1"><%= p.pro_months === 1 ? 'Pago único por 1 mes' : 'Pago único por ' + p.pro_months + ' meses' %></p>
+    </a>
+    <% }) %>
+  </div>
+  <p class="text-[12px] text-slate-400 mt-3">No se renueva solo: cuando venza, vuelves a pagar si quieres seguir.</p>
+  </div>
+</div>
+</body>
+</html>

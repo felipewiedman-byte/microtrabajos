@@ -31,6 +31,8 @@ app.get('/tareas', requireAuth, async (req, res, next) => {
 app.post('/tareas', requireAuth, async (req, res) => {
   const title = V.text(req.body.title, { max: 255, label: 'El título' });
   if (!title) return res.redirect('/tareas');
+  const lim = await require('../lib/pro').overLimit(res.locals.user, 'tasks');
+  if (lim) return res.redirect('/pro?limit=' + encodeURIComponent(lim));
   await db.query(
     'INSERT INTO tasks (user_id, title, due_date, priority, area) VALUES (?, ?, ?, ?, ?)',
     [req.session.userId, title, V.date(req.body.dueDate, { label: 'La fecha límite' }), V.oneOf(req.body.priority, ['baja', 'media', 'alta'], { def: 'media', label: 'La prioridad' }), V.text(req.body.area, { max: 80, label: 'El área' })]

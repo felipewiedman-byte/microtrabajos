@@ -547,6 +547,7 @@ const USER_COLUMNS = [
   { name: 'phone', ddl: 'ADD COLUMN phone VARCHAR(30) NULL' },
   { name: 'weight_kg', ddl: 'ADD COLUMN weight_kg DECIMAL(5,1) NULL' },
   { name: 'google_sub', ddl: 'ADD COLUMN google_sub VARCHAR(64) NULL' },
+  { name: 'pro_until', ddl: 'ADD COLUMN pro_until DATETIME NULL' },
 ];
 
 // Columna aditiva: define por día de la semana + hora + ejercicios una
@@ -555,6 +556,7 @@ const PRODUCT_COLUMNS = [
   { name: 'schedule_json', ddl: 'ADD COLUMN schedule_json TEXT NULL' },
   { name: 'finance_amount_cents', ddl: 'ADD COLUMN finance_amount_cents INT NULL' },
   { name: 'pack_key', ddl: 'ADD COLUMN pack_key VARCHAR(60) NULL' },
+  { name: 'pro_months', ddl: 'ADD COLUMN pro_months INT NULL' },
 ];
 
 // Columnas agregadas después de crear la tabla: se añaden solas si faltan (migración aditiva).
@@ -629,6 +631,8 @@ async function migrate() {
       await addMissingColumns(conn, table, cols);
     }
     await addMissingColumns(conn, 'products', PRODUCT_COLUMNS);
+    await addMissingColumns(conn, 'orders', [{ name: 'pro_granted', ddl: 'ADD COLUMN pro_granted TINYINT(1) NOT NULL DEFAULT 0' }]);
+    await require('./pro').seedProducts(conn);
     await addMissingIndexes(conn);
   } finally {
     conn.release();

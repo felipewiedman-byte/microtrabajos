@@ -67,7 +67,7 @@ function invalidateUser(id) { userCache.delete(Number(id)); }
 async function getUserById(id) {
   const key = Number(id), hit = userCache.get(key);
   if (hit && hit.exp > Date.now()) return hit.u;
-  const rows = await db.query('SELECT id, name, email, plan, is_suspended, created_at, avatar_path, banner_path, phone, weight_kg FROM users WHERE id = ?', [id]);
+  const rows = await db.query('SELECT id, name, email, plan, is_suspended, created_at, avatar_path, banner_path, phone, weight_kg, pro_until FROM users WHERE id = ?', [id]);
   const u = rows[0] || null;
   if (u) {
     if (userCache.size >= USER_MAX) userCache.delete(userCache.keys().next().value);

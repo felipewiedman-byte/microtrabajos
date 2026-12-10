@@ -105,6 +105,7 @@ app.use((req, res, next) => {
 
 const V = require('./lib/validate');
 const NAV = require('./lib/nav');
+const proLib = require('./lib/pro');
 app.use(async (req, res, next) => {
   res.locals.navGroups = NAV.GROUPS;
   res.locals.navSlug = req.path.split('/')[1] || '';
@@ -119,6 +120,12 @@ app.use(async (req, res, next) => {
     } catch {
       res.locals.user = null;
     }
+  }
+  // Life Pro: estas secciones son solo para Pro (los datos del usuario no se borran; solo se bloquea el acceso).
+  res.locals.isPro = proLib.isPro(res.locals.user);
+  if (res.locals.user && !res.locals.isPro) {
+    const sec = /^\/(asistente|deudas|familia|documentos)(\/|$)/.exec(req.path);
+    if (sec) return res.redirect('/pro?need=' + sec[1]);
   }
   try {
     res.locals.siteSettings = await settings.getPublicSettings();
@@ -583,6 +590,8 @@ app.post('/ahorro', requireAuth, async (req, res, next) => {
     const userId = req.session.userId;
     const p = savingsLib.parseGoal(req.body, duesLib.localToday());
     if (p.error) return ahorroBack(res, p.error, true);
+    const lim = await proLib.overLimit(res.locals.user, 'goals');
+    if (lim) return res.redirect('/pro?limit=' + encodeURIComponent(lim));
     const n = await db.query('SELECT COUNT(*) AS n FROM savings_goals WHERE user_id = ?', [userId]);
     if (Number(n[0].n) >= 60) return ahorroBack(res, 'Ya tienes muchas metas. Elimina alguna cumplida para crear otra.', true);
     await db.query('INSERT INTO savings_goals (user_id, title, target, deadline) VALUES (?, ?, ?, ?)', [userId, p.value.title, p.value.target, p.value.deadline]);
@@ -938,13 +947,23 @@ function baseUrl(req) {
   return `${req.protocol}://${req.get('host')}`;
 }
 
+app.get('/pro', requireAuth, async (req, res, next) => {
+  try {
+    const [products, lim] = await Promise.all([
+      db.query("SELECT id, title, price_cents, currency, pro_months FROM products WHERE type = 'pro' AND status = 'activo' ORDER BY pro_months"),
+      proLib.limits(),
+    ]);
+    res.render('pro', { user: res.locals.user, products, lim, need: proLib.SECTIONS[req.query.need] || null, limitMsg: String(req.query.limit || '').slice(0, 160) || null, flash: req.query.flash || null });
+  } catch (err) { next(err); }
+});
+
 app.get('/tienda', requireAuth, async (req, res, next) => {
   try {
     const products = await db.query(
       `SELECT p.*, (purch.id IS NOT NULL) AS owned
        FROM products p
        LEFT JOIN purchases purch ON purch.product_id = p.id AND purch.user_id = ?
-       WHERE p.status = 'activo'
+       WHERE p.status = 'activo' AND p.type <> 'pro'
        ORDER BY p.created_at DESC`,
       [req.session.userId]
     );
@@ -999,7 +1018,7 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
     if (provider !== 'mercadopago' && provider !== 'paypal') return back('Método de pago no válido');
     // Ya lo tiene: no se cobra dos veces.
     const [owned] = await db.query('SELECT id FROM purchases WHERE user_id = ? AND product_id = ?', [req.session.userId, product.id]);
-    if (owned) return res.redirect('/mis-compras?flash=' + encodeURIComponent('Ya tienes este producto.'));
+    if (owned && product.type !== 'pro') return res.redirect('/mis-compras?flash=' + encodeURIComponent('Ya tienes este producto.'));
     if (provider === 'paypal' && !payments.paypalSupports(product.currency)) return back('PayPal no admite pagos en ' + product.currency + '. Paga con Mercado Pago.');
     const ss = await settings.getAllSettings();
     if (provider === 'mercadopago' && !ss.mercadopago_access_token) return back('Mercado Pago no está configurado todavía');
@@ -1053,7 +1072,7 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
   }
 });
 
-const checkoutOk = (res, product) => res.redirect((product && product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
+const checkoutOk = (res, product) => product && product.type === 'pro' ? res.redirect('/pro?flash=' + encodeURIComponent('¡Pago confirmado! Life Pro ya está activo.')) : res.redirect((product && product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
 
 app.get('/checkout/retorno/mercadopago', requireAuth, async (req, res, next) => {
   try {
@@ -1203,6 +1222,12 @@ app.post('/:mod', requireAuth, async (req, res, next) => {
   const { category, itemDate, numberValue, notes } = req.body;
   const title = V.text(req.body.title, { max: 255, label: 'El título' });
   if (!title) return res.redirect('/' + req.params.mod);
+  if (req.params.mod === 'habitos' && !proLib.isPro(res.locals.user)) {
+    // Registrar un hábito que ya tienes no cuenta como uno nuevo.
+    const [same] = await db.query("SELECT id FROM module_items WHERE user_id = ? AND module = 'habitos' AND LOWER(title) = LOWER(?) LIMIT 1", [req.session.userId, title]);
+    const lim = same ? null : await proLib.overLimit(res.locals.user, 'habits');
+    if (lim) return res.redirect('/pro?limit=' + encodeURIComponent(lim));
+  }
   await db.query(
     'INSERT INTO module_items (user_id, module, title, category, item_date, number_value, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [req.session.userId, req.params.mod, title, V.text(category, { max: 120, label: 'La categoría' }), V.date(itemDate), V.num(numberValue), V.text(notes, { max: 500, label: 'Las notas' })]

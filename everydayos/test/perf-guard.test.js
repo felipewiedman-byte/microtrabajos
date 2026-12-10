@@ -107,6 +107,7 @@ async function integration() {
     const tok = (await r.text()).match(/name="_csrf" value="([^"]+)"/)[1];
     r = await fetch(B + '/register', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: ck }, body: new URLSearchParams({ _csrf: tok, name: 'Perf', email, password: 'secreto123' }) });
     jar(r); assert.strictEqual(r.status, 302, 'registro de prueba falló');
+    await db.query('UPDATE users SET pro_until = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE email = ?', [email]);
     const lines = () => fs.readFileSync(qfile, 'utf8').split('\n').filter(Boolean).length;
     for (const p of PAGES) {
       const n0 = lines();

@@ -79,6 +79,7 @@ async function waitUp(base, p = '/login') { for (let i = 0; i < 40; i++) { try {
     const u = client(B);
     await u.get('/register'); await u.post('/register', { name: 'P5 Doc', email: `p5doc${stamp}@ej.com`, password: 'secreto123' });
     const uid = (await db.query('SELECT id FROM users WHERE email = ?', [`p5doc${stamp}@ej.com`]))[0].id; uids.push(uid);
+    await db.query('UPDATE users SET pro_until = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE id = ?', [uid]);
     await u.get('/documentos');
     const docs = async () => Number((await db.query('SELECT COUNT(*) n FROM documents WHERE user_id = ?', [uid]))[0].n);
     await check('documentos: tipo no permitido => aviso y no se crea el documento sin archivo', async () => {

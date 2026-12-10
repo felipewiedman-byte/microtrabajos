@@ -215,11 +215,16 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
     const prev = await settings.getAllSettings();
     // Un campo de credencial vacío significa "dejar la que ya está guardada" (antes la borraba).
     const keep = (k) => (req.body[k] ? req.body[k] : prev[k] || '');
+    // Los topes solo se tocan si el formulario los trae (otros formularios no deben ponerlos en 0).
+    const limitField = (k, b) => (b[k] === undefined || b[k] === '' ? {} : { [k]: String(Math.min(1000, Math.max(0, parseInt(b[k], 10) || 0))) });
     await settings.setSettings({
       site_name: require('../lib/brand').clean(req.body.site_name),
       mail_from_name: require('../lib/brand').clean(req.body.mail_from_name),
       logo_url: logoUrl || '',
       logo_wide_url: logoWideUrl || '',
+      ...limitField('free_limit_tasks', req.body),
+      ...limitField('free_limit_habits', req.body),
+      ...limitField('free_limit_goals', req.body),
       logo_height: String(Math.min(80, Math.max(16, parseInt(req.body.logo_height, 10) || 0)) || ''),
       favicon_url: faviconUrl || '',
       seo_title: req.body.seo_title || '',
