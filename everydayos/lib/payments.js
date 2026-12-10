@@ -9,9 +9,11 @@
 // Ninguna llamada a un proveedor puede quedarse colgada: máximo 10 s.
 const TIMEOUT_MS = 10000;
 const call = (url, opts = {}) => fetch(url, { ...opts, signal: AbortSignal.timeout(TIMEOUT_MS) });
+// MP_API_BASE / PP_API_BASE solo se usan en las pruebas automáticas (servidor falso); en producción no existen.
+const mpBase = () => (process.env.MP_API_BASE || 'https://api.mercadopago.com').replace(/\/$/, '');
 
 async function createMercadoPagoPreference({ accessToken, title, amount, currency, externalReference, successUrl, failureUrl, pendingUrl, notificationUrl }) {
-  const res = await call('https://api.mercadopago.com/checkout/preferences', {
+  const res = await call(`${mpBase()}/checkout/preferences`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
     body: JSON.stringify({
@@ -30,7 +32,7 @@ async function createMercadoPagoPreference({ accessToken, title, amount, currenc
 async function getMercadoPagoPayment({ accessToken, paymentId }) {
   // El id viaja dentro de la URL de la API: solo dígitos (evita `../` y otras rutas de la API con nuestro token).
   if (!/^\d{1,20}$/.test(String(paymentId))) throw new Error('Identificador de pago no válido');
-  const res = await call(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
+  const res = await call(`${mpBase()}/v1/payments/${paymentId}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   const data = await res.json();
@@ -43,6 +45,7 @@ const PAYPAL_CURRENCIES = new Set(['AUD', 'BRL', 'CAD', 'CNY', 'CZK', 'DKK', 'EU
 const paypalSupports = (currency) => PAYPAL_CURRENCIES.has(String(currency || '').toUpperCase());
 
 function paypalBaseUrl(mode) {
+  if (process.env.PP_API_BASE) return process.env.PP_API_BASE.replace(/\/$/, '');
   return mode === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
 }
 
@@ -89,7 +92,24 @@ async function capturePaypalOrder({ clientId, secret, mode, orderId }) {
   return data;
 }
 
+// Para el revisor de pagos pendientes: busca los pagos de una orden y lee el estado de una orden de PayPal.
+async function searchMercadoPagoPayments({ accessToken, externalReference }) {
+  const res = await call(`${mpBase()}/v1/payments/search?external_reference=${encodeURIComponent(externalReference)}&sort=date_created&criteria=desc&limit=5`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Error buscando pagos de Mercado Pago');
+  return data.results || [];
+}
+async function getPaypalOrder({ clientId, secret, mode, orderId }) {
+  const token = await getPaypalAccessToken({ clientId, secret, mode });
+  const res = await call(`${paypalBaseUrl(mode)}/v2/checkout/orders/${encodeURIComponent(orderId)}`, { headers: { Authorization: `Bearer ${token}` } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Error consultando orden de PayPal');
+  return data;
+}
+
 module.exports = {
+  searchMercadoPagoPayments,
+  getPaypalOrder,
   paypalSupports,
   createMercadoPagoPreference,
   getMercadoPagoPayment,
