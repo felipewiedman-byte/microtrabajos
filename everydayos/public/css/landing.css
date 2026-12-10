@@ -136,6 +136,8 @@ footer nav{margin-left:auto;display:flex;gap:20px}footer a:hover{color:#fff}
 .auth-card input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(36,107,253,.14)}
 .auth-card .btn{width:100%;margin-top:22px;padding:14px}
 .auth-card .alt-l{text-align:center;margin:18px 0 0;font-size:14px;color:var(--mute)}.auth-card .alt-l a{color:var(--blue);font-weight:700}
+.auth-card .btn-goog{background:#fff;color:#1f2937;border:1px solid #d6dbe6;margin-top:16px;box-shadow:none}.auth-card .btn-goog:hover{background:#f3f5fa;transform:none;box-shadow:none}
+.auth-card .or{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--mute);font-size:12.5px}.auth-card .or:before,.auth-card .or:after{content:"";flex:1;height:1px;background:var(--line)}
 .err{background:#fff0f2;border:1px solid #ffd3da;color:#b4233a;padding:11px 14px;border-radius:6px;font-size:14px;margin-bottom:6px}
 .back{font-size:13px;color:#8fa3d6;font-weight:600}.back:hover{color:#fff}
 

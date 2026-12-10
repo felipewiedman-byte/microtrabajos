@@ -19,6 +19,9 @@ const DEFAULTS = {
   vapid_public_key: '',
   vapid_private_key: '',
   site_url: '',
+  google_client_id: '',
+  google_secret: '',
+  google_on: '0',
   smtp_host: '',
   smtp_port: '587',
   smtp_user: '',
@@ -50,7 +53,7 @@ async function getAllSettings() {
 // Lista blanca de lo que una vista puede ver (marca, SEO, logos y la llave pública de avisos push).
 // Contraseñas, tokens y llaves privadas NUNCA llegan a las vistas: las rutas que las necesitan
 // (pagos, correo) llaman a getAllSettings() directamente.
-const PUBLIC_KEYS = ['site_name', 'logo_url', 'favicon_url', 'seo_title', 'seo_description', 'seo_keywords', 'seo_image', 'brand_color', 'vapid_public_key'];
+const PUBLIC_KEYS = ['site_name', 'logo_url', 'favicon_url', 'seo_title', 'seo_description', 'seo_keywords', 'seo_image', 'brand_color', 'vapid_public_key', 'google_on'];
 async function getPublicSettings() {
   const all = await getAllSettings();
   const out = {};

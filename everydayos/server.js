@@ -165,6 +165,28 @@ app.post('/register', registerLimiter, redirectIfAuthed, async (req, res) => {
   }
 });
 
+// ---------- Continuar con Google ----------
+const googleLib = require('./lib/google');
+app.get('/auth/google', registerLimiter, redirectIfAuthed, async (req, res, next) => {
+  try {
+    const url = await googleLib.start(req);
+    if (!url) return res.redirect('/login');
+    req.session.save(() => res.redirect(url));
+  } catch (err) { next(err); }
+});
+app.get('/auth/google/callback', redirectIfAuthed, async (req, res) => {
+  try {
+    const g = await googleLib.finish(req);
+    const u = await googleLib.upsertUser(db, g);
+    await signIn(req, u.id);
+    res.redirect('/dashboard');
+  } catch (err) {
+    if (err.expose) return res.status(400).render('login', { error: err.message });
+    console.error('[google]', err.message);
+    res.status(500).render('login', { error: 'No pudimos conectar con Google. Inténtalo de nuevo en un momento.' });
+  }
+});
+
 app.post('/logout', (req, res) => {
   req.session.destroy(() => res.redirect('/login'));
 });

@@ -153,6 +153,22 @@
       </div>
     </div>
 
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5" id="google">
+      <h3 class="font-bold text-[14.5px] mb-1">Ingreso con Google</h3>
+      <p class="text-[11.5px] text-slate-400 mb-3">Muestra el botón «Continuar con Google» en el ingreso y el registro. En Google Cloud → Credenciales → tu cliente OAuth, agrega en «URIs de redireccionamiento autorizados»: <b class="text-slate-600 select-all"><%= settings.site_url || 'https://tu-dominio' %>/auth/google/callback</b> (primero guarda arriba la dirección del sitio).</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">ID de cliente</label>
+          <input type="text" name="google_client_id" value="<%= settings.google_client_id %>" placeholder="1234-abc.apps.googleusercontent.com" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[12px] font-mono">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Secreto del cliente</label>
+          <input type="password" name="google_secret" value="" autocomplete="new-password" placeholder="<%= settings._has.google_secret ? '•••••••• guardado (déjalo vacío para conservarlo)' : 'Sin configurar' %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[12px] font-mono">
+        </div>
+      </div>
+      <label class="flex items-center gap-2 mt-3 text-[13px] font-semibold"><input type="checkbox" name="google_on" value="1" <%= settings.google_on === '1' ? 'checked' : '' %> class="w-4 h-4"> Activar el ingreso con Google</label>
+    </div>
+
     <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
       <h3 class="font-bold text-[14.5px] mb-1">Dirección del sitio</h3>
       <p class="text-[11.5px] text-slate-400 mb-3">Se usa para los enlaces de los correos (sugerencias, darse de baja). Ej. https://tudominio.com</p>

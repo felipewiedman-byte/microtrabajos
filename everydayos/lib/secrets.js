@@ -7,7 +7,7 @@ const crypto = require('crypto');
 
 const PREFIX = 'enc:v1:';
 // Ajustes que contienen credenciales: se cifran en la BD y nunca se pintan en el HTML del panel.
-const SECRET_KEYS = ['mercadopago_access_token', 'paypal_secret', 'vapid_private_key', 'smtp_pass', 'r2_secret_access_key'];
+const SECRET_KEYS = ['mercadopago_access_token', 'paypal_secret', 'vapid_private_key', 'smtp_pass', 'r2_secret_access_key', 'google_secret'];
 
 let cachedKey; // undefined = aún no calculada, null = sin llave
 function key() {

@@ -546,6 +546,7 @@ const USER_COLUMNS = [
   { name: 'banner_path', ddl: 'ADD COLUMN banner_path VARCHAR(200) NULL' },
   { name: 'phone', ddl: 'ADD COLUMN phone VARCHAR(30) NULL' },
   { name: 'weight_kg', ddl: 'ADD COLUMN weight_kg DECIMAL(5,1) NULL' },
+  { name: 'google_sub', ddl: 'ADD COLUMN google_sub VARCHAR(64) NULL' },
 ];
 
 // Columna aditiva: define por día de la semana + hora + ejercicios una
@@ -576,6 +577,7 @@ const EXTRA_COLUMNS = [
 // Índices compuestos (user_id + fecha/estado): las consultas filtran por usuario
 // y ordenan o filtran por fecha, así MySQL no recorre ni ordena todas las filas.
 const INDEXES = [
+  { table: 'users', name: 'idx_users_google_sub', cols: 'google_sub' },
   { table: 'tasks', name: 'idx_tasks_user_done_due', cols: 'user_id, is_done, due_date' },
   { table: 'events', name: 'idx_events_user_date', cols: 'user_id, event_date' },
   { table: 'transactions', name: 'idx_tx_user_date', cols: 'user_id, tx_date' },
