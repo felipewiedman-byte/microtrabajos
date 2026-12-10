@@ -26,17 +26,21 @@ function send(res, st) {
   // Vista previa al compartir (WhatsApp, Facebook, X): usa la imagen SEO del admin (Ajustes → SEO).
   const base = String(res.locals.baseUrl || '').replace(/\/$/, '');
   const img = base && /^[\w.-]+$/.test(st.seo_image || '') ? `${base}/m/${st.seo_image}` : '';
-  if (!memo || memo.m !== m || memo.img !== img || memo.logo !== logo || memo.life !== life || memo.sizes !== sizes) {
+  // Título, descripción, palabras clave y verificaciones: los mismos que se editan en admin → SEO y redes.
+  const seo = JSON.stringify([st.seo_title, st.site_tagline, st.seo_keywords, st.google_verify, st.bing_verify]);
+  if (!memo || memo.m !== m || memo.img !== img || memo.seo !== seo || memo.logo !== logo || memo.life !== life || memo.sizes !== sizes) {
     let html = fs.readFileSync(FILE, 'utf8');
     const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    const ttl = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || 'Cloubly', dsc = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
-    const og = `<meta property="og:type" content="website"><meta property="og:locale" content="es_LA"><meta property="og:site_name" content="Cloubly"><meta property="og:title" content="${ttl}"><meta property="og:description" content="${dsc}">` +
+    const ttl = esc(st.seo_title || (html.match(/<title>([^<]*)<\/title>/) || [])[1] || 'Cloubly'), dsc = esc(st.site_tagline || (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '');
+    html = html.replace(/<title>[^<]*<\/title>/, `<title>${ttl}</title>`).replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${dsc}">`);
+    const ver = (k) => String(st[k] || '').replace(/[^\w.-]/g, '');
+    const og = (st.seo_keywords ? `<meta name="keywords" content="${esc(st.seo_keywords)}">` : '') + (ver('google_verify') ? `<meta name="google-site-verification" content="${ver('google_verify')}">` : '') + (ver('bing_verify') ? `<meta name="msvalidate.01" content="${ver('bing_verify')}">` : '') + `<meta property="og:type" content="website"><meta property="og:locale" content="es_LA"><meta property="og:site_name" content="Cloubly"><meta property="og:title" content="${ttl}"><meta property="og:description" content="${dsc}">` +
       (base ? `<link rel="canonical" href="${esc(base)}/"><meta property="og:url" content="${esc(base)}/">` : '') +
       (img ? `<meta property="og:image" content="${esc(img)}"><meta property="og:image:alt" content="Cloubly y Cloubly Life"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(img)}">` : '<meta name="twitter:card" content="summary">');
     html = html.replace('</head>', `${og}<style>:root{${sizes}}</style>\n</head>`);
     if (logo && /^[\w.-]+$/.test(logo)) html = html.replace('id="logo"', `id="logo" data-src="/m/${logo}" data-w="${white}"`);
     if (life) html = html.replace('id="logo-life"', `id="logo-life" data-src="${life}"`);
-    memo = { m, logo, life, sizes, img, html, origin: life ? new URL(life).origin : '' };
+    memo = { m, logo, life, sizes, img, seo, html, origin: life ? new URL(life).origin : '' };
   }
   // El logo de Life vive en otro sitio: solo esa dirección se agrega a las imágenes permitidas de esta página.
   const csp = res.get('Content-Security-Policy');
