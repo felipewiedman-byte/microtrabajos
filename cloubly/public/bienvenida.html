@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#0f766e">
 <link rel="preload" href="/static/fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:P;src:url(/static/fonts/poppins-400.woff2) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:P;src:url(/static/fonts/poppins-500.woff2) format("woff2");font-weight:500;font-display:block}
 @font-face{font-family:P;src:url(/static/fonts/poppins-600.woff2) format("woff2");font-weight:600;font-display:block}
 @font-face{font-family:P;src:url(/static/fonts/poppins-700.woff2) format("woff2");font-weight:700;font-display:block}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -24,7 +26,7 @@ a{color:inherit;text-decoration:none}
 .r .in{left:calc(50% + 13vw);right:5vw}
 .k{font-size:12px;letter-spacing:.18em;font-weight:600;text-transform:uppercase;opacity:.85}
 h2{font-size:clamp(36px,6vw,88px);line-height:1.02;font-weight:700;letter-spacing:-.03em}
-.sub{font-size:clamp(15px,1.4vw,20px);line-height:1.5;max-width:440px;opacity:.95}
+.sub{font-weight:400;font-size:clamp(15px,1.4vw,20px);line-height:1.5;max-width:440px;opacity:.95}
 .go{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;background:#fff;border-radius:12px;padding:14px 24px;font-weight:600;font-size:16px;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);transition:background-color .2s,color .2s,gap .2s}
 .l .go{color:#0f766e}.r .go{color:#1d4fd1}
 .l:hover .go{background:#0b5c55;color:#fff;gap:16px}
@@ -35,7 +37,7 @@ h2{font-size:clamp(36px,6vw,88px);line-height:1.02;font-weight:700;letter-spacin
 .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:24px;letter-spacing:-.02em}
 .logo svg{width:34px;height:34px}
 .mid{position:fixed;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#0b1220;border-radius:999px;padding:13px 22px;font-weight:700;font-size:15px;box-shadow:0 24px 50px -14px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none}
-.foot{position:fixed;z-index:3;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:16px 26px;font-size:13px;font-weight:600}
+.foot{position:fixed;z-index:3;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:16px 26px;font-size:13px;font-weight:500}
 .foot a{opacity:.85}.foot a:hover{opacity:1;text-decoration:underline}
 .foot .c{display:flex;gap:22px}
 
