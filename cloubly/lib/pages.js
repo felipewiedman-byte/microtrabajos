@@ -101,6 +101,21 @@ if (!one("SELECT 1 x FROM settings WHERE key='home_v7'")) {
 }
 } catch (e) { console.error('[Vitrina] Migración home_v7 falló (el sitio sigue funcionando):', e.message); }
 
+// Migración única: Cloubly vuelve a su inicio original (sin portada doble ni enlace extra en el menú) y la elección Vitrina | Life queda en una página aparte: /p/elegir.
+try {
+if (!one("SELECT 1 x FROM settings WHERE key='home_v8'")) {
+  const row = one("SELECT blocks FROM pages WHERE slug='home'");
+  if (row) {
+    let bl = []; try { bl = JSON.parse(row.blocks); } catch { bl = []; }
+    if (Array.isArray(bl) && bl.some((b) => b && b.type === 'dual')) run("UPDATE pages SET blocks=? WHERE slug='home'", JSON.stringify(bl.filter((b) => !(b && b.type === 'dual'))));
+  }
+  const { settings: getSettings, setSetting } = require('./db');
+  const nav = String(getSettings().nav || '');
+  if (/life\.cloubly\.com/.test(nav)) setSetting('nav', nav.split('\n').filter((l) => !/life\.cloubly\.com/.test(l)).join('\n'));
+  if (!one("SELECT 1 x FROM pages WHERE slug='elegir'")) run('INSERT INTO pages(slug,title,descr,blocks,updated_at) VALUES (?,?,?,?,?)', 'elegir', 'Elige: tu tienda o tu vida', 'Crea tu tienda en línea o organiza tu vida.', JSON.stringify([dualBlock()]), now());
+  run("INSERT INTO settings(key,value) VALUES ('home_v8','1')");
+}
+} catch (e) { console.error('[Vitrina] Migración home_v8 falló (el sitio sigue funcionando):', e.message); }
 // Interruptor del admin: activa o desactiva la portada doble en la página de inicio (la quita o la pone arriba de todo).
 const homeBlocks = () => { const row = one("SELECT blocks FROM pages WHERE slug='home'"); let bl = []; try { bl = JSON.parse(row && row.blocks); } catch { bl = []; } return Array.isArray(bl) ? bl : []; };
 module.exports.dualOn = () => homeBlocks().some((b) => b && b.type === 'dual');
