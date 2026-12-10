@@ -29,8 +29,22 @@
     function step(ts) { t0 = t0 || ts; var p = Math.min((ts - t0) / 1400, 1), e = 1 - Math.pow(1 - p, 3); el.textContent = pre + fmt(to * e) + suf; if (p < 1) requestAnimationFrame(step); }
     requestAnimationFrame(step);
   });
-  var ticks = [].slice.call(document.querySelectorAll('#mTicks .tk'));
-  function paint(n) { ticks.forEach(function (t, i) { t.classList.toggle('on', i < n); }); }
-  paint(2);
-  if (ticks.length) { var k = 2; setInterval(function () { k = k >= ticks.length ? 1 : k + 1; paint(k); }, 2200); }
+  // Mi día: se completan tareas y se escribe una captura rápida en bucle
+  var cs = [].slice.call(document.querySelectorAll('.tc')), cnt = document.getElementById('sCount');
+  function setDone(n) { cs.forEach(function (c, i) { c.classList.toggle('on', i < n); }); if (cnt) cnt.textContent = n + ' de 4 listo' + (n === 1 ? '' : 's'); }
+  setDone(1);
+  var capT = document.getElementById('capT'), capR = document.getElementById('capR');
+  var caps = [['gasté 25 mil en mercado', 'Gasto', 'Mercado', '$ 25.000'], ['me pagaron 1.200.000', 'Ingreso', 'Otros ingresos', '$ 1.200.000'], ['arriendo 800.000 todos los meses', 'Gasto fijo mensual', 'Arriendo', '$ 800.000']];
+  if (capT) {
+    var ci = 0, ch = 0, done = 1;
+    var reduceM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (function type() {
+      var c = caps[ci];
+      if (ch === 0) { capR.className = 'cap-r'; capR.innerHTML = ''; }
+      if (ch < c[0].length) { capT.textContent = c[0].slice(0, ++ch); setTimeout(type, reduceM ? 0 : 55); return; }
+      capR.innerHTML = '<span>' + c[1] + '</span><span>' + c[2] + '</span><span>' + c[3] + '</span> guardado'; capR.className = 'cap-r on';
+      done = done >= 4 ? 1 : done + 1; setDone(done);
+      setTimeout(function () { ch = 0; ci = (ci + 1) % caps.length; type(); }, 2600);
+    })();
+  }
 })();
