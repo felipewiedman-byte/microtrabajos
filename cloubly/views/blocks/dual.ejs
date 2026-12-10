@@ -1,0 +1,27 @@
+<% const L = BL.cols(b.lbtn || '', 2), R = BL.cols(b.rbtn || '', 2); const rows = BL.lines(b.ritems).slice(0, 5); %>
+<section class="dl-wrap"<% if (b.anchor) { %> id="<%= b.anchor %>"<% } %>>
+  <div class="dl-half dl-l">
+    <div class="dl-in">
+      <% if (b.lkicker) { %><span class="dl-k"><%= BL.tok(b.lkicker) %></span><% } %>
+      <h2><%= BL.tok(b.ltitle) %></h2>
+      <% if (b.ltext) { %><p><%= BL.tok(b.ltext) %></p><% } %>
+      <% if (L[0] && L[1]) { %><a class="dl-bt" href="<%= BL.safeUrl(L[1]) %>"><%= BL.tok(L[0]) %></a><% } %>
+    </div>
+    <div class="dl-vis" aria-hidden="true"><img src="/static/img/panel-pedidos.webp?v=<%= assetV %>" width="1280" height="800" alt="" loading="lazy"><% if (b.lchip) { %><span class="dl-chip"><%= BL.tok(b.lchip) %></span><% } %></div>
+  </div>
+  <div class="dl-half dl-r">
+    <div class="dl-in">
+      <% if (b.rkicker) { %><span class="dl-k"><%= BL.tok(b.rkicker) %></span><% } %>
+      <h2><%= BL.tok(b.rtitle) %></h2>
+      <% if (b.rtext) { %><p><%= BL.tok(b.rtext) %></p><% } %>
+      <% if (R[0] && R[1]) { %><a class="dl-bt" href="<%= BL.safeUrl(R[1]) %>"><%= BL.tok(R[0]) %></a><% } %>
+    </div>
+    <% if (rows.length) { %><div class="dl-vis dl-day" aria-hidden="true">
+      <div class="dl-card"><b>Tu día, ordenado</b>
+        <% rows.forEach((l) => { const c = BL.cols(l, 3); const col = /^#[0-9a-fA-F]{3,8}$/.test(c[2] || '') ? c[2] : '#246bfd'; %><div class="dl-row"><i style="background:<%= col %>"></i><span><%= BL.tok(c[1] || '') %></span><em><%= BL.tok(c[0] || '') %></em></div><% }) %>
+      </div>
+      <% if (b.rchip) { %><span class="dl-chip"><%= BL.tok(b.rchip) %></span><% } %>
+    </div><% } %>
+  </div>
+  <% if (b.mid) { %><div class="dl-mid"><%= BL.tok(b.mid) %></div><% } %>
+</section>
