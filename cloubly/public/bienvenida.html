@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cloubly · Elige cómo empezar</title>
+<meta name="description" content="Crea tu tienda en línea con Cloubly Vitrina u organiza tu vida con Cloubly Life. Elige por dónde empezar.">
+<meta name="theme-color" content="#0b1f4d">
+<style>
+@font-face{font-family:P;src:url(/static/fonts/poppins-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:P;src:url(/static/fonts/poppins-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:P;src:url(/static/fonts/poppins-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@property --s{syntax:"<percentage>";inherits:true;initial-value:50%}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:P,"Segoe UI",system-ui,-apple-system,sans-serif;color:#fff;background:#0b1f4d;overflow:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.stage{position:fixed;inset:0;--s:50%;transition:--s .7s cubic-bezier(.2,.8,.2,1)}
+.side{position:absolute;inset:0;display:block;outline:none}
+/* mitad derecha: fondo completo debajo; la izquierda va encima con la diagonal */
+.r{background:radial-gradient(900px 600px at 85% 10%,#3b6dff55,transparent 60%),linear-gradient(160deg,#0b1f4d,#1d4fd1 65%,#5b36e0)}
+.l{background:radial-gradient(800px 600px at 10% 90%,#2dd4bf44,transparent 60%),linear-gradient(160deg,#064e47,#0f766e 55%,#14a094);clip-path:polygon(0 0,calc(var(--s) + 7%) 0,calc(var(--s) - 7%) 100%,0 100%);z-index:2}
+.in{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:90px 0 80px}
+.l .in{left:6vw;width:calc(var(--s) - 14vw)}
+.r .in{left:calc(var(--s) + 9vw);right:5vw}
+.k{font-size:12px;letter-spacing:.18em;font-weight:600;text-transform:uppercase;opacity:.8}
+h2{font-size:clamp(34px,5.2vw,76px);line-height:1.02;font-weight:700;letter-spacing:-.03em}
+.sub{font-size:clamp(15px,1.25vw,19px);line-height:1.55;opacity:.92;max-width:430px}
+.go{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;background:#fff;border-radius:12px;padding:14px 24px;font-weight:600;font-size:16px;transition:transform .25s,box-shadow .25s,gap .25s;box-shadow:0 14px 30px -12px rgba(0,0,0,.5)}
+.l .go{color:#0f766e}.r .go{color:#1d4fd1}
+.side:hover .go,.side:focus-visible .go{transform:translateY(-3px);gap:16px;box-shadow:0 22px 40px -14px rgba(0,0,0,.6)}
+.go svg{width:18px;height:18px}
+/* maquetas animadas */
+.vis{position:relative;height:min(34vh,300px);margin-top:6px}
+.fl{position:absolute;background:#fff;color:#0b1220;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;box-shadow:0 22px 44px -16px rgba(0,0,0,.55);display:flex;gap:10px;align-items:center;opacity:0}
+.fl i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff}
+.fl small{display:block;font-weight:500;color:#64748b;font-size:11.5px}
+.fl svg{width:15px;height:15px}
+.shop{position:absolute;left:0;top:0;width:210px;background:#fff;border-radius:18px;padding:12px;color:#0b1220;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);transform:rotate(-4deg);animation:bobA 6s ease-in-out infinite}
+.shop .bar{display:flex;gap:5px;margin-bottom:9px}.shop .bar i{width:7px;height:7px;border-radius:50%;background:#e2e8f0}
+.shop h5{font-size:12px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.p{border-radius:10px;height:64px;position:relative;overflow:hidden}
+.p:after{content:"";position:absolute;left:7px;bottom:7px;width:46%;height:6px;border-radius:3px;background:rgba(255,255,255,.75)}
+.p:nth-child(1){background:linear-gradient(135deg,#f59e0b,#fbbf24)}.p:nth-child(2){background:linear-gradient(135deg,#0f766e,#2dd4bf)}.p:nth-child(3){background:linear-gradient(135deg,#7c5cff,#a78bfa)}.p:nth-child(4){background:linear-gradient(135deg,#ef4444,#fb7185)}
+.cart{margin-top:9px;background:#0f766e;color:#fff;border-radius:10px;padding:8px 10px;font-size:11.5px;font-weight:600;display:flex;justify-content:space-between}
+.l .f1{left:170px;top:8px;animation:pop 9s 1s infinite}
+.l .f2{left:200px;top:96px;animation:pop 9s 4s infinite}
+.l .f3{left:150px;top:184px;animation:pop 9s 7s infinite}
+.day{position:relative;width:min(380px,100%);background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:bobB 7s ease-in-out infinite}
+.day b{font-size:13px}
+.t{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border-radius:10px;padding:9px 11px;margin-top:8px;font-size:13px;font-weight:600}
+.t i{width:24px;height:24px;border-radius:7px;flex:none}.t em{margin-left:auto;font-style:normal;font-size:11.5px;opacity:.85}
+.t .c{width:20px;height:20px;border-radius:6px;border:2px solid rgba(255,255,255,.4);margin-left:6px;display:grid;place-items:center;font-size:0;animation:tick 8s infinite}
+.t:nth-of-type(1) .c{animation-delay:0s}.t:nth-of-type(2) .c{animation-delay:1.6s}.t:nth-of-type(3) .c{animation-delay:3.2s}.t:nth-of-type(4) .c{animation-delay:4.8s}
+.cap{margin-top:10px;background:#fff;color:#0b1220;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;min-height:40px}
+.cap:after{content:"";width:2px;height:15px;background:#1d4fd1;animation:blink 1s steps(1) infinite}
+.r .f1{right:0;top:-14px;animation:pop 9s 2s infinite}
+.r .f2{right:20px;bottom:-18px;animation:pop 9s 6s infinite}
+/* centro */
+.top{position:fixed;z-index:10;top:0;left:0;right:0;display:flex;justify-content:center;padding:22px;pointer-events:none}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:24px;letter-spacing:-.02em}
+.logo svg{width:34px;height:34px}
+.mid{position:fixed;z-index:10;left:calc(var(--s) + 0px);top:50%;transform:translate(-50%,-50%);background:#fff;color:#0b1220;border-radius:999px;padding:13px 22px;font-weight:700;font-size:15px;box-shadow:0 24px 50px -14px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none;animation:pulse 3s ease-in-out infinite}
+.stage{display:block}
+.foot{position:fixed;z-index:10;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:16px 26px;font-size:13px;font-weight:500}
+.foot a{opacity:.85;border-bottom:1px solid transparent;transition:opacity .2s,border-color .2s}.foot a:hover{opacity:1;border-color:#fff}
+.foot .c{display:flex;gap:22px}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.35;pointer-events:none;animation:blob 14s ease-in-out infinite}
+.l .blob{width:300px;height:300px;background:#5eead4;left:-80px;top:-60px}
+.r .blob{width:340px;height:340px;background:#7c5cff;right:-90px;bottom:-80px;animation-delay:-6s}
+@keyframes blob{50%{transform:translate(30px,24px) scale(1.12)}}
+@keyframes bobA{50%{transform:rotate(-4deg) translateY(-10px)}}
+@keyframes bobB{50%{transform:translateY(-9px)}}
+@keyframes pop{0%{opacity:0;transform:translateY(16px) scale(.96)}6%,28%{opacity:1;transform:none}36%,100%{opacity:0;transform:translateY(-10px)}}
+@keyframes tick{0%,18%{background:transparent;border-color:rgba(255,255,255,.4);font-size:0}22%,92%{background:#10b981;border-color:#10b981;font-size:12px}100%{background:transparent;border-color:rgba(255,255,255,.4);font-size:0}}
+@keyframes blink{50%{opacity:0}}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.05)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.in>*{animation:rise .8s both}.in>*:nth-child(2){animation-delay:.1s}.in>*:nth-child(3){animation-delay:.2s}.in>*:nth-child(4){animation-delay:.3s}.in>*:nth-child(5){animation-delay:.4s}
+@media (max-width:860px){
+  .stage{--s:50%}
+  .l{clip-path:polygon(0 0,100% 0,100% calc(var(--s) - 5%),0 calc(var(--s) + 5%))}
+  .l .in{left:6vw;right:6vw;width:auto;top:0;bottom:50%;padding:78px 0 32px;gap:12px}
+  .r .in{left:6vw;right:6vw;top:50%;bottom:0;padding:44px 0 70px;gap:12px}
+  .vis,.day{display:none}
+  h2{font-size:clamp(30px,9vw,44px)}
+  .mid{left:50%;top:calc(var(--s));font-size:13px;padding:10px 16px}
+  .foot{padding:12px 18px;font-size:12px;justify-content:center}.foot .c{gap:14px}.foot .sitio{display:none}
+  .go{padding:12px 20px;font-size:15px}
+}
+@media (max-height:640px) and (min-width:861px){.vis,.day{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}.fl{opacity:1}}
+</style>
+</head>
+<body>
+<div class="top" aria-hidden="true"><span class="logo"><svg viewBox="0 0 40 40" fill="none"><path d="M12 29a7 7 0 01-.8-13.9A9 9 0 0128.6 13 7.5 7.5 0 0128 29H12z" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>cloubly</span></div>
+<main class="stage" id="stage">
+  <a class="side r" href="https://life.cloubly.com/register" aria-label="Cloubly Life: organizar mi vida">
+    <span class="blob"></span>
+    <div class="in">
+      <span class="k">Para tu vida</span>
+      <h2>Ordena<br>tu día</h2>
+      <p class="sub">Tareas, dinero, hábitos y salud en un solo panel que te dice qué hacer hoy.</p>
+      <span class="go">Organizar mi vida <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      <div class="vis" aria-hidden="true">
+        <div class="day"><b>Tu día, ordenado</b>
+          <div class="t"><i style="background:#10b981"></i>Caminar 30 minutos<em>08:00</em><span class="c">✓</span></div>
+          <div class="t"><i style="background:#ef4444"></i>Cita médica<em>10:00</em><span class="c">✓</span></div>
+          <div class="t"><i style="background:#246bfd"></i>Entregar informe<em>14:00</em><span class="c">✓</span></div>
+          <div class="t"><i style="background:#f59e0b"></i>Pagar recibo de luz<em>Mañana</em><span class="c">✓</span></div>
+          <div class="cap"><span id="capT"></span></div>
+        </div>
+        <div class="fl f1"><i style="background:#10b981"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i><div>Siguiente paso<small>Paga la luz antes de mañana</small></div></div>
+        <div class="fl f2"><i style="background:#7c5cff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M17 7H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></i><div>Ahorro del mes<small>$ 9.650 · meta al 64%</small></div></div>
+      </div>
+    </div>
+  </a>
+  <a class="side l" href="/registro" aria-label="Cloubly Vitrina: crear mi tienda">
+    <span class="blob"></span>
+    <div class="in">
+      <span class="k">Para tu negocio</span>
+      <h2>Vende por<br>internet</h2>
+      <p class="sub">Tu tienda con enlace propio, pedidos y citas directo a tu WhatsApp. Lista en minutos.</p>
+      <span class="go">Crear mi tienda <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      <div class="vis" aria-hidden="true">
+        <div class="shop"><div class="bar"><i></i><i></i><i></i></div><h5>Panadería La Espiga</h5>
+          <div class="grid"><div class="p"></div><div class="p"></div><div class="p"></div><div class="p"></div></div>
+          <div class="cart"><span>Ver pedido</span><span>$ 52.000</span></div></div>
+        <div class="fl f1"><i style="background:#16a34a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i><div>Nuevo pedido<small>Laura · $ 52.000</small></div></div>
+        <div class="fl f2"><i style="background:#0f766e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></i><div>Cita reservada<small>Mañana · 10:00</small></div></div>
+        <div class="fl f3"><i style="background:#f59e0b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H8l-5 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></i><div>Enviado por WhatsApp<small>con total y dirección</small></div></div>
+      </div>
+    </div>
+  </a>
+</main>
+<div class="mid" aria-hidden="true">¿Qué quieres hacer hoy?</div>
+<div class="foot"><a class="sitio" href="/?sitio=1">Ver la web de Cloubly</a><span class="c"><a href="/ingresar">Ya tengo tienda · Ingresar</a><a href="https://life.cloubly.com/login">Ya uso Life · Entrar</a></span><span></span></div>
+<script>
+(function () {
+  var st = document.getElementById('stage'), l = st.querySelector('.l'), r = st.querySelector('.r'), wide = function () { return innerWidth > 860; };
+  function to(v) { if (wide()) st.style.setProperty('--s', v + '%'); }
+  l.addEventListener('mouseenter', function () { to(60); }); r.addEventListener('mouseenter', function () { to(40); });
+  st.addEventListener('mouseleave', function () { to(50); });
+  l.addEventListener('focus', function () { to(60); }); r.addEventListener('focus', function () { to(40); });
+  [l, r].forEach(function (a) { a.addEventListener('blur', function () { to(50); }); });
+  // La línea diagonal y la píldora siguen a la división
+  var mid = document.querySelector('.mid');
+  // Captura rápida escrita letra por letra
+  var t = document.getElementById('capT'), caps = ['gasté 25 mil en mercado', 'me pagaron 1.200.000', 'arriendo 800.000 todos los meses'], i = 0, n = 0;
+  (function type() {
+    if (n < caps[i].length) { t.textContent = caps[i].slice(0, ++n); setTimeout(type, 60); return; }
+    setTimeout(function () { n = 0; i = (i + 1) % caps.length; type(); }, 2400);
+  })();
+})();
+</script>
+</body>
+</html>
