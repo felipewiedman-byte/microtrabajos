@@ -141,7 +141,21 @@ app.use(async (req, res, next) => {
 app.use(brand.middleware());
 
 app.get(['/privacidad', '/terminos'], (req, res) => res.render('legal', { kind: req.path.slice(1) }));
-app.get('/', (req, res) => (req.session.userId ? res.redirect('/dashboard') : res.render('landing')));
+// Precio "desde" de Life Pro para la portada: se guarda 5 min en memoria (la portada no consulta la base en cada visita).
+let planCache = { at: 0, price: '11.990' };
+async function landingPlans() {
+  if (Date.now() - planCache.at < 300000) return planCache;
+  try {
+    const [r] = await db.query("SELECT MIN(price_cents) AS m FROM products WHERE type = 'pro' AND status = 'activo' AND pro_months = 1");
+    if (r && r.m) planCache = { at: Date.now(), price: Math.round(Number(r.m) / 100).toLocaleString('es-CO') };
+    else planCache.at = Date.now();
+  } catch { planCache.at = Date.now(); }
+  return planCache;
+}
+app.get('/', async (req, res, next) => {
+  if (req.session.userId) return res.redirect('/dashboard');
+  try { res.render('landing', { planPrice: (await landingPlans()).price, planLim: await proLib.limits() }); } catch (err) { next(err); }
+});
 // Datos públicos de la marca (nombre y logos) para que otros sitios del dueño (la pantalla de bienvenida de Cloubly) muestren el logo configurado aquí.
 app.get('/api/marca', (req, res) => {
   const ss = res.locals.siteSettings || {};

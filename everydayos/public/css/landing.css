@@ -233,3 +233,14 @@ footer nav{margin-left:auto;display:flex;gap:20px}footer a:hover{color:#fff}
 .c1{left:7%;top:22%}.c2{right:8%;top:18%;animation-delay:-1.5s}.c3{left:14%;bottom:20%;animation-delay:-3s}.c4{right:14%;bottom:24%;animation-delay:-4.2s}.c5{left:46%;top:10%;animation-delay:-2s}
 @media(max-width:960px){.dark .step:after{display:none}.cf{display:none}}
 @media(prefers-reduced-motion:reduce){.mq-t,.cta,.cf{animation:none!important}}
+
+.plans{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;max-width:820px;margin:0 auto}
+.plan{background:#fff;border:1px solid var(--line);border-radius:8px;padding:26px;display:flex;flex-direction:column;gap:6px;transition:background-color .2s}
+.plan:hover{background:#f6f9ff}
+.plan.pro{background:#0f1f4d;border-color:#0f1f4d;color:#fff}.plan.pro:hover{background:#142a66}
+.plan h3{margin:0;font-size:18px}.plan .price{margin:4px 0 0;font-size:30px;font-weight:800;letter-spacing:-.02em}.plan .price span{font-size:13px;font-weight:600;opacity:.7}
+.plan .sub{margin:0 0 10px;font-size:14px;opacity:.75}
+.plan ul{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:9px;font-size:14.5px;flex:1}
+.plan li{display:flex;gap:9px;align-items:flex-start;line-height:1.4}.plan li svg{flex:none;margin-top:2px}
+.btn-g2{background:#eef3ff;color:#1e3a8a;border:1px solid #d3e0fb}.btn-g2:hover{background:#dde8ff}
+@media (max-width:760px){.plans{grid-template-columns:1fr}}
