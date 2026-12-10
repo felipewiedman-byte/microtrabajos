@@ -60,7 +60,7 @@ h2{font-size:clamp(34px,5.2vw,76px);line-height:1.02;font-weight:700;letter-spac
 /* centro */
 .top{position:fixed;z-index:10;top:0;left:0;right:0;display:flex;justify-content:center;padding:22px;pointer-events:none}
 .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:24px;letter-spacing:-.02em}
-.logo svg{width:34px;height:34px}
+.logo svg{width:34px;height:34px}.logo img{height:38px;width:auto;display:block}
 .mid{position:fixed;z-index:10;left:calc(var(--s) + 0px);top:50%;transform:translate(-50%,-50%);background:#fff;color:#0b1220;border-radius:999px;padding:13px 22px;font-weight:700;font-size:15px;box-shadow:0 24px 50px -14px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none;animation:pulse 3s ease-in-out infinite}
 .stage{display:block}
 .foot{position:fixed;z-index:10;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:16px 26px;font-size:13px;font-weight:500}
@@ -94,7 +94,7 @@ h2{font-size:clamp(34px,5.2vw,76px);line-height:1.02;font-weight:700;letter-spac
 </style>
 </head>
 <body>
-<div class="top" aria-hidden="true"><span class="logo"><svg viewBox="0 0 40 40" fill="none"><path d="M12 29a7 7 0 01-.8-13.9A9 9 0 0128.6 13 7.5 7.5 0 0128 29H12z" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>cloubly</span></div>
+<div class="top" aria-hidden="true"><span class="logo"><img src="/static/img/logo-bienvenida.png" alt="Cloubly" height="38" onerror="this.outerHTML=this.dataset.f" data-f='<svg viewBox=&quot;0 0 40 40&quot; fill=&quot;none&quot;><path d=&quot;M12 29a7 7 0 01-.8-13.9A9 9 0 0128.6 13 7.5 7.5 0 0128 29H12z&quot; stroke=&quot;#fff&quot; stroke-width=&quot;3&quot; stroke-linejoin=&quot;round&quot;/></svg>cloubly'></span></div>
 <main class="stage" id="stage">
   <a class="side r" href="https://life.cloubly.com/register" aria-label="Cloubly Life: organizar mi vida">
     <span class="blob"></span>
