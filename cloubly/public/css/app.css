@@ -569,3 +569,5 @@ body:has(.dl-wrap) .top .btn{background:#fff;color:#0b1220;border-color:#fff;box
 .dl-mid{bottom:auto;top:47%;transform:translate(-50%,-50%)}
 .dl-vis{max-height:none}.dl-l .dl-vis img{width:min(560px,100%)}
 @media(max-width:820px){.dl-wrap{min-height:0}.dl-half{padding-top:40px}.dl-r{padding-left:22px}.dl-mid{top:auto;transform:none}body:has(.dl-wrap) .dl-wrap:first-of-type{margin-top:0}body:has(.dl-wrap) .top{background:#0f766e}.dl-l{padding-top:40px}}
+/* El logo (imagen) se ve en blanco sobre la portada doble */
+body:has(.dl-wrap) .top .logo img{filter:brightness(0) invert(1)}
