@@ -252,4 +252,11 @@ footer nav{margin-left:auto;display:flex;gap:20px}footer a:hover{color:#fff}
 .hp-n{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#a9bbea}
 .hp strong{font-size:20px;letter-spacing:-.02em}.hp strong small{font-size:12px;font-weight:600;opacity:.7}
 .hp-d{font-size:12.5px;color:#c3d0f2;line-height:1.4}
-@media (max-width:640px){.hero-plans{grid-template-columns:1fr}}
+@media (max-width:640px){.hp{padding:10px 11px}.hp strong{font-size:17px}.hp strong small{display:block}.hp-d{font-size:11.5px}}
+/* Móvil: nada queda oculto esperando el scroll (evita huecos grandes) y las secciones son más compactas */
+@media (max-width:760px){
+  .rv{opacity:1;transform:none;transition:none}
+  section{padding-top:40px;padding-bottom:40px}
+  .showcase{padding-top:40px;padding-bottom:44px}
+  .sec-h{margin-bottom:26px}
+}
