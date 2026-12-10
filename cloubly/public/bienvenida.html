@@ -6,23 +6,24 @@
 <title>Cloubly · Elige cómo empezar</title>
 <meta name="description" content="Crea tu tienda en línea con Cloubly Vitrina u organiza tu vida con Cloubly Life. Elige por dónde empezar.">
 <meta name="theme-color" content="#0b1f4d">
+<link rel="preload" href="/static/fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:P;src:url(/static/fonts/poppins-500.woff2) format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:P;src:url(/static/fonts/poppins-600.woff2) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:P;src:url(/static/fonts/poppins-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:P;src:url(/static/fonts/poppins-500.woff2) format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:P;src:url(/static/fonts/poppins-600.woff2) format("woff2");font-weight:600;font-display:block}
+@font-face{font-family:P;src:url(/static/fonts/poppins-700.woff2) format("woff2");font-weight:700;font-display:block}
 @property --s{syntax:"<percentage>";inherits:true;initial-value:50%}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{font-family:P,"Segoe UI",system-ui,-apple-system,sans-serif;color:#fff;background:#0b1f4d;overflow:hidden;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
-.stage{position:fixed;inset:0;--s:50%;transition:--s .7s cubic-bezier(.2,.8,.2,1)}
+.stage{position:fixed;inset:0;--s:50%;}
 .side{position:absolute;inset:0;display:block;outline:none}
 /* mitad derecha: fondo completo debajo; la izquierda va encima con la diagonal */
 .r{background:radial-gradient(900px 600px at 85% 10%,#3b6dff55,transparent 60%),linear-gradient(160deg,#0b1f4d,#1d4fd1 65%,#5b36e0)}
 .l{background:radial-gradient(800px 600px at 10% 90%,#2dd4bf44,transparent 60%),linear-gradient(160deg,#064e47,#0f766e 55%,#14a094);clip-path:polygon(0 0,calc(var(--s) + 7%) 0,calc(var(--s) - 7%) 100%,0 100%);z-index:2}
 .in{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:90px 0 80px}
 .l .in{left:6vw;width:calc(var(--s) - 14vw)}
-.r .in{left:calc(var(--s) + 9vw);right:5vw}
+.r .in{left:calc(var(--s) + 13vw);right:5vw}
 .k{font-size:12px;letter-spacing:.18em;font-weight:600;text-transform:uppercase;opacity:.8}
 h2{font-size:clamp(34px,5.2vw,76px);line-height:1.02;font-weight:700;letter-spacing:-.03em}
 .sub{font-size:clamp(15px,1.25vw,19px);line-height:1.55;opacity:.92;max-width:430px}
@@ -61,14 +62,14 @@ h2{font-size:clamp(34px,5.2vw,76px);line-height:1.02;font-weight:700;letter-spac
 .top{position:fixed;z-index:10;top:0;left:0;right:0;display:flex;justify-content:center;padding:22px;pointer-events:none}
 .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:24px;letter-spacing:-.02em}
 .logo svg{width:34px;height:34px}.logo img{height:38px;width:auto;display:block}
-.mid{position:fixed;z-index:10;left:calc(var(--s) + 0px);top:50%;transform:translate(-50%,-50%);background:#fff;color:#0b1220;border-radius:999px;padding:13px 22px;font-weight:700;font-size:15px;box-shadow:0 24px 50px -14px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none;animation:pulse 3s ease-in-out infinite}
+.mid{position:fixed;z-index:10;left:calc(var(--s) + 0px);top:50%;transform:translate(-50%,-50%);background:#fff;color:#0b1220;border-radius:999px;padding:13px 22px;font-weight:700;font-size:15px;box-shadow:0 24px 50px -14px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none}
 .stage{display:block}
 .foot{position:fixed;z-index:10;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:16px 26px;font-size:13px;font-weight:500}
 .foot a{opacity:.85;border-bottom:1px solid transparent;transition:opacity .2s,border-color .2s}.foot a:hover{opacity:1;border-color:#fff}
 .foot .c{display:flex;gap:22px}
-.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.35;pointer-events:none;animation:blob 14s ease-in-out infinite}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.35;pointer-events:none}
 .l .blob{width:300px;height:300px;background:#5eead4;left:-80px;top:-60px}
-.r .blob{width:340px;height:340px;background:#7c5cff;right:-90px;bottom:-80px;animation-delay:-6s}
+.r .blob{width:340px;height:340px;background:#7c5cff;right:-90px;bottom:-80px}
 @keyframes blob{50%{transform:translate(30px,24px) scale(1.12)}}
 @keyframes bobA{50%{transform:rotate(-4deg) translateY(-10px)}}
 @keyframes bobB{50%{transform:translateY(-9px)}}
@@ -94,7 +95,7 @@ h2{font-size:clamp(34px,5.2vw,76px);line-height:1.02;font-weight:700;letter-spac
 </style>
 </head>
 <body>
-<div class="top" aria-hidden="true"><span class="logo"><img src="/static/img/logo-bienvenida.png" alt="Cloubly" height="38" onerror="this.outerHTML=this.dataset.f" data-f='<svg viewBox=&quot;0 0 40 40&quot; fill=&quot;none&quot;><path d=&quot;M12 29a7 7 0 01-.8-13.9A9 9 0 0128.6 13 7.5 7.5 0 0128 29H12z&quot; stroke=&quot;#fff&quot; stroke-width=&quot;3&quot; stroke-linejoin=&quot;round&quot;/></svg>cloubly'></span></div>
+<div class="top" aria-hidden="true"><span class="logo" id="logo"><svg viewBox="0 0 40 40" fill="none"><path d="M12 29a7 7 0 01-.8-13.9A9 9 0 0128.6 13 7.5 7.5 0 0128 29H12z" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>cloubly</span></div>
 <main class="stage" id="stage">
   <a class="side r" href="https://life.cloubly.com/register" aria-label="Cloubly Life: organizar mi vida">
     <span class="blob"></span>
@@ -136,23 +137,6 @@ h2{font-size:clamp(34px,5.2vw,76px);line-height:1.02;font-weight:700;letter-spac
 </main>
 <div class="mid" aria-hidden="true">¿Qué quieres hacer hoy?</div>
 <div class="foot"><a class="sitio" href="/?sitio=1">Ver la web de Cloubly</a><span class="c"><a href="/ingresar">Ya tengo tienda · Ingresar</a><a href="https://life.cloubly.com/login">Ya uso Life · Entrar</a></span><span></span></div>
-<script>
-(function () {
-  var st = document.getElementById('stage'), l = st.querySelector('.l'), r = st.querySelector('.r'), wide = function () { return innerWidth > 860; };
-  function to(v) { if (wide()) st.style.setProperty('--s', v + '%'); }
-  l.addEventListener('mouseenter', function () { to(60); }); r.addEventListener('mouseenter', function () { to(40); });
-  st.addEventListener('mouseleave', function () { to(50); });
-  l.addEventListener('focus', function () { to(60); }); r.addEventListener('focus', function () { to(40); });
-  [l, r].forEach(function (a) { a.addEventListener('blur', function () { to(50); }); });
-  // La línea diagonal y la píldora siguen a la división
-  var mid = document.querySelector('.mid');
-  // Captura rápida escrita letra por letra
-  var t = document.getElementById('capT'), caps = ['gasté 25 mil en mercado', 'me pagaron 1.200.000', 'arriendo 800.000 todos los meses'], i = 0, n = 0;
-  (function type() {
-    if (n < caps[i].length) { t.textContent = caps[i].slice(0, ++n); setTimeout(type, 60); return; }
-    setTimeout(function () { n = 0; i = (i + 1) % caps.length; type(); }, 2400);
-  })();
-})();
-</script>
+<script src="/static/js/bienvenida.js" defer></script>
 </body>
 </html>
