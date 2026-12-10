@@ -10,7 +10,7 @@ const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('$DATA/vitr
 const q=(s,...p)=>d.prepare(s).all(...p);
 const st=Object.fromEntries(q(\"select key,value from settings where key in ('plat_mp_on','plat_pp_on','plat_pp_mode','mp_enabled','trial_days')\").map(r=>[r.key,r.value]));
 console.log('ajustes:',JSON.stringify(st));
-console.log('claves guardadas (solo si existen):',q(\"select key from settings where key in ('plat_mp_token','plat_pp_id','plat_pp_secret')\").map(r=>r.key).join(',')||'ninguna');
+console.log('claves de cobro guardadas (solo nombre y fecha):',JSON.stringify(q('select k,updated_at from app_secrets').map(r=>({k:r.k,guardada:new Date(r.updated_at).toISOString().slice(0,10)}))));
 console.log('pedidos de plan por estado:',JSON.stringify(q('select provider,status,count(*) n from plan_orders group by 1,2')));
 console.log('pendientes de más de 1 día (deberían ser 0):',q(\"select count(*) n from plan_orders where status='pending' and created_at<?\",Date.now()-86400000)[0].n);
 console.log('pagados SIN plan activo (deberían ser 0):',q(\"select count(*) n from plan_orders o join users u on u.id=o.user_id where o.status='paid' and (u.plan_until is null or u.plan_until<o.paid_at)\")[0].n);
@@ -19,6 +19,7 @@ console.log('planes activos:',JSON.stringify(q(\"select plan,count(*) n from use
 console.log('pedidos de tiendas con pago pendiente (24 h):',q(\"select count(*) n from orders where pay_status='pending' and created_at>?\",Date.now()-86400000)[0].n);
 console.log('integridad:',q('pragma integrity_check')[0].integrity_check,'· tamaño MB:',require('fs').statSync('$DATA/vitrina.db').size/1048576|0);
 " 2>&1 | grep -v Warning | grep -v trace-warn
+echo; echo "== 3b. ¿Llegan los avisos de Mercado Pago? (debe decir 200) =="; curl -s -o /dev/null -w "webhook: %{http_code}\n" -X POST "$(grep -E '^BASE_URL=' $APP/.env | cut -d= -f2-)/webhooks/mp-plan?data.id=1"
 echo; echo "== 4. Errores recientes del registro =="; pm2 logs vitrina --lines 400 --nostream 2>/dev/null | grep -iE "error|falló|webhook|revisión de pago|uncaught|ENOENT|SQLITE" | tail -15
 echo; echo "== 5. Respaldos de la base =="; ls -la --time-style=long-iso $DATA/backups 2>/dev/null | tail -3 | awk '{print $6,$7,$5,$8}'
 echo; echo "== 6. Huellas del código que corre =="; (cd $APP && sha256sum server.js routes/*.js lib/platpay.js lib/orders.js lib/mp.js lib/pp.js lib/reconcile.js 2>/dev/null)
