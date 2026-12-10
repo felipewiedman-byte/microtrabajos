@@ -22,14 +22,15 @@
       var t = tabs[(i + n + tabs.length) % tabs.length]; t.focus(); show(t); e.preventDefault();
     });
   });
-  // Maqueta animada: barras, anillo y tareas que se completan en bucle
-  var bars = [].slice.call(document.querySelectorAll('#mBars i')), ticks = [].slice.call(document.querySelectorAll('#mTicks .tk')),
-    ring = document.getElementById('mRing'), pct = document.getElementById('mPct');
-  function paint(n) {
-    ticks.forEach(function (t, i) { t.classList.toggle('on', i < n); });
-    var p = Math.round(n / ticks.length * 100); if (ring) ring.style.setProperty('--p', p); if (pct) pct.textContent = p + '%';
-  }
-  bars.forEach(function (b, i) { setTimeout(function () { b.style.height = b.dataset.h + '%'; }, 250 + i * 90); });
+  // Tablero de ejemplo: contadores y tareas que se completan en bucle
+  function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  document.querySelectorAll('.num').forEach(function (el) {
+    var to = +el.dataset.n, pre = el.dataset.pre || '', suf = el.dataset.suf || '', t0 = null;
+    function step(ts) { t0 = t0 || ts; var p = Math.min((ts - t0) / 1400, 1), e = 1 - Math.pow(1 - p, 3); el.textContent = pre + fmt(to * e) + suf; if (p < 1) requestAnimationFrame(step); }
+    requestAnimationFrame(step);
+  });
+  var ticks = [].slice.call(document.querySelectorAll('#mTicks .tk'));
+  function paint(n) { ticks.forEach(function (t, i) { t.classList.toggle('on', i < n); }); }
   paint(2);
-  if (!reduce) { var k = 2; setInterval(function () { k = k >= ticks.length ? 1 : k + 1; paint(k); }, 2200); }
+  if (ticks.length) { var k = 2; setInterval(function () { k = k >= ticks.length ? 1 : k + 1; paint(k); }, 2200); }
 })();
