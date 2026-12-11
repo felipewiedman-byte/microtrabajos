@@ -993,7 +993,6 @@ app.get('/tienda/:id', requireAuth, async (req, res, next) => {
     if (pack) {
       const q = pkLib.resolveParams(pack, {});
       goal = pack.goal ? pack.goal(q) : null;
-      [1, 2, 3, 7].filter((n) => n <= pack.days).forEach((n) => { const d = pack.day(n, q); preview.push({ n, title: d.title, amount: d.amount || 0, rest: !!d.rest }); });
     }
     res.render('tienda-producto', {
       preview, goal, money: pkLib.money,

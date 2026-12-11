@@ -61,14 +61,14 @@
           <% }); %>
         </ul>
       </section>
-      <% if (preview.length) { %>
+      <% if (!product.owned) { %>
       <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 mb-4" aria-labelledby="pv">
-        <h2 id="pv" class="text-[15px] font-bold mb-3">Así se ve tu plan</h2>
+        <h2 id="pv" class="text-[15px] font-bold mb-1">Cómo es cada día de tu plan</h2>
+        <p class="text-[12.5px] text-slate-500 mb-3">Los <%= pack.days %> días se desbloquean al comprar. Cada día recibes esto, ya listo para seguirlo:</p>
         <div class="flex flex-col gap-2">
-          <% preview.forEach(function (d) { %>
-            <div class="flex items-center gap-3 rounded-xl px-4 py-3" style="background:#f4f7fc"><span class="text-[12px] font-bold w-14 shrink-0" style="color:#246bfd">Día <%= d.n %></span><span class="flex-1 text-[13px] font-semibold"><%= d.title %></span><% if (d.amount) { %><b class="text-[13px]"><%= money(d.amount) %></b><% } %></div>
+          <% [['Qué hacer', 'la tarea exacta de ese día'], ['Cómo hacerlo', 'los pasos y cantidades, sin dudas'], ['Cuándo', 'el mejor momento del día'], ['Cuánto tiempo', 'minutos que te toma'], ['Listo cuando', 'cómo sabes que cumpliste']].forEach(function (r) { %>
+            <div class="flex items-center gap-3 rounded-xl px-4 py-3" style="background:#f4f7fc"><span class="text-[12px] font-bold w-28 shrink-0" style="color:#246bfd"><%= r[0] %></span><span class="flex-1 text-[13px] text-slate-600"><%= r[1] %></span></div>
           <% }); %>
-          <p class="text-[12px] text-slate-400 px-1">… y así hasta el día <%= pack.days %>.</p>
         </div>
       </section>
       <% } %>
