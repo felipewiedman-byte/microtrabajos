@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Plan de 90 días para ordenar tus deudas">
+<defs><linearGradient id="g" gradientTransform="rotate(116)"><stop offset="0" stop-color="#0a1530"/><stop offset="1" stop-color="#246bfd"/></linearGradient>
+<pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#fff" stroke-opacity=".09"/></pattern></defs>
+<rect width="400" height="240" fill="url(#g)"/><rect width="400" height="240" fill="url(#p)"/>
+<circle cx="217" cy="-38" r="18" fill="#fff" fill-opacity=".10"/><circle cx="5" cy="146" r="21" fill="#fff" fill-opacity=".08"/>
+<circle cx="200" cy="92" r="58" fill="#fff" fill-opacity=".16"/>
+<g transform="translate(154 46) scale(3.800)" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6M5 10v8M9.500 10v8M14.500 10v8M19 10v8M3 20h18"/></g></svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ingresos extra: 21 días">
+<defs><linearGradient id="g" gradientTransform="rotate(166)"><stop offset="0" stop-color="#0a1530"/><stop offset="1" stop-color="#246bfd"/></linearGradient>
+<pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#fff" stroke-opacity=".09"/></pattern></defs>
+<rect width="400" height="240" fill="url(#g)"/><rect width="400" height="240" fill="url(#p)"/>
+<circle cx="354" cy="62" r="87" fill="#fff" fill-opacity=".10"/><circle cx="130" cy="212" r="61" fill="#fff" fill-opacity=".08"/>
+<circle cx="200" cy="92" r="58" fill="#fff" fill-opacity=".16"/>
+<g transform="translate(154 46) scale(3.800)" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.500 9c-.5-1-1.500-1.500-2.500-1.500-1.500 0-2.500.8-2.500 2s1 1.800 2.500 2 2.500.8 2.500 2-1 2-2.500 2c-1 0-2-.5-2.500-1.500M12 6v1.500M12 16.500V18"/></g></svg>

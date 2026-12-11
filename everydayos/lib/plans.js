@@ -155,7 +155,7 @@ async function loadCatalog(status, onlyKeys) {
   let n = 0;
   for (const pk of packs.PACKS) {
     if (have.has(pk.key) || (onlyKeys && !onlyKeys.includes(pk.key))) continue;
-    await db.query("INSERT INTO products (type, title, description, content_body, price_cents, currency, is_free, status, pack_key) VALUES (?, ?, ?, ?, ?, 'COP', ?, ?, ?)", [pk.type, pk.title, clip(pk.tagline + ' ' + pk.description, 2000), packs.syllabus(pk), pk.priceCop * 100, pk.priceCop === 0 ? 1 : 0, status === 'activo' ? 'activo' : 'borrador', pk.key]);
+    await db.query("INSERT INTO products (type, title, description, content_body, image_url, price_cents, currency, is_free, status, pack_key) VALUES (?, ?, ?, ?, ?, ?, 'COP', ?, ?, ?)", [pk.type, pk.title, clip(pk.tagline + ' ' + pk.description, 2000), packs.syllabus(pk), '/img/planes/' + pk.key + '.svg', pk.priceCop * 100, pk.priceCop === 0 ? 1 : 0, status === 'activo' ? 'activo' : 'borrador', pk.key]);
     n++;
   }
   return n;
@@ -163,13 +163,14 @@ async function loadCatalog(status, onlyKeys) {
 
 // Pone al día la descripción y el temario de los planes ya cargados con lo que dice el código (no toca título, precio ni estado: esos son del admin).
 async function syncCatalog() {
-  const rows = await db.query('SELECT id, pack_key, description, content_body FROM products WHERE pack_key IS NOT NULL');
+  const rows = await db.query('SELECT id, pack_key, description, content_body, image_url FROM products WHERE pack_key IS NOT NULL');
   let n = 0;
   for (const r of rows) {
     const pk = packs.get(r.pack_key); if (!pk) continue;
     const desc = clip(pk.tagline + ' ' + pk.description, 2000), body = packs.syllabus(pk);
-    if (desc === r.description && body === r.content_body) continue;
-    await db.query('UPDATE products SET description = ?, content_body = ? WHERE id = ?', [desc, body, r.id]);
+    const img = r.image_url ? r.image_url : '/img/planes/' + pk.key + '.svg'; // solo si el admin no puso una propia
+    if (desc === r.description && body === r.content_body && img === r.image_url) continue;
+    await db.query('UPDATE products SET description = ?, content_body = ?, image_url = ? WHERE id = ?', [desc, body, img, r.id]);
     n++;
   }
   return n;
