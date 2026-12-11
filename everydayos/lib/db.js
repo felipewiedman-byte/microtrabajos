@@ -496,6 +496,19 @@ const MIGRATIONS = [
     CONSTRAINT fk_pc_plan FOREIGN KEY (plan_id) REFERENCES user_plans(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS important_dates (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    title VARCHAR(120) NOT NULL,
+    kind VARCHAR(60) NOT NULL DEFAULT 'Otro',
+    event_date DATE NOT NULL,
+    yearly TINYINT(1) NOT NULL DEFAULT 0,
+    remind_days TINYINT NOT NULL DEFAULT 3,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_idates_user (user_id),
+    CONSTRAINT fk_idates_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS debts (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,

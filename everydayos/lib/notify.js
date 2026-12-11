@@ -345,6 +345,7 @@ async function processPlanDigest() {
         AND (EXISTS (SELECT 1 FROM user_plans x WHERE x.user_id = u.id AND x.status = 'activo')
           OR EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = u.id)
           OR EXISTS (SELECT 1 FROM savings_goals g WHERE g.user_id = u.id)
+          OR EXISTS (SELECT 1 FROM important_dates d WHERE d.user_id = u.id)
           OR EXISTS (SELECT 1 FROM tasks t WHERE t.user_id = u.id AND t.is_done = 0)
           OR EXISTS (SELECT 1 FROM courses c WHERE c.user_id = u.id AND c.status = 'activo')
           OR EXISTS (SELECT 1 FROM module_items m WHERE m.user_id = u.id AND m.module IN ('habitos','fitness') AND m.item_date >= DATE_SUB(?, INTERVAL 14 DAY)))

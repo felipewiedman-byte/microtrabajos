@@ -158,13 +158,13 @@
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
       <h3 class="font-bold text-[14.5px] mb-1">Asistente que insiste (mensajes motivacionales)</h3>
-      <p class="text-[11.5px] text-slate-400 mb-3">Cada mañana (7:00 a 10:00) cada cliente recibe, por notificación del celular y correo, lo que le toca hoy: su plan guiado y también lo que creó él mismo (pendientes vencidos, hábitos sin registrar, metas de ahorro sin aportar, cursos y ejercicio parados). Cada tema lleva una frase tuya. Escribe una frase por línea; cada día se envía una distinta. Si dejas un tema vacío se usan frases de ejemplo.</p>
+      <p class="text-[11.5px] text-slate-400 mb-3">Cada mañana (7:00 a 10:00) cada cliente recibe, por notificación del celular y correo, lo que le toca hoy: su plan guiado y también lo que creó él mismo (pendientes vencidos, hábitos sin registrar, metas de ahorro sin aportar, cursos y ejercicio parados). Cada tema lleva una frase tuya. Escribe una frase por línea; cada día se envía una distinta. Cada tema ya trae 25 frases de ejemplo: edítalas, bórralas o agrega las tuyas (una por línea) y guarda.</p>
       <label class="flex items-center gap-2 text-[13px] mb-3"><input type="checkbox" name="nudge_on" value="1" <%= settings.nudge_on !== '0' ? 'checked' : '' %>> Activar el aviso diario del asistente</label>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <% [['plan','Plan guiado'],['tareas','Pendientes'],['habitos','Hábitos'],['ahorro','Ahorro y metas'],['estudio','Aprendizaje'],['fitness','Ejercicio']].forEach(function (c) { %>
+        <% [['plan','Plan guiado'],['fechas','Fechas importantes'],['tareas','Pendientes'],['habitos','Hábitos'],['ahorro','Ahorro y metas'],['estudio','Aprendizaje'],['fitness','Ejercicio']].forEach(function (c) { %>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5"><%= c[1] %></label>
-          <textarea name="coach_msgs_<%= c[0] %>" rows="4" maxlength="20000" placeholder="Una frase por línea" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]"><%= settings['coach_msgs_' + c[0]] %></textarea>
+          <textarea name="coach_msgs_<%= c[0] %>" rows="7" maxlength="20000" placeholder="Una frase por línea" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13px]"><%= settings['coach_msgs_' + c[0]] || ((coachDefaults && coachDefaults[c[0]]) || []).join('\n') %></textarea>
         </div>
         <% }) %>
       </div>

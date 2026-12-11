@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Fechas importantes — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'fechas', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Fechas importantes', subtitle: 'Cumpleaños, aniversarios, citas y renovaciones: que nada se te pase' }) %>
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+  <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm" role="alert"><%= error %></div><% } %>
+  <%
+    const fmt = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const left = (n) => (n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : 'En ' + n + ' días');
+  %>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
+    <section class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="fe-l" data-tour-list>
+      <h3 id="fe-l" class="font-bold text-[15px] mb-1">Lo que viene</h3>
+      <p class="text-[11.5px] text-slate-400 mb-2">Ordenadas: primero las más cercanas. Te avisamos en tu aviso diario de la mañana.</p>
+      <% if (!items.length) { %>
+        <p class="text-[13px] text-slate-500 py-6">Aún no tienes fechas guardadas. Agrega el primer cumpleaños, una cita o la renovación del seguro y te aviso a tiempo.</p>
+      <% } %>
+      <% items.forEach(function (g) { %>
+        <article class="flex items-center gap-3 rounded-xl border border-slate-100 p-3 mt-2">
+          <div class="shrink-0 w-14 text-center rounded-lg py-1.5" style="background:<%= g.days <= 3 ? '#fff4e0' : '#eef3ff' %>;color:<%= g.days <= 3 ? '#b45309' : '#1d4ed8' %>">
+            <p class="text-[17px] leading-none font-extrabold"><%= Number(g.next.slice(8)) %></p>
+            <p class="text-[10px] font-bold uppercase mt-0.5"><%= new Date(g.next + 'T00:00:00Z').toLocaleDateString('es-CO', { month: 'short', timeZone: 'UTC' }).replace('.', '') %></p>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[14px] font-extrabold break-words"><%= g.title %><%= g.suffix %></p>
+            <p class="text-[12px] text-slate-500"><%= g.kind %> · <%= fmt(g.next) %><%= Number(g.yearly) ? ' · cada año' : '' %> · aviso <%= g.remind_days %> día<%= Number(g.remind_days) === 1 ? '' : 's' %> antes</p>
+          </div>
+          <span class="shrink-0 text-[11px] font-bold rounded-full px-2.5 py-1 bg-slate-100 text-slate-600"><%= left(g.days) %></span>
+          <form method="post" action="/fechas/<%= g.id %>/delete"><button type="submit" class="text-[11px] font-bold text-slate-400 hover:text-rose-600" aria-label="Eliminar <%= g.title %>">✕</button></form>
+        </article>
+      <% }) %>
+      <% if (past > 0) { %><p class="text-[11.5px] text-slate-400 mt-3"><%= past %> fecha<%= past === 1 ? '' : 's' %> de una sola vez ya pasó<%= past === 1 ? '' : 'ron' %> y no se muestra<%= past === 1 ? '' : 'n' %>.</p><% } %>
+    </section>
+    <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4" aria-labelledby="fe-n" data-tour-form>
+      <h3 id="fe-n" class="font-bold text-[15px] mb-1">Nueva fecha</h3>
+      <p class="nx-formintro">Pon de qué se trata, la fecha y con cuántos días de anticipación quieres el aviso.</p>
+      <% if (canAdd) { %>
+      <form method="post" action="/fechas" class="flex flex-col gap-2.5">
+        <input name="title" required maxlength="120" placeholder="Ej: Cumpleaños de mamá, SOAT de la moto" aria-label="De qué se trata" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        <select name="kind" aria-label="Tipo de fecha" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px] bg-white"><% kinds.forEach(function (k) { %><option><%= k %></option><% }); %></select>
+        <input name="date" type="date" required aria-label="Fecha" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        <label class="flex items-center gap-2 text-[13px] text-slate-600"><input type="checkbox" name="yearly" value="1" checked> Se repite cada año</label>
+        <label class="text-[12px] font-semibold text-slate-500">Avisarme <input name="remindDays" type="number" min="0" max="30" value="3" aria-label="Días de anticipación" class="w-16 mx-1 rounded-lg border border-slate-200 px-2 py-1.5 text-[13px]"> días antes</label>
+        <button class="bg-[#246bfd] hover:bg-[#1455d9] text-white font-bold text-[13px] py-2.5 rounded-lg" type="submit">Guardar fecha</button>
+      </form>
+      <% } else { %><p class="text-[13px] text-amber-700 bg-amber-50 rounded-lg px-3 py-2.5">Tienes el máximo de 100 fechas. Elimina alguna para añadir otra.</p><% } %>
+    </section>
+  </div>
+  </div>
+</div>
+</body>
+</html>

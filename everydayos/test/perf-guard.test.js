@@ -89,7 +89,7 @@ check('consultas SELECT * sin LIMIT no superan la línea base (22): al añadir u
 // ---------- 6. Presupuesto de consultas SQL por página (necesita MySQL; si no hay, se omite) ----------
 // tareas y finanzas: varias consultas pequeñas e indexadas (COUNT/SUM/LIMIT) en vez de traer todo el historial.
 const BUDGET = { dashboard: 16, resumen: 12, documentos: 11, nutricion: 9, estudios: 9, ahorro: 7, estadisticas: 11, tareas: 8, finanzas: 9 }; const DEFAULT_BUDGET = 6;
-const PAGES = ['dashboard', 'tareas', 'calendario', 'facturas', 'finanzas', 'deudas', 'ahorro', 'habitos', 'nutricion', 'estudios', 'documentos', 'familia', 'resumen', 'estadisticas', 'tienda', 'planes', 'perfil'];
+const PAGES = ['dashboard', 'tareas', 'calendario', 'facturas', 'finanzas', 'deudas', 'ahorro', 'habitos', 'nutricion', 'estudios', 'documentos', 'familia', 'resumen', 'estadisticas', 'tienda', 'planes', 'perfil', 'fechas'];
 
 async function integration() {
   require('dotenv').config({ path: path.join(ROOT, '.env') });

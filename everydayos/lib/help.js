@@ -177,6 +177,15 @@ const PAGES = {
     faq: [{ q: '¿Mis datos personales se comparten?', a: 'No. Solo lo que anotas dentro de Hogar lo ven los miembros.' }, { q: '¿Cómo se calcula quién debe?', a: 'Se suma lo que cada persona puso este mes en gastos del hogar y se reparte en partes iguales.' }],
     keywords: ['familia', 'pareja', 'compartir', 'casa', 'compras', 'mercado', 'deudas'],
   },
+  fechas: {
+    label: 'Fechas importantes', icon: 'calendar', path: '/fechas',
+    intro: 'Guarda cumpleaños, aniversarios, citas médicas y renovaciones (seguro, SOAT, contratos). Te avisamos unos días antes y el mismo día, con un mensaje para que no se te pase.',
+    does: ['Guardar fechas que se repiten cada año o que pasan una sola vez.', 'Elegir con cuántos días de anticipación quieres el aviso.', 'Ver cuánto falta para cada una.'],
+    steps: [{ sel: '@form', title: 'Guarda una fecha', text: 'Escribe de qué se trata, elige la fecha y cuántos días antes quieres el aviso.' }, { sel: '@list', title: 'Mira qué viene', text: 'Aquí aparecen ordenadas: primero las más cercanas.' }],
+    tips: ['Los cumpleaños y aniversarios se repiten solos cada año.', 'Recibes el aviso por celular y correo en tu aviso diario.'],
+    faq: [{ q: '¿Cuándo me avisan?', a: 'Los días antes que elijas, el día anterior y el mismo día, dentro del aviso diario de la mañana (entre 7:00 y 10:00).' }],
+    keywords: ['fecha', 'fechas', 'cumpleanos', 'cumple', 'aniversario', 'cita', 'renovacion', 'soat', 'seguro'],
+  },
   deudas: {
     label: 'Deudas', icon: 'chart', path: '/deudas',
     intro: 'Registra tus deudas y cuotas (tarjeta, préstamo, vehículo…) y mira cuánto debes en total, cuánto pagas al mes y en qué fecha terminas.',

@@ -940,6 +940,7 @@ require('./lib/profile').mount(app, { requireAuth, db });
 
 require('./routes/escritos')(app, routeCtx);
 require('./routes/asistente-hoy')(app, routeCtx);
+require('./routes/fechas')(app, routeCtx);
 require('./routes/importar')(app, routeCtx);
 require('./routes/documentos')(app, routeCtx);
 require('./routes/tareas-calendario')(app, routeCtx);

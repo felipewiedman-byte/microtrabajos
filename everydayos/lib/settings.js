@@ -29,6 +29,7 @@ const DEFAULTS = {
   coach_msgs_ahorro: '',
   coach_msgs_estudio: '',
   coach_msgs_fitness: '',
+  coach_msgs_fechas: '',
   vapid_public_key: '',
   vapid_private_key: '',
   site_url: '',

@@ -196,6 +196,7 @@ function maskSecrets(all) {
   SECRET_KEYS.forEach((k) => { out._has[k] = !!all[k]; out[k] = ''; });
   return out;
 }
+app.use('/ajustes', (req, res, next) => { res.locals.coachDefaults = require('../lib/nudge').CAT_MSGS; next(); });
 app.get('/ajustes', requireAdminAuth, async (req, res, next) => {
   try {
     const all = await settings.getAllSettings();
@@ -252,6 +253,7 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
       coach_msgs_ahorro: String(req.body.coach_msgs_ahorro || '').slice(0, 20000),
       coach_msgs_estudio: String(req.body.coach_msgs_estudio || '').slice(0, 20000),
       coach_msgs_fitness: String(req.body.coach_msgs_fitness || '').slice(0, 20000),
+      coach_msgs_fechas: String(req.body.coach_msgs_fechas || '').slice(0, 20000),
       vapid_public_key: req.body.vapid_public_key || '',
       vapid_private_key: keep('vapid_private_key'),
       google_client_id: /^[\w.-]{3,200}\.apps\.googleusercontent\.com$/.test(String(req.body.google_client_id || '').trim()) ? String(req.body.google_client_id).trim() : '',

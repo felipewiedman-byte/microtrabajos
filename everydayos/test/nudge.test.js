@@ -10,7 +10,7 @@ const finish = () => { console.log(failed ? '\nFALLAS: ' + failed : '\nAsistente
     assert.deepStrictEqual(N.messages('', 'Uno\n\n  Dos \r\nTres', 'ahorro'), ['Uno', 'Dos', 'Tres']);
     assert.deepStrictEqual(N.messages('G1\nG2', '', 'ahorro'), ['G1', 'G2']);
     assert.strictEqual(N.messages('', '', 'ahorro'), N.CAT_MSGS.ahorro);
-    N.CATS.forEach(([c]) => assert.ok(N.CAT_MSGS[c].length >= 4, c));
+    N.CATS.forEach(([c]) => assert.ok(N.CAT_MSGS[c].length >= 20, c));
   });
   await check('la frase cambia cada día y por persona', () => {
     const l = N.CAT_MSGS.habitos; const a = N.pick(l, 1, '2026-12-11'), b = N.pick(l, 1, '2026-12-12');
@@ -44,8 +44,10 @@ const finish = () => { console.log(failed ? '\nFALLAS: ' + failed : '\nAsistente
       await db.query('INSERT INTO savings_deposits (goal_id, user_id, amount, dep_date) VALUES (?, ?, 50000, ?)', [g.insertId, uid, D.addDays(today, -10)]);
       await db.query("INSERT INTO courses (user_id, title) VALUES (?, 'Inglés básico')", [uid]);
       await db.query("UPDATE courses SET created_at = DATE_SUB(NOW(), INTERVAL 5 DAY) WHERE user_id = ?", [uid]);
+      await db.query("INSERT INTO important_dates (user_id, title, kind, event_date, yearly, remind_days) VALUES (?, 'Cumpleaños de Mamá', 'Cumpleaños', ?, 1, 3)", [uid, '1970' + D.addDays(today, 1).slice(4)]);
       const r = await require('../lib/nudge-data').compose(uid, today, 'Prueba Asistente', 'Cloubly Life');
       assert.ok(r, 'debe haber mensaje');
+      assert.ok(r.text.includes('Cumpleaños de Mamá (cumple ') && r.text.includes('es mañana') && r.text.includes('Fechas importantes'), r.text);
       ['Pagar el seguro: venció hace 2 días', 'Leer 20 minutos: hoy aún no lo registras', 'Viaje a la playa: llevas 10 días sin aportar', 'Inglés básico: llevas 5 días sin estudiar', 'Hace 6 días que no registras ejercicio'].forEach((t) => assert.ok(r.text.includes(t), t + '\n' + r.text));
       assert.ok(r.push.length <= 180);
     });
