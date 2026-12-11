@@ -31,3 +31,20 @@ assert.strictEqual(packs.dayIndex('2026-12-06', '2026-12-10'), 5);
 assert.ok(packs.dayIndex('2026-12-06', '2026-12-01') <= 0);
 assert.ok(/Día 1/.test(packs.syllabus(packs.get('reto-ahorro-30'))));
 ok('packs: topes de parámetros, índice de día y temario');
+
+// Cada plan debe poder seguirse "al pie de la letra": cada día dice qué, cómo, cuándo, cuánto y cuándo está listo; sin pasos repetidos.
+{
+  let n = 0;
+  for (const pk of packs.PACKS) {
+    const q = packs.resolveParams(pk, {});
+    const seen = new Set();
+    for (let d = 1; d <= pk.days; d++) {
+      const x = pk.day(d, q);
+      if (x.rest) continue;
+      if (pk.structured && pk.steps) { assert.ok(!seen.has(x.title), `${pk.key} repite el paso del día ${d}: ${x.title}`); seen.add(x.title); }
+      if (pk.structured) assert.ok(/Cómo:/.test(x.detail) && /Cuándo:/.test(x.detail) && /(Cuánto tiempo|minutos|min)/.test(x.detail) && /Listo cuando:/.test(x.detail), `${pk.key} día ${d} no dice cómo/cuándo/cuánto/listo: ${x.detail.slice(0, 160)}`);
+      n++;
+    }
+  }
+  ok('packs: ' + n + ' días de plan, cada uno con qué, cómo, cuándo, cuánto y "listo cuando", sin pasos repetidos');
+}

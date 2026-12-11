@@ -219,11 +219,11 @@ function caminar21() {
     key: 'camina-21-dias', type: 'fitness', title: 'Camina 21 días: de 15 a 45 minutos', emoji: '🚶',
     tagline: 'El plan más suave para volver a moverte: caminatas que aumentan poco a poco.',
     description: 'Ideal si estás empezando o retomando. Cada día tienes una caminata con duración definida que sube cada tres días. Sin equipo y sin presión: lo importante es la constancia. Cada caminata queda registrada en Fitness.',
-    priceCop: 4900, days: 21, effect: 'workout', section: 'Fitness', params: [], goal: null,
+    priceCop: 4900, days: 21, effect: 'workout', section: 'Fitness', params: [], goal: null, structured: true,
     day(n) {
       const min = 15 + Math.floor((n - 1) / 3) * 5;
       if (n % 7 === 0) return { title: `Caminata suave de ${Math.round(min / 2)} minutos`, detail: 'Hoy más suave: una caminata corta para recuperar. Disfruta el paisaje.', rest: true };
-      return { title: `Camina ${min} minutos`, detail: `Día ${n} de 21. Camina a un ritmo en el que puedas hablar pero no cantar. Usa calzado cómodo y lleva agua. ${SAFE}` };
+      return { title: `Camina ${min} minutos`, detail: `Día ${n} de 21. Qué hacer: camina ${min} minutos seguidos. Cómo: empieza 3 minutos lento, sube a un ritmo en el que puedas hablar pero no cantar y termina 2 minutos lento y estirando pantorrillas. Usa calzado cómodo y lleva agua. Cuándo: a la misma hora cada día, mejor en la mañana o al atardecer. Listo cuando: completaste los ${min} minutos. ${SAFE}` };
     },
   };
 }
@@ -251,9 +251,9 @@ function correr8() {
 // ---------------------------------------------------------------- HÁBITOS, ESTUDIO, COMIDA
 function habitos21() {
   const sets = [
-    ['Toma 8 vasos de agua', 'Deja una botella visible desde la mañana y tómala completa antes de la noche.'],
-    ['Acuéstate a una hora fija', 'Elige una hora y apaga pantallas 30 minutos antes. Dormir parejo mejora tu energía.'],
-    ['Muévete 20 minutos', 'Camina, baila o estira. Lo importante es moverte sin excusas.'],
+    ['Toma 8 vasos de agua', 'Son 2 litros: 2 vasos al despertar, 1 antes de cada comida (3), 2 en la tarde y 1 antes de dormir. Deja una botella visible desde la mañana.'],
+    ['Acuéstate a una hora fija', 'Elige tu hora (por ejemplo 10:00 p. m.), apaga pantallas a las 9:30 y baja las luces. Meta: 7 a 8 horas de sueño. Pon una alarma que te avise para ir a la cama.'],
+    ['Muévete 20 minutos', 'Camina a paso rápido, baila o haz estiramientos 20 minutos seguidos; mejor entre 5 y 7 p. m. o después del almuerzo. Si llueve, hazlo en casa con música.'],
   ];
   return {
     key: 'habitos-21-dias', type: 'habitos', title: 'Reto 21 días: agua, sueño y movimiento', emoji: '🌱',
@@ -262,29 +262,50 @@ function habitos21() {
     priceCop: 4900, days: 21, effect: 'habit', section: 'Hábitos', params: [], goal: null,
     day(n) {
       const w = weekOf(n), todays = sets.slice(0, w);
-      return { title: todays.map((s) => s[0]).join(' · '), detail: `Día ${n} de 21 (semana ${w}). ${todays.map((s) => s[1]).join(' ')} Marca el día cuando lo cumplas.` };
+      return { title: todays.map((s) => s[0]).join(' · '), detail: `Día ${n} de 21 (semana ${w}). Qué hacer hoy: ${todays.map((s) => s[0].toLowerCase()).join(', ')}. Cómo: ${todays.map((s) => s[1]).join(' ')} Listo cuando: cumpliste todo lo de hoy y marcas el día aquí (si hoy falló algo, retómalo mañana sin culpa).` };
     },
   };
 }
 
+const STUDY_DAYS = [
+  ['Elige tu tema y tu meta', 'Escribe qué vas a aprender y qué sabrás hacer al terminar el mes (por ejemplo: "resolver 20 ejercicios de fracciones").'],
+  ['Arma tu horario fijo', 'Elige una hora y un lugar sin ruido, y ponlos en tu calendario de NEXORA todos los días del plan.'],
+  ['Reúne tu material', 'Junta libros, apuntes o enlaces en un solo lugar y descarta lo que no necesitas.'],
+  ['Divide el tema en 10 partes', 'Haz una lista numerada de 10 partes, de la más fácil a la más difícil.'],
+  ['Primer bloque: parte 1', 'Estudia la parte 1 en bloques de 25 minutos con 5 de pausa. Sin celular en la mesa.'],
+  ['Segundo bloque: parte 2', 'Estudia la parte 2 en bloques de 25 minutos. Al terminar, resume lo aprendido en 5 líneas.'],
+  ['Parte 3 y repaso de la 1', 'Estudia la parte 3 y dedica 10 minutos a repasar la parte 1 sin mirar los apuntes.'],
+  ['Parte 4 con preguntas', 'Estudia la parte 4 y escribe 3 preguntas que podrían caer en una evaluación.'],
+  ['Parte 5 y repaso de la 2', 'Estudia la parte 5 y repasa la parte 2 explicándola en voz alta.'],
+  ['Parte 6 con ejemplos', 'Estudia la parte 6 y busca o inventa 2 ejemplos reales.'],
+  ['Repaso de las partes 1 a 3', 'Sin apuntes, escribe todo lo que recuerdes de las partes 1, 2 y 3 y luego compáralo.'],
+  ['Parte 7', 'Estudia la parte 7 en bloques de 25 minutos y subraya lo esencial.'],
+  ['Parte 8 y repaso de la 4', 'Estudia la parte 8 y repasa la parte 4 respondiendo tus 3 preguntas.'],
+  ['Parte 9', 'Estudia la parte 9 y haz un mapa mental con las ideas clave.'],
+  ['Parte 10', 'Estudia la parte 10 y conecta con las anteriores: ¿cómo se relacionan?'],
+  ['Primer simulacro', 'Resuelve 10 preguntas del tema sin apuntes y mide tu tiempo. Marca las que fallaste.'],
+  ['Corrige tus errores', 'Estudia de nuevo solo las partes de las preguntas que fallaste ayer.'],
+  ['Explica a otra persona', 'Explica 3 partes del tema a alguien en 10 minutos. Donde te trabes, vuelve a estudiar.'],
+  ['Repaso de las partes 4 a 6', 'Sin apuntes, anota lo que recuerdes y completa con el material.'],
+  ['Ejercicios difíciles', 'Resuelve los ejercicios más difíciles del tema y anota qué estrategia usaste.'],
+  ['Repaso de las partes 7 a 10', 'Sin apuntes, anota lo que recuerdes y completa con el material.'],
+  ['Segundo simulacro', 'Resuelve 15 preguntas sin apuntes y compara tu resultado con el primer simulacro.'],
+  ['Refuerza tus 3 puntos más débiles', 'Estudia solo esos 3 puntos con ejemplos y ejercicios.'],
+  ['Hoja resumen de una página', 'Resume todo el tema en una sola hoja y léela en voz alta.'],
+  ['Repaso general guiado', 'Repasa tu hoja resumen y responde 10 preguntas al azar de todo el tema.'],
+];
 function estudio30() {
-  const wk = {
-    1: ['Organiza tu plan', 'Define qué vas a estudiar, divide el tema en partes y elige un horario fijo y un lugar sin distracciones.'],
-    2: ['Estudia con bloques', 'Usa bloques de 25 minutos de estudio y 5 de pausa. Sin celular en la mesa.'],
-    3: ['Repasa en intervalos', 'Hoy repasa lo de hace 1, 3 y 7 días. Explicarlo en voz alta sin mirar tus apuntes cuenta como repaso.'],
-    4: ['Practica como en el examen', 'Resuelve ejercicios o preguntas sin apuntes y mide tu tiempo. Corrige tus errores.'],
-  };
   return {
     key: 'estudio-30-dias', type: 'estudios', title: 'Plan de estudio de 30 días', emoji: '📚',
     tagline: 'Hábito, bloques de concentración y repaso espaciado para aprender de verdad.',
-    description: 'Un mes para armar tu hábito de estudio: primero organizas, luego estudias en bloques, después repasas con intervalos y terminas practicando como en la evaluación. Cada día marcado se registra como sesión en Aprendizaje.',
+    description: 'Un mes para armar tu hábito de estudio, con un paso distinto cada día: organizas tu tema, lo divides en 10 partes, estudias una por día en bloques de 25 minutos, repasas con intervalos y terminas con simulacros. Cada día marcado se registra como sesión en Aprendizaje.',
     priceCop: 9900, days: 30, effect: 'study', section: 'Aprendizaje',
-    params: [{ key: 'minutes', label: 'Minutos de estudio por día', def: 45, min: 15, max: 240 }], goal: null,
+    params: [{ key: 'minutes', label: 'Minutos de estudio por día', def: 45, min: 15, max: 240 }], goal: null, structured: true,
     day(n, q) {
-      const w = Math.min(4, weekOf(n));
-      if (n % 7 === 0) return { title: 'Repaso semanal', detail: `Repasa todo lo de esta semana en ${q.minutes} minutos: anota 5 ideas clave y 3 dudas para resolver la próxima semana.` };
-      if (n === 30) return { title: 'Evaluación final', detail: `Hoy haz una prueba completa de ${q.minutes} minutos sin apuntes. Revisa dónde fallaste y decide qué seguirás reforzando.` };
-      return { title: `${wk[w][0]} · ${q.minutes} min`, detail: `Día ${n} de 30. ${wk[w][1]}` };
+      if (n % 7 === 0) return { title: 'Repaso semanal', detail: `Día ${n} de 30. Qué hacer: repasa todo lo de esta semana. Cómo: sin apuntes, escribe 5 ideas clave y 3 dudas; luego resuelve las dudas con tu material. Cuándo: en tu horario fijo de estudio. Cuánto tiempo: ${q.minutes} minutos. Listo cuando: tienes 5 ideas y las 3 dudas resueltas o agendadas.` };
+      if (n === 30) return { title: 'Evaluación final', detail: `Día 30 de 30. Qué hacer: prueba completa. Cómo: resuelve 20 preguntas del tema sin apuntes y mide el tiempo; revisa dónde fallaste. Cuándo: en tu horario fijo de estudio. Cuánto tiempo: ${q.minutes} minutos. Listo cuando: corregiste la prueba y decidiste qué seguirás reforzando.` };
+      const [t, d] = STUDY_DAYS[(n - 1 - Math.floor(n / 7)) % STUDY_DAYS.length];
+      return { title: `${t} · ${q.minutes} min`, detail: `Día ${n} de 30. Qué hacer: ${t}. Cómo: ${d} Cuándo: en tu horario fijo de estudio, con el celular lejos. Cuánto tiempo: ${q.minutes} minutos. Listo cuando: terminaste el paso y lo registras como sesión.` };
     },
   };
 }
@@ -374,19 +395,24 @@ function hiit4() {
 
 // ---------------------------------------------------------------- PLANES DE RUTINA (hogar, trabajo, viajes, objetivos, hábitos, estudio, finanzas)
 // Fábrica: cada plan rota una lista de pasos diarios y, al marcar el día, deja un registro en su sección.
+const STEPS_EXTRA = require('./packs-steps');
+// Cuándo y cuánto por defecto según el tipo de plan (cada plan puede traer su propio when/mins).
+const WHEN = { habit: 'Por la mañana, a la misma hora todos los días (si no puedes, antes de dormir).', study: 'En tu horario fijo de estudio, con el celular lejos.', item: 'Elige hoy una hora concreta, ponla en tu calendario de NEXORA y cúmplela (mejor en la tarde-noche).', workout: 'A la misma hora cada día, mejor en la mañana o 2 horas después de comer.', none: 'Elige hoy una hora concreta y ponla en tu calendario de NEXORA.' };
+const MINS = { habit: 10, study: 30, item: 20, workout: 15, none: 15 };
 function routine(o) {
-  const steps = o.steps;
+  const steps = o.steps.concat(STEPS_EXTRA[o.key] || []);
+  const when = o.when || WHEN[o.effect] || WHEN.none, mins = o.mins || MINS[o.effect] || 15;
   return {
     key: o.key, type: o.type, title: o.title, emoji: o.emoji, tagline: o.tagline, description: o.description,
-    priceCop: o.price, days: o.days, effect: o.effect, module: o.module, section: o.section, params: o.params || [], goal: null,
+    priceCop: o.price, days: o.days, effect: o.effect, module: o.module, section: o.section, params: o.params || [], goal: null, structured: true, steps,
     day(n, q) {
       if (o.restEvery && n % o.restEvery === 0) return { title: 'Día libre', detail: o.restText || 'Hoy descansa del plan. Repasa lo que llevas y celebra tu avance.', rest: true };
-      const [t0, d0] = steps[(n - 1) % steps.length];
-      const again = n > steps.length; // pasos que se repiten: se presentan como repaso para que no parezcan duplicados
-      const t = again ? 'Repaso: ' + t0 : t0, d = again ? 'Vuelves a este paso para afianzarlo. ' + d0 : d0;
+      const rests = o.restEvery ? Math.floor(n / o.restEvery) : 0; // los días libres no consumen un paso
+      const st = steps[(n - 1 - rests) % steps.length];
+      const [t, how, m, done] = st;
       const hito = n === o.days ? ' ¡Último día! Marca tu cierre y revisa cuánto lograste.' : n % 7 === 0 ? ` Semana ${weekOf(n)} completa: mira lo que ya cambió.` : '';
-      const extra = o.effect === 'study' ? ` Dedica ${(q && q.minutes) || 30} minutos.` : '';
-      return { title: t, detail: `Día ${n} de ${o.days}. ${d}${extra}${hito}` };
+      const minutes = o.effect === 'study' ? ((q && q.minutes) || 30) : (m || mins);
+      return { title: t, detail: `Día ${n} de ${o.days}. Qué hacer: ${t}. Cómo: ${how} Cuándo: ${when} Cuánto tiempo: unos ${minutes} minutos.${done ? ' Listo cuando: ' + done : ' Listo cuando: terminaste el paso y lo marcas aquí.'}${hito}` };
     },
   };
 }
@@ -556,6 +582,20 @@ const MORE = [
 ];
 
 const PACKS = [reto30(), reto52(), alcancia90(), fondoEmergencia(), ahorro503020(), hormiga21(), deudas90(), plancha30(), casa4(), caminar21(), correr8(), habitos21(), estudio30(), menu14(), quema14(), calorias30(), hiit4(), ...ROUTINES, desayunos14(), ...MORE];
+
+// Cómo, cuándo y "listo cuando" para los planes que no traen su propio formato (ahorro, ejercicio, comida).
+const SCHED = {
+  deposit: ' Cómo: transfiere o guarda hoy ese valor en una cuenta o alcancía aparte de la que usas a diario. Cuándo: apenas recibas tu ingreso o, si no, hoy antes de las 8 p. m. Listo cuando: ves el dinero apartado y marcas el día aquí. Si hoy no pudiste, guárdalo mañana junto con el de mañana.',
+  workout: ' Cuándo: a la misma hora cada día, mejor en la mañana o 2 horas después de comer. Ten agua a mano y pon tu alarma. Listo cuando: terminaste todo lo indicado y lo marcas aquí.',
+  food: ' Cuándo: desayuna antes de las 9 a. m., almuerza entre 12 y 2 p. m., merienda a media tarde y cena antes de las 8 p. m. Prepara esta noche lo del día siguiente. Listo cuando: comiste lo indicado y lo marcas aquí.',
+};
+for (const p of PACKS) {
+  if (p.structured) continue;
+  const kind = p.effect === 'deposit' ? 'deposit' : p.effect === 'workout' ? 'workout' : ['menu-economico-14-dias', 'control-calorias-30', 'desayunos-saludables-14'].includes(p.key) ? 'food' : null;
+  if (!kind) continue;
+  const f = p.day;
+  p.day = (n, q) => { const d = f(n, q); return d && !d.rest ? Object.assign({}, d, { detail: d.detail + SCHED[kind] }) : d; };
+}
 const BY_KEY = Object.fromEntries(PACKS.map((p) => [p.key, p]));
 
 const get = (key) => BY_KEY[key] || null;
