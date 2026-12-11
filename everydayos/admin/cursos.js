@@ -126,19 +126,27 @@ module.exports = function register(app, { db, V, requireAdminAuth, audit, resolv
       const b = req.body || {}, kind = Object.keys(C.KINDS).includes(b.kind) ? b.kind : null;
       const title = String(b.title || '').trim().slice(0, 160);
       if (!title || !kind) { await drop(); return back(res, c.id, 'Escribe el título y elige el tipo de lección.', true); }
-      let video = null, key = null, fname = null, body = null;
-      if (kind === 'video') { video = C.videoId(b.video_url); if (!video) { await drop(); return back(res, c.id, 'El enlace de YouTube no es válido. Pega el enlace completo del video.', true); } }
-      else if (kind === 'texto') { body = String(b.body || '').trim().slice(0, 20000); if (!body) { await drop(); return back(res, c.id, 'Escribe el texto de la lección.', true); } }
-      else {
-        if (!req.file) return back(res, c.id, 'Elige el archivo ' + C.KINDS[kind] + ' para subir.', true);
-        if (!C.extOk(kind, req.file.originalname)) { await drop(); return back(res, c.id, 'El archivo debe ser ' + (kind === 'pdf' ? '.pdf' : '.docx') + '.', true); }
+      let video = null, key = null, fname = null, body = null, kindFinal = kind;
+      const big = req.file && req.file.size > C.MAX_DOC && kind !== 'mp4';
+      if (big) { await drop(); return back(res, c.id, 'Ese archivo supera 25 MB. Solo los videos MP4 pueden pesar más (hasta 300 MB).', true); }
+      if (kind === 'video') { video = C.videoId(b.video_url); if (!video) { await drop(); return back(res, c.id, 'El enlace de YouTube no es válido. Pega el enlace completo del video.', true); } await drop(); }
+      else if (kind === 'texto') {
+        if (req.file) {
+          if (!C.extOk('texto', req.file.originalname)) { await drop(); return back(res, c.id, 'Para texto sube un archivo .txt.', true); }
+          body = (await fs.promises.readFile(req.file.path, 'utf8')).replace(/^\uFEFF/, '').trim().slice(0, 20000);
+          await drop(); // el contenido queda en la base de datos; no se guarda el archivo
+        } else body = String(b.body || '').trim().slice(0, 20000);
+        if (!body) return back(res, c.id, 'Escribe el texto de la lección o sube un archivo .txt.', true);
+      } else {
+        if (!req.file) return back(res, c.id, 'Elige el archivo (' + C.KINDS[kind] + ') para subir.', true);
+        if (!C.extOk(kind, req.file.originalname)) { await drop(); return back(res, c.id, 'El archivo debe ser ' + C.FILE_EXT_TXT[kind] + '.', true); }
         key = req.file.filename; fname = req.file.originalname.slice(0, 200);
       }
       const [n] = await db.query('SELECT COALESCE(MAX(position), 0) + 1 AS p FROM course_lessons WHERE module_id = ?', [mid]);
-      await db.query('INSERT INTO course_lessons (product_id, module_id, title, kind, video_id, file_key, file_name, body, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [c.id, mid, title, kind, video, key, fname, body, n.p]);
+      await db.query('INSERT INTO course_lessons (product_id, module_id, title, kind, video_id, file_key, file_name, body, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [c.id, mid, title, kindFinal, video, key, fname, body, n.p]);
       audit(req, 'curso_leccion_creada', 'producto ' + c.id, title);
       back(res, c.id, 'Lección agregada.');
-    } catch (err) { await drop(); back(res, req.params.id, err.code === 'LIMIT_FILE_SIZE' ? 'El archivo supera 25 MB.' : err.message, true); }
+    } catch (err) { await drop(); back(res, req.params.id, err.code === 'LIMIT_FILE_SIZE' ? 'El archivo supera 300 MB.' : err.message, true); }
   });
 
   app.post('/cursos/:id/lecciones/:lid/eliminar', requireAdminAuth, async (req, res, next) => {

@@ -57,6 +57,7 @@ module.exports = function register(app, ctx) {
       const abs = C.fileOf(course.id, l.file_key);
       if (!(await fs.promises.access(abs).then(() => true, () => false))) return next();
       res.set('Cache-Control', 'private, no-store');
+      if (l.kind === 'mp4') return res.sendFile(abs, { headers: { 'Content-Type': /\.webm$/i.test(abs) ? 'video/webm' : 'video/mp4' } }); // sendFile atiende Range: el video se adelanta y retrocede
       if (l.kind === 'pdf' && !req.query.descargar) { res.type('application/pdf'); res.set('Content-Disposition', 'inline'); return fs.createReadStream(abs).pipe(res); }
       res.download(abs, l.file_name || 'archivo');
     } catch (err) { next(err); }

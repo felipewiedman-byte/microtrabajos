@@ -53,7 +53,7 @@
             <% Object.keys(kinds).forEach(function (k) { %><option value="<%= k %>"><%= kinds[k] %></option><% }); %>
           </select>
           <input data-k="video" name="video_url" placeholder="Enlace del video de YouTube (https://youtu.be/...)" aria-label="Enlace de YouTube" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
-          <div data-k="pdf docx" hidden><input type="file" name="file" accept=".pdf,.doc,.docx" aria-label="Archivo" class="w-full text-[12.5px]"><p class="text-[11px] text-slate-400 mt-1">PDF o Word, hasta 25 MB.</p></div>
+          <div data-k="pdf docx mp4 texto" hidden><input type="file" name="file" accept=".pdf,.doc,.docx,.mp4,.webm,.txt" aria-label="Archivo" class="w-full text-[12.5px]"><p class="text-[11px] text-slate-400 mt-1">PDF, Word o TXT hasta 25 MB. Video MP4 o WEBM hasta 300 MB. Sube el que corresponde al tipo elegido.</p></div>
           <textarea data-k="texto" hidden name="body" rows="6" maxlength="20000" placeholder="Escribe aquí el texto de la lección" aria-label="Texto de la lección" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"></textarea>
           <button class="self-start bg-[#246bfd] text-white font-bold text-[13px] px-5 py-2.5 rounded-lg" type="submit">Agregar lección</button>
         </form>

@@ -13,10 +13,11 @@ t('videoId acepta enlaces de YouTube y rechaza lo demás', () => {
 });
 t('extensiones de archivo por tipo', () => {
   assert.ok(C.extOk('pdf', 'guia.PDF') && C.extOk('docx', 'a.docx') && C.extOk('docx', 'a.doc'));
+  assert.ok(C.extOk('mp4', 'clase.MP4') && C.extOk('mp4', 'c.webm') && C.extOk('texto', 'notas.txt') && !C.extOk('mp4', 'c.avi') && !C.extOk('texto', 'a.pdf'));
   assert.ok(!C.extOk('pdf', 'a.exe') && !C.extOk('docx', 'a.pdf') && !C.extOk('video', 'a.pdf'));
 });
 t('clave de archivo segura (sin rutas)', () => {
-  assert.ok(C.safeKey('0123456789abcdef01234567.pdf'));
+  assert.ok(C.safeKey('0123456789abcdef01234567.pdf') && C.safeKey('0123456789abcdef01234567.mp4') && C.safeKey('0123456789abcdef01234567.webm'));
   ['../../etc/passwd', 'a.pdf', '0123456789abcdef01234567.php', '0123456789abcdef01234567.pdf/../x'].forEach((k) => assert.ok(!C.safeKey(k), k));
 });
 process.exit(fails ? 1 : 0);
