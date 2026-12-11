@@ -161,6 +161,20 @@ async function loadCatalog(status, onlyKeys) {
   return n;
 }
 
+// Pone al día la descripción y el temario de los planes ya cargados con lo que dice el código (no toca título, precio ni estado: esos son del admin).
+async function syncCatalog() {
+  const rows = await db.query('SELECT id, pack_key, description, content_body FROM products WHERE pack_key IS NOT NULL');
+  let n = 0;
+  for (const r of rows) {
+    const pk = packs.get(r.pack_key); if (!pk) continue;
+    const desc = clip(pk.tagline + ' ' + pk.description, 2000), body = packs.syllabus(pk);
+    if (desc === r.description && body === r.content_body) continue;
+    await db.query('UPDATE products SET description = ?, content_body = ? WHERE id = ?', [desc, body, r.id]);
+    n++;
+  }
+  return n;
+}
+
 const NEW_KEYS = ['quema-calorias-14', 'control-calorias-30', 'hiit-quema-grasa-4-semanas', 'casa-en-orden-30', 'enfoque-21', 'viaje-sin-estres-30', 'metas-que-se-cumplen-30', 'manana-productiva-21', 'detox-digital-14', 'sueno-reparador-14', 'ingles-diario-30', 'auditoria-gastos-14', 'familia-unida-30'];
 
 // Primera vez: deja los planes ya publicados en la Tienda (una sola vez; si el admin borra uno, no se recrea).
@@ -197,4 +211,4 @@ async function nudgeInfo(userId, today) {
   return { today: lines, late };
 }
 
-module.exports = { activate, view, check, uncheck, setParams, abandon, restart, loadCatalog, seedOnce, digestText, nudgeInfo, MAX_ACTIVE, addDays };
+module.exports = { activate, view, check, uncheck, setParams, abandon, restart, loadCatalog, syncCatalog, seedOnce, digestText, nudgeInfo, MAX_ACTIVE, addDays };

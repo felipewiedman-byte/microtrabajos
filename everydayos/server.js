@@ -1266,7 +1266,7 @@ app.use((err, req, res, next) => {
 db.ping()
   .then(() => db.migrate())
   .then(() => settings.encryptExisting().catch((e) => console.error('[seguridad] cifrado de credenciales:', e.message)))
-  .then(() => require('./lib/plans').seedOnce().catch((e) => console.error('[planes] catálogo', e.message)))
+  .then(() => require('./lib/plans').seedOnce().then(() => require('./lib/plans').syncCatalog()).catch((e) => console.error('[planes] catálogo', e.message)))
   .then(() => {
     const server = app.listen(PORT, () => {
       console.log(`NEXORA escuchando en http://localhost:${PORT}`);
