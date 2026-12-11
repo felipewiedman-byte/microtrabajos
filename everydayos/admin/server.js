@@ -180,7 +180,9 @@ app.post('/ajustes/probar-correo', requireAdminAuth, async (req, res, next) => {
       if (!to) throw new Error('No se encontró el correo del administrador.');
       const brand = require('../lib/brand'), bn = await brand.getName();
       const t = nodemailer.createTransport({ host: all.smtp_host, port: Number(all.smtp_port) || 587, secure: Number(all.smtp_port) === 465, auth: { user: all.smtp_user, pass: all.smtp_pass }, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000 });
-      await t.sendMail({ from: await notify.fromHeader(all.smtp_from, all.smtp_user), to, subject: brand.apply('Prueba de correo de NEXORA', bn), text: brand.apply('Si lees esto, el correo de NEXORA está bien configurado y los avisos podrán llegar a tus usuarios.\n\n— NEXORA', bn) });
+      const text = brand.apply('Si lees esto, el correo de NEXORA está bien configurado y los avisos podrán llegar a tus usuarios.\n\n— NEXORA', bn);
+      const html = require('../lib/mailhtml').render({ brand: bn, text, logoUrl: all.logo_wide_url || all.logo_url, color: all.brand_color, siteUrl: all.site_url, cta: { label: 'Abrir ' + bn, path: '/dashboard' } });
+      await t.sendMail({ from: await notify.fromHeader(all.smtp_from, all.smtp_user), to, subject: brand.apply('Prueba de correo de NEXORA', bn), text, html });
     } catch (err) {
       return res.render('ajustes', { settings: maskSecrets(all), saved: null, error: 'No se pudo enviar el correo de prueba: ' + err.message });
     }

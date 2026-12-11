@@ -65,7 +65,7 @@ function getTransporter(host, port, user, pass) {
   return mailer;
 }
 
-async function sendEmail(userId, subject, buildText) {
+async function sendEmail(userId, subject, buildText, opts = {}) {
   const [host, port, user, pass, from] = await Promise.all([
     settings.getSetting('smtp_host'), settings.getSetting('smtp_port'), settings.getSetting('smtp_user'),
     settings.getSetting('smtp_pass'), settings.getSetting('smtp_from'),
@@ -75,7 +75,10 @@ async function sendEmail(userId, subject, buildText) {
   if (!rows.length) return false;
   const transporter = getTransporter(host, port, user, pass);
   const bn = await brand.getName();
-  await transporter.sendMail({ from: await fromHeader(from, user), to: rows[0].email, subject: brand.apply(subject, bn), text: brand.apply(await buildText(rows[0]), bn) });
+  const text = brand.apply(await buildText(rows[0]), bn);
+  const all = await settings.getAllSettings();
+  const html = require('./mailhtml').render({ brand: bn, text, logoUrl: all.logo_wide_url || all.logo_url, color: all.brand_color, siteUrl: all.site_url, cta: opts.cta === undefined ? { label: 'Abrir ' + bn, path: '/dashboard' } : opts.cta });
+  await transporter.sendMail({ from: await fromHeader(from, user), to: rows[0].email, subject: brand.apply(subject, bn), text, html });
   return true;
 }
 
