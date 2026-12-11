@@ -52,6 +52,13 @@
           <div class="mt-3 rounded-xl p-4 text-[13px]" style="background:#fff4e0">El calendario del plan ya terminó. Te faltan <b><%= p.required - p.doneCount %></b> días por marcar; puedes ponerte al día abajo o cerrar el plan.</div>
         <% } %>
 
+        <form method="post" action="/planes/<%= p.id %>/hora" class="mt-3 flex flex-wrap items-end gap-2">
+          <label class="text-[12px] font-semibold text-slate-600">Avísame cada día a las<input type="time" name="hora" value="<%= p.remindTime %>" class="mt-1 block rounded-lg border border-slate-200 px-3 py-2 text-[13px]"></label>
+          <button class="bg-slate-800 text-white font-bold text-[12.5px] px-4 py-2 rounded-lg" type="submit">Guardar hora</button>
+          <% if (p.remindTime) { %><span class="text-[11.5px] text-slate-400">Aviso activo. Deja la hora vacía y guarda para quitarlo.</span><% } %>
+        </form>
+        <% if (p.shop) { %><p class="mt-2"><a href="/planes/<%= p.id %>/compras" class="text-[12.5px] font-bold text-[#246bfd]">Ver la lista de compras de esta semana</a></p><% } %>
+
         <% if (p.pending.length) { %>
           <details class="mt-3" <%= p.over ? 'open' : '' %>><summary class="text-[12px] font-bold text-amber-700 cursor-pointer">Días que te faltan por marcar (<%= p.pending.length %>)</summary>
             <ul class="mt-2 flex flex-col gap-2">

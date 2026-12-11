@@ -330,7 +330,7 @@ function menu14() {
       const d = MENUS.day(n, q.kcal, [['d', 0.3], ['a', 0.4], ['c', 0.3]]);
       const extra = n === 1 || n === 8 ? ' Hoy haz tu lista de mercado de la semana en NEXORA → Alimentación, y compra solo lo de la lista.' : n % 7 === 0 ? ' Hoy revisa qué sobró en la nevera y úsalo antes de comprar más.' : '';
       const a = d.meals.find((m) => m.slot === 'a');
-      return { title: `Hoy toca: ${a.n}`, detail: `Día ${n} de 14. ${d.text} Total del día ≈ ${d.total.toLocaleString('es-CO')} kcal.${extra} Cocina porciones para dos comidas y congela lo que no vayas a usar.` };
+      return { foods: d.foods, title: `Hoy toca: ${a.n}`, detail: `Día ${n} de 14. ${d.text} Total del día ≈ ${d.total.toLocaleString('es-CO')} kcal.${extra} Cocina porciones para dos comidas y congela lo que no vayas a usar.` };
     },
   };
 }
@@ -373,7 +373,7 @@ function calorias30() {
     day(n, q) {
       const d = MENUS.day(n, q.kcal, SPLIT.map(([m, f]) => [{ Desayuno: 'd', Almuerzo: 'a', Merienda: 'm', Cena: 'c' }[m], f]));
       const hito = n % 7 === 0 ? ' Semana completada: mira tu promedio y ajusta si hace falta.' : '';
-      return { title: `Hoy: ${d.total.toLocaleString('es-CO')} kcal (meta ${q.kcal.toLocaleString('es-CO')})`, detail: `Día ${n} de 30. ${d.text} Total del día ≈ ${d.total.toLocaleString('es-CO')} kcal. Registra lo que comas en Alimentación para ver tu total real.${hito} Consejo: ${KTIPS[(n - 1) % KTIPS.length]}` };
+      return { foods: d.foods, title: `Hoy: ${d.total.toLocaleString('es-CO')} kcal (meta ${q.kcal.toLocaleString('es-CO')})`, detail: `Día ${n} de 30. ${d.text} Total del día ≈ ${d.total.toLocaleString('es-CO')} kcal. Registra lo que comas en Alimentación para ver tu total real.${hito} Consejo: ${KTIPS[(n - 1) % KTIPS.length]}` };
     },
   };
 }
@@ -470,7 +470,7 @@ function desayunos14() {
     params: [{ key: 'kcal', label: 'Calorías de tu desayuno', def: 450, min: 250, max: 900 }],
     day(n, q) {
       const m = MENUS.build(MENUS.pick(MENUS.M.d, n - 1), q.kcal);
-      return { title: `Hoy: ${m.n}`, detail: `Día ${n} de 14. Desayuno (≈ ${m.kcal} kcal): ${m.text}. ${m.how}${n % 7 === 0 ? ' Semana completa: elige tu favorito y repítelo.' : ''}` };
+      return { foods: m.items, title: `Hoy: ${m.n}`, detail: `Día ${n} de 14. Desayuno (≈ ${m.kcal} kcal): ${m.text}. ${m.how}${n % 7 === 0 ? ' Semana completa: elige tu favorito y repítelo.' : ''}` };
     },
   };
 }

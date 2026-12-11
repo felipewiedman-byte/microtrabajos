@@ -421,6 +421,7 @@ function startScheduler() {
     const n = tick++;
     // Recordatorios: cada minuto (dependen de la hora exacta). Lo demás cambia por día o ya espera minutos: menos consultas en reposo.
     runJob('recordatorios', processDueReminders);
+    runJob('aviso de planes', () => require('./plans-extra').processPlanReminders(sendPush, sendEmail));
     if (n % 2 === 0) runJob('hogar', processFamily);
     if (n % 3 === 0) runJob('pagos pendientes', () => require('./reconcile').run());
     if (n % 10 === 0) {

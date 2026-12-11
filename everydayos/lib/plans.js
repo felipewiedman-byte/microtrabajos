@@ -36,7 +36,7 @@ async function activate(userId, product, today, q = db.query) {
 const required = (pack, q) => { let n = 0; for (let i = 1; i <= pack.days; i++) if (!pack.day(i, q).rest) n++; return n; };
 
 async function view(userId, today) {
-  const plans = await db.query("SELECT id, pack_key, title, start_date, params, status, goal_id FROM user_plans WHERE user_id = ? AND status IN ('activo','terminado','abandonado') ORDER BY status, id DESC LIMIT 30", [userId]);
+  const plans = await db.query("SELECT id, pack_key, title, start_date, params, status, goal_id, remind_time FROM user_plans WHERE user_id = ? AND status IN ('activo','terminado','abandonado') ORDER BY status, id DESC LIMIT 30", [userId]);
   if (!plans.length) return [];
   const ids = plans.map((p) => p.id);
   const checks = await db.query(`SELECT plan_id, day_idx FROM plan_checks WHERE plan_id IN (${ids.map(() => '?').join(',')})`, ids);
@@ -55,7 +55,7 @@ async function view(userId, today) {
     const pending = [];
     for (let n = Math.min(idx - 1, pack.days); n >= 1 && pending.length < 5; n--) { const d = mk(n); if (!d.done && !d.rest) pending.push(d); }
     const req = required(pack, q), nd = done.size;
-    out.push({ id: pl.id, key: pack.key, title: pl.title, emoji: pack.emoji, section: pack.section, effect: pack.effect, start, days: pack.days, status: pl.status, params: q, paramDefs: pack.params || [], idx, notStarted: idx < 1, over: idx > pack.days, cur, upcoming, pending: pending.reverse(), doneCount: nd, required: req, pct: req ? Math.min(100, Math.round((nd / req) * 100)) : 0, canCustomize: nd === 0 && pl.status === 'activo', path: pack.path || null });
+    out.push({ id: pl.id, key: pack.key, title: pl.title, emoji: pack.emoji, section: pack.section, effect: pack.effect, start, days: pack.days, status: pl.status, params: q, paramDefs: pack.params || [], idx, notStarted: idx < 1, over: idx > pack.days, cur, upcoming, pending: pending.reverse(), doneCount: nd, required: req, pct: req ? Math.min(100, Math.round((nd / req) * 100)) : 0, remindTime: pl.remind_time || '', shop: !!(cur && cur.foods), canCustomize: nd === 0 && pl.status === 'activo', path: pack.path || null });
   }
   return out;
 }

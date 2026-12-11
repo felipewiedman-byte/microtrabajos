@@ -589,6 +589,8 @@ const PRODUCT_COLUMNS = [
 
 // Columnas agregadas después de crear la tabla: se añaden solas si faltan (migración aditiva).
 const EXTRA_COLUMNS = [
+  { table: 'user_plans', name: 'remind_time', ddl: 'ADD COLUMN remind_time CHAR(5) NULL' },
+  { table: 'user_plans', name: 'last_remind', ddl: 'ADD COLUMN last_remind DATE NULL' },
   { table: 'user_prefs', name: 'email_dues', ddl: 'ADD COLUMN email_dues TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'user_prefs', name: 'email_family', ddl: 'ADD COLUMN email_family TINYINT(1) NOT NULL DEFAULT 1' },
   { table: 'user_prefs', name: 'email_savings', ddl: 'ADD COLUMN email_savings TINYINT(1) NOT NULL DEFAULT 1' },

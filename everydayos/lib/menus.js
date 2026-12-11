@@ -80,7 +80,7 @@ function build(tpl, target) {
   const s = base ? Math.min(4.5, Math.max(0.4, (target - fixed) / base)) : 1;
   const items = tpl.i.map(([k, q, sc]) => { let nq = sc ? round(k, q * s) : q; if (F[k].mx) { const cap = round(k, F[k].mx * Math.max(1, s / 2)); if (nq > cap) nq = cap; } return [k, nq]; });
   const kcal = Math.round(items.reduce((t, [k, q]) => t + kcalOf(k, q), 0) / 5) * 5;
-  return { n: tpl.n, how: tpl.how, kcal, text: items.map(([k, q]) => label(k, q)).join(', ') };
+  return { n: tpl.n, how: tpl.how, kcal, items, text: items.map(([k, q]) => label(k, q)).join(', ') };
 }
 
 const pick = (arr, i) => arr[((i % arr.length) + arr.length) % arr.length];
@@ -89,7 +89,20 @@ const NAMES = { d: 'Desayuno', a: 'Almuerzo', m: 'Merienda', c: 'Cena' };
 function day(n, kcal, slots, offsets = { d: 0, a: 0, m: 0, c: 3 }) {
   const meals = slots.map(([k, f]) => ({ slot: k, name: NAMES[k], ...build(pick(M[k], n - 1 + (offsets[k] || 0)), Math.round(kcal * f)) }));
   const total = meals.reduce((t, m) => t + m.kcal, 0);
-  return { meals, total, text: meals.map((m) => `${m.name} (≈ ${m.kcal} kcal): ${m.n}. ${m.text}. ${m.how}`).join(' ') };
+  return { meals, total, foods: meals.reduce((a, m) => a.concat(m.items), []), text: meals.map((m) => `${m.name} (≈ ${m.kcal} kcal): ${m.n}. ${m.text}. ${m.how}`).join(' ') };
 }
 
-module.exports = { F, M, build, day, kcalOf, pick };
+// Suma ingredientes de varios días (listas [[clave, cantidad]]) y los devuelve como [{ name, quantity }] para la lista de compras.
+function shopping(foodLists) {
+  const tot = {};
+  foodLists.forEach((l) => l.forEach(([k, q]) => { tot[k] = (tot[k] || 0) + q; }));
+  const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+  return Object.keys(tot).map((k) => {
+    const f = F[k], q = tot[k];
+    if (f.t === 'g') return { name: cap(f.n), quantity: q >= 1000 ? num(Math.round(q / 100) / 10) + ' kg' : Math.round(q / 10) * 10 + ' g' };
+    const r = Math.ceil(q);
+    return { name: cap(r === 1 ? f.s : f.p), quantity: String(r) };
+  }).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+}
+
+module.exports = { F, M, build, day, kcalOf, pick, shopping };
