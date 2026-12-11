@@ -159,10 +159,13 @@ app.get('/dashboard', requireAdminAuth, async (req, res, next) => {
 
 app.post('/ajustes/generar-vapid', requireAdminAuth, async (req, res, next) => {
   try {
+    // Si ya hay claves, regenerarlas deja sin avisos a todos los dispositivos ya activados: solo se hace si se pide expresamente.
+    const all = await settings.getAllSettings();
+    if (all.vapid_public_key && all.vapid_private_key && req.body.forzar !== '1') return res.redirect('/ajustes?saved=vapid-ya');
     const keys = webpush.generateVAPIDKeys();
     await settings.setSettings({ vapid_public_key: keys.publicKey, vapid_private_key: keys.privateKey });
     await notify.configureWebPush();
-    res.redirect('/ajustes?saved=1');
+    res.redirect('/ajustes?saved=vapid');
   } catch (err) { next(err); }
 });
 

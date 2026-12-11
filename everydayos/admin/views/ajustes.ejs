@@ -6,7 +6,7 @@
   <%- include('partials/sidebar', { active: 'ajustes', admin }) %>
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[900px]">
   <h1 class="text-[22px] font-extrabold mb-5">Ajustes del sitio</h1>
-  <% if (saved) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= saved === 'mail' ? 'Correo de prueba enviado. Revisa tu bandeja de entrada (y spam).' : 'Guardado' %></div><% } %>
+  <% if (saved) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= saved === 'vapid' ? 'Claves VAPID generadas y guardadas. Ya puedes activar los avisos en el celular desde la app.' : saved === 'vapid-ya' ? 'Las claves VAPID ya existen y están guardadas: no hace falta generarlas otra vez.' : saved === 'mail' ? 'Correo de prueba enviado. Revisa tu bandeja de entrada (y spam).' : 'Guardado' %></div><% } %>
   <% if (typeof error !== 'undefined' && error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm"><%= error %></div><% } %>
 
   <form method="post" action="/ajustes" enctype="multipart/form-data" class="flex flex-col gap-5">
@@ -228,7 +228,12 @@
     <button class="self-start bg-[#246bfd] text-white font-bold text-[13.5px] px-5 py-2.5 rounded-lg shadow-sm" type="submit">Guardar ajustes</button>
   </form>
   <form method="post" action="/ajustes/probar-correo" class="mt-3"><button class="text-[12.5px] font-bold text-indigo-600" type="submit">Enviarme un correo de prueba →</button></form>
+  <% if (settings.vapid_public_key && settings._has.vapid_private_key) { %>
+  <p class="mt-3 text-[12.5px] font-bold text-emerald-700">Claves VAPID: generadas y guardadas</p>
+  <form method="post" action="/ajustes/generar-vapid" class="mt-1"><input type="hidden" name="forzar" value="1"><button class="text-[11.5px] text-slate-400 underline" type="submit">Volver a generar (los celulares que ya activaron avisos tendrán que activarlos de nuevo)</button></form>
+  <% } else { %>
   <form method="post" action="/ajustes/generar-vapid" class="mt-3"><button class="text-[12.5px] font-bold text-indigo-600" type="submit">Generar claves VAPID automáticamente →</button></form>
+  <% } %>
   </div>
 </div>
 </body>
