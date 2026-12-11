@@ -40,6 +40,16 @@
             <span class="flex-1 min-w-[160px] text-[13px] font-semibold"><%= li + 1 %>. <%= l.title %></span>
             <form method="post" action="/cursos/<%= c.id %>/lecciones/<%= l.id %>/subir"><button class="text-[12px] font-bold text-slate-500 px-2" type="submit" <%= li === 0 ? 'disabled' : '' %>>Subir</button></form>
             <form method="post" action="/cursos/<%= c.id %>/lecciones/<%= l.id %>/bajar"><button class="text-[12px] font-bold text-slate-500 px-2" type="submit" <%= li === m.lessons.length - 1 ? 'disabled' : '' %>>Bajar</button></form>
+            <details class="basis-full">
+              <summary class="text-[12px] font-bold text-indigo-600 cursor-pointer">Editar</summary>
+              <form method="post" action="/cursos/<%= c.id %>/lecciones/<%= l.id %>/editar" class="mt-2 flex flex-col gap-2">
+                <input name="title" required maxlength="160" value="<%= l.title %>" aria-label="Título" class="rounded-lg border border-slate-200 px-3 py-2 text-[13px]">
+                <% if (l.kind === 'video') { %><input name="video_url" value="https://youtu.be/<%= l.video_id %>" aria-label="Enlace de YouTube" class="rounded-lg border border-slate-200 px-3 py-2 text-[13px]"><% } %>
+                <% if (l.kind === 'texto') { %><textarea name="body" rows="5" maxlength="20000" aria-label="Texto" class="rounded-lg border border-slate-200 px-3 py-2 text-[13px]"><%= l.body %></textarea><% } %>
+                <% if (l.kind !== 'video' && l.kind !== 'texto') { %><p class="text-[11px] text-slate-400">Para cambiar el archivo, elimina esta lección y sube otra.</p><% } %>
+                <button class="self-start bg-slate-800 text-white font-bold text-[12.5px] px-4 py-2 rounded-lg" type="submit">Guardar lección</button>
+              </form>
+            </details>
             <form method="post" action="/cursos/<%= c.id %>/lecciones/<%= l.id %>/eliminar" onsubmit="return confirm('¿Eliminar esta lección?')"><button class="text-[12px] font-bold text-rose-500" type="submit">Eliminar</button></form>
           </li>
         <% }); %>

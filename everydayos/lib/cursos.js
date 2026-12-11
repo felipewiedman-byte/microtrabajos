@@ -25,10 +25,10 @@ const dirOf = (productId) => path.join(ROOT, String(Number(productId)));
 const fileOf = (productId, key) => path.join(dirOf(productId), path.basename(String(key)));
 
 // Módulos con sus lecciones (sin el contenido pesado). Con userId agrega done por lección.
-async function tree(productId, userId) {
+async function tree(productId, userId, full) {
   const [mods, lessons] = await Promise.all([
     db.query('SELECT id, title FROM course_modules WHERE product_id = ? ORDER BY position, id', [productId]),
-    db.query('SELECT id, module_id, title, kind FROM course_lessons WHERE product_id = ? ORDER BY position, id', [productId]),
+    db.query('SELECT id, module_id, title, kind' + (full ? ', video_id, body' : '') + ' FROM course_lessons WHERE product_id = ? ORDER BY position, id', [productId]),
   ]);
   let done = new Set();
   if (userId && lessons.length) done = new Set((await db.query(`SELECT lesson_id FROM course_progress WHERE user_id = ? AND lesson_id IN (${lessons.map(() => '?').join(',')})`, [userId, ...lessons.map((l) => l.id)])).map((r) => r.lesson_id));

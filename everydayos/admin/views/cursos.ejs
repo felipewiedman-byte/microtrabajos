@@ -22,6 +22,7 @@
         </div>
         <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full <%= c.status === 'activo' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500' %>"><%= c.status %></span>
         <a href="/cursos/<%= c.id %>" class="text-[12px] font-bold text-indigo-600">Editar</a>
+        <form method="post" action="/cursos/<%= c.id %>/eliminar" onsubmit="return confirm('¿Eliminar este curso con todas sus lecciones y archivos? Si ya tiene ventas se archiva y los clientes conservan su acceso.')"><button class="text-[12px] font-bold text-rose-500" type="submit">Eliminar</button></form>
       </div>
     <% }); %>
   </div>

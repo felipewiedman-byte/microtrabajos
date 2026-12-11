@@ -48,7 +48,7 @@ module.exports = function register(app, { db, V, requireAdminAuth, audit, resolv
   app.get('/cursos/:id', requireAdminAuth, async (req, res, next) => {
     try {
       const c = await course(req.params.id); if (!c) return next();
-      const t = await C.tree(c.id, null);
+      const t = await C.tree(c.id, null, true);
       res.render('curso-editor', { c, t, kinds: C.KINDS, flash: req.query.flash || null, error: req.query.error || null });
     } catch (err) { next(err); }
   });
@@ -147,6 +147,42 @@ module.exports = function register(app, { db, V, requireAdminAuth, audit, resolv
       audit(req, 'curso_leccion_creada', 'producto ' + c.id, title);
       back(res, c.id, 'Lección agregada.');
     } catch (err) { await drop(); back(res, req.params.id, err.code === 'LIMIT_FILE_SIZE' ? 'El archivo supera 300 MB.' : err.message, true); }
+  });
+
+  // Eliminar el curso: sin ventas se borra todo (y sus archivos); con ventas se archiva para que los clientes conserven el acceso.
+  app.post('/cursos/:id/eliminar', requireAdminAuth, async (req, res, next) => {
+    try {
+      const c = await course(req.params.id); if (!c) return next();
+      const [s] = await db.query('SELECT COUNT(*) AS n FROM purchases WHERE product_id = ?', [c.id]);
+      if (Number(s.n) > 0) {
+        await db.query("UPDATE products SET status = 'archivado' WHERE id = ?", [c.id]);
+        audit(req, 'curso_archivado', 'producto ' + c.id);
+        return res.redirect('/cursos?flash=' + encodeURIComponent('El curso tiene ventas: se archivó (ya no se vende) y los clientes conservan su acceso.'));
+      }
+      await db.query('DELETE FROM products WHERE id = ? AND is_course = 1', [c.id]);
+      await fs.promises.rm(C.dirOf(c.id), { recursive: true, force: true }).catch(() => {});
+      audit(req, 'curso_eliminado', 'producto ' + c.id);
+      res.redirect('/cursos?flash=' + encodeURIComponent('Curso eliminado con sus lecciones y archivos.'));
+    } catch (err) { next(err); }
+  });
+
+  // Editar una lección: título y, según el tipo, el enlace de YouTube o el texto (para cambiar un archivo se elimina y se sube otro).
+  app.post('/cursos/:id/lecciones/:lid/editar', requireAdminAuth, async (req, res, next) => {
+    try {
+      const pid = Number(req.params.id) || 0, lid = Number(req.params.lid) || 0, b = req.body || {};
+      const [l] = await db.query('SELECT kind FROM course_lessons WHERE id = ? AND product_id = ?', [lid, pid]);
+      if (!l) return back(res, pid, 'Lección no encontrada.', true);
+      const title = String(b.title || '').trim().slice(0, 160);
+      if (!title) return back(res, pid, 'El título no puede estar vacío.', true);
+      if (l.kind === 'video') {
+        const v = C.videoId(b.video_url); if (!v) return back(res, pid, 'El enlace de YouTube no es válido.', true);
+        await db.query('UPDATE course_lessons SET title = ?, video_id = ? WHERE id = ?', [title, v, lid]);
+      } else if (l.kind === 'texto') {
+        const body = String(b.body || '').trim().slice(0, 20000); if (!body) return back(res, pid, 'El texto no puede estar vacío.', true);
+        await db.query('UPDATE course_lessons SET title = ?, body = ? WHERE id = ?', [title, body, lid]);
+      } else await db.query('UPDATE course_lessons SET title = ? WHERE id = ?', [title, lid]);
+      back(res, pid, 'Lección guardada.');
+    } catch (err) { next(err); }
   });
 
   app.post('/cursos/:id/lecciones/:lid/eliminar', requireAdminAuth, async (req, res, next) => {
