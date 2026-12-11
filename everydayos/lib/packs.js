@@ -3,6 +3,7 @@
 // Hábitos, Aprendizaje). Todo es puro: day(n, params) devuelve la tarea del día n sin tocar la base.
 // El contenido es orientativo y propio; los de ejercicio no reemplazan a un profesional de la salud.
 
+const MENUS = require('./menus');
 const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
 const clamp = (n, a, b) => Math.min(b, Math.max(a, Number(n) || 0));
 const weekOf = (n) => Math.ceil(n / 7);
@@ -300,13 +301,15 @@ const MENU = [
 function menu14() {
   return {
     key: 'menu-economico-14-dias', type: 'nutricion', title: 'Menú económico de 14 días', emoji: '🍲',
-    tagline: 'Qué cocinar cada día de dos semanas, con ingredientes baratos y fáciles de conseguir.',
-    description: 'Dos semanas de desayuno, almuerzo y cena con ingredientes comunes y económicos, pensados para ahorrar en el mercado y no improvisar cada día. El plan te dice qué toca hoy y te recuerda planear tu mercado.',
-    priceCop: 7900, days: 14, effect: 'none', section: 'Alimentación', params: [], goal: null,
-    day(n) {
-      const [d, a, c] = MENU[(n - 1) % 7];
+    tagline: 'Qué cocinar cada día, con cantidades y cómo prepararlo, usando ingredientes baratos y fáciles de conseguir.',
+    description: 'Dos semanas de desayuno, almuerzo y cena con platos colombianos económicos. Cada día te dice qué cocinar, cuánto de cada ingrediente (en gramos y unidades) y cómo prepararlo en una línea, ajustado a tus calorías. Te recuerda hacer tu lista de mercado y aprovechar lo que sobra. Es orientativo y no reemplaza a un nutricionista.',
+    priceCop: 7900, days: 14, effect: 'none', section: 'Alimentación', goal: null,
+    params: [{ key: 'kcal', label: 'Calorías por día (si no sabes, deja 1.900)', def: 1900, min: 1400, max: 3000 }],
+    day(n, q) {
+      const d = MENUS.day(n, q.kcal, [['d', 0.3], ['a', 0.4], ['c', 0.3]]);
       const extra = n === 1 || n === 8 ? ' Hoy haz tu lista de mercado de la semana en NEXORA → Alimentación, y compra solo lo de la lista.' : n % 7 === 0 ? ' Hoy revisa qué sobró en la nevera y úsalo antes de comprar más.' : '';
-      return { title: `Hoy toca: ${a}`, detail: `Desayuno: ${d}. Almuerzo: ${a}. Cena: ${c}.${extra} Cocina porciones para dos comidas y congela lo que no vayas a usar.` };
+      const a = d.meals.find((m) => m.slot === 'a');
+      return { title: `Hoy toca: ${a.n}`, detail: `Día ${n} de 14. ${d.text} Total del día ≈ ${d.total.toLocaleString('es-CO')} kcal.${extra} Cocina porciones para dos comidas y congela lo que no vayas a usar.` };
     },
   };
 }
@@ -342,14 +345,14 @@ const KTIPS = [
 function calorias30() {
   return {
     key: 'control-calorias-30', type: 'nutricion', title: 'Control de calorías: 30 días', emoji: '🥗',
-    tagline: 'Tu meta diaria de calorías repartida por comida, con registro automático en Alimentación.',
-    description: 'Fijas tu meta diaria y el plan te dice cuántas calorías te tocan en desayuno, almuerzo, merienda y cena. Registras lo que comes escribiéndolo normal ("2 huevos y arepa") y NEXORA calcula las calorías solo y te muestra cuánto llevas hoy. Marca cada día cuando lo cumplas.',
+    tagline: 'Qué comer cada día y en qué cantidad para llegar a tu meta de calorías, con registro automático.',
+    description: 'Fijas tu meta diaria y cada día el plan te da el menú completo: qué comer en desayuno, almuerzo, merienda y cena, en qué cantidad (gramos y unidades) y cómo prepararlo, calculado para sumar tu meta. Es orientativo y no reemplaza a un nutricionista. Además registras lo que comes escribiéndolo normal ("2 huevos y arepa") y NEXORA calcula las calorías solo y te muestra cuánto llevas hoy. Marca cada día cuando lo cumplas.',
     priceCop: 9900, days: 30, effect: 'none', section: 'Alimentación',
     params: [{ key: 'kcal', label: 'Meta de calorías por día', def: 2000, min: 1200, max: 4000 }], goal: null,
     day(n, q) {
-      const split = SPLIT.map(([m, f]) => `${m} ≈ ${Math.round(q.kcal * f / 10) * 10}`).join(' · ');
+      const d = MENUS.day(n, q.kcal, SPLIT.map(([m, f]) => [{ Desayuno: 'd', Almuerzo: 'a', Merienda: 'm', Cena: 'c' }[m], f]));
       const hito = n % 7 === 0 ? ' Semana completada: mira tu promedio y ajusta si hace falta.' : '';
-      return { title: `Hoy: hasta ${q.kcal.toLocaleString('es-CO')} kcal`, detail: `Día ${n} de 30. Reparte así (kcal): ${split}. Registra cada comida en Alimentación y mira el total del día.${hito} Consejo: ${KTIPS[(n - 1) % KTIPS.length]}` };
+      return { title: `Hoy: ${d.total.toLocaleString('es-CO')} kcal (meta ${q.kcal.toLocaleString('es-CO')})`, detail: `Día ${n} de 30. ${d.text} Total del día ≈ ${d.total.toLocaleString('es-CO')} kcal. Registra lo que comas en Alimentación para ver tu total real.${hito} Consejo: ${KTIPS[(n - 1) % KTIPS.length]}` };
     },
   };
 }
@@ -432,6 +435,19 @@ const ROUTINES = [
 ];
 
 // Planes extra: precios bajos (3.900 a 7.900 COP). Misma fábrica: cada día un paso y, al marcarlo, queda en su sección.
+function desayunos14() {
+  return {
+    key: 'desayunos-saludables-14', type: 'nutricion', title: 'Desayunos saludables y baratos: 14 días', emoji: '🥣',
+    tagline: 'Un desayuno distinto cada día, con cantidades y cómo prepararlo.',
+    description: 'Catorce desayunos con ingredientes comunes y económicos. Cada día te dice qué preparar, cuánto de cada cosa y cómo hacerlo, ajustado a las calorías que quieres en tu desayuno. Es orientativo y no reemplaza a un nutricionista.',
+    priceCop: 5900, days: 14, effect: 'none', section: 'Alimentación', goal: null,
+    params: [{ key: 'kcal', label: 'Calorías de tu desayuno', def: 450, min: 250, max: 900 }],
+    day(n, q) {
+      const m = MENUS.build(MENUS.pick(MENUS.M.d, n - 1), q.kcal);
+      return { title: `Hoy: ${m.n}`, detail: `Día ${n} de 14. Desayuno (≈ ${m.kcal} kcal): ${m.text}. ${m.how}${n % 7 === 0 ? ' Semana completa: elige tu favorito y repítelo.' : ''}` };
+    },
+  };
+}
 const MORE = [
   routine({ key: 'presupuesto-simple-21', type: 'finanzas', title: 'Tu primer presupuesto: 21 días', emoji: '📒', section: 'Finanzas', effect: 'none', price: 5900, days: 21,
     tagline: 'Un presupuesto simple que sí puedes cumplir, armado paso a paso.',
@@ -475,10 +491,6 @@ const MORE = [
     description: 'Catorce días de estiramientos suaves para cuello, espalda, caderas y piernas, ideales si pasas mucho tiempo sentado. Cada día marcado queda registrado en Fitness. Orientativo: para si sientes dolor y consulta a tu médico si tienes alguna condición.',
     steps: [['Cuello y hombros', 'Gira el cuello despacio y sube y baja los hombros. Si sientes dolor, para.'], ['Espalda alta', 'Abraza tus rodillas sentado o acostado y respira. Si hay dolor, para.'], ['Espalda baja', 'Acostado, lleva las rodillas al pecho suavemente. Para si duele.'], ['Caderas', 'Haz una zancada baja y mantén 20 segundos por lado. Sin dolor.'], ['Piernas por detrás', 'Estira la parte de atrás del muslo sin rebotar. Para si sientes dolor.'], ['Pantorrillas', 'Apoya las manos en la pared y estira una pierna atrás.'], ['Pecho y brazos', 'Abre los brazos atrás con las manos entrelazadas.'], ['Rutina completa de 10 minutos', 'Haz todos los estiramientos de la semana en orden.'], ['Estira al levantarte', 'Dedica 5 minutos antes de empezar el día.'], ['Estira después de caminar', 'Con los músculos calientes se estira mejor.'], ['Respira mientras estiras', 'Exhala al profundizar suavemente.'], ['Estira tras estar mucho sentado', 'Haz una pausa de 3 minutos cada hora.'], ['Tu rutina favorita', 'Elige 5 estiramientos que más te sirvan.'], ['Cierre del plan', 'Repite tu rutina favorita y anota cómo te sientes.']] }),
 
-  routine({ key: 'desayunos-saludables-14', type: 'nutricion', title: 'Desayunos saludables y baratos: 14 días', emoji: '🥣', section: 'Alimentación', effect: 'none', price: 5900, days: 14,
-    tagline: 'Un desayuno distinto cada día, sencillo y económico.',
-    description: 'Catorce ideas de desayuno con ingredientes comunes y precios accesibles, con una lista de compras base. Es orientativo, no reemplaza a un nutricionista.',
-    steps: [['Huevo revuelto con tomate y pan', 'Dos huevos, un tomate y una tajada de pan. Rápido y completo.'], ['Avena con fruta', 'Cocina avena con agua o leche y agrega banano o manzana.'], ['Arepa con queso y aguacate', 'Una arepa pequeña, queso y un poco de aguacate.'], ['Yogur con fruta y granola', 'Yogur natural con fruta picada y un puñado de granola.'], ['Pan integral con huevo', 'Pan integral con huevo cocido y una fruta.'], ['Batido de banano y avena', 'Licúa banano, avena y leche. Sin azúcar extra.'], ['Calentado liviano', 'Un poco de arroz con fríjol y un huevo.'], ['Tostada con mantequilla de maní', 'Una tostada con una capa fina y una fruta.'], ['Changua casera', 'Leche, huevo y cebollín con pan.'], ['Arepa de choclo con queso', 'Una porción pequeña con una fruta.'], ['Huevos con espinaca', 'Revuelve espinaca con huevo y acompaña con pan.'], ['Fruta, nueces y queso', 'Un desayuno frío para días con poco tiempo.'], ['Avena fría de la noche anterior', 'Mezcla avena con leche o yogur la noche anterior.'], ['Tu desayuno favorito de la semana', 'Elige el que más te gustó y repítelo.']] }),
   routine({ key: 'azucar-menos-21', type: 'nutricion', title: 'Menos azúcar: 21 días', emoji: '🍎', section: 'Alimentación', effect: 'none', price: 5900, days: 21,
     tagline: 'Reduce el azúcar poco a poco, sin dietas extremas.',
     description: 'Tres semanas para identificar azúcar escondido, cambiar bebidas, controlar antojos y reemplazar postres. Orientación general; si tienes diabetes u otra condición, consulta a tu médico.',
@@ -521,9 +533,29 @@ const MORE = [
     tagline: 'Trucos y pasos para viajar bien sin gastar de más.',
     description: 'Catorce días de preparación para un viaje económico: fechas flexibles, comparar transporte, alojamiento, comidas, planes gratis y presupuesto diario. Cada día marcado queda en Viajes.',
     steps: [['Define cuánto puedes gastar', 'Presupuesto total y por día.'], ['Elige fechas flexibles', 'Viajar entre semana o fuera de temporada suele costar menos.'], ['Compara transporte', 'Bus, avión y carro compartido: mira todo.'], ['Compara alojamiento', 'Hostales, casas y hoteles: precio y ubicación.'], ['Planea las comidas', 'Mira dónde comen los locales, no solo los turistas.'], ['Lista planes gratuitos', 'Parques, miradores, museos con día gratis.'], ['Arma un itinerario simple', 'Agrupa lo que queda cerca para ahorrar transporte.'], ['Revisa los documentos', 'Identificación, seguros y reservas.'], ['Prepara una maleta ligera', 'Menos peso, menos costos y menos estrés.'], ['Lleva snacks y una botella', 'Ahorras en el camino.'], ['Reserva con cancelación gratuita', 'Si el plan cambia, no pierdes dinero.'], ['Deja la casa lista', 'Revisa llaves, plantas y mascotas.'], ['Define tu límite diario', 'Y anota lo que gastes cada día.'], ['Revisa tu lista final', 'Cada cosa en su lugar antes de salir.']] }),
+  routine({ key: 'espalda-sana-21', type: 'fitness', title: 'Espalda sana: 21 días', emoji: '🦴', section: 'Fitness', effect: 'workout', price: 5900, days: 21, restEvery: 7,
+    tagline: 'Ejercicios suaves y hábitos de postura para aliviar la tensión de la espalda.',
+    description: 'Tres semanas de ejercicios suaves de movilidad y fuerza para espalda, abdomen y caderas, más hábitos de postura para el trabajo y la casa. Cada día dice qué hacer, cuántas repeticiones y cuánto tiempo. Cada día marcado queda en Fitness. Orientativo: para si sientes dolor y consulta a tu médico si tienes una lesión o dolor persistente.',
+    steps: [['Gato-vaca: 2 series de 10', 'En cuatro apoyos, arquea y redondea la espalda lento. Si sientes dolor, para y consulta a tu médico.'], ['Rodillas al pecho: 3 de 20 segundos', 'Acostado boca arriba, abraza una rodilla y luego la otra. Sin dolor.'], ['Puente de glúteos: 2 series de 12', 'Acostado, rodillas dobladas, sube la cadera y aprieta glúteos 2 segundos. Para si duele.'], ['Postura en el trabajo: 5 minutos', 'Pantalla a la altura de los ojos, pies apoyados y espalda recta. Revisa tu puesto.'], ['Pausa activa: 2 minutos cada hora', 'Levántate, camina y estira hombros y cuello cada hora sentado.'], ['Plancha sobre rodillas: 3 de 20 segundos', 'Abdomen firme, espalda recta. Descansa 30 segundos entre series.'], ['Giro suave de columna: 2 de 10 por lado', 'Sentado, gira el tronco despacio sin forzar.'], ['Estiramiento de caderas: 30 segundos por lado', 'Zancada baja con la espalda recta. Sin rebotes.'], ['Pájaro-perro: 2 series de 8 por lado', 'En cuatro apoyos, estira brazo y pierna opuestos y sostén 3 segundos.'], ['Camina 20 minutos', 'Caminar suave es una de las mejores medicinas para la espalda.'], ['Cargar bien: dobla las rodillas', 'Hoy al levantar peso, dobla rodillas y pega la carga al cuerpo.'], ['Estiramiento de pecho y hombros: 30 segundos', 'Abre los brazos atrás en una puerta o pared.']] }),
+  routine({ key: 'energia-todo-el-dia-21', type: 'habitos', title: 'Más energía todo el día: 21 días', emoji: '⚡', section: 'Hábitos', effect: 'habit', price: 4900, days: 21,
+    tagline: 'Sueño, agua, comida y movimiento: hábitos concretos para sentirte con más energía.',
+    description: 'Tres semanas de pasos pequeños y medibles para mejorar tu energía: hora de dormir, agua, desayuno con proteína, caminatas, sol, pausas y menos cafeína tarde. Cada día marcado suma a tu racha en Hábitos. No reemplaza una consulta médica si tu cansancio es persistente.',
+    steps: [['Acuéstate hoy 30 minutos antes', 'Fija una hora y cúmplela. Dormir entre 7 y 9 horas es la base de la energía.'], ['Toma 2 vasos de agua al despertar', 'Son unos 500 ml antes del café.'], ['Desayuno con proteína', 'Agrega 2 huevos, yogur natural o queso a tu desayuno para sentirte lleno más tiempo.'], ['Camina 15 minutos al sol', 'La luz de la mañana ayuda a regular tu reloj interno.'], ['Café solo hasta el mediodía', 'Evita cafeína en la tarde para dormir mejor.'], ['Pausa de 5 minutos cada 90 minutos', 'Levántate, estírate y toma agua.'], ['Mete verdura en dos comidas', 'Medio plato de verdura en almuerzo y cena.'], ['Una merienda real, no dulce', 'Una fruta con un puñado de nueces (30 g) en vez de galletas.'], ['10 minutos de movimiento', 'Cualquier cosa: bailar, subir escaleras, estiramientos.'], ['Pantallas fuera 1 hora antes de dormir', 'Deja el celular lejos de la cama.'], ['Llega a 6 vasos de agua hoy', 'Cuéntalos a lo largo del día.'], ['Revisa tu semana', 'Anota en qué día te sentiste con más energía y qué hiciste.']] }),
+  routine({ key: 'digestion-sana-14', type: 'nutricion', title: 'Mejora tu digestión: 14 días', emoji: '🥬', section: 'Alimentación', effect: 'none', price: 4900, days: 14,
+    tagline: 'Fibra, agua y hábitos de comida con cantidades concretas para sentirte mejor.',
+    description: 'Catorce días de ajustes simples en lo que comes y cómo comes: fibra, agua, masticar, horarios y movimiento después de comer. Cada día dice cuánto y qué. Orientativo: si tienes síntomas persistentes, dolor fuerte o sangre, consulta a tu médico.',
+    steps: [['Medio plato de verduras en el almuerzo', 'Llena la mitad de tu plato con verduras o ensalada (unos 150 g).'], ['Toma 6 vasos de agua hoy', 'Unos 1,5 litros repartidos en el día.'], ['Come despacio: 20 masticadas por bocado', 'Cuenta hoy en el almuerzo; tu digestión empieza en la boca.'], ['Una fruta con cáscara', 'Una manzana o pera con cáscara bien lavada (aporta unos 4 g de fibra).'], ['Agrega frijoles o lentejas', 'Media taza (unos 100 g cocidos) en el almuerzo.'], ['Camina 10 minutos después de comer', 'Ayuda a la digestión y a la glucosa.'], ['Horario fijo de comidas', 'Come a horas similares todos los días.'], ['Yogur natural en el desayuno', 'Un vaso (unos 150 g) sin azúcar añadida.'], ['Reduce fritos y ultraprocesados', 'Cambia hoy uno por una opción casera.'], ['Cena ligera 2 horas antes de dormir', 'Evita comidas pesadas tarde.'], ['Avena en el desayuno', '40 g de avena aportan fibra suave.'], ['Anota cómo te sientes', 'Cómo estuvo tu digestión hoy comparada con el día 1.'], ['Evita saltarte comidas', 'Tres comidas y una merienda, sin atracones.'], ['Define tus 3 hábitos favoritos', 'Elige los que más te ayudaron y manténlos.']] }),
+  routine({ key: 'corazon-sano-30', type: 'habitos', title: 'Corazón sano: 30 días', emoji: '❤️', section: 'Hábitos', effect: 'habit', price: 6900, days: 30, restEvery: 7,
+    tagline: 'Hábitos diarios medibles para cuidar tu corazón: sal, movimiento, grasas buenas y descanso.',
+    description: 'Treinta días de hábitos concretos para la salud del corazón: menos sal, caminata diaria, grasas buenas, porciones, sueño, manejo del estrés y control de tus cifras. Cada día marcado suma a tu racha en Hábitos. No reemplaza el control médico: si tienes presión alta, diabetes o colesterol, sigue las indicaciones de tu médico.',
+    steps: [['Camina 30 minutos', 'A paso rápido: que puedas hablar pero no cantar.'], ['No agregues sal en la mesa', 'Prueba la comida antes. Meta: menos de una cucharadita de sal en todo el día (5 g).'], ['Cambia un frito por horneado', 'Hornea o asa en vez de freír hoy.'], ['Un puñado de nueces (30 g)', 'Son grasas buenas; no más de un puñado.'], ['Pescado o legumbres en una comida', 'Pescado, lentejas o frijoles en lugar de carne roja.'], ['Mide tu presión si tienes tensiómetro', 'Siéntate 5 minutos, mide y anota. Si es alta varias veces, consulta a tu médico.'], ['Fruta y verdura 5 porciones', 'Una porción es una fruta mediana o una taza de verdura.'], ['Sube escaleras', 'Cada vez que puedas, elige escaleras.'], ['Respira 5 minutos', 'El estrés sostenido afecta el corazón.'], ['Reduce embutidos', 'Cambia hoy un embutido por pollo, huevo o atún.'], ['Duerme 7 horas', 'Acuéstate a tu hora fija.'], ['Lee la etiqueta de sodio', 'Elige el producto con menos sodio.'], ['Evita el cigarrillo y limita el alcohol', 'Si fumas, hoy es buen día para pedir ayuda.'], ['Anota cómo te sientes', 'Energía, respiración al caminar y ánimo.']] }),
+  routine({ key: 'cuida-tu-vista-14', type: 'habitos', title: 'Cuida tu vista: 14 días', emoji: '👀', section: 'Hábitos', effect: 'habit', price: 3900, days: 14,
+    tagline: 'Pausas, luz y distancia para descansar los ojos si pasas horas frente a pantallas.',
+    description: 'Catorce días de pequeños hábitos para aliviar la fatiga visual: regla 20-20-20, parpadeo, distancia, luz y descanso. Cada día marcado suma a tu racha en Hábitos. No reemplaza un examen visual: si tienes molestias, visita a un optómetra.',
+    steps: [['Regla 20-20-20', 'Cada 20 minutos mira algo a 6 metros durante 20 segundos.'], ['Parpadea conscientemente', 'Parpadea completo 10 veces cada hora frente a la pantalla.'], ['Distancia correcta', 'La pantalla a un brazo de distancia (unos 60 cm) y un poco por debajo de tus ojos.'], ['Luz sin reflejos', 'Evita que la luz de ventana o lámpara se refleje en tu pantalla.'], ['Brillo igual al de la habitación', 'Ajusta el brillo para que no sea más fuerte que el entorno.'], ['Palmas sobre los ojos: 1 minuto', 'Frota las manos, tápate los ojos sin presionar y respira.'], ['Letra más grande', 'Sube el tamaño de texto en tu celular.'], ['Sal al aire libre 15 minutos', 'La luz natural ayuda a tus ojos.'], ['Gotas solo si tu médico lo indica', 'Si tienes ojo seco frecuente, consulta antes de usar gotas.'], ['Pantallas fuera 1 hora antes de dormir', 'Descansan tus ojos y mejoras el sueño.'], ['Toma agua', 'La hidratación ayuda a la lubricación de los ojos.'], ['Come algo de color', 'Zanahoria, espinaca o naranja en tu comida de hoy.'], ['Agenda un examen visual', 'Si hace más de un año que no vas, pide una cita.'], ['Repite tu pausa favorita', 'Elige el hábito que más te alivió y mantenlo.']] }),
 ];
 
-const PACKS = [reto30(), reto52(), alcancia90(), fondoEmergencia(), ahorro503020(), hormiga21(), deudas90(), plancha30(), casa4(), caminar21(), correr8(), habitos21(), estudio30(), menu14(), quema14(), calorias30(), hiit4(), ...ROUTINES, ...MORE];
+const PACKS = [reto30(), reto52(), alcancia90(), fondoEmergencia(), ahorro503020(), hormiga21(), deudas90(), plancha30(), casa4(), caminar21(), correr8(), habitos21(), estudio30(), menu14(), quema14(), calorias30(), hiit4(), ...ROUTINES, desayunos14(), ...MORE];
 const BY_KEY = Object.fromEntries(PACKS.map((p) => [p.key, p]));
 
 const get = (key) => BY_KEY[key] || null;
