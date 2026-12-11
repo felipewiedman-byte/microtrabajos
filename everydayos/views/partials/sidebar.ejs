@@ -48,7 +48,11 @@
 <script src="/push.js"></script>
 
 <header class="lg:hidden sticky top-0 z-30 bg-[#0b1f4d] px-4 py-3 flex items-center justify-between">
-  <span class="font-extrabold text-[15px] text-white tracking-tight">NEXORA<span class="text-indigo-400">.</span></span>
+  <% if (_ss.logo_wide_url) { %>
+  <img src="<%= _ss.logo_wide_url %>" alt="<%= _siteName %>" style="height:<%= _ss.logo_height ? Math.min(_ss.logo_height, 28) : 24 %>px;width:auto;max-width:170px">
+  <% } else { %>
+  <span class="flex items-center gap-2 min-w-0"><% if (_ss.logo_url) { %><img src="<%= _ss.logo_url %>" alt="" class="w-7 h-7 rounded-full shrink-0 object-cover"><% } %><span class="font-extrabold text-[15px] text-white tracking-tight truncate"><%= _siteName %><span class="text-indigo-400">.</span></span></span>
+  <% } %>
   <a href="/perfil"><%- include('avatar', { user, avCls: 'w-8 h-8', avFs: 11 }) %></a>
 </header>
 
