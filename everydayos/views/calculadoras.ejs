@@ -11,45 +11,50 @@
 <title>Calculadoras gratis: cuota de crédito, prima, cesantías, IVA y ahorro · <%= N %></title>
 <meta name="description" content="Calcula la cuota de un crédito, tu prima de servicios, cesantías e intereses, el IVA y cuánto ahorrarás. Gratis, sin registro y en pesos colombianos.">
 <% if (_ss.favicon_url) { %><link rel="icon" href="<%= _ss.favicon_url %>"><% } %>
-<link rel="stylesheet" href="/css/legal.css?v=<%= v %>">
+<meta name="theme-color" content="#0b1f4d">
+<link rel="stylesheet" href="/css/landing.css?v=<%= v %>">
 <link rel="stylesheet" href="/lazy/calculadoras.css?v=<%= v %>">
 </head>
 <body>
-<header><a href="/"><%= N %></a><nav><a href="/registro">Crear cuenta gratis</a></nav></header>
-<main style="max-width:1000px">
-<h1>Calculadoras</h1>
-<p class="d">Gratis, sin registro. Resultados de referencia: confirma siempre con tu banco, tu contrato o un contador.</p>
+<header class="nav"><div class="wrap"><a class="brand" href="/"><% if (_ss.logo_wide_url) { %><img src="<%= _ss.logo_wide_url %>" alt="<%= _ss.site_name %>" style="height:<%= _ss.logo_height || 30 %>px;width:auto;max-width:260px"><% } else if (_ss.logo_url) { %><img src="<%= _ss.logo_url %>" alt="" width="30" height="30" style="border-radius:50%;object-fit:cover"><% } else { %><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#5b93ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M16 8l6 3.5v9L16 24l-6-3.5v-9L16 8z" stroke="#fff" stroke-width="1.6"/><circle cx="16" cy="16" r="2" fill="#fff"/></svg><% } %><% if (!_ss.logo_wide_url) { %><span>NEXORA<small>Your life. One place.</small></span><% } %></a>
+  <nav class="nav-links" aria-label="Principal"><a href="/">Inicio</a><a href="/calculadoras">Calculadoras</a></nav>
+  <div class="nav-cta"><a class="btn btn-g" href="/login">Entrar</a><a class="btn btn-p" href="/register">Crear cuenta gratis</a></div>
+</div></header>
+<main id="contenido">
+<section class="chero"><span class="blob b1"></span><div class="wrap"><span class="eyebrow"><i class="dot"></i> Gratis · Sin registro</span><h1>Calculadoras <em>para tu plata.</em></h1><p class="lead">Cuota de un crédito, ahorro, prima, cesantías e IVA en segundos. Resultados de referencia: confirma siempre con tu banco, tu contrato o un contador.</p></div></section>
+<section class="cbody"><div class="wrap">
 <div class="cs">
 <form class="cc" data-calc="credito"><h2>Cuota de un crédito</h2><p>Cuota fija mensual, total a pagar e intereses.</p>
 <label>Valor del crédito ($)</label><input name="monto" inputmode="decimal" placeholder="20000000">
 <label>Tasa de interés (%)</label><input name="tasa" inputmode="decimal" placeholder="24">
 <div class="r"><label><input type="radio" name="tipo" value="ea" checked> Efectiva anual</label><label><input type="radio" name="tipo" value="m"> Mensual</label></div>
 <label>Plazo (meses)</label><input name="meses" inputmode="numeric" placeholder="48">
-<button>Calcular cuota</button><div class="out">Escribe los valores y calcula.</div></form>
+<button class="btn btn-p">Calcular cuota</button><div class="out">Escribe los valores y calcula.</div></form>
 <form class="cc" data-calc="ahorro"><h2>Cuánto ahorrarás</h2><p>Con aporte mensual y una tasa efectiva anual (CDT, fiducia o cuenta).</p>
 <label>Ahorro inicial ($)</label><input name="inicial" inputmode="decimal" placeholder="1000000">
 <label>Aporte cada mes ($)</label><input name="aporte" inputmode="decimal" placeholder="300000">
 <label>Tasa efectiva anual (%)</label><input name="tasa" inputmode="decimal" placeholder="10">
 <label>Meses</label><input name="meses" inputmode="numeric" placeholder="24">
-<button>Calcular ahorro</button><div class="out">Escribe los valores y calcula.</div></form>
+<button class="btn btn-p">Calcular ahorro</button><div class="out">Escribe los valores y calcula.</div></form>
 <form class="cc" data-calc="prima"><h2>Prima de servicios</h2><p>Salario mensual (con auxilio de transporte si lo recibes) x días del semestre / 360.</p>
 <label>Salario mensual ($)</label><input name="salario" inputmode="decimal" placeholder="1800000">
 <label>Días trabajados en el semestre (máx. 181)</label><input name="dias" inputmode="numeric" placeholder="180">
-<button>Calcular prima</button><div class="out">Escribe los valores y calcula.</div></form>
+<button class="btn btn-p">Calcular prima</button><div class="out">Escribe los valores y calcula.</div></form>
 <form class="cc" data-calc="cesantias"><h2>Cesantías e intereses</h2><p>Cesantías = salario x días / 360. Intereses = 12% anual sobre las cesantías, proporcional a los días.</p>
 <label>Salario mensual ($)</label><input name="salario" inputmode="decimal" placeholder="1800000">
 <label>Días trabajados en el año</label><input name="dias" inputmode="numeric" placeholder="360">
-<button>Calcular cesantías</button><div class="out">Escribe los valores y calcula.</div></form>
+<button class="btn btn-p">Calcular cesantías</button><div class="out">Escribe los valores y calcula.</div></form>
 <form class="cc" data-calc="iva"><h2>IVA</h2><p>Agrega el IVA a un valor o sepáralo de un precio que ya lo incluye.</p>
 <label>Valor ($)</label><input name="valor" inputmode="decimal" placeholder="100000">
 <label>IVA (%)</label><input name="pct" inputmode="decimal" value="19">
 <div class="r"><label><input type="radio" name="modo" value="sumar" checked> Sumar IVA</label><label><input type="radio" name="modo" value="quitar"> Ya incluye IVA</label></div>
-<button>Calcular IVA</button><div class="out">Escribe los valores y calcula.</div></form>
+<button class="btn btn-p">Calcular IVA</button><div class="out">Escribe los valores y calcula.</div></form>
 </div>
 <p class="nt">Las cifras son una guía y no reemplazan asesoría legal, contable ni bancaria. Las reglas laborales y las tasas pueden cambiar. Tu salario base para prima y cesantías incluye el auxilio de transporte si lo recibes.</p>
-<p class="nt" style="text-align:center"><a href="/registro">Organiza tus finanzas, tareas y vencimientos en <%= N %></a></p>
+<div class="cta"><div><strong>Lleva tus cuentas al día</strong><span>Registra gastos, facturas y suscripciones y recibe avisos antes de que algo venza.</span></div><a class="btn btn-p btn-lg" href="/register">Empezar gratis</a></div>
+</div></section>
 </main>
-<footer>© <%= new Date().getFullYear() %> <%= N %></footer>
+<footer><div class="wrap"><a class="brand" href="/"><% if (_ss.logo_wide_url) { %><img src="<%= _ss.logo_wide_url %>" alt="<%= _ss.site_name %>" style="height:<%= _ss.logo_height || 30 %>px;width:auto;max-width:260px"><% } else if (_ss.logo_url) { %><img src="<%= _ss.logo_url %>" alt="" width="30" height="30" style="border-radius:50%;object-fit:cover"><% } else { %><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#5b93ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M16 8l6 3.5v9L16 24l-6-3.5v-9L16 8z" stroke="#fff" stroke-width="1.6"/><circle cx="16" cy="16" r="2" fill="#fff"/></svg><% } %><% if (!_ss.logo_wide_url) { %><span>NEXORA</span><% } %></a><span>© <%= new Date().getFullYear() %> NEXORA</span><nav><a href="/login">Entrar</a><a href="/register">Crear cuenta</a><a href="#modulos">Módulos</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a></nav></div></footer>
 <script src="/lazy/calculadoras.js?v=<%= v %>" defer></script>
 </body>
 </html>
