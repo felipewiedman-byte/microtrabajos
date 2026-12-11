@@ -42,6 +42,21 @@
     </div>
   </div>
 
+  <% if (typeof bought !== 'undefined' && bought.length) { %>
+  <section class="bg-white rounded-xl shadow-sm p-4 mb-4 border border-slate-100" aria-label="Mis cursos comprados">
+    <h3 class="font-bold text-[15px] mb-3">Mis cursos comprados</h3>
+    <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <% bought.forEach(function (b) { const pct = Number(b.total) ? Math.round(Number(b.done) / Number(b.total) * 100) : 0; %>
+        <li><a href="/cursos/<%= b.id %>" class="block rounded-lg border border-slate-100 p-3 hover:bg-slate-50">
+          <p class="text-[13.5px] font-bold"><%= b.title %></p>
+          <div class="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100" aria-label="Avance de <%= b.title %>"><i class="block h-full rounded-full" style="width:<%= pct %>%;background:#246bfd"></i></div>
+          <p class="mt-1 text-[11.5px] font-semibold text-slate-500"><%= b.done %> de <%= b.total %> lecciones · <%= pct %> %</p>
+        </a></li>
+      <% }); %>
+    </ul>
+  </section>
+  <% } %>
+
   <div class="vivid-card rounded-xl shadow-sm p-4 mb-4 border border-slate-100 fade-up fade-d1" style="--vc-tint:#e9f0ff;--vc-grad:linear-gradient(135deg,#246bfd,#8b5cf6)">
     <h3 class="font-bold text-[15px] mb-3 relative z-10">Minutos de estudio por día (esta semana)</h3>
     <div class="relative z-10 h-[160px]"><canvas id="studyChart" role="img" aria-label="Minutos de estudio por día"></canvas></div>

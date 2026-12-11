@@ -73,6 +73,18 @@
       </section>
       <% } %>
       <% } %>
+      <% if (typeof courseInfo !== 'undefined' && courseInfo && !product.owned) { %>
+      <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 mb-4">
+        <h2 class="text-[15px] font-bold mb-3">Qué incluye el curso</h2>
+        <ul class="text-[13.5px] text-slate-700 flex flex-col gap-2">
+          <li><b><%= courseInfo.modules %></b> módulos y <b><%= courseInfo.lessons %></b> lecciones</li>
+          <% if (Number(courseInfo.videos)) { %><li><b><%= courseInfo.videos %></b> videos para ver cuando quieras</li><% } %>
+          <% if (Number(courseInfo.files)) { %><li><b><%= courseInfo.files %></b> materiales descargables (PDF o Word)</li><% } %>
+          <li>Marcas cada lección y ves tu avance en porcentaje</li>
+        </ul>
+        <p class="mt-3 text-[12px] text-slate-400">Los temas de cada lección se desbloquean al comprar.</p>
+      </section>
+      <% } %>
 
       <% if (product.owned && pack) { %>
         <div class="mb-4"><a href="/planes" class="inline-flex items-center gap-2 bg-[#246bfd] hover:bg-[#1455d9] text-white font-semibold text-[13px] px-5 py-2.5 rounded-lg">Ir a mi plan de hoy →</a></div>
@@ -92,7 +104,7 @@
       </p>
       <div class="mt-4 flex flex-col gap-2.5">
         <% if (product.owned) { %>
-          <a href="<%= pack ? '/planes' : '/mis-compras' %>" class="flex items-center justify-center gap-2 bg-emerald-600 text-white font-semibold text-[13.5px] px-4 py-3 rounded-lg"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><%= pack ? 'Ya lo tienes · Ver mi plan' : 'Ya lo tienes · Ver en Mis compras' %></a>
+          <a href="<%= pack ? '/planes' : product.is_course ? '/cursos/' + product.id : '/mis-compras' %>" class="flex items-center justify-center gap-2 bg-emerald-600 text-white font-semibold text-[13.5px] px-4 py-3 rounded-lg"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><%= pack ? 'Ya lo tienes · Ver mi plan' : 'Ya lo tienes · Ver en Mis compras' %></a>
         <% } else if (free) { %>
           <form method="post" action="/tienda/<%= product.id %>/comprar"><button class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[13.5px] px-4 py-3 rounded-lg" type="submit">Agregar gratis</button></form>
         <% } else { %>

@@ -496,6 +496,39 @@ const MIGRATIONS = [
     CONSTRAINT fk_pc_plan FOREIGN KEY (plan_id) REFERENCES user_plans(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+  `CREATE TABLE IF NOT EXISTS course_modules (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id INT NOT NULL,
+    title VARCHAR(160) NOT NULL,
+    position INT NOT NULL DEFAULT 0,
+    INDEX idx_cm_product (product_id, position),
+    CONSTRAINT fk_cm_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS course_lessons (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id INT NOT NULL,
+    module_id INT NOT NULL,
+    title VARCHAR(160) NOT NULL,
+    kind VARCHAR(8) NOT NULL,
+    video_id VARCHAR(20) NULL,
+    file_key VARCHAR(80) NULL,
+    file_name VARCHAR(200) NULL,
+    body TEXT NULL,
+    position INT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_cl_module (module_id, position),
+    INDEX idx_cl_product (product_id),
+    CONSTRAINT fk_cl_module FOREIGN KEY (module_id) REFERENCES course_modules(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS course_progress (
+    user_id INT NOT NULL,
+    lesson_id INT NOT NULL,
+    done_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, lesson_id),
+    CONSTRAINT fk_cp_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cp_lesson FOREIGN KEY (lesson_id) REFERENCES course_lessons(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS important_dates (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -657,6 +690,7 @@ async function migrate() {
     for (const sql of MIGRATIONS) await conn.query(sql);
     await addMissingColumns(conn, 'users', USER_COLUMNS);
     await addMissingColumns(conn, 'documents', DOCUMENT_UPLOAD_COLUMNS);
+    await addMissingColumns(conn, 'products', [{ name: 'is_course', ddl: 'ADD COLUMN is_course TINYINT(1) NOT NULL DEFAULT 0' }]);
     for (const [table, cols] of Object.entries(EXTRA_COLUMNS.reduce((m, c) => ((m[c.table] = m[c.table] || []).push(c), m), {}))) {
       await addMissingColumns(conn, table, cols);
     }

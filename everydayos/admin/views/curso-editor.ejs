@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head><%- include('partials/head', { pageTitle: 'Editar curso — Panel NEXORA' }) %></head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'cursos', admin }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[900px]">
+  <a href="/cursos" class="text-[12.5px] font-semibold text-slate-500">← Cursos</a>
+  <h1 class="text-[22px] font-extrabold my-4"><%= c.title %></h1>
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm" role="status"><%= flash %></div><% } %>
+  <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm" role="alert"><%= error %></div><% } %>
+
+  <details class="mb-5 bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+    <summary class="text-[13px] font-bold cursor-pointer">Datos del curso (título, precio, imagen, estado: <%= c.status %>)</summary>
+    <form method="post" action="/cursos/<%= c.id %>" enctype="multipart/form-data" class="mt-4 flex flex-col gap-3">
+      <%- include('partials/curso-campos', { c }) %>
+      <button class="self-start bg-slate-800 text-white font-bold text-[13px] px-5 py-2.5 rounded-lg" type="submit">Guardar datos</button>
+    </form>
+  </details>
+
+  <h2 class="text-[15px] font-extrabold mb-1">Contenido: <%= t.modules.length %> módulos, <%= t.total %> lecciones</h2>
+  <p class="text-[12px] text-slate-500 mb-3">Un módulo es un capítulo. Dentro de cada módulo agregas lecciones. El curso solo se ve en la tienda cuando su estado es «Activo».</p>
+
+  <% t.modules.forEach(function (m, mi) { %>
+    <section class="mb-4 bg-white rounded-xl shadow-sm border border-slate-100 p-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <form method="post" action="/cursos/<%= c.id %>/modulos/<%= m.id %>/renombrar" class="flex items-center gap-2 flex-1 min-w-[200px]">
+          <span class="text-[11px] font-bold text-slate-400">MÓDULO <%= mi + 1 %></span>
+          <input name="title" value="<%= m.title %>" maxlength="160" aria-label="Nombre del módulo" class="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-[13.5px] font-bold">
+          <button class="text-[12px] font-bold text-indigo-600" type="submit">Guardar nombre</button>
+        </form>
+        <form method="post" action="/cursos/<%= c.id %>/modulos/<%= m.id %>/subir"><button class="text-[12px] font-bold text-slate-500 px-2" type="submit" <%= mi === 0 ? 'disabled' : '' %>>Subir</button></form>
+        <form method="post" action="/cursos/<%= c.id %>/modulos/<%= m.id %>/bajar"><button class="text-[12px] font-bold text-slate-500 px-2" type="submit" <%= mi === t.modules.length - 1 ? 'disabled' : '' %>>Bajar</button></form>
+        <form method="post" action="/cursos/<%= c.id %>/modulos/<%= m.id %>/eliminar" onsubmit="return confirm('¿Eliminar este módulo y todas sus lecciones?')"><button class="text-[12px] font-bold text-rose-500" type="submit">Eliminar módulo</button></form>
+      </div>
+      <ul class="mt-3 divide-y divide-slate-100">
+        <% m.lessons.forEach(function (l, li) { %>
+          <li class="flex flex-wrap items-center gap-2 py-2">
+            <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"><%= kinds[l.kind] %></span>
+            <span class="flex-1 min-w-[160px] text-[13px] font-semibold"><%= li + 1 %>. <%= l.title %></span>
+            <form method="post" action="/cursos/<%= c.id %>/lecciones/<%= l.id %>/subir"><button class="text-[12px] font-bold text-slate-500 px-2" type="submit" <%= li === 0 ? 'disabled' : '' %>>Subir</button></form>
+            <form method="post" action="/cursos/<%= c.id %>/lecciones/<%= l.id %>/bajar"><button class="text-[12px] font-bold text-slate-500 px-2" type="submit" <%= li === m.lessons.length - 1 ? 'disabled' : '' %>>Bajar</button></form>
+            <form method="post" action="/cursos/<%= c.id %>/lecciones/<%= l.id %>/eliminar" onsubmit="return confirm('¿Eliminar esta lección?')"><button class="text-[12px] font-bold text-rose-500" type="submit">Eliminar</button></form>
+          </li>
+        <% }); %>
+        <% if (!m.lessons.length) { %><li class="py-2 text-[12.5px] text-slate-400">Este módulo aún no tiene lecciones.</li><% } %>
+      </ul>
+      <details class="mt-3">
+        <summary class="text-[12.5px] font-bold text-[#246bfd] cursor-pointer">+ Agregar lección</summary>
+        <form method="post" action="/cursos/<%= c.id %>/modulos/<%= m.id %>/lecciones" enctype="multipart/form-data" class="mt-3 flex flex-col gap-2.5" data-leccion>
+          <input name="title" required maxlength="160" placeholder="Título de la lección" aria-label="Título de la lección" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <select name="kind" aria-label="Tipo de lección" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]" onchange="var f=this.form;f.querySelectorAll('[data-k]').forEach(function(x){x.hidden=x.dataset.k.split(' ').indexOf(f.kind.value)<0})">
+            <% Object.keys(kinds).forEach(function (k) { %><option value="<%= k %>"><%= kinds[k] %></option><% }); %>
+          </select>
+          <input data-k="video" name="video_url" placeholder="Enlace del video de YouTube (https://youtu.be/...)" aria-label="Enlace de YouTube" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+          <div data-k="pdf docx" hidden><input type="file" name="file" accept=".pdf,.doc,.docx" aria-label="Archivo" class="w-full text-[12.5px]"><p class="text-[11px] text-slate-400 mt-1">PDF o Word, hasta 25 MB.</p></div>
+          <textarea data-k="texto" hidden name="body" rows="6" maxlength="20000" placeholder="Escribe aquí el texto de la lección" aria-label="Texto de la lección" class="rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"></textarea>
+          <button class="self-start bg-[#246bfd] text-white font-bold text-[13px] px-5 py-2.5 rounded-lg" type="submit">Agregar lección</button>
+        </form>
+      </details>
+    </section>
+  <% }); %>
+
+  <form method="post" action="/cursos/<%= c.id %>/modulos" class="flex flex-wrap items-center gap-2 bg-white rounded-xl border border-dashed border-slate-300 p-4">
+    <input name="title" required maxlength="160" placeholder="Nombre del nuevo módulo (ej. Introducción)" aria-label="Nombre del módulo" class="flex-1 min-w-[220px] rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+    <button class="bg-slate-800 text-white font-bold text-[13px] px-5 py-2.5 rounded-lg" type="submit">+ Agregar módulo</button>
+  </form>
+  </div>
+</div>
+</body>
+</html>

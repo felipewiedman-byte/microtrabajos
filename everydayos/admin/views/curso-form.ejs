@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+<head><%- include('partials/head', { pageTitle: 'Nuevo curso — Panel NEXORA' }) %></head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'cursos', admin }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[700px]">
+  <a href="/cursos" class="text-[12.5px] font-semibold text-slate-500">← Cursos</a>
+  <h1 class="text-[22px] font-extrabold my-4">Nuevo curso</h1>
+  <% if (error) { %><div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-sm" role="alert"><%= error %></div><% } %>
+  <form method="post" action="/cursos" enctype="multipart/form-data" class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col gap-3">
+    <%- include('partials/curso-campos', { c }) %>
+    <button class="self-start bg-[#246bfd] text-white font-bold text-[13px] px-5 py-2.5 rounded-lg" type="submit">Crear curso</button>
+  </form>
+  </div>
+</div>
+</body>
+</html>

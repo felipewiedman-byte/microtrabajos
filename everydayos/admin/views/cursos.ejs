@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head><%- include('partials/head', { pageTitle: 'Cursos — Panel NEXORA' }) %></head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'cursos', admin }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1000px]">
+  <div class="flex items-center justify-between mb-5">
+    <h1 class="text-[22px] font-extrabold">Cursos</h1>
+    <a href="/cursos/nuevo" class="bg-[#246bfd] text-white font-bold text-[13px] px-4 py-2.5 rounded-lg shadow-sm">+ Nuevo curso</a>
+  </div>
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm"><%= flash %></div><% } %>
+  <% if (!courses.length) { %>
+    <div class="bg-white rounded-xl shadow-sm p-10 text-center border border-slate-100"><p class="text-slate-500 text-[13px]">Todavía no hay cursos. Crea el primero: le pones título y precio, y luego agregas módulos y lecciones (video de YouTube, PDF, Word o texto).</p></div>
+  <% } else { %>
+  <div class="bg-white rounded-xl shadow-sm border border-slate-100 divide-y divide-slate-100">
+    <% courses.forEach(function (c) { %>
+      <div class="flex items-center gap-3 p-4">
+        <div class="flex-1 min-w-0">
+          <p class="text-[13.5px] font-bold truncate"><%= c.title %></p>
+          <p class="text-[11.5px] text-slate-400"><%= c.modules %> módulos · <%= c.lessons %> lecciones · <%= c.sales %> ventas · <%= c.is_free ? 'Gratis' : (c.currency + ' $' + (c.price_cents / 100).toLocaleString('es-CO')) %></p>
+        </div>
+        <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full <%= c.status === 'activo' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500' %>"><%= c.status %></span>
+        <a href="/cursos/<%= c.id %>" class="text-[12px] font-bold text-indigo-600">Editar</a>
+      </div>
+    <% }); %>
+  </div>
+  <% } %>
+  </div>
+</div>
+</body>
+</html>

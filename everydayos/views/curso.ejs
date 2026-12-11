@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: course.title + ' — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'estudios', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: course.title, subtitle: t.doneCount + ' de ' + t.total + ' lecciones vistas · ' + t.pct + ' %' }) %>
+  <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm" role="status"><%= flash %></div><% } %>
+  <div class="mb-4 h-2.5 rounded-full bg-slate-200 overflow-hidden max-w-[900px]" role="progressbar" aria-valuenow="<%= t.pct %>" aria-valuemin="0" aria-valuemax="100" aria-label="Avance del curso"><i class="block h-full rounded-full" style="width:<%= t.pct %>%;background:#246bfd"></i></div>
+  <% if (!t.total) { %>
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 text-[13.5px] text-slate-600">Este curso aún no tiene lecciones publicadas. Vuelve pronto.</div>
+  <% } else { %>
+  <div class="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4 items-start">
+    <nav class="bg-white rounded-xl shadow-sm border border-slate-100 p-3" aria-label="Temario">
+      <% t.modules.forEach(function (m, mi) { %>
+        <p class="px-2 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">Módulo <%= mi + 1 %> · <%= m.title %></p>
+        <% m.lessons.forEach(function (l) { %>
+          <a href="/cursos/<%= course.id %>?l=<%= l.id %>" class="flex items-center gap-2 rounded-lg px-2 py-2 text-[13px] <%= lesson && lesson.id === l.id ? 'bg-blue-50 font-bold text-[#246bfd]' : 'text-slate-700 hover:bg-slate-50' %>">
+            <span class="w-4 shrink-0 text-center text-[12px] <%= l.done ? 'text-emerald-600' : 'text-slate-300' %>" aria-hidden="true"><%= l.done ? '✓' : '○' %></span><span class="flex-1"><%= l.title %></span><span class="sr-only"><%= l.done ? '(vista)' : '(pendiente)' %></span>
+          </a>
+        <% }); %>
+      <% }); %>
+    </nav>
+    <% if (lesson) { %>
+    <article class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 min-w-0">
+      <h2 class="text-[18px] font-extrabold"><%= lesson.title %></h2>
+      <% if (lesson.kind === 'video') { %>
+        <div class="mt-4 relative w-full overflow-hidden rounded-xl bg-black" style="aspect-ratio:16/9"><iframe class="absolute inset-0 w-full h-full" src="https://www.youtube-nocookie.com/embed/<%= lesson.video_id %>?rel=0" title="<%= lesson.title %>" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+      <% } else if (lesson.kind === 'pdf') { %>
+        <iframe class="mt-4 w-full rounded-xl border border-slate-200" style="height:75vh" src="/cursos/<%= course.id %>/leccion/<%= lesson.id %>/archivo" title="<%= lesson.title %>"></iframe>
+        <p class="mt-2"><a class="text-[12.5px] font-bold text-[#246bfd]" href="/cursos/<%= course.id %>/leccion/<%= lesson.id %>/archivo?descargar=1">Descargar PDF</a></p>
+      <% } else if (lesson.kind === 'docx') { %>
+        <p class="mt-3 text-[13.5px] text-slate-600">Este material es un documento de Word. Descárgalo para abrirlo en tu computador o celular.</p>
+        <a class="mt-3 inline-block bg-[#246bfd] hover:bg-[#1455d9] text-white font-bold text-[13px] px-5 py-2.5 rounded-lg" href="/cursos/<%= course.id %>/leccion/<%= lesson.id %>/archivo"><%= lesson.file_name || 'Descargar documento' %></a>
+      <% } else { %>
+        <div class="mt-3 text-[14px] text-slate-700 leading-relaxed whitespace-pre-line"><%= lesson.body %></div>
+      <% } %>
+      <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-3">
+        <% if (lesson.prev) { %><a class="text-[12.5px] font-bold text-slate-500" href="/cursos/<%= course.id %>?l=<%= lesson.prev %>">← Anterior</a><% } %>
+        <% if (lesson.done) { %>
+          <form method="post" action="/cursos/<%= course.id %>/leccion/<%= lesson.id %>/hecho" class="flex items-center gap-3"><input type="hidden" name="undo" value="1"><span class="text-[13px] font-bold text-emerald-700">✓ Lección vista</span><button class="text-[11.5px] font-bold text-slate-400 underline" type="submit">Deshacer</button></form>
+        <% } else { %>
+          <form method="post" action="/cursos/<%= course.id %>/leccion/<%= lesson.id %>/hecho"><button class="bg-[#246bfd] hover:bg-[#1455d9] text-white font-bold text-[13px] px-5 py-2.5 rounded-lg" type="submit">Marcar como vista y seguir</button></form>
+        <% } %>
+        <% if (lesson.next) { %><a class="text-[12.5px] font-bold text-slate-500 ml-auto" href="/cursos/<%= course.id %>?l=<%= lesson.next %>">Siguiente →</a><% } %>
+      </div>
+    </article>
+    <% } %>
+  </div>
+  <% } %>
+  </div>
+</div>
+</body>
+</html>

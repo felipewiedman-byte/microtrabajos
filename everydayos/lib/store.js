@@ -41,6 +41,8 @@ async function unlockProductContent(userId, product, q = db.query) {
     return;
   }
 
+  if (product.is_course) return; // los cursos con lecciones se ven en /cursos/:id, no se copian a Aprendizaje
+
   if (product.type === 'estudios') {
     const course = await q(
       "INSERT INTO courses (user_id, title, category, status, progress_pct) VALUES (?, ?, 'Comprado en la tienda', 'activo', 0)",

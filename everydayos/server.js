@@ -942,6 +942,7 @@ require('./routes/escritos')(app, routeCtx);
 require('./routes/asistente-hoy')(app, routeCtx);
 require('./routes/fechas')(app, routeCtx);
 require('./routes/planes-extra')(app, routeCtx);
+require('./routes/cursos')(app, routeCtx);
 require('./routes/importar')(app, routeCtx);
 require('./routes/documentos')(app, routeCtx);
 require('./routes/tareas-calendario')(app, routeCtx);
@@ -994,8 +995,9 @@ app.get('/tienda/:id', requireAuth, async (req, res, next) => {
       const q = pkLib.resolveParams(pack, {});
       goal = pack.goal ? pack.goal(q) : null;
     }
+    const courseInfo = product.is_course ? await require('./lib/cursos').summary(product.id) : null;
     res.render('tienda-producto', {
-      preview, goal, money: pkLib.money,
+      preview, goal, courseInfo, money: pkLib.money,
       user: res.locals.user,
       product,
       pack,
@@ -1013,7 +1015,7 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
 
     if (product.is_free || Number(product.price_cents) === 0) {
       await store.grantPurchase(req.session.userId, product, null);
-      return res.redirect((product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product.pack_key ? '¡Listo! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Listo! Ya está activo.'));
+      return res.redirect((product.pack_key ? '/planes' : product.is_course ? '/cursos/' + product.id : '/mis-compras') + '?flash=' + encodeURIComponent(product.pack_key ? '¡Listo! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Listo! Ya está activo.'));
     }
 
     const provider = req.body.provider;
@@ -1075,7 +1077,7 @@ app.post('/tienda/:id/comprar', requireAuth, async (req, res, next) => {
   }
 });
 
-const checkoutOk = (res, product) => product && product.type === 'pro' ? res.redirect('/pro?flash=' + encodeURIComponent('¡Pago confirmado! Life Pro ya está activo.')) : res.redirect((product && product.pack_key ? '/planes' : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
+const checkoutOk = (res, product) => product && product.type === 'pro' ? res.redirect('/pro?flash=' + encodeURIComponent('¡Pago confirmado! Life Pro ya está activo.')) : res.redirect((product && product.pack_key ? '/planes' : product && product.is_course ? '/cursos/' + product.id : '/mis-compras') + '?flash=' + encodeURIComponent(product && product.pack_key ? '¡Pago confirmado! Tu plan ya está activo: aquí ves qué te toca hoy.' : '¡Pago confirmado! Ya está activo.'));
 
 app.get('/checkout/retorno/mercadopago', requireAuth, async (req, res, next) => {
   try {

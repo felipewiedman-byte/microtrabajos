@@ -16,6 +16,10 @@ app.get('/estudios', requireAuth, async (req, res, next) => {
       db.query('SELECT * FROM learning_goals WHERE user_id = ? ORDER BY (due_date IS NULL), due_date ASC, id DESC LIMIT 100', [uid]),
       db.query('SELECT session_date AS d, SUM(minutes) AS m FROM study_sessions WHERE user_id = ? AND session_date >= ? GROUP BY session_date', [uid, dates.mondayOf(dates.localToday())]),
     ]);
+    // Cursos comprados en la tienda (con lecciones): avance por curso
+    const bought = await db.query(`SELECT p.id, p.title, (SELECT COUNT(*) FROM course_lessons l WHERE l.product_id = p.id) AS total,
+        (SELECT COUNT(*) FROM course_progress cp JOIN course_lessons l2 ON l2.id = cp.lesson_id WHERE cp.user_id = ? AND l2.product_id = p.id) AS done
+      FROM purchases s JOIN products p ON p.id = s.product_id AND p.is_course = 1 WHERE s.user_id = ? ORDER BY s.id DESC LIMIT 50`, [uid, uid]);
     const courseIds = courses.map((c) => c.id);
     let lessonsByCourse = {};
     if (courseIds.length) {
@@ -33,6 +37,7 @@ app.get('/estudios', requireAuth, async (req, res, next) => {
 
     res.render('estudios', {
       user: res.locals.user,
+      bought,
       courses,
       lessonsByCourse,
       sessions,

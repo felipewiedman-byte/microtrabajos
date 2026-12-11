@@ -575,6 +575,8 @@ app.get('/auditoria', requireAdminAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+require('./cursos')(app, { db, V, requireAdminAuth, audit, resolveUploadedUrl, imageUpload: upload });
+
 app.use((req, res) => res.status(404).send('No encontrado'));
 app.use((err, req, res, next) => {
   const id = crypto.randomBytes(3).toString('hex');

@@ -1,0 +1,16 @@
+<div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5" for="c-title">Título</label>
+  <input id="c-title" name="title" required maxlength="255" value="<%= c ? (c.title || '') : '' %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"></div>
+<div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5" for="c-desc">Descripción (lo que ve el cliente antes de comprar)</label>
+  <textarea id="c-desc" name="description" rows="4" maxlength="5000" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"><%= c ? (c.description || '') : '' %></textarea></div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+  <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5" for="c-price">Precio (0 = gratis)</label>
+    <input id="c-price" name="price" inputmode="decimal" value="<%= c ? (c.price_cents != null ? c.price_cents / 100 : (c.price || '')) : '' %>" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"></div>
+  <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5" for="c-cur">Moneda</label>
+    <select id="c-cur" name="currency" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"><% ['COP','USD'].forEach(function (m) { %><option <%= c && c.currency === m ? 'selected' : '' %>><%= m %></option><% }); %></select></div>
+  <div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5" for="c-st">Estado</label>
+    <select id="c-st" name="status" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"><option value="borrador" <%= !c || c.status === 'borrador' ? 'selected' : '' %>>Borrador (oculto)</option><option value="activo" <%= c && c.status === 'activo' ? 'selected' : '' %>>Activo (visible en la tienda)</option></select></div>
+</div>
+<div><label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Imagen del curso</label>
+  <% if (c && c.image_url) { %><img src="<%= c.image_url %>" alt="" class="h-20 w-32 object-cover rounded-lg mb-2 border border-slate-200"><% } %>
+  <input type="file" name="image_file" accept="image/*" class="w-full text-[12.5px] mb-1.5">
+  <input type="text" name="image_url" value="<%= c ? (c.image_url || '') : '' %>" placeholder="O pega una URL (se usa solo si no subes archivo)" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[12px]"></div>
