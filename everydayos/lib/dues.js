@@ -4,7 +4,7 @@
 
 const CATEGORIES = [
   'Servicios públicos', 'Internet y celular', 'Arriendo o hipoteca', 'Cuota o crédito',
-  'Seguro o SOAT', 'Impuestos', 'Documentos', 'Suscripciones', 'Colegio o estudio', 'Otro',
+  'Seguro o SOAT', 'Vehículo (tecnomecánica, mantenimiento)', 'Impuestos', 'Documentos', 'Garantía', 'Suscripciones', 'Colegio o estudio', 'Otro',
 ];
 const RECURRENCES = ['none', 'monthly', 'yearly'];
 
@@ -127,4 +127,13 @@ function projectMonths(rows, today, n = 6) {
   return out;
 }
 
-module.exports = { parseMoney, CATEGORIES, RECURRENCES, localToday, daysBetween, validDate, safeUrl, parseForm, dueLabel, classify, projectMonths };
+// Suscripciones activas (categoría "Suscripciones" con repetición): cuánto suman al mes y al año.
+function subscriptions(rows) {
+  const items = rows.filter((r) => !r.is_paid && r.category === 'Suscripciones' && (r.recurrence === 'monthly' || r.recurrence === 'yearly') && Number(r.amount) > 0)
+    .map((r) => ({ id: r.id, title: r.title, amount: Number(r.amount), recurrence: r.recurrence, monthly: r.recurrence === 'yearly' ? Number(r.amount) / 12 : Number(r.amount) }))
+    .sort((a, b) => b.monthly - a.monthly);
+  const monthly = items.reduce((s, i) => s + i.monthly, 0);
+  return { count: items.length, monthly, yearly: monthly * 12, items: items.slice(0, 8) };
+}
+
+module.exports = { subscriptions, parseMoney, CATEGORIES, RECURRENCES, localToday, daysBetween, validDate, safeUrl, parseForm, dueLabel, classify, projectMonths };

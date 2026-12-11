@@ -143,6 +143,7 @@ app.use(async (req, res, next) => {
 app.use(brand.middleware());
 
 app.get(['/privacidad', '/terminos'], (req, res) => res.render('legal', { kind: req.path.slice(1) }));
+require('./lib/calculadoras').mount(app);
 proLib.mount(app, { db, requireAuth });
 // Datos públicos de la marca (nombre y logos) para que otros sitios del dueño (la pantalla de bienvenida de Cloubly) muestren el logo configurado aquí.
 app.get('/api/marca', (req, res) => {
@@ -759,7 +760,7 @@ app.get('/facturas', requireAuth, async (req, res, next) => {
     res.render('facturas', {
       user: res.locals.user, flash: req.query.flash || null, error: req.query.error || null,
       today, categories: duesLib.CATEGORIES, total: rows.length,
-      view, projection: duesLib.projectMonths(rows, today, 6), daysBetween: duesLib.daysBetween,
+      view, projection: duesLib.projectMonths(rows, today, 6), daysBetween: duesLib.daysBetween, subs: duesLib.subscriptions(rows),
     });
   } catch (err) { next(err); }
 });

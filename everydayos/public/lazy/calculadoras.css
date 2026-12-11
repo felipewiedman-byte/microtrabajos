@@ -1,0 +1,11 @@
+.cs{display:grid;gap:14px;max-width:960px;margin:0 auto}
+@media(min-width:760px){.cs{grid-template-columns:1fr 1fr}}
+.cc{border:1px solid #e5e7eb;border-radius:6px;padding:16px;background:#fff}
+.cc h2{margin:0 0 4px;font-size:17px}.cc p{margin:0 0 10px;color:#6b7280;font-size:13px;line-height:1.45}
+.cc label{display:block;font-size:13px;color:#374151;margin:8px 0 3px}
+.cc input[type=text],.cc input[type=number],.cc input:not([type]){width:100%;padding:9px 10px;border:1px solid #d1d5db;border-radius:6px;font:inherit}
+.cc .r{display:flex;gap:14px;font-size:13px;margin:8px 0 0}.cc .r label{display:flex;gap:5px;align-items:center;margin:0}
+.cc button{margin-top:12px;width:100%;padding:10px;border:0;border-radius:6px;background:#246bfd;color:#fff;font:600 14px system-ui;cursor:pointer}.cc button:hover{background:#1c56cc}
+.out{margin-top:12px;padding:10px 12px;border-radius:6px;background:#f3f4f6;font-size:14px;color:#6b7280}
+.out.ok{background:#e9f0ff;color:#1e3a8a}.out.ok b{display:block;font-size:24px;color:#0b1b4d}.out.ok span{display:block;font-size:13px;margin-top:2px}.out.bad{background:#fdecf1;color:#9f1239}
+.nt{max-width:960px;margin:16px auto 0;font-size:12.5px;color:#6b7280}

@@ -1,0 +1,55 @@
+<%
+  const _ss = (typeof siteSettings !== 'undefined' && siteSettings) ? siteSettings : {};
+  const N = _ss.site_name || 'Cloubly Life';
+  const v = typeof assetV !== 'undefined' ? assetV : 2;
+%>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadoras gratis: cuota de crédito, prima, cesantías, IVA y ahorro · <%= N %></title>
+<meta name="description" content="Calcula la cuota de un crédito, tu prima de servicios, cesantías e intereses, el IVA y cuánto ahorrarás. Gratis, sin registro y en pesos colombianos.">
+<% if (_ss.favicon_url) { %><link rel="icon" href="<%= _ss.favicon_url %>"><% } %>
+<link rel="stylesheet" href="/css/legal.css?v=<%= v %>">
+<link rel="stylesheet" href="/lazy/calculadoras.css?v=<%= v %>">
+</head>
+<body>
+<header><a href="/"><%= N %></a><nav><a href="/registro">Crear cuenta gratis</a></nav></header>
+<main style="max-width:1000px">
+<h1>Calculadoras</h1>
+<p class="d">Gratis, sin registro. Resultados de referencia: confirma siempre con tu banco, tu contrato o un contador.</p>
+<div class="cs">
+<form class="cc" data-calc="credito"><h2>Cuota de un crédito</h2><p>Cuota fija mensual, total a pagar e intereses.</p>
+<label>Valor del crédito ($)</label><input name="monto" inputmode="decimal" placeholder="20000000">
+<label>Tasa de interés (%)</label><input name="tasa" inputmode="decimal" placeholder="24">
+<div class="r"><label><input type="radio" name="tipo" value="ea" checked> Efectiva anual</label><label><input type="radio" name="tipo" value="m"> Mensual</label></div>
+<label>Plazo (meses)</label><input name="meses" inputmode="numeric" placeholder="48">
+<button>Calcular cuota</button><div class="out">Escribe los valores y calcula.</div></form>
+<form class="cc" data-calc="ahorro"><h2>Cuánto ahorrarás</h2><p>Con aporte mensual y una tasa efectiva anual (CDT, fiducia o cuenta).</p>
+<label>Ahorro inicial ($)</label><input name="inicial" inputmode="decimal" placeholder="1000000">
+<label>Aporte cada mes ($)</label><input name="aporte" inputmode="decimal" placeholder="300000">
+<label>Tasa efectiva anual (%)</label><input name="tasa" inputmode="decimal" placeholder="10">
+<label>Meses</label><input name="meses" inputmode="numeric" placeholder="24">
+<button>Calcular ahorro</button><div class="out">Escribe los valores y calcula.</div></form>
+<form class="cc" data-calc="prima"><h2>Prima de servicios</h2><p>Salario mensual (con auxilio de transporte si lo recibes) x días del semestre / 360.</p>
+<label>Salario mensual ($)</label><input name="salario" inputmode="decimal" placeholder="1800000">
+<label>Días trabajados en el semestre (máx. 181)</label><input name="dias" inputmode="numeric" placeholder="180">
+<button>Calcular prima</button><div class="out">Escribe los valores y calcula.</div></form>
+<form class="cc" data-calc="cesantias"><h2>Cesantías e intereses</h2><p>Cesantías = salario x días / 360. Intereses = 12% anual sobre las cesantías, proporcional a los días.</p>
+<label>Salario mensual ($)</label><input name="salario" inputmode="decimal" placeholder="1800000">
+<label>Días trabajados en el año</label><input name="dias" inputmode="numeric" placeholder="360">
+<button>Calcular cesantías</button><div class="out">Escribe los valores y calcula.</div></form>
+<form class="cc" data-calc="iva"><h2>IVA</h2><p>Agrega el IVA a un valor o sepáralo de un precio que ya lo incluye.</p>
+<label>Valor ($)</label><input name="valor" inputmode="decimal" placeholder="100000">
+<label>IVA (%)</label><input name="pct" inputmode="decimal" value="19">
+<div class="r"><label><input type="radio" name="modo" value="sumar" checked> Sumar IVA</label><label><input type="radio" name="modo" value="quitar"> Ya incluye IVA</label></div>
+<button>Calcular IVA</button><div class="out">Escribe los valores y calcula.</div></form>
+</div>
+<p class="nt">Las cifras son una guía y no reemplazan asesoría legal, contable ni bancaria. Las reglas laborales y las tasas pueden cambiar. Tu salario base para prima y cesantías incluye el auxilio de transporte si lo recibes.</p>
+<p class="nt" style="text-align:center"><a href="/registro">Organiza tus finanzas, tareas y vencimientos en <%= N %></a></p>
+</main>
+<footer>© <%= new Date().getFullYear() %> <%= N %></footer>
+<script src="/lazy/calculadoras.js?v=<%= v %>" defer></script>
+</body>
+</html>
