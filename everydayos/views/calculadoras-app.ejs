@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Calculadoras — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'calculadoras', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Calculadoras', subtitle: 'Cuota de crédito, ahorro, prima, cesantías e IVA' }) %>
+  <div class="calc calc-app"><link rel="stylesheet" href="/lazy/calculadoras.css?v=<%= typeof assetV !== 'undefined' ? assetV : 2 %>">
+  <%- include('partials/calc-body', { logged: true }) %>
+  </div>
+  </div>
+</div>
+<script src="/lazy/calculadoras.js?v=<%= typeof assetV !== 'undefined' ? assetV : 2 %>" defer></script>
+</body>
+</html>
