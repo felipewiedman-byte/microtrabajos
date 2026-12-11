@@ -108,8 +108,8 @@
         <% } else if (free) { %>
           <form method="post" action="/tienda/<%= product.id %>/comprar"><button class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[13.5px] px-4 py-3 rounded-lg" type="submit">Agregar gratis</button></form>
         <% } else { %>
-          <% if (mpEnabled) { %><form method="post" action="/tienda/<%= product.id %>/comprar"><input type="hidden" name="provider" value="mercadopago"><button class="w-full bg-[#246bfd] hover:bg-[#1455d9] text-white font-semibold text-[13.5px] px-4 py-3 rounded-lg" type="submit">Pagar con Mercado Pago</button></form><% } %>
-          <% if (ppEnabled) { %><form method="post" action="/tienda/<%= product.id %>/comprar"><input type="hidden" name="provider" value="paypal"><button class="w-full bg-[#ffc439] hover:bg-[#f2b82f] text-slate-900 font-semibold text-[13.5px] px-4 py-3 rounded-lg" type="submit">Pagar con PayPal</button></form><% } %>
+          <% if (mpEnabled) { %><form method="post" action="/tienda/<%= product.id %>/comprar" target="_blank" rel="noopener" data-pago><input type="hidden" name="provider" value="mercadopago"><button class="w-full bg-[#246bfd] hover:bg-[#1455d9] text-white font-semibold text-[13.5px] px-4 py-3 rounded-lg" type="submit">Pagar con Mercado Pago</button></form><% } %>
+          <% if (ppEnabled) { %><form method="post" action="/tienda/<%= product.id %>/comprar" target="_blank" rel="noopener" data-pago><input type="hidden" name="provider" value="paypal"><button class="w-full bg-[#ffc439] hover:bg-[#f2b82f] text-slate-900 font-semibold text-[13.5px] px-4 py-3 rounded-lg" type="submit">Pagar con PayPal</button></form><% } %>
           <% if (!mpEnabled && !ppEnabled) { %><p class="text-[12.5px] text-slate-500">Sin método de pago configurado.</p><% } %>
         <% } %>
       </div>
@@ -119,7 +119,17 @@
       <div class="mt-4 flex flex-col gap-2 text-[12px] text-slate-500">
         <span class="inline-flex items-center gap-2"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>Pago seguro</span>
       </div>
+      <p id="pagoAviso" class="mt-3 text-[12.5px] rounded-xl p-3" style="background:#eef2ff;color:#3730a3" role="status" hidden>Abrimos el pago en otra pestaña. Cuando termines, vuelve aquí: esta página se actualiza sola y tu compra queda activa.</p>
     </aside>
+    <script>
+    (function () {
+      var sent = false;
+      document.querySelectorAll('form[data-pago]').forEach(function (f) {
+        f.addEventListener('submit', function () { sent = true; var a = document.getElementById('pagoAviso'); if (a) a.hidden = false; });
+      });
+      window.addEventListener('focus', function () { if (sent) { sent = false; setTimeout(function () { location.reload(); }, 1500); } });
+    })();
+    </script>
   </div>
   </div>
 </div>
