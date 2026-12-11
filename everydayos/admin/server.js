@@ -178,8 +178,9 @@ app.post('/ajustes/probar-correo', requireAdminAuth, async (req, res, next) => {
     try {
       if (!all.smtp_host || !all.smtp_user || !all.smtp_pass) throw new Error('Falta completar host, usuario y contraseña del correo y guardar.');
       if (!to) throw new Error('No se encontró el correo del administrador.');
+      const brand = require('../lib/brand'), bn = await brand.getName();
       const t = nodemailer.createTransport({ host: all.smtp_host, port: Number(all.smtp_port) || 587, secure: Number(all.smtp_port) === 465, auth: { user: all.smtp_user, pass: all.smtp_pass }, connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000 });
-      await t.sendMail({ from: await notify.fromHeader(all.smtp_from, all.smtp_user), to, subject: 'Prueba de correo de NEXORA', text: 'Si lees esto, el correo de NEXORA está bien configurado y los avisos podrán llegar a tus usuarios.\n\n— NEXORA' });
+      await t.sendMail({ from: await notify.fromHeader(all.smtp_from, all.smtp_user), to, subject: brand.apply('Prueba de correo de NEXORA', bn), text: brand.apply('Si lees esto, el correo de NEXORA está bien configurado y los avisos podrán llegar a tus usuarios.\n\n— NEXORA', bn) });
     } catch (err) {
       return res.render('ajustes', { settings: maskSecrets(all), saved: null, error: 'No se pudo enviar el correo de prueba: ' + err.message });
     }
