@@ -229,6 +229,16 @@
     </section>
   </div>
 
+  <section id="vozCard" hidden class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 mb-3 fade-up fade-d3" aria-labelledby="dash-voz">
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <h3 id="dash-voz" class="font-bold text-[12px] uppercase tracking-wider text-slate-500" style="border:0;padding:0;margin:0">Tu asistente de hoy</h3>
+      <button type="button" id="vozPlay" class="text-[12px] font-semibold text-slate-700 px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200">Escuchar</button>
+    </div>
+    <div id="vozText" class="text-[13px] text-slate-700 space-y-1"></div>
+    <label id="vozAutoRow" class="flex items-center gap-2 text-[12px] text-slate-500 mt-3"><input type="checkbox" id="vozAuto"> Léemelo en voz alta cuando abra la app (una vez al día)</label>
+  </section>
+  <script src="/lazy/voz.js?v=<%= typeof assetV !== 'undefined' ? assetV : 2 %>" defer></script>
+
   <% const _co = typeof coach !== 'undefined' ? coach : [], _cs = typeof coachStart !== 'undefined' ? coachStart : []; if (_co.length || _cs.length) { %>
   <section id="coachCard" class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 mb-3 fade-up fade-d3" aria-labelledby="dash-coach">
     <div class="flex items-center justify-between mb-3">

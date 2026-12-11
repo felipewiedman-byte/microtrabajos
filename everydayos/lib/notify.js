@@ -330,25 +330,30 @@ async function processPlanDigest() {
   if ((await settings.getSetting('nudge_on')) === '0') return;
   const hour = new Date().getHours();
   if (hour < 7 || hour >= 10) return;
-  const plans = require('./plans'), nudge = require('./nudge');
+  const data = require('./nudge-data');
   const { localToday } = require('./dues');
   const today = localToday();
-  const msgs = nudge.messages(await settings.getSetting('coach_msgs'));
   const bn = await brand.getName();
   const hasMail = !!(await settings.getSetting('smtp_host'));
+  // Quien tiene un plan activo, un dispositivo con avisos o algo propio (hábitos, metas, pendientes, cursos).
   const rows = await db.query(
-    `SELECT DISTINCT u.user_id FROM user_plans u LEFT JOIN user_prefs p ON p.user_id = u.user_id
-      WHERE u.status = 'activo' AND COALESCE(p.email_plans, 1) = 1 AND (p.last_plan_mail IS NULL OR p.last_plan_mail < ?) LIMIT 500`, [today]);
+    `SELECT u.id AS user_id, u.name FROM users u LEFT JOIN user_prefs p ON p.user_id = u.id
+      WHERE COALESCE(p.email_plans, 1) = 1 AND (p.last_plan_mail IS NULL OR p.last_plan_mail < ?)
+        AND (EXISTS (SELECT 1 FROM user_plans x WHERE x.user_id = u.id AND x.status = 'activo')
+          OR EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = u.id)
+          OR EXISTS (SELECT 1 FROM savings_goals g WHERE g.user_id = u.id)
+          OR EXISTS (SELECT 1 FROM tasks t WHERE t.user_id = u.id AND t.is_done = 0)
+          OR EXISTS (SELECT 1 FROM courses c WHERE c.user_id = u.id AND c.status = 'activo')
+          OR EXISTS (SELECT 1 FROM module_items m WHERE m.user_id = u.id AND m.module IN ('habitos','fitness') AND m.item_date >= DATE_SUB(?, INTERVAL 14 DAY)))
+      LIMIT 300`, [today, today]);
   for (const r of rows) {
     try {
       await db.query('INSERT INTO user_prefs (user_id, last_plan_mail) VALUES (?, ?) ON DUPLICATE KEY UPDATE last_plan_mail = VALUES(last_plan_mail)', [r.user_id, today]);
-      const info = await plans.nudgeInfo(r.user_id, today);
-      if (!info.today.length && !info.late.length) continue;
-      const u = await db.query('SELECT name FROM users WHERE id = ?', [r.user_id]);
-      const n = nudge.build({ name: (u[0] && u[0].name) || '', brandName: bn, msg: nudge.pick(msgs, r.user_id, today), today: info.today, late: info.late });
-      await sendPush(r.user_id, n.push).catch((e) => console.error('[notify] push plan', r.user_id, e.message));
+      const n = await data.compose(r.user_id, today, r.name || '', bn);
+      if (!n) continue;
+      await sendPush(r.user_id, n.push).catch((e) => console.error('[notify] push asistente', r.user_id, e.message));
       if (hasMail) await sendEmail(r.user_id, n.subject, () => n.text);
-    } catch (err) { console.error('[notify] error plan diario', r.user_id, err.message); }
+    } catch (err) { console.error('[notify] error asistente diario', r.user_id, err.message); }
   }
 }
 
