@@ -241,6 +241,8 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
       paypal_secret: keep('paypal_secret'),
       paypal_mode: req.body.paypal_mode === 'live' ? 'live' : 'sandbox',
       reminder_minutes_before: String(Number(req.body.reminder_minutes_before || 30) || 30),
+      nudge_on: req.body.nudge_on ? '1' : '0',
+      coach_msgs: String(req.body.coach_msgs || '').slice(0, 20000),
       vapid_public_key: req.body.vapid_public_key || '',
       vapid_private_key: keep('vapid_private_key'),
       google_client_id: /^[\w.-]{3,200}\.apps\.googleusercontent\.com$/.test(String(req.body.google_client_id || '').trim()) ? String(req.body.google_client_id).trim() : '',

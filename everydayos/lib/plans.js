@@ -189,4 +189,12 @@ async function digestText(userId, today) {
   return lines;
 }
 
-module.exports = { activate, view, check, uncheck, setParams, abandon, restart, loadCatalog, seedOnce, digestText, MAX_ACTIVE, addDays };
+// Datos del aviso diario: lo de hoy y los planes con días atrasados (sin marcar).
+async function nudgeInfo(userId, today) {
+  const v = (await view(userId, today)).filter((p) => p.status === 'activo');
+  const lines = await digestText(userId, today), late = [];
+  for (const p of v) if (p.pending && p.pending.length) late.push({ title: p.title, n: p.pending.length });
+  return { today: lines, late };
+}
+
+module.exports = { activate, view, check, uncheck, setParams, abandon, restart, loadCatalog, seedOnce, digestText, nudgeInfo, MAX_ACTIVE, addDays };

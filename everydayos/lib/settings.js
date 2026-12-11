@@ -21,6 +21,8 @@ const DEFAULTS = {
   paypal_secret: '',
   paypal_mode: 'sandbox',
   reminder_minutes_before: '30',
+  nudge_on: '1',
+  coach_msgs: '',
   vapid_public_key: '',
   vapid_private_key: '',
   site_url: '',

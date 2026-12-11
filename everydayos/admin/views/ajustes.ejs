@@ -157,6 +157,13 @@
     </div>
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <h3 class="font-bold text-[14.5px] mb-1">Asistente que insiste (mensajes motivacionales)</h3>
+      <p class="text-[11.5px] text-slate-400 mb-3">Cada mañana (7:00 a 10:00) cada cliente con un plan guiado recibe, por notificación del celular y correo, lo que le toca hoy, los días que lleva sin marcar y una frase tuya. Escribe una frase por línea; cada día se envía una distinta. Si lo dejas vacío se usan 20 frases de ejemplo.</p>
+      <label class="flex items-center gap-2 text-[13px] mb-3"><input type="checkbox" name="nudge_on" value="1" <%= settings.nudge_on !== '0' ? 'checked' : '' %>> Activar el aviso diario del asistente</label>
+      <textarea name="coach_msgs" rows="6" maxlength="20000" placeholder="Una frase motivacional por línea" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]"><%= settings.coach_msgs %></textarea>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
       <h3 class="font-bold text-[14.5px] mb-1">Notificaciones push del navegador</h3>
       <p class="text-[11.5px] text-slate-400 mb-3">Claves VAPID para enviar avisos aunque el usuario no tenga la web abierta. Si no tienes, pulsa "Generar claves".</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

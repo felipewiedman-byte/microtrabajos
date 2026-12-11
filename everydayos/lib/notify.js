@@ -327,22 +327,27 @@ async function processDebtDues() {
 
 // Plan guiado: un correo por la mañana (7 a 10 h) con lo que toca hoy en cada plan activo.
 async function processPlanDigest() {
-  const host = await settings.getSetting('smtp_host');
-  if (!host) return;
+  if ((await settings.getSetting('nudge_on')) === '0') return;
   const hour = new Date().getHours();
   if (hour < 7 || hour >= 10) return;
-  const plans = require('./plans');
+  const plans = require('./plans'), nudge = require('./nudge');
   const { localToday } = require('./dues');
   const today = localToday();
+  const msgs = nudge.messages(await settings.getSetting('coach_msgs'));
+  const bn = await brand.getName();
+  const hasMail = !!(await settings.getSetting('smtp_host'));
   const rows = await db.query(
     `SELECT DISTINCT u.user_id FROM user_plans u LEFT JOIN user_prefs p ON p.user_id = u.user_id
       WHERE u.status = 'activo' AND COALESCE(p.email_plans, 1) = 1 AND (p.last_plan_mail IS NULL OR p.last_plan_mail < ?) LIMIT 500`, [today]);
   for (const r of rows) {
     try {
       await db.query('INSERT INTO user_prefs (user_id, last_plan_mail) VALUES (?, ?) ON DUPLICATE KEY UPDATE last_plan_mail = VALUES(last_plan_mail)', [r.user_id, today]);
-      const lines = await plans.digestText(r.user_id, today);
-      if (!lines.length) continue;
-      await sendEmail(r.user_id, 'Tu plan de hoy', (row) => `Hola ${row.name || ''},\n\nEsto es lo que te toca hoy:\n\n${lines.join('\n')}\n\nMárcalo cuando lo hagas: menú «Mis planes». Puedes apagar este aviso en el menú «Avisos».\n\n— NEXORA`);
+      const info = await plans.nudgeInfo(r.user_id, today);
+      if (!info.today.length && !info.late.length) continue;
+      const u = await db.query('SELECT name FROM users WHERE id = ?', [r.user_id]);
+      const n = nudge.build({ name: (u[0] && u[0].name) || '', brandName: bn, msg: nudge.pick(msgs, r.user_id, today), today: info.today, late: info.late });
+      await sendPush(r.user_id, n.push).catch((e) => console.error('[notify] push plan', r.user_id, e.message));
+      if (hasMail) await sendEmail(r.user_id, n.subject, () => n.text);
     } catch (err) { console.error('[notify] error plan diario', r.user_id, err.message); }
   }
 }
