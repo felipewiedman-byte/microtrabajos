@@ -38,7 +38,7 @@ app.locals.safeJson = safeJson;
 app.use(express.urlencoded({ extended: false }));
 // Los escritos (documentos y hojas) llevan su propio lector de JSON con un tope mayor; el resto de la app conserva el tope por defecto.
 const jsonDefault = express.json();
-app.use((req, res, next) => (req.path.startsWith('/documentos/e/') ? next() : jsonDefault(req, res, next)));
+app.use((req, res, next) => (req.path.startsWith('/documentos/e/') || req.path.startsWith('/finanzas/importar/') ? next() : jsonDefault(req, res, next)));
 const brand = require('./lib/brand');
 // guide.js lleva un texto con el nombre de la marca: se sirve ya reemplazado.
 let guideSrc = null; // guide.js se lee del disco una sola vez (antes: en cada petición)
@@ -939,6 +939,7 @@ require('./routes/estudios')(app, routeCtx);
 require('./lib/profile').mount(app, { requireAuth, db });
 
 require('./routes/escritos')(app, routeCtx);
+require('./routes/importar')(app, routeCtx);
 require('./routes/documentos')(app, routeCtx);
 require('./routes/tareas-calendario')(app, routeCtx);
 require('./routes/finanzas')(app, routeCtx);

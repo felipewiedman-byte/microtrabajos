@@ -114,4 +114,4 @@ function parseQuick(input, today) {
   return { ok: true, type, amount: best.v, category, description: (desc || category).slice(0, 255), date, guessed, monthly };
 }
 
-module.exports = { parseQuick, CATEGORIES };
+module.exports = { parseQuick, CATEGORIES, pickCategory, EXPENSE_CATS, INCOME_CATS };

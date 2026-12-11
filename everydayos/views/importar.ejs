@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<%- include('partials/head', { pageTitle: 'Importar extracto — NEXORA' }) %>
+</head>
+<body class="font-sans text-slate-900">
+<div class="flex flex-col lg:flex-row min-h-screen">
+  <%- include('partials/sidebar', { active: 'finanzas', user }) %>
+  <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
+  <%- include('partials/topbar', { title: 'Importar extracto', subtitle: 'Sube el CSV de tu banco y revisa antes de guardar' }) %>
+  <div class="imp" id="imp" data-cats="<%= JSON.stringify(categories) %>">
+    <link rel="stylesheet" href="/lazy/importar.css?v=<%= typeof assetV !== 'undefined' ? assetV : 2 %>">
+    <section class="imp-card" id="imp-up">
+      <h2>1. Elige el archivo</h2>
+      <p>Descarga el extracto de tu banco como <b>CSV</b> (en la banca en línea: Extractos, Movimientos o Descargar, formato CSV o Excel y guárdalo como CSV). Aceptamos separadores coma o punto y coma, fechas dd/mm/aaaa y valores como $ 1.250.000. Los valores negativos son gastos.</p>
+      <label class="imp-file"><input type="file" id="imp-file" accept=".csv,.txt,text/csv,text/plain"><span id="imp-name">Seleccionar archivo CSV</span></label>
+      <p class="imp-err" id="imp-err" role="alert" hidden></p>
+      <p class="imp-note">El archivo se lee en tu navegador y solo se guardan los movimientos que tú confirmes. No se guarda el archivo.</p>
+    </section>
+    <section class="imp-card" id="imp-pre" hidden>
+      <h2>2. Revisa y confirma</h2>
+      <p class="imp-sum" id="imp-sum"></p>
+      <p class="imp-note" id="imp-notes"></p>
+      <div class="imp-tools"><button type="button" class="imp-link" id="imp-all">Marcar todos</button><button type="button" class="imp-link" id="imp-none">Quitar todos</button><button type="button" class="imp-link" id="imp-flip">Invertir tipo de los marcados</button></div>
+      <div class="imp-list" id="imp-list"></div>
+      <div class="imp-actions"><button type="button" class="imp-btn" id="imp-save">Importar movimientos</button><a href="/finanzas" class="imp-cancel">Cancelar</a></div>
+    </section>
+  </div>
+  </div>
+</div>
+<script src="/lazy/importar.js?v=<%= typeof assetV !== 'undefined' ? assetV : 2 %>" defer></script>
+</body>
+</html>
