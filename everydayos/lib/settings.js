@@ -33,6 +33,8 @@ const DEFAULTS = {
   vapid_public_key: '',
   vapid_private_key: '',
   site_url: '',
+  cert_signer: '',
+  cert_signer_role: 'Director',
   google_client_id: '',
   google_secret: '',
   google_on: '0',

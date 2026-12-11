@@ -9,6 +9,7 @@
   <div class="flex-1 min-w-0 p-5 lg:p-7 max-w-[1500px] pb-24 lg:pb-7">
   <%- include('partials/topbar', { title: course.title, subtitle: t.doneCount + ' de ' + t.total + ' lecciones vistas · ' + t.pct + ' %' }) %>
   <% if (flash) { %><div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-xl text-sm" role="status"><%= flash %></div><% } %>
+  <% if (Number(course.cert_on) && t.total && t.doneCount === t.total) { %><a href="/cursos/<%= course.id %>/certificado" target="_blank" rel="noopener" class="inline-block mb-4 rounded-lg bg-[#246bfd] hover:bg-blue-700 text-white text-[13px] font-bold px-4 py-2.5">Ver mi certificado</a><% } %>
   <div class="mb-4 h-2.5 rounded-full bg-slate-200 overflow-hidden max-w-[900px]" role="progressbar" aria-valuenow="<%= t.pct %>" aria-valuemin="0" aria-valuemax="100" aria-label="Avance del curso"><i class="block h-full rounded-full" style="width:<%= t.pct %>%;background:#246bfd"></i></div>
   <% if (!t.total) { %>
     <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 text-[13.5px] text-slate-600">Este curso aún no tiene lecciones publicadas. Vuelve pronto.</div>

@@ -8,7 +8,7 @@ module.exports = function register(app, ctx) {
 
   // El curso y la compra del usuario (sin compra no hay acceso a nada del contenido).
   async function owned(userId, productId) {
-    const [p] = await db.query("SELECT p.id, p.title, p.description, p.image_url FROM products p JOIN purchases s ON s.product_id = p.id AND s.user_id = ? WHERE p.id = ? AND p.is_course = 1", [userId, Number(productId) || 0]);
+    const [p] = await db.query("SELECT p.id, p.title, p.description, p.image_url, p.cert_on FROM products p JOIN purchases s ON s.product_id = p.id AND s.user_id = ? WHERE p.id = ? AND p.is_course = 1", [userId, Number(productId) || 0]);
     return p || null;
   }
 

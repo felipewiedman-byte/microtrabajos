@@ -943,6 +943,7 @@ require('./routes/asistente-hoy')(app, routeCtx);
 require('./routes/fechas')(app, routeCtx);
 require('./routes/planes-extra')(app, routeCtx);
 require('./routes/cursos')(app, routeCtx);
+require('./routes/certificados')(app, routeCtx);
 require('./routes/importar')(app, routeCtx);
 require('./routes/documentos')(app, routeCtx);
 require('./routes/tareas-calendario')(app, routeCtx);

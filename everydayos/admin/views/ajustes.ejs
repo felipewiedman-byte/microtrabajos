@@ -210,6 +210,15 @@
     </div>
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+      <h3 class="font-bold text-[14.5px] mb-1">Firma de los certificados</h3>
+      <p class="text-[11.5px] text-slate-400 mb-3">Nombre y cargo que aparecen bajo la firma en los certificados de los cursos.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <input type="text" name="cert_signer" maxlength="80" value="<%= settings.cert_signer %>" placeholder="Nombre de quien firma" aria-label="Nombre de quien firma" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+        <input type="text" name="cert_signer_role" maxlength="80" value="<%= settings.cert_signer_role %>" placeholder="Cargo (Director)" aria-label="Cargo" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[13.5px]">
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
       <h3 class="font-bold text-[14.5px] mb-1">Correo (SMTP)</h3>
       <p class="text-[11.5px] text-slate-400 mb-3">Servidor para enviar los recordatorios por email (ej. Gmail SMTP, SendGrid, Resend SMTP).</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

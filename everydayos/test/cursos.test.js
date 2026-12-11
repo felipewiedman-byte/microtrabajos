@@ -20,4 +20,13 @@ t('clave de archivo segura (sin rutas)', () => {
   assert.ok(C.safeKey('0123456789abcdef01234567.pdf') && C.safeKey('0123456789abcdef01234567.mp4') && C.safeKey('0123456789abcdef01234567.webm'));
   ['../../etc/passwd', 'a.pdf', '0123456789abcdef01234567.php', '0123456789abcdef01234567.pdf/../x'].forEach((k) => assert.ok(!C.safeKey(k), k));
 });
+const Cert = require('../lib/certificados');
+t('código de certificado: formato y verificación', () => {
+  for (let i = 0; i < 200; i++) assert.ok(Cert.validCode(Cert.newCode()));
+  ['', null, 'CL-0000-0000', 'cl-ABCD-EFGH', "CL-ABCD-EFG'", 'CL-ABCD-EFGHI', '../x'].forEach((c) => assert.ok(!Cert.validCode(c), String(c)));
+});
+t('el QR del certificado es un SVG', async () => {
+  const svg = await Cert.qrSvg('https://x.test/certificado/CL-ABCD-EFGH');
+  assert.ok(/^<svg/.test(svg));
+});
 process.exit(fails ? 1 : 0);

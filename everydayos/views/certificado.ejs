@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Certificado — <%= c.title %></title><meta name="robots" content="noindex">
+<style>
+*{margin:0;box-sizing:border-box}
+body{background:#e8ecf2;font-family:Helvetica,Arial,sans-serif;color:#1b2a41}
+.bar{max-width:1056px;margin:14px auto;padding:0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.bar b{color:#047857}.bar a,.bar button{font:600 13px Helvetica,Arial,sans-serif;background:#1b2a41;color:#fff;border:0;border-radius:6px;padding:9px 14px;text-decoration:none;cursor:pointer}.bar a:hover,.bar button:hover{background:#2d4a7a}
+.wrap{width:100%;max-width:1056px;margin:0 auto;overflow:hidden}
+.cert{width:1056px;height:816px;background:#fbfcfe;position:relative;overflow:hidden;transform-origin:top left}
+.sw{position:absolute;left:0;top:0}
+.logo{position:absolute;top:58px;left:0;right:0;text-align:center;font-weight:700;font-size:20px;letter-spacing:6px;text-transform:uppercase}
+.logo i{display:inline-block;width:11px;height:11px;background:#b8893b;margin-right:12px;transform:rotate(45deg)}
+.logo img{height:38px;width:auto}
+.sub{position:absolute;top:100px;left:0;right:0;text-align:center;font-size:15px;color:#4a5a70}
+h1{position:absolute;top:150px;left:0;right:0;text-align:center;font-size:76px;font-weight:800;letter-spacing:10px}
+.a{position:absolute;top:262px;left:150px;right:150px;display:flex;align-items:baseline;gap:14px}
+.a span{font-size:20px;color:#4a5a70}.a div{flex:1;text-align:center;font-weight:700;font-size:34px;border-bottom:2px solid #b8893b;padding-bottom:6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t{position:absolute;top:340px;left:160px;right:160px;text-align:center;font-size:18px;line-height:1.5;color:#3b4a5f}
+.t b{display:block;font-size:30px;font-weight:800;color:#1b2a41;margin:8px 0;text-transform:uppercase;line-height:1.2}
+.d{position:absolute;top:480px;left:0;right:0;text-align:center;font-size:15px;color:#4a5a70}
+.row{position:absolute;left:110px;right:200px;bottom:62px;display:flex;justify-content:space-between;align-items:flex-end}
+.sig{width:240px;text-align:center;font-size:12px;color:#4a5a70}.sig .l{border-top:1.5px solid #1b2a41;padding-top:6px}.sig b{display:block;color:#1b2a41;font-size:14px;min-height:17px}
+.q{text-align:center;font-size:11px;color:#4a5a70}.q svg{width:96px;height:96px;display:block;margin:0 auto 5px}.q b{color:#1b2a41;letter-spacing:1px}
+.nota{max-width:1056px;margin:10px auto 24px;padding:0 12px;font-size:12px;color:#5b6a80}
+@page{size:letter landscape;margin:0}
+@media print{body{background:#fff}.bar,.nota{display:none}.wrap{max-width:none;overflow:visible}.cert{transform:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body>
+<div class="bar"><span><b>Certificado válido.</b> Código <%= c.code %></span><button type="button" onclick="window.print()">Imprimir o guardar PDF</button></div>
+<div class="wrap" id="wrap"><div class="cert" id="cert">
+<svg class="sw" width="1056" height="816" viewBox="0 0 1056 816" aria-hidden="true">
+<polygon points="0,0 300,0 0,230" fill="#1b2a41"/><polygon points="300,0 360,0 0,276 0,230" fill="#b8893b"/><polygon points="0,0 190,0 0,146" fill="#2d4a7a"/>
+<polygon points="1056,816 896,816 1056,696" fill="#1b2a41"/><polygon points="896,816 856,816 1056,660 1056,696" fill="#b8893b"/><polygon points="1056,816 966,816 1056,746" fill="#2d4a7a"/></svg>
+<div class="logo"><% if (logo) { %><img src="<%= logo %>" alt="<%= marca %>"><% } else { %><i></i><%= marca %><% } %></div>
+<div class="sub">otorga el presente</div>
+<h1>CERTIFICADO</h1>
+<div class="a"><span>a:</span><div><%= nombre %></div></div>
+<div class="t">por haber culminado satisfactoriamente el curso<b><%= c.title %></b>con <%= c.lessons %> <%= Number(c.lessons) === 1 ? "lección completada" : "lecciones completadas" %> en la plataforma <%= marca %>.</div>
+<div class="d">Completado el <%= fecha %></div>
+<div class="row">
+  <div class="sig"><div class="l"><b><%= firmante %></b><%= firmante ? cargo : '' %></div></div>
+  <div class="q"><%- qr %><span>Verifica este certificado</span><br><b><%= c.code %></b></div>
+  <div class="sig"><div class="l"><b><%= marca %></b><%= host %></div></div>
+</div></div></div>
+<p class="nota">Certificado de finalización del curso, emitido por <%= marca %>. No es un título académico oficial.</p>
+<script>(function(){var w=document.getElementById('wrap'),c=document.getElementById('cert');function f(){var k=Math.min(1,w.clientWidth/1056);c.style.transform='scale('+k+')';w.style.height=(816*k)+'px';}f();addEventListener('resize',f);addEventListener('beforeprint',function(){c.style.transform='none';w.style.height='auto'});addEventListener('afterprint',f);})();</script>
+</body></html>

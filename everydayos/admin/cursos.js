@@ -32,14 +32,14 @@ module.exports = function register(app, { db, V, requireAdminAuth, audit, resolv
 
   const parse = (b) => {
     const price = V.num(b.price, { min: 0, max: 20000000, label: 'El precio' }) || 0;
-    return { title: V.text(b.title, { max: 255, required: true, label: 'El título' }), description: V.text(b.description, { max: 5000, label: 'La descripción' }), priceCents: Math.round(price * 100), currency: V.oneOf(b.currency, ['COP', 'USD'], { def: 'COP', label: 'La moneda' }), status: b.status === 'borrador' ? 'borrador' : 'activo' };
+    return { title: V.text(b.title, { max: 255, required: true, label: 'El título' }), description: V.text(b.description, { max: 5000, label: 'La descripción' }), priceCents: Math.round(price * 100), currency: V.oneOf(b.currency, ['COP', 'USD'], { def: 'COP', label: 'La moneda' }), status: b.status === 'borrador' ? 'borrador' : 'activo', certOn: b.cert_on ? 1 : 0 };
   };
 
   app.post('/cursos', requireAdminAuth, imageUpload.single('image_file'), async (req, res, next) => {
     try {
       let p; try { p = parse(req.body); } catch (e) { return res.render('curso-form', { c: req.body, error: e.message }); }
       const img = await resolveUploadedUrl(req.file, req.body.image_url).catch((e) => { throw new Error(e.message); });
-      const r = await db.query("INSERT INTO products (type, title, description, image_url, price_cents, currency, is_free, status, is_course) VALUES ('estudios', ?, ?, ?, ?, ?, ?, ?, 1)", [p.title, p.description, img, p.priceCents, p.currency, p.priceCents === 0 ? 1 : 0, p.status]);
+      const r = await db.query("INSERT INTO products (type, title, description, image_url, price_cents, currency, is_free, status, is_course, cert_on) VALUES ('estudios', ?, ?, ?, ?, ?, ?, ?, 1, ?)", [p.title, p.description, img, p.priceCents, p.currency, p.priceCents === 0 ? 1 : 0, p.status, p.certOn]);
       audit(req, 'curso_creado', 'producto ' + r.insertId);
       back(res, r.insertId, 'Curso creado. Ahora agrega módulos y lecciones.');
     } catch (err) { res.render('curso-form', { c: req.body, error: err.message }); }
@@ -58,7 +58,7 @@ module.exports = function register(app, { db, V, requireAdminAuth, audit, resolv
       const c = await course(req.params.id); if (!c) return next();
       let p; try { p = parse(req.body); } catch (e) { return back(res, c.id, e.message, true); }
       const img = await resolveUploadedUrl(req.file, req.body.image_url ?? c.image_url).catch((e) => { throw new Error(e.message); });
-      await db.query('UPDATE products SET title = ?, description = ?, image_url = ?, price_cents = ?, currency = ?, is_free = ?, status = ? WHERE id = ?', [p.title, p.description, img, p.priceCents, p.currency, p.priceCents === 0 ? 1 : 0, p.status, c.id]);
+      await db.query('UPDATE products SET title = ?, description = ?, image_url = ?, price_cents = ?, currency = ?, is_free = ?, status = ?, cert_on = ? WHERE id = ?', [p.title, p.description, img, p.priceCents, p.currency, p.priceCents === 0 ? 1 : 0, p.status, p.certOn, c.id]);
       audit(req, 'curso_editado', 'producto ' + c.id);
       back(res, c.id, 'Curso guardado.');
     } catch (err) { back(res, req.params.id, err.message, true); }

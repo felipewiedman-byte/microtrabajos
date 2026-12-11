@@ -520,6 +520,14 @@ const MIGRATIONS = [
     INDEX idx_cl_product (product_id),
     CONSTRAINT fk_cl_module FOREIGN KEY (module_id) REFERENCES course_modules(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS course_certificates (
+    code VARCHAR(20) NOT NULL PRIMARY KEY,
+    user_id INT NOT NULL,
+    product_id INT NOT NULL,
+    issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_cc_user_product (user_id, product_id),
+    CONSTRAINT fk_cc_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS course_progress (
     user_id INT NOT NULL,
     lesson_id INT NOT NULL,
@@ -690,7 +698,7 @@ async function migrate() {
     for (const sql of MIGRATIONS) await conn.query(sql);
     await addMissingColumns(conn, 'users', USER_COLUMNS);
     await addMissingColumns(conn, 'documents', DOCUMENT_UPLOAD_COLUMNS);
-    await addMissingColumns(conn, 'products', [{ name: 'is_course', ddl: 'ADD COLUMN is_course TINYINT(1) NOT NULL DEFAULT 0' }]);
+    await addMissingColumns(conn, 'products', [{ name: 'is_course', ddl: 'ADD COLUMN is_course TINYINT(1) NOT NULL DEFAULT 0' }, { name: 'cert_on', ddl: 'ADD COLUMN cert_on TINYINT(1) NOT NULL DEFAULT 0' }]);
     for (const [table, cols] of Object.entries(EXTRA_COLUMNS.reduce((m, c) => ((m[c.table] = m[c.table] || []).push(c), m), {}))) {
       await addMissingColumns(conn, table, cols);
     }

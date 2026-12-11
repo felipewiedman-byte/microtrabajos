@@ -260,6 +260,8 @@ app.post('/ajustes', requireAdminAuth, ajustesUpload, async (req, res, next) => 
       google_secret: /^[\w-]{10,200}$/.test(String(req.body.google_secret || '').trim()) ? String(req.body.google_secret).trim() : (prev.google_secret || ''),
       google_on: req.body.google_on ? '1' : '0',
       site_url: /^https?:\/\/[^\s]+$/i.test(req.body.site_url || '') ? String(req.body.site_url).trim().replace(/\/+$/, '').slice(0, 200) : '',
+      cert_signer: String(req.body.cert_signer || '').trim().slice(0, 80),
+      cert_signer_role: String(req.body.cert_signer_role || '').trim().slice(0, 80) || 'Director',
       smtp_host: req.body.smtp_host || '',
       smtp_port: req.body.smtp_port || '587',
       smtp_user: req.body.smtp_user || '',

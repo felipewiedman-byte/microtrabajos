@@ -14,3 +14,5 @@
   <% if (c && c.image_url) { %><img src="<%= c.image_url %>" alt="" class="h-20 w-32 object-cover rounded-lg mb-2 border border-slate-200"><% } %>
   <input type="file" name="image_file" accept="image/*" class="w-full text-[12.5px] mb-1.5">
   <input type="text" name="image_url" value="<%= c ? (c.image_url || '') : '' %>" placeholder="O pega una URL (se usa solo si no subes archivo)" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[12px]"></div>
+
+<label class="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" name="cert_on" value="1" <%= c && Number(c.cert_on) ? 'checked' : '' %>> Emite certificado al terminar el curso</label>

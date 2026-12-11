@@ -51,7 +51,8 @@
           <p class="text-[13.5px] font-bold"><%= b.title %></p>
           <div class="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100" aria-label="Avance de <%= b.title %>"><i class="block h-full rounded-full" style="width:<%= pct %>%;background:#246bfd"></i></div>
           <p class="mt-1 text-[11.5px] font-semibold text-slate-500"><%= b.done %> de <%= b.total %> lecciones · <%= pct %> %</p>
-        </a></li>
+        </a>  <% if (Number(b.cert_on) && Number(b.total) && Number(b.done) >= Number(b.total)) { %><a href="/cursos/<%= b.id %>/certificado" target="_blank" rel="noopener" class="inline-block mt-1.5 text-[12px] font-bold text-[#246bfd] hover:underline">Ver mi certificado</a><% } %>
+        </li>
       <% }); %>
     </ul>
   </section>
