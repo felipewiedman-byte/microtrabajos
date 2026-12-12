@@ -9,6 +9,7 @@ const { createRegistration } = require('../lib/register');
 const rightsLib = require('../lib/rights');
 const { AI } = require('../lib/labels');
 const webcap = require('../lib/webcapture');
+const rss = require('../lib/rss');
 const router = express.Router();
 router.use(need);
 
@@ -256,6 +257,29 @@ router.post('/cuenta/nombre', wrap(async (req, res) => {
   await db.query('UPDATE users SET name=?, author_role=?, rights_label=?, rights_distributor=?, rights_society=?, rights_society_id=? WHERE id=?', [name, role || null, pr.rights_label, pr.rights_distributor, pr.rights_society, pr.rights_society_id, req.session.user.id]);
   req.session.user.name = name; if (old !== name) await audit(req, 'name_change', (old + ' -> ' + name).slice(0, 190));   // queda constancia del cambio
   req.session.flash = 'Datos guardados: ' + name + (role ? ' · ' + role : ''); res.redirect('/cuenta');
+}));
+// ---------- Registro automático desde RSS ----------
+const feedsPage = async (req, res, extra = {}) => {
+  const uid = req.session.user.id; const plan = await planFor(uid);
+  const [feeds] = await db.query('SELECT f.*, (SELECT COUNT(*) FROM rss_items i WHERE i.feed_id=f.id AND i.status=\'registrado\') ok, (SELECT COUNT(*) FROM rss_items i WHERE i.feed_id=f.id AND i.status=\'pendiente\') pend, (SELECT COUNT(*) FROM rss_items i WHERE i.feed_id=f.id AND i.status=\'error\') err FROM rss_feeds f WHERE f.user_id=? ORDER BY f.id DESC', [uid]);
+  const [[me]] = await db.query('SELECT author_role FROM users WHERE id=?', [uid]);
+  const flash = req.session.flash; delete req.session.flash;
+  res.status(extra.error ? 400 : 200).render('feeds', { flash, plan, feeds, myRole: me.author_role || '', error: null, ok: null, max: rss.FEEDS_MAX, maxMb: rss.MAX_MB, title: 'Registro desde RSS', ...extra });
+};
+router.get('/feeds', wrap((req, res) => feedsPage(req, res)));
+router.post('/feeds', wrap(async (req, res) => {
+  const b = req.body;
+  if (b.declara !== '1') return feedsPage(req, res, { error: 'Debes marcar la declaración: confirmas que eres autor o titular de todo lo que publica ese feed.' });
+  try {
+    const r = await rss.addFeed(req.session.user.id, { url: clean(b.url, 600), type: TYPES[b.type] ? b.type : 'musica', role: b.author_role, ctx: evCtx(req, true) });
+    await audit(req, 'rss_add', String(r.id)); rss.run().catch(() => {});
+    req.session.flash = `Feed agregado${r.title ? ': ' + r.title : ''}. Encontramos ${r.found} archivos; se van registrando poco a poco.`; res.redirect('/feeds');
+  } catch (e) { feedsPage(req, res, { error: e.message }); }
+}));
+router.post('/feeds/:id/borrar', wrap(async (req, res) => {
+  const [[f]] = await db.query('SELECT id FROM rss_feeds WHERE id=? AND user_id=?', [req.params.id, req.session.user.id]);
+  if (f) { await db.query('DELETE FROM rss_items WHERE feed_id=?', [f.id]); await db.query('DELETE FROM rss_feeds WHERE id=?', [f.id]); await audit(req, 'rss_del', String(f.id)); }
+  res.redirect('/feeds');
 }));
 router.get('/cuenta', wrap(async (req, res) => {
   const uid = req.session.user.id;

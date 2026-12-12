@@ -68,6 +68,6 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   const port = Number(process.env.PORT || 3100);
   app.listen(port, () => console.log(`Autoría escuchando en ${BASE_URL} (puerto ${port})`));
-  require('./lib/anchor').start(); require('./lib/pagos').start();
+  require('./lib/anchor').start(); require('./lib/pagos').start(); require('./lib/rss').start();
 }
 module.exports = app;

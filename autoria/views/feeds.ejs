@@ -1,0 +1,19 @@
+<%- include('_head') %><div class="wrap" style="max-width:900px"><div class="row between"><div><h1>Registro desde RSS</h1><div class="mut">Registra automáticamente lo que publicas en SoundCloud, tu podcast o cualquier feed con archivos de audio.</div></div><a class="btn g s" href="/panel">Mis obras</a></div>
+<% if (locals.flash) { %><div class="tip" style="margin-top:14px" role="status"><%= flash %></div><% } %>
+<% if (error) { %><div class="err" style="margin-top:14px"><%= error %></div><% } %>
+<% if (!plan.rss) { %><div class="card" style="margin-top:16px"><h2>Disponible desde el plan Pro</h2><p class="mut" style="margin:8px 0 14px">Pegas la dirección RSS una sola vez y cada canción o episodio nuevo se registra solo, con su fecha y su certificado. <a class="tlink" href="/planes">Ver planes</a></p></div>
+<% } else { %>
+<div class="card" style="margin-top:16px"><h2>Agregar un feed</h2>
+<form method="post" action="/feeds" style="margin-top:10px"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<label>Dirección del feed RSS</label><input name="url" type="text" inputmode="url" autocomplete="off" required maxlength="600" placeholder="https://feeds.soundcloud.com/users/soundcloud:users:123456/sounds.rss">
+<div class="grid g2"><div><label>Tipo de obra</label><select name="type"><% Object.entries(TYPES).forEach(([k,t]) => { %><option value="<%= k %>"><%= t[0] %></option><% }) %></select></div>
+<div><label>Tu rol en estas obras</label><input name="author_role" list="roles" maxlength="80" value="<%= myRole %>" placeholder="Ej.: Cantautor"><%- include('_roles') %></div></div>
+<label class="check" style="margin:14px 0 0"><input type="checkbox" name="declara" value="1" required><span style="font-weight:400;line-height:1.5"><b>Declaro que soy autor o titular de todo lo que publica este feed</b>, o que cuento con autorización de quien lo es. Entiendo que cada archivo se registra a mi nombre con esta declaración.</span></label>
+<button class="btn" style="margin-top:14px">Agregar feed</button></form>
+<p class="mut sm" style="margin-top:12px">Cómo funciona: leemos el feed cada cierto tiempo. Cada archivo nuevo se descarga una sola vez para calcular su huella digital y se registra; <b>el archivo no se guarda</b> (solo hasta <%= maxMb %> MB por archivo). Cuenta contra el límite de registros de tu mes (<%= plan.registros_mes === null ? 'ilimitados' : plan.registros_mes %>). Para SoundCloud, busca la opción de RSS en los ajustes de tu cuenta; no todas las cuentas la tienen. Hasta <%= max %> feeds.</p></div>
+<% if (feeds.length) { %><div class="card"><h2>Tus feeds</h2><div class="tw"><table><tr><th>Feed</th><th>Registrados</th><th>Estado</th><th></th></tr>
+<% feeds.forEach(f => { %><tr><td><b><%= f.title || 'Feed' %></b><br><span class="mut sm" style="word-break:break-all"><%= f.url %></span></td><td><%= f.ok %><% if (f.pend) { %> <span class="mut">(+<%= f.pend %> pendientes)</span><% } %><% if (f.err) { %> <span class="chip am"><%= f.err %> con error</span><% } %></td>
+<td class="sm"><%= f.last_status || '—' %><br><span class="mut"><%= f.last_check ? fmtDateTime(f.last_check) : 'Aún no revisado' %></span></td>
+<td style="text-align:right"><form method="post" action="/feeds/<%= f.id %>/borrar"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn g s">Quitar</button></form></td></tr><% }) %></table></div>
+<p class="mut sm" style="margin-top:10px">Quitar un feed no borra los registros ya hechos.</p></div><% } %>
+<% } %></div><%- include('_foot') %>

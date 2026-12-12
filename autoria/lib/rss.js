@@ -1,0 +1,107 @@
+// Registro automático desde un feed RSS (SoundCloud, podcasts...): cada audio nuevo del feed se descarga UNA vez para calcular su huella
+// SHA-256 y se registra a nombre del usuario. El archivo no se guarda. Es una función de plan (columna plans.rss).
+const crypto = require('crypto');
+const db = require('./db');
+const net = require('./safenet');
+const { planFor } = require('./plans');
+const { createRegistration } = require('./register');
+const { DECL_VER } = require('./util');
+const MAX_MB = Number(process.env.RSS_MAX_MB || 250);          // tope por archivo
+const PER_TICK = Number(process.env.RSS_PER_TICK || 6);        // archivos por pasada (cuida CPU y ancho de banda)
+const FEEDS_MAX = 5, ITEMS_MAX = 300;
+const sha1 = (s) => crypto.createHash('sha1').update(String(s)).digest('hex');
+const txt = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+const tag = (x, n) => { const m = x.match(new RegExp('<' + n + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + n + '>', 'i')); return m ? m[1] : ''; };
+
+// Lee un feed: { title, items: [{ guid, title, desc, media }] }. Solo cuentan los elementos con archivo adjunto (enclosure).
+function parseFeed(xml) {
+  const head = xml.split(/<item[\s>]/i)[0]; const title = txt(tag(head, 'title')).slice(0, 200);
+  const items = [];
+  for (const m of xml.matchAll(/<item[\s>][\s\S]*?<\/item>/gi)) {
+    const it = m[0]; const enc = it.match(/<enclosure\b[^>]*>/i); if (!enc) continue;
+    const url = (enc[0].match(/\burl\s*=\s*["']([^"']+)["']/i) || [])[1]; if (!url) continue;
+    const type = (enc[0].match(/\btype\s*=\s*["']([^"']+)["']/i) || [])[1] || '';
+    if (type && !/^(audio|video)\//i.test(type)) continue;
+    const media = txt(url).replace(/&amp;/g, '&');
+    items.push({ guid: txt(tag(it, 'guid')) || media, title: txt(tag(it, 'title')).slice(0, 300) || 'Sin título', desc: txt(tag(it, 'description') || tag(it, 'itunes:summary')).slice(0, 2000), media });
+    if (items.length >= ITEMS_MAX) break;
+  }
+  return { title, items };
+}
+async function readFeed(url) {
+  const r = await net.fetchText(url, 3e6);
+  if (!/<(rss|feed)\b/i.test(r.text)) throw new Error('Esa dirección no es un feed RSS.');
+  return parseFeed(r.text);
+}
+// Guarda los elementos nuevos como pendientes
+async function queueItems(feedId, items) {
+  let nuevos = 0;
+  for (const it of items) {
+    const [r] = await db.query('INSERT IGNORE INTO rss_items (feed_id,guid_hash,title,media_url,descr) VALUES (?,?,?,?,?)', [feedId, sha1(it.guid), it.title, it.media.slice(0, 900), it.desc || null]);
+    nuevos += r.affectedRows;
+  }
+  return nuevos;
+}
+async function addFeed(userId, { url, type, role, ctx }) {
+  const plan = await planFor(userId);
+  if (!plan.rss) throw new Error('El registro desde RSS está incluido desde el plan Pro.');
+  if (!net.validUrl(url)) throw new Error('Escribe una dirección http o https válida.');
+  const [[c]] = await db.query('SELECT COUNT(*) n FROM rss_feeds WHERE user_id=?', [userId]);
+  if (c.n >= FEEDS_MAX) throw new Error(`Puedes tener hasta ${FEEDS_MAX} feeds.`);
+  const [[dup]] = await db.query('SELECT id FROM rss_feeds WHERE user_id=? AND url=?', [userId, url]); if (dup) throw new Error('Ya agregaste ese feed.');
+  let feed; try { feed = await readFeed(url); } catch (e) { throw new Error('No pudimos leer el feed: ' + e.message); }
+  if (!feed.items.length) throw new Error('El feed no tiene archivos de audio o video adjuntos.');
+  const [r] = await db.query('INSERT INTO rss_feeds (user_id,url,title,work_type,author_role,decl_ver,decl_ip,last_status) VALUES (?,?,?,?,?,?,?,?)',
+    [userId, url.slice(0, 600), feed.title || null, type, String(role || '').slice(0, 80) || null, DECL_VER, String(ctx.ip || '').slice(0, 45), 'En cola: se empieza a registrar en unos minutos']);
+  const n = await queueItems(r.insertId, feed.items);
+  return { id: r.insertId, found: feed.items.length, queued: n, title: feed.title };
+}
+// Descarga un archivo del feed calculando su huella al vuelo (no se guarda nada en disco)
+async function hashMedia(url) {
+  const h = crypto.createHash('sha256'); const r = await net.fetchStream(url, { maxBytes: MAX_MB * 1048576, timeoutMs: 10 * 60e3, onData: (c) => h.update(c) });
+  return { hash: h.digest('hex'), size: r.bytes, mime: r.type };
+}
+const fileName = (it, mime) => { let n = ''; try { n = decodeURIComponent(new URL(it.media_url).pathname.split('/').pop() || ''); } catch { /* sin nombre */ } if (!/\.[a-z0-9]{2,4}$/i.test(n)) n = (it.title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 80) || 'obra') + (/mpeg|mp3/.test(mime) ? '.mp3' : /mp4|m4a|aac/.test(mime) ? '.m4a' : /ogg/.test(mime) ? '.ogg' : /wav/.test(mime) ? '.wav' : ''); return n.slice(0, 255); };
+
+// Procesa un elemento pendiente. Devuelve 'ok' | 'cupo' | 'error' | 'omitido'
+async function processItem(feed, it, plan) {
+  const [[u]] = await db.query("SELECT COUNT(*) n FROM registrations WHERE user_id=? AND registered_at >= DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01')", [feed.user_id]);
+  if (plan.registros_mes !== null && u.n >= plan.registros_mes) return 'cupo';
+  try {
+    const f = await hashMedia(it.media_url);
+    const [[dup]] = await db.query('SELECT 1 x FROM registrations WHERE user_id=? AND file_hash=? LIMIT 1', [feed.user_id, f.hash]);
+    if (dup) { await db.query("UPDATE rss_items SET status='omitido', detail='Ese archivo ya estaba registrado' WHERE id=?", [it.id]); return 'omitido'; }
+    const { workId } = await createRegistration({ uid: feed.user_id, fileHash: f.hash, ctx: { ip: feed.decl_ip, ua: 'importacion-rss', declVer: feed.decl_ver },
+      file: { filename: fileName(it, f.mime), mime: f.mime, size: f.size, stored: null },
+      work: { title: it.title, type: feed.work_type, description: it.descr, authorRole: feed.author_role } });
+    await db.query("UPDATE rss_items SET status='registrado', work_id=?, detail=NULL WHERE id=?", [workId, it.id]);
+    return 'ok';
+  } catch (e) {
+    const tries = it.tries + 1;
+    await db.query('UPDATE rss_items SET tries=?, status=?, detail=? WHERE id=?', [tries, tries >= 3 ? 'error' : 'pendiente', String(e.message).slice(0, 190), it.id]);
+    return 'error';
+  }
+}
+// Una pasada: refresca los feeds que toca y procesa pendientes (máximo PER_TICK archivos en total)
+async function tick() {
+  let left = PER_TICK;
+  const [feeds] = await db.query('SELECT * FROM rss_feeds WHERE active=1 AND (last_check IS NULL OR last_check < UTC_TIMESTAMP() - INTERVAL 25 MINUTE) ORDER BY last_check IS NULL DESC, last_check LIMIT 20');
+  for (const feed of feeds) {
+    if (left <= 0) break;
+    const plan = await planFor(feed.user_id);
+    if (!plan.rss) { await db.query("UPDATE rss_feeds SET last_check=UTC_TIMESTAMP(), last_status='Tu plan actual no incluye RSS' WHERE id=?", [feed.id]); continue; }
+    try { const f = await readFeed(feed.url); await queueItems(feed.id, f.items); } catch (e) { await db.query('UPDATE rss_feeds SET last_check=UTC_TIMESTAMP(), last_status=? WHERE id=?', ['No se pudo leer: ' + String(e.message).slice(0, 150), feed.id]); continue; }
+    let ok = 0, cupo = false;
+    const [pend] = await db.query("SELECT * FROM rss_items WHERE feed_id=? AND status='pendiente' ORDER BY id LIMIT ?", [feed.id, left]);
+    for (const it of pend) { const r = await processItem(feed, it, plan); if (r === 'cupo') { cupo = true; break; } left--; if (r === 'ok') ok++; }
+    const [[p]] = await db.query("SELECT COUNT(*) n FROM rss_items WHERE feed_id=? AND status='pendiente'", [feed.id]);
+    await db.query('UPDATE rss_feeds SET last_check=UTC_TIMESTAMP(), last_status=? WHERE id=?', [cupo ? `Pausado: llegaste al límite mensual de registros (${p.n} pendientes)` : p.n ? `${ok} registrados, ${p.n} pendientes` : ok ? `${ok} registrados` : 'Al día', feed.id]);
+  }
+}
+let running = false;
+async function run() { if (running) return; running = true; try { await tick(); } catch (e) { console.error('rss', e.message); } finally { running = false; } }
+function start() {
+  if (process.env.RSS_SYNC === 'off') return;
+  setTimeout(run, 90e3); setInterval(run, 10 * 60e3).unref();
+}
+module.exports = { parseFeed, readFeed, addFeed, tick, run, start, FEEDS_MAX, MAX_MB };

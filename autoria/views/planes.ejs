@@ -14,6 +14,7 @@ const rows = [
  ['Tamaño máximo por copia', p => p.max_file_mb ? fmtBytes(p.max_file_mb * 1048576) : no],
  ['Capturas de páginas web al mes', p => p.captura_mes ? p.captura_mes : no],
  ['Registro de varios archivos a la vez', p => p.lote ? yes : no],
+ ['Registro automático desde RSS (SoundCloud, podcasts)', p => p.rss ? yes : no],
  ['Coautores y porcentajes', p => p.coautores ? yes : no],
  ['Licencias por obra', p => p.licencias ? yes : no],
  ['Acceso por API', p => p.api ? yes : no],

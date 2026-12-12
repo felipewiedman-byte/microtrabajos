@@ -1,0 +1,83 @@
+// Registro automático desde RSS: solo planes que lo incluyen, descarga y huella reales, sin duplicados, respeta el cupo y bloquea la red interna
+process.env.SESSION_SECRET = 'test'; process.env.R2_ACCOUNT_ID = 'a'; process.env.R2_BUCKET = 'b';
+process.env.R2_ACCESS_KEY_ID = 'k'; process.env.R2_SECRET_ACCESS_KEY = 's'; process.env.BASE_URL = 'http://localhost'; process.env.RSS_SYNC = 'off';
+const assert = require('assert'); const crypto = require('crypto'); const http = require('http');
+const db = require('../lib/db'); const rss = require('../lib/rss'); const net = require('../lib/safenet');
+const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+(async () => {
+  // Servidor local con un feed y tres archivos (uno enorme para probar el tope)
+  const files = { '/a.mp3': Buffer.from('audio uno ' + 'x'.repeat(5000)), '/b.mp3': Buffer.from('audio dos ' + 'y'.repeat(7000)), '/c.mp3': Buffer.from('audio tres') };
+  let hits = 0; let extra = false;
+  const srv = http.createServer((req, res) => {
+    if (req.url === '/feed.xml') {
+      const items = Object.keys(files).concat(extra ? ['/d.mp3'] : []).map((p, i) => `<item><title>Tema ${i + 1}</title><guid>g${i + 1}</guid><description><![CDATA[<p>Letra ${i + 1}</p>]]></description><enclosure url="http://127.0.0.1:${srv.address().port}${p}" type="audio/mpeg" length="1"/></item>`).join('');
+      res.setHeader('content-type', 'application/rss+xml'); return res.end(`<rss><channel><title>Canal de prueba</title>${items}</channel></rss>`);
+    }
+    if (req.url === '/redir') { res.writeHead(302, { location: '/a.mp3' }); return res.end(); }
+    if (req.url === '/d.mp3') { files['/d.mp3'] = Buffer.from('audio cuatro'); }
+    const f = files[req.url]; if (!f) { res.statusCode = 404; return res.end(); } hits++; res.setHeader('content-type', 'audio/mpeg'); res.end(f);
+  }).listen(0); const base = 'http://127.0.0.1:' + srv.address().port;
+  const mk = async (planId) => { const email = `rss${Date.now()}${Math.random().toString(36).slice(2, 6)}@ex.co`; const [r] = await db.query("INSERT INTO users (email,name,password_hash,plan_id,plan_until) VALUES (?,?,?,?,DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY))", [email, 'Rss Test', 'x', planId]); return r.insertId; };
+  await db.query("UPDATE plans SET rss=0 WHERE id IN ('gratis','creador')"); await db.query("UPDATE plans SET rss=1, registros_mes=150 WHERE id IN ('pro','estudio')");
+
+  // 1) La red interna se bloquea (sin el permiso de pruebas)
+  delete process.env.RSS_ALLOW_PRIVATE;
+  await assert.rejects(net.fetchText('http://127.0.0.1:9/x'), /no válida|no permitida/);
+  await assert.rejects(net.fetchText('http://localhost/x'), /no permitida/);
+  assert.strictEqual(net.validUrl('http://169.254.169.254/latest'), null);
+  console.log('✔ SSRF: la red interna y los metadatos de la nube no se pueden pedir');
+  process.env.RSS_ALLOW_PRIVATE = '1';
+
+  // 2) Un plan sin RSS no puede agregar feeds
+  const free = await mk('creador');
+  await assert.rejects(rss.addFeed(free, { url: base + '/feed.xml', type: 'musica', ctx: { ip: '1.1.1.1' } }), /plan Pro/);
+  console.log('✔ plan sin RSS: rechazado');
+
+  // 3) Plan Pro: agrega el feed, se registran los 3 archivos con su huella real
+  const uid = await mk('pro');
+  await assert.rejects(rss.addFeed(uid, { url: base + '/nada', type: 'musica', ctx: { ip: '1.1.1.1' } }), /No pudimos leer/);
+  const f = await rss.addFeed(uid, { url: base + '/feed.xml', type: 'musica', role: 'Cantautor', ctx: { ip: '9.9.9.9' } });
+  assert.strictEqual(f.found, 3); assert.strictEqual(f.queued, 3);
+  await assert.rejects(rss.addFeed(uid, { url: base + '/feed.xml', type: 'musica', ctx: { ip: '1' } }), /Ya agregaste/);
+  await rss.tick();
+  const [regs] = await db.query('SELECT r.file_hash, r.decl_ver, r.decl_ip, w.title, w.author_role, w.description, w.type FROM registrations r JOIN works w ON w.id=r.work_id WHERE r.user_id=? ORDER BY r.id', [uid]);
+  assert.strictEqual(regs.length, 3, 'tres registros');
+  assert.deepStrictEqual(regs.map((r) => r.file_hash).sort(), Object.values(files).map(sha).sort(), 'huellas = SHA-256 reales de los archivos');
+  assert.ok(regs.every((r) => r.decl_ver && r.decl_ip === '9.9.9.9' && r.author_role === 'Cantautor' && r.type === 'musica'), 'declaración, IP y rol guardados');
+  assert.ok(regs[0].description.includes('Letra 1') && !regs[0].description.includes('<p>'), 'descripción sin HTML');
+  console.log('✔ plan Pro: 3 archivos descargados, huellas reales, declaración guardada');
+
+  // 4) Segunda pasada: no duplica ni vuelve a descargar
+  await db.query('UPDATE rss_feeds SET last_check=NULL'); const h0 = hits; await rss.tick();
+  assert.strictEqual(hits, h0, 'no vuelve a descargar lo ya registrado');
+  const [[n]] = await db.query('SELECT COUNT(*) n FROM registrations WHERE user_id=?', [uid]); assert.strictEqual(n.n, 3);
+  console.log('✔ segunda pasada: sin duplicados ni descargas repetidas');
+
+  // 5) Un archivo nuevo en el feed se registra solo
+  extra = true; files['/d.mp3'] = Buffer.from('audio cuatro'); await db.query('UPDATE rss_feeds SET last_check=NULL'); await rss.tick();
+  const [[n2]] = await db.query('SELECT COUNT(*) n FROM registrations WHERE user_id=?', [uid]); assert.strictEqual(n2.n, 4);
+  console.log('✔ episodio nuevo: registrado automáticamente');
+
+  // 6) El cupo mensual se respeta y lo pendiente queda esperando
+  const uid2 = await mk('pro');
+  await db.query("UPDATE plans SET registros_mes=2 WHERE id='pro'");
+  await rss.addFeed(uid2, { url: base + '/feed.xml', type: 'musica', ctx: { ip: '2.2.2.2' } }); await db.query('UPDATE rss_feeds SET last_check=NULL WHERE user_id=?', [uid2]); await rss.tick();
+  const [[n3]] = await db.query('SELECT COUNT(*) n FROM registrations WHERE user_id=?', [uid2]); assert.strictEqual(n3.n, 2, 'solo 2 por el cupo');
+  const [[pd]] = await db.query("SELECT COUNT(*) n FROM rss_items i JOIN rss_feeds f ON f.id=i.feed_id WHERE f.user_id=? AND i.status='pendiente'", [uid2]); assert.ok(pd.n >= 1, 'el resto queda pendiente');
+  const [[st]] = await db.query('SELECT last_status FROM rss_feeds WHERE user_id=?', [uid2]); assert.ok(/límite mensual/.test(st.last_status), st.last_status);
+  await db.query("UPDATE plans SET registros_mes=150 WHERE id='pro'");
+  console.log('✔ cupo mensual respetado; lo demás queda pendiente');
+
+  // 7) Si el usuario baja de plan, el feed se pausa y no registra
+  const uid3 = await mk('pro'); await rss.addFeed(uid3, { url: base + '/feed.xml', type: 'musica', ctx: { ip: '3.3.3.3' } });
+  await db.query("UPDATE users SET plan_id='creador' WHERE id=?", [uid3]); await db.query('UPDATE rss_feeds SET last_check=NULL WHERE user_id=?', [uid3]); await rss.tick();
+  const [[n4]] = await db.query('SELECT COUNT(*) n FROM registrations WHERE user_id=?', [uid3]); assert.strictEqual(n4.n, 0);
+  console.log('✔ plan sin RSS: el feed se pausa');
+
+  // 8) Tope de tamaño y redirecciones
+  const big = await net.fetchStream(base + '/redir', { onData: () => {} }); assert.strictEqual(big.bytes, files['/a.mp3'].length, 'sigue redirecciones');
+  await assert.rejects(net.fetchStream(base + '/b.mp3', { maxBytes: 100, onData: () => {} }), /demasiado grande/);
+  console.log('✔ redirecciones y tope de tamaño');
+
+  srv.close(); console.log('\nTODO OK (rss)'); process.exit(0);
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -16,5 +16,5 @@
 <div><%- ck %><%= p.storage_mb ? fmtBytes(p.storage_mb * 1048576) + ' de copias cifradas' : 'Solo huella (tú guardas el original)' %></div>
 <% if (p.max_file_mb) { %><div><%- ck %>Archivos de hasta <%= fmtBytes(p.max_file_mb * 1048576) %></div><% } %>
 <% if (p.captura_mes) { %><div><%- ck %><%= p.captura_mes %> capturas web al mes</div><% } %>
-<% if (p.lote) { %><div><%- ck %>Registro por lote</div><% } %>
+<% if (p.lote) { %><div><%- ck %>Registro por lote</div><% } %><% if (p.rss) { %><div><%- ck %>Registro automático desde RSS</div><% } %>
 <% if (p.coautores) { %><div><%- ck %>Coautores y porcentajes</div><% } %><% if (p.licencias) { %><div><%- ck %>Licencias por obra</div><% } %><% if (p.api) { %><div><%- ck %>Acceso por API</div><% } %></div></div>
