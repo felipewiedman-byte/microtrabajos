@@ -59,7 +59,7 @@ router.get('/v/:code', wrap(async (req, res) => {
   const c = await loadCert(req.params.code);
   if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
   const qr = await QRCode.toDataURL(`${res.locals.BASE_URL}/v/${c.r.code}`, { margin: 1, width: 180 });
-  res.render('certificate', { ...c, qr, title: 'Certificado ' + c.r.code });
+  res.render('certificate', { ...c, qr, embed: req.query.embed === '1', title: 'Certificado ' + c.r.code });
 }));
 
 router.get('/v/:code/pdf', wrap(async (req, res) => {
