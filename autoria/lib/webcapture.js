@@ -21,7 +21,15 @@ async function assertPublic(urlStr) {
   return u;
 }
 
-async function capture(urlStr) {
+// Una captura a la vez (cada Chromium usa cientos de MB): las demás esperan su turno, con un máximo de 3 en cola
+let turno = Promise.resolve(); let enCola = 0;
+function capture(urlStr) {
+  if (enCola >= 3) return Promise.reject(new Error('Hay muchas capturas en curso. Inténtalo en un minuto.'));
+  enCola++;
+  const r = turno.then(() => hacer(urlStr)); turno = r.catch(() => {}).then(() => { enCola--; });
+  return r;
+}
+async function hacer(urlStr) {
   if (!pw) throw new Error('La captura de páginas no está instalada en este servidor.');
   const u = await assertPublic(urlStr);
   const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
