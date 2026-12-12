@@ -150,3 +150,5 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 .inf article{display:grid;gap:16px}.inf section{margin:0;padding:28px}.inf section h2{margin-bottom:12px}.inf section p{color:#cfcfcf;line-height:1.75;margin-top:10px;font-size:16px}
 .inf ul{list-style:none;padding:0;margin-top:14px;display:grid;gap:10px}.inf li{display:flex;gap:10px;align-items:flex-start;color:#e0e0e0;line-height:1.6}.inf li svg{color:var(--ac);flex:none;margin-top:3px;width:16px;height:16px}
 @media(max-width:900px){.inf{grid-template-columns:1fr}.inf aside{display:none}}
+.pgs .sec{padding:44px 40px}.pgs .sec h2.big{font-size:30px}.pgs .sec .sub{margin:8px auto 24px;font-size:16px}.pgs .cta{padding:44px 24px}
+@media(max-width:900px){.pgs .sec{padding:32px 18px}}

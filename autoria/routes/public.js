@@ -105,8 +105,12 @@ const PAGS = require('../lib/paginas');
 ['como-funciona', 'seguridad'].forEach((k) => router.get('/' + k, (req, res) => res.render('info', { pg: PAGS[k], slug: k, title: PAGS[k].title })));
 router.get('/ayuda', wrap(async (req, res) => res.render('ayuda', { title: 'Centro de ayuda' })));
 router.get('/api-docs', (req, res) => res.render('apidocs', { title: 'API' }));
-router.get('/terminos', (req, res) => res.render('texto', { title: 'Términos de uso', body: res.locals.S.terms_text }));
-router.get('/privacidad', (req, res) => res.render('texto', { title: 'Política de privacidad', body: res.locals.S.privacy_text }));
+const legal = (k, field, ph) => router.get('/' + (k === 'terminos' ? 'terminos' : 'privacidad'), (req, res) => {
+  const t = res.locals.S[field] || '';
+  if (t && !t.includes('pendiente') && !t.includes('pendientes')) return res.render('texto', { title: PAGS[k].title, body: t });
+  res.render('info', { pg: PAGS[k], slug: k, title: PAGS[k].title });
+});
+legal('terminos', 'terms_text'); legal('privacidad', 'privacy_text');
 router.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /panel\nSitemap: ${res.locals.BASE_URL}/sitemap.xml\n`));
 router.get('/sitemap.xml', (req, res) => {
   const u = ['', '/planes', '/ejemplo', '/api-docs', '/como-funciona', '/seguridad', '/ayuda', ...Object.keys(SOL).map((k) => '/para/' + k), '/terminos', '/privacidad'].map((p) => `<url><loc>${res.locals.BASE_URL}${p}</loc></url>`).join('');
