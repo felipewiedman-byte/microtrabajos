@@ -269,3 +269,16 @@ details.ed summary::-webkit-details-marker{display:none}
 .foot .fbar{max-width:1180px;margin:30px auto 0;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:24px;font-size:12px;color:var(--mut)}
 .foot .fnote{text-align:right;max-width:760px}.foot .fb .logo{color:#fff}
 @media(max-width:900px){.foot{padding:34px 20px 20px}.foot .fg{grid-template-columns:1fr 1fr;gap:26px}.foot .fb{grid-column:1/-1}.foot .fbar{flex-direction:column;gap:8px}.foot .fnote{text-align:left}}
+
+.sv{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-items:stretch}
+.sv .c{background:#1a1a1a;border-radius:6px;padding:28px;display:flex;flex-direction:column;position:relative}
+.sv .k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ac)}
+.sv h3{font-size:22px;margin:12px 0 10px;letter-spacing:-.02em}
+.sv p{color:var(--mut);font-size:14.5px;line-height:1.55;margin:0 0 16px}
+.sv ul{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:9px;font-size:14px;color:#d8d8d8}
+.sv li{display:flex;gap:10px;align-items:flex-start}.sv li svg{flex:none;margin-top:3px;color:var(--ac)}
+.sv .ft{margin-top:auto;border-top:1px solid #2a2a2a;padding-top:18px}
+.sv .pr{font-size:13px;color:var(--mut);margin-bottom:14px}.sv .pr b{color:#fff;font-size:15px}
+.sv .btn{width:100%}.sv .badge{position:absolute;top:0;right:22px;background:var(--ac);color:#000;font-size:11px;font-weight:800;letter-spacing:.06em;padding:5px 10px;border-radius:0 0 6px 6px}
+.sv .badge.n{background:#2c2c2c;color:#cfcfcf}.sv .off{opacity:.8}.sv .off .k{color:#8a8a8a}.sv .off li svg{color:#8a8a8a}.sv .btn.dis{background:#2c2c2c;color:#8a8a8a;border:0;cursor:default}
+@media(max-width:900px){.sv{grid-template-columns:1fr}.sv .c{padding:22px}}
