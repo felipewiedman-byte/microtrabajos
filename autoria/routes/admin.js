@@ -20,6 +20,7 @@ const FIELDS = {
   seo: [['seo_title', 'Título SEO (≈60 caracteres)', 'text'], ['seo_description', 'Descripción SEO (≈155 caracteres)', 'textarea'], ['seo_keywords', 'Palabras clave (separadas por coma)', 'text'], ['seo_image', 'Imagen al compartir (1200×630)', 'image']],
   pagos: [['mp_enabled', 'Activar Mercado Pago', 'bool'], ['mp_public_key', 'Mercado Pago · Public Key', 'text'], ['mp_access_token', 'Mercado Pago · Access Token', 'secret'],
     ['paypal_enabled', 'Activar PayPal', 'bool'], ['paypal_mode', 'PayPal · Modo', 'mode'], ['paypal_client_id', 'PayPal · Client ID', 'text'], ['paypal_secret', 'PayPal · Secret', 'secret']],
+  correo: [['smtp_host', 'Servidor SMTP', 'text', 'Brevo: smtp-relay.brevo.com'], ['smtp_port', 'Puerto', 'text', '587'], ['smtp_user', 'Usuario (login SMTP)', 'text', 'El "Login" que muestra Brevo, no la clave'], ['smtp_pass', 'Clave SMTP', 'secret'], ['mail_from', 'Remitente', 'text', 'Ejemplo: Autoría <no-responder@wiedmanrecords.com>']],
   google: [['google_enabled', 'Activar acceso con Google', 'bool'], ['google_client_id', 'Google · ID de cliente', 'text'], ['google_client_secret', 'Google · Secreto de cliente', 'secret']],
 };
 
@@ -82,11 +83,16 @@ router.post('/planes/:id', wrap(async (req, res) => {
   await audit(req, 'admin_plan', req.params.id); res.redirect('/admin/planes');
 }));
 
+router.post('/correo/prueba', wrap(async (req, res) => {
+  const mail = require('../lib/mail'); const [[u]] = await db.query('SELECT email FROM users WHERE id=?', [req.session.user.id]);
+  const S = settings.pub(await settings.all()); const ok = await mail.send(S, u.email, 'Prueba de correo', 'Correo de prueba', '<p>Si lees esto, el envío de correos de tu sitio funciona.</p>');
+  res.redirect('/admin/ajustes/correo?prueba=' + (ok ? 'ok' : 'error') + (ok ? '' : '&m=' + encodeURIComponent(mail.lastError() || 'Faltan datos')));
+}));
 router.get('/ajustes/:sec?', wrap(async (req, res) => {
   const sec = FIELDS[req.params.sec] ? req.params.sec : 'marca';
   const S = await settings.all();
   const fields = FIELDS[sec].map(([k, label, type, help]) => ({ k, label, type, help, value: type === 'secret' ? '' : S[k], hasSecret: type === 'secret' && !!S[k] }));
-  res.render('admin/ajustes', { sec, fields, saved: req.query.ok, adm: 'aj-' + sec, title: 'Ajustes', mediaUrl: settings.mediaUrl, base: res.locals.BASE_URL });
+  res.render('admin/ajustes', { sec, fields, saved: req.query.ok, prueba: req.query.prueba, pm: req.query.m, adm: 'aj-' + sec, title: 'Ajustes', mediaUrl: settings.mediaUrl, base: res.locals.BASE_URL });
 }));
 router.post('/ajustes/:sec', wrap(async (req, res) => {
   const sec = FIELDS[req.params.sec]; if (!sec) return res.sendStatus(404);

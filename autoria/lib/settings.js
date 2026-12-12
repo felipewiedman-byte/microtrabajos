@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const db = require('./db');
 
-const SECRET = new Set(['mp_access_token', 'paypal_secret', 'google_client_secret', 'sign_key']);
+const SECRET = new Set(['mp_access_token', 'paypal_secret', 'google_client_secret', 'sign_key', 'smtp_pass']);
 const DEFAULTS = {
   site_name: 'Autoría', tagline: 'Obras · Archivos · Evidencias digitales', accent: '#1db954', logo: '', favicon: '', cert_logo: '', cert_bg: '', support_email: '',
   hero_title: 'Tu obra tiene dueño. Ahora también tiene prueba.',
@@ -14,6 +14,7 @@ const DEFAULTS = {
   seo_title: 'Autoría · Registra tu obra y demuestra tu autoría', seo_description: 'Registra música, letras, libros, logos y diseños con sello de fecha verificable y certificado en PDF.',
   seo_keywords: 'registro de obras, derechos de autor, prueba de autoría, sello de fecha', seo_image: '',
   mp_enabled: '0', mp_public_key: '', mp_access_token: '',
+  smtp_host: '', smtp_port: '587', smtp_user: '', smtp_pass: '', mail_from: '',
   google_enabled: '0', google_client_id: '', google_client_secret: '',
   sign_key: '', sign_pub: '',
   paypal_enabled: '0', paypal_mode: 'sandbox', paypal_client_id: '', paypal_secret: '',
@@ -47,7 +48,7 @@ async function set(k, v) {
   cache = null;
 }
 // Lo que pueden ver las páginas públicas: nunca claves de pago
-const pub = (s) => Object.fromEntries(Object.entries(s).filter(([k]) => !/^(mp_|paypal_|sign_)/.test(k) || k.endsWith('_enabled')));
+const pub = (s) => Object.fromEntries(Object.entries(s).filter(([k]) => !/^(mp_|paypal_|sign_|smtp_)/.test(k) || k.endsWith('_enabled')));
 const mediaUrl = (v) => (!v ? '' : v.startsWith('media:') ? '/media/' + v.slice(6) : v);
 
 module.exports = { all, set, pub, mediaUrl, DEFAULTS, SECRET };
