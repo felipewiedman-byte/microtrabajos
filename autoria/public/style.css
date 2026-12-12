@@ -243,3 +243,4 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 .faq summary::after{content:"+";color:var(--ac);font-size:20px;line-height:1;flex:none}
 .faq details[open] summary::after{content:"\2212"}
 .faq details p{margin:0 0 16px;color:#b8b8b8;line-height:1.65;font-size:14px}
+details.ed summary::-webkit-details-marker{display:none}
