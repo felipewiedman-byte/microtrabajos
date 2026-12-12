@@ -43,10 +43,10 @@ router.post('/pagar/:plan/paypal', need, wrap(async (req, res) => {
 router.get('/pago/paypal/ok', need, wrap(async (req, res) => {
   const S = await settings.all(); const order = String(req.query.token || '');
   const [[p]] = await db.query("SELECT * FROM payments WHERE provider='paypal' AND provider_ref=? AND user_id=?", [order, req.session.user.id]);
-  if (!p) { req.session.pago = 'error'; return res.redirect('/pago/resultado'); }
+  if (!p) { req.session.pago = 'error'; return res.redirect('/pago/resultado?p=1'); }
   let estado = 'pendiente';
   try { estado = await ppFinish(S, p); } catch (e) { console.error('paypal', e.message); }   // si falla, el worker lo recupera
-  req.session.pago = estado; res.redirect('/pago/resultado');
+  req.session.pago = estado; res.redirect('/pago/resultado?p=1');
 }));
 
 // Mercado Pago avisa aquí; se responde 200 solo si se pudo procesar (si falla, Mercado Pago reintenta)
@@ -68,7 +68,7 @@ router.get('/pago/resultado', wrap(async (req, res) => {
     pendiente: ['Estamos confirmando tu pago', 'Apenas el proveedor lo confirme, tu plan se activará solo. Revisa "Mi cuenta" en unos minutos.'],
     cancelado: ['Pago cancelado', 'No se hizo ningún cobro.'], error: ['No se pudo completar el pago', 'Intenta de nuevo o usa otro medio de pago.'],
   }[estado] || ['Pago', ''];
-  res.render('msg', { title: msg[0], text: msg[1], link: ['/cuenta', 'Ir a mi cuenta'] });
+  res.render('msg', { title: msg[0], text: msg[1], link: ['/cuenta', 'Ir a mi cuenta'], pagoEstado: estado });
 }));
 
 module.exports = router;

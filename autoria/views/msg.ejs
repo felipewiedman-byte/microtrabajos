@@ -1,2 +1,2 @@
-<%- include('_head') %><div class="wrap narrow"><div class="card"><h1><%= title %></h1><p class="mut" style="margin:10px 0 16px"><%= text %></p>
+<%- include('_head') %><% if (locals.pagoEstado) { %><meta name="pago-estado" content="<%= pagoEstado %>"><% } %><div class="wrap narrow"><div class="card"><h1><%= title %></h1><p class="mut" style="margin:10px 0 16px"><%= text %></p>
 <% if (locals.link) { %><a class="btn" href="<%= link[0] %>"><%= link[1] %></a><% } else { %><a class="btn g" href="/">Volver al inicio</a><% } %></div></div><%- include('_foot') %>

@@ -10,7 +10,7 @@ async function mpPreference(s, { title, price, paymentId, baseUrl }) {
     body: JSON.stringify({
       items: [{ title, quantity: 1, unit_price: Number(price), currency_id: 'COP' }],
       external_reference: 'AUT-' + paymentId,   // prefijo propio: la cuenta de Mercado Pago puede compartirse con otros sitios
-      back_urls: { success: baseUrl + '/pago/resultado', failure: baseUrl + '/pago/resultado', pending: baseUrl + '/pago/resultado' },
+      back_urls: { success: baseUrl + '/pago/resultado?p=1', failure: baseUrl + '/pago/resultado?p=1', pending: baseUrl + '/pago/resultado?p=1' },
       ...(baseUrl.startsWith('https') ? { auto_return: 'approved', notification_url: baseUrl + '/webhooks/mercadopago' } : {}),
     }),
   });
@@ -44,7 +44,7 @@ async function ppOrder(s, { amountUsd, paymentId, baseUrl, title }) {
     body: JSON.stringify({
       intent: 'CAPTURE',
       purchase_units: [{ reference_id: String(paymentId), description: title, amount: { currency_code: 'USD', value: Number(amountUsd).toFixed(2) } }],
-      application_context: { return_url: baseUrl + '/pago/paypal/ok', cancel_url: baseUrl + '/pago/resultado?cancelado=1', user_action: 'PAY_NOW' },
+      application_context: { return_url: baseUrl + '/pago/paypal/ok', cancel_url: baseUrl + '/pago/resultado?cancelado=1&p=1', user_action: 'PAY_NOW' },
     }),
   });
   const j = await json(r); const link = (j.links || []).find((l) => l.rel === 'approve');
