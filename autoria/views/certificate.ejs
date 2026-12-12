@@ -20,6 +20,8 @@
 <tr><td>Huella (SHA-256)</td><td>|</td><td class="chs"><%= r.file_hash %></td></tr>
 <tr><td>ID de registro</td><td>|</td><td><b><%= r.code %></b></td></tr>
 <tr><td>Sello externo</td><td>|</td><td><%= r.anchor_text || 'Sello externo de ejemplo' %><% if (r.has_ots) { %><br><a class="csm noprint" href="/v/<%= r.code %>/ots">Descargar prueba OpenTimestamps (.ots)</a><% } %></td></tr>
+<tr><td>Sello de tiempo</td><td>|</td><td><% if (r.has_tsr) { %>Autoridad externa RFC 3161 (<%= r.tsa_name %>) · <%= fmtDateTime(r.tsa_time) %><br><a class="csm noprint" href="/v/<%= r.code %>/tsr">Descargar sello (.tsr)</a><% } else { %>En proceso<% } %></td></tr>
+<% if (r.decl_ver) { %><tr><td>Declaración</td><td>|</td><td>El titular declaró ser autor o contar con autorización al registrar.</td></tr><% } %>
 <% if (r.ai_text) { %><tr><td>Uso de IA</td><td>|</td><td><%= r.ai_text %></td></tr><% } %>
 <% if (license) { %><tr><td>Licencia</td><td>|</td><td><%= license %></td></tr><% } %>
 <tr><td>Integridad</td><td>|</td><td><b class="<%= integrity.ok ? 'cok' : 'cbad' %>"><%= integrity.ok ? 'Registro íntegro' : 'Registro alterado' %></b></td></tr></table>

@@ -22,7 +22,7 @@ function client(base) {
   await db.query("UPDATE users SET plan_id='pro', plan_until=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY) WHERE id=?", [me.id]);
 
   // IA + certificado
-  const r = await u.req('POST', '/registrar', { _csrf: t, title: 'Con IA', type: 'imagen', file_hash: sha('ia' + st), filename: 'a.png', size: 5, mime: 'image/png', ai_use: 'asistido', ai_note: 'fondo generado' });
+  const r = await u.req('POST', '/registrar', { _csrf: t, title: 'Con IA', type: 'imagen', file_hash: sha('ia' + st), filename: 'a.png', size: 5, mime: 'image/png', declara: '1', ai_use: 'asistido', ai_note: 'fondo generado' });
   const workId = r.headers.get('location').split('/').pop();
   const [[reg]] = await db.query('SELECT code FROM registrations WHERE work_id=?', [workId]);
   const cert = await (await u.req('GET', '/v/' + reg.code)).text();
@@ -30,8 +30,15 @@ function client(base) {
   assert.ok(cert.includes('En cola de sellado externo'), 'estado del sello');
   console.log('✔ declaración de IA en el certificado');
 
+  // la declaración de autoría es obligatoria y queda guardada con IP y versión del texto
+  assert.strictEqual((await u.req('POST', '/registrar', { _csrf: t, title: 'Sin declarar', type: 'imagen', file_hash: sha('sd' + st), filename: 'a.png', size: 5, mime: 'image/png' })).status, 400);
+  const [[dd]] = await db.query('SELECT decl_ver, decl_ip FROM registrations WHERE code=?', [reg.code]);
+  assert.ok(dd.decl_ver && dd.decl_ip, 'declaración guardada');
+  assert.ok(cert.includes('declaró ser autor'), 'declaración en certificado');
+  console.log('✔ declaración de autoría obligatoria y guardada');
+
   // versiones
-  assert.strictEqual((await u.req('POST', `/obras/${workId}/version`, { _csrf: t, file_hash: sha('v2' + st), filename: 'b.png', size: 6, mime: 'image/png' })).status, 302);
+  assert.strictEqual((await u.req('POST', `/obras/${workId}/version`, { _csrf: t, file_hash: sha('v2' + st), filename: 'b.png', size: 6, mime: 'image/png', declara: '1' })).status, 302);
   assert.strictEqual((await u.req('POST', `/obras/${workId}/version`, { _csrf: t, file_hash: sha('v2' + st), filename: 'b.png', size: 6 })).status, 400, 'versión repetida');
   const obra = await (await u.req('GET', '/obras/' + workId)).text();
   assert.ok((obra.match(/class="vn"/g) || []).length === 2 && obra.includes('Actual'), 'historial');

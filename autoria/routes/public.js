@@ -40,7 +40,7 @@ router.post('/verificar', wrap(async (req, res) => {
 
 async function loadCert(code) {
   const [[r]] = await db.query(
-    `SELECT r.id, r.code, r.work_id, r.file_id, r.user_id, r.file_hash, r.prev_hash, r.entry_hash, r.registered_at, r.anchor_status, r.anchor_ref, (r.ots IS NOT NULL) AS has_ots,
+    `SELECT r.id, r.code, r.work_id, r.file_id, r.user_id, r.file_hash, r.prev_hash, r.entry_hash, r.registered_at, r.anchor_status, r.anchor_ref, (r.ots IS NOT NULL) AS has_ots, (r.tsr IS NOT NULL) AS has_tsr, r.tsa_name, r.tsa_time, r.decl_ver,
            w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, u.name AS author, f.filename, f.size_bytes
        FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
        JOIN work_files f ON f.id=r.file_id WHERE r.code=?`, [String(code).toUpperCase()]);
@@ -74,6 +74,35 @@ router.get('/v/:code/ots', wrap(async (req, res) => {
   const [[r]] = await db.query('SELECT code, entry_hash, ots FROM registrations WHERE code=?', [String(req.params.code).toUpperCase()]);
   if (!r || !r.ots) return res.status(404).render('msg', { title: 'Aún no disponible', text: 'El sello externo de este registro todavía se está generando. Vuelve en unos minutos.' });
   res.set({ 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${r.code}.ots"` }).send(r.ots);
+}));
+
+// Sello de tiempo RFC 3161 (.tsr): se verifica con `openssl ts -verify -digest <entry_hash> -in archivo.tsr -CAfile <cadena de la TSA>`
+router.get('/v/:code/tsr', wrap(async (req, res) => {
+  const [[r]] = await db.query('SELECT code, tsr FROM registrations WHERE code=?', [String(req.params.code).toUpperCase()]);
+  if (!r || !r.tsr) return res.status(404).render('msg', { title: 'Aún no disponible', text: 'El sello de tiempo de este registro todavía se está generando. Vuelve en unos minutos.' });
+  res.set({ 'Content-Type': 'application/timestamp-reply', 'Content-Disposition': `attachment; filename="${r.code}.tsr"` }).send(r.tsr);
+}));
+
+// Paquete de evidencia (solo el titular): datos del registro, declaración y cómo verificar cada sello
+router.get('/v/:code/evidencia', wrap(async (req, res) => {
+  const c = await loadCert(req.params.code);
+  if (!c || !req.session.user || Number(req.session.user.id) !== Number(c.r.user_id)) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe ese registro en tu cuenta.' });
+  const r = c.r; const base = res.locals.BASE_URL;
+  const [[x]] = await db.query('SELECT decl_ip, decl_ua FROM registrations WHERE id=?', [r.id]);
+  const [log] = await db.query("SELECT action, detail, ip, created_at FROM audit_log WHERE user_id=? AND detail=? ORDER BY id", [r.user_id, r.code]);
+  const j = {
+    servicio: res.locals.S.site_name, generado_en: new Date().toISOString(), codigo: r.code, verificacion_publica: `${base}/v/${r.code}`,
+    obra: { titulo: r.title, tipo: r.type, archivo: r.filename, tamano_bytes: Number(r.size_bytes), sha256: r.file_hash },
+    titular: r.author, fecha_registro_utc: new Date(r.registered_at).toISOString(),
+    libro_encadenado: { hash_anterior: r.prev_hash, hash_registro: r.entry_hash, formula: 'SHA256(hash_anterior|sha256_archivo|id_usuario|fecha_registro_ISO)', integro: c.integrity.ok },
+    declaracion_autoria: r.decl_ver ? { version_texto: r.decl_ver, ip: x.decl_ip, navegador: x.decl_ua, fecha_utc: new Date(r.registered_at).toISOString() } : null,
+    sello_bitcoin: { estado: r.anchor_status, referencia: r.anchor_ref || null, archivo: r.has_ots ? `${base}/v/${r.code}/ots` : null, verificar: 'ots verify -d <hash_registro> ' + r.code + '.ots' },
+    sello_tiempo_rfc3161: r.has_tsr ? { autoridad: r.tsa_name, hora_utc: new Date(r.tsa_time).toISOString(), archivo: `${base}/v/${r.code}/tsr`, verificar: 'openssl ts -verify -digest <hash_registro> -in ' + r.code + '.tsr -CAfile <cadena_de_la_autoridad.pem>' } : null,
+    eventos: log.map((e) => ({ accion: e.action, ip: e.ip, fecha_utc: new Date(e.created_at).toISOString() })),
+    aviso: 'Constancia técnica de existencia y registro. No reemplaza el registro oficial ante la Dirección Nacional de Derecho de Autor.',
+  };
+  audit(req, 'evidencia', r.code).catch(() => {});
+  res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="evidencia-${r.code}.json"` }).send(JSON.stringify(j, null, 2));
 }));
 
 router.get('/api/verificar/:hash', wrap(async (req, res) => {

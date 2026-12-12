@@ -48,6 +48,8 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S })
   if (coauthors.length) rows.push(['Coautores', coauthors.map((c) => `${c.name}${c.role ? ' (' + c.role + ')' : ''} — ${Number(c.percent)}%`).join('\n')]);
   rows.push(['Fecha de registro', new Date(r.registered_at).toISOString().replace('T', ' ').slice(0, 19) + ' UTC'],
     ['Archivo', `${r.filename} · ${Number(r.size_bytes).toLocaleString('es-CO')} bytes`], ['Huella (SHA-256)', r.file_hash, 'mono'], ['ID de registro', r.code, 'bold'], ['Sello externo', r.anchor_text || 'Pendiente']);
+  rows.push(['Sello de tiempo', r.has_tsr ? `Autoridad externa RFC 3161 (${r.tsa_name}) · ${new Date(r.tsa_time).toISOString().replace('T', ' ').slice(0, 19)} UTC` : 'En proceso']);
+  if (r.decl_ver) rows.push(['Declaración', 'El titular declaró ser autor o contar con autorización al registrar.']);
   if (r.ai_text) rows.push(['Uso de IA', r.ai_text]); if (license) rows.push(['Licencia', license]);
   rows.push(['Integridad', integrity && integrity.ok ? 'Registro íntegro' : 'Registro alterado', 'bold']);
   for (const [k, v, st] of rows) {

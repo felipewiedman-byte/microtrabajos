@@ -8,7 +8,7 @@ const DEFAULTS = {
   hero_subtitle: 'Registra tu autoría y deja constancia fechada de cualquier archivo, con certificados que cualquiera puede verificar. Tu archivo nunca sale de tu dispositivo: solo guardamos su huella digital.',
   hero_cta: 'Registrar mi primera obra',
   footer_text: 'Servicio de registro privado: prueba autoría y fecha, pero no sustituye el registro oficial de derechos de autor de tu país.',
-  legal_notice: 'Este certificado acredita que la huella indicada existía en la fecha señalada. No sustituye el registro oficial de derechos de autor de tu país.',
+  legal_notice: 'Mensaje de datos que acredita que la huella indicada existía en la fecha señalada y fue registrada por el titular, con sellos de tiempo externos. Puede aportarse como medio de prueba (Ley 527 de 1999, arts. 10 y 11), sujeto a la valoración del juez. No sustituye el registro ante la Dirección Nacional de Derecho de Autor.',
   terms_text: 'Términos de uso pendientes de redactar. Edítalos en Administración → Ajustes → Textos.',
   privacy_text: 'Política de privacidad pendiente de redactar. Edítala en Administración → Ajustes → Textos.',
   seo_title: 'Autoría · Registra tu obra y demuestra tu autoría', seo_description: 'Registra música, letras, libros, logos y diseños con sello de fecha verificable y certificado en PDF.',

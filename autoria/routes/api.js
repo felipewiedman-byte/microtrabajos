@@ -33,7 +33,7 @@ router.post('/api/v1/registrar', wrap(async (req, res) => {
   if (!String(b.title || '').trim()) return res.status(400).json({ error: 'Falta title' });
   const use = await usage(req.apiUser);
   if (req.apiPlan.registros_mes !== null && use.registrosMes >= req.apiPlan.registros_mes) return res.status(402).json({ error: 'Límite mensual de registros alcanzado' });
-  const { code, workId } = await createRegistration({ uid: req.apiUser, fileHash: hash,
+  const { code, workId } = await createRegistration({ uid: req.apiUser, fileHash: hash, ctx: { ip: req.ip, ua: req.get('user-agent') },
     file: { filename: b.filename, mime: b.mime, size: b.size },
     work: { title: b.title, type: TYPES[b.type] ? b.type : 'otro', description: b.description, tags: b.tags, aiUse: b.ai_use, aiNote: b.ai_note } });
   const base = res.locals.BASE_URL;

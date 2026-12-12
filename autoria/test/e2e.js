@@ -44,7 +44,7 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   const [[me]] = await db.query('SELECT id FROM users WHERE email=?', [email]);
   let workId;
   for (let i = 1; i <= 6; i++) {
-    const r = await u.req('POST', '/registrar', { _csrf: t, title: 'Obra ' + i, type: 'musica', file_hash: sha('obra' + stamp + i), filename: 'a.wav', size: 10, mime: 'audio/wav', tags: 'x' });
+    const r = await u.req('POST', '/registrar', { _csrf: t, title: 'Obra ' + i, type: 'musica', file_hash: sha('obra' + stamp + i), filename: 'a.wav', size: 10, mime: 'audio/wav', tags: 'x', declara: '1' });
     if (i <= 5) { assert.strictEqual(r.status, 302, 'registro ' + i); if (i === 1) workId = r.headers.get('location').split('/').pop(); }
     else assert.strictEqual(r.status, 400, 'límite del plan gratis');
   }

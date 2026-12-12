@@ -5,7 +5,7 @@ const AIV = ['ninguno', 'asistido', 'generado'];
 const clean = (s, n) => String(s || '').trim().slice(0, n);
 
 // work: { id } para una nueva versión, o { title, type, description, tags, collectionId, aiUse, aiNote } para una obra nueva
-async function createRegistration({ uid, work, file, fileHash }) {
+async function createRegistration({ uid, work, file, fileHash, ctx = {} }) {
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
@@ -20,8 +20,8 @@ async function createRegistration({ uid, work, file, fileHash }) {
       [workId, clean(file.filename, 255) || 'archivo', clean(file.mime, 120), Number(file.size) || 0, fileHash, file.stored || null]);
     const [[last]] = await conn.query('SELECT entry_hash FROM registrations ORDER BY id DESC LIMIT 1 FOR UPDATE');
     const prev = last ? last.entry_hash : chain.GENESIS; const at = new Date(); const code = chain.newCode();
-    await conn.query('INSERT INTO registrations (code,work_id,file_id,user_id,file_hash,prev_hash,entry_hash,registered_at) VALUES (?,?,?,?,?,?,?,?)',
-      [code, workId, f.insertId, uid, fileHash, prev, chain.entryHash(prev, fileHash, uid, at), at]);
+    await conn.query('INSERT INTO registrations (code,work_id,file_id,user_id,file_hash,prev_hash,entry_hash,registered_at,decl_ver,decl_ip,decl_ua) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+      [code, workId, f.insertId, uid, fileHash, prev, chain.entryHash(prev, fileHash, uid, at), at, ctx.declVer || null, clean(ctx.ip, 45) || null, clean(ctx.ua, 255) || null]);
     await conn.commit();
     return { workId, code };
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }

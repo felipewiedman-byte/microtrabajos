@@ -4,7 +4,7 @@ const chain = require('../lib/chain');
 const r2 = require('../lib/r2');
 const { planFor, usage } = require('../lib/plans');
 const { TYPES, LICENSES } = require('../lib/labels');
-const { wrap, need, audit } = require('../lib/util');
+const { wrap, need, audit, evCtx } = require('../lib/util');
 const { createRegistration } = require('../lib/register');
 const { AI } = require('../lib/labels');
 const webcap = require('../lib/webcapture');
@@ -66,6 +66,7 @@ router.post('/registrar', wrap(async (req, res) => {
   const b = req.body; const fileHash = String(b.file_hash || '').toLowerCase();
   const back = async (m) => res.status(400).render('register', { error: m, collections: await cols(uid), plan, use, title: 'Registrar obra' });
   if (!clean(b.title, 200)) return back('Falta el título.');
+  if (b.declara !== '1') return back('Debes marcar la declaración de autoría para registrar.');
   if (!/^[0-9a-f]{64}$/.test(fileHash)) return back('Huella inválida: vuelve a elegir el archivo.');
   if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) return back(`Llegaste al límite de ${plan.registros_mes} registros este mes. Mejora tu plan para seguir.`);
   const type = TYPES[b.type] ? b.type : 'otro';
@@ -81,7 +82,7 @@ router.post('/registrar', wrap(async (req, res) => {
     if ((await r2.hashObject(b.r2_key)) !== fileHash) { await r2.remove(b.r2_key); return back('La copia subida no coincide con la huella calculada.'); }
     stored = b.r2_key;
   }
-  const { workId, code } = await createRegistration({ uid, fileHash, file: { filename: b.filename, mime: b.mime, size: b.size, stored },
+  const { workId, code } = await createRegistration({ uid, fileHash, ctx: evCtx(req, true), file: { filename: b.filename, mime: b.mime, size: b.size, stored },
     work: { title: b.title, type, description: b.description, tags: b.tags, collectionId: colId, aiUse: b.ai_use, aiNote: b.ai_note } });
   await audit(req, 'register', code); res.redirect('/obras/' + workId);
 }));
@@ -108,9 +109,10 @@ router.post('/obras/:id/version', wrap(async (req, res) => {
   const fileHash = String(b.file_hash || '').toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(fileHash)) return back('Huella inválida: vuelve a elegir el archivo.');
   if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) return back(`Llegaste al límite de ${plan.registros_mes} registros este mes. Mejora tu plan para seguir.`);
+  if (b.declara !== '1') return back('Debes marcar la declaración de autoría para registrar.');
   const [[dup]] = await db.query('SELECT code FROM registrations WHERE work_id=? AND file_hash=?', [w.id, fileHash]);
   if (dup) return back('Ese archivo ya está registrado como versión de esta obra.');
-  const { code } = await createRegistration({ uid, work: { id: w.id }, fileHash, file: { filename: b.filename, mime: b.mime, size: b.size } });
+  const { code } = await createRegistration({ uid, work: { id: w.id }, fileHash, ctx: evCtx(req, true), file: { filename: b.filename, mime: b.mime, size: b.size } });
   await audit(req, 'version', code); res.redirect('/obras/' + w.id);
 }));
 
@@ -166,7 +168,7 @@ router.post('/capturar', wrap(async (req, res) => {
   const key = r2.newKey(uid); await r2.putBuffer(key, cap.png, 'image/png');
   const fileHash = require('../lib/chain').sha256Buf(cap.png);
   const desc = `Captura de ${cap.finalUrl}\nFecha de captura (UTC): ${cap.capturedAt.toISOString()}\nSHA-256 del HTML: ${cap.htmlSha256}`.replace(/\\n/g, '\n');
-  const { workId, code } = await createRegistration({ uid, fileHash, file: { filename: 'captura.png', mime: 'image/png', size: cap.png.length, stored: key },
+  const { workId, code } = await createRegistration({ uid, fileHash, ctx: evCtx(req, false), file: { filename: 'captura.png', mime: 'image/png', size: cap.png.length, stored: key },
     work: { title: clean(cap.title, 200), type: 'web', description: desc, tags: 'web,captura' } });
   await audit(req, 'capture', code); res.redirect('/obras/' + workId);
 }));
