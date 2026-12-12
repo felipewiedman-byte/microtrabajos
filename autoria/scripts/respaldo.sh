@@ -1,0 +1,22 @@
+#!/bin/bash
+# Respaldo diario de Autoría: base de datos comprimida + copia del .env (con la llave SECRETS_KEY).
+# Uso:  bash scripts/respaldo.sh            (guarda en /var/backups/autoria y conserva los últimos 14 días)
+#       DESTINO=/otra/ruta DIAS=30 bash scripts/respaldo.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+DESTINO="${DESTINO:-/var/backups/autoria}"; DIAS="${DIAS:-14}"
+[ -f .env ] || { echo "No encuentro .env en $(pwd)"; exit 1; }
+set -a; . ./.env; set +a
+DUMP="$(command -v mysqldump || command -v mariadb-dump || true)"; [ -n "$DUMP" ] || { echo "Falta mysqldump (apt install mariadb-client)"; exit 1; }
+umask 077; mkdir -p "$DESTINO"
+F="$(date -u +%Y%m%d-%H%M%S)"
+# La clave va en un archivo temporal, no en la línea de comandos (no aparece en 'ps')
+CNF="$(mktemp)"; trap 'rm -f "$CNF"' EXIT
+printf '[client]\nuser=%s\npassword=%s\nhost=%s\nport=%s\n' "$DB_USER" "$DB_PASSWORD" "${DB_HOST:-127.0.0.1}" "${DB_PORT:-3306}" > "$CNF"
+"$DUMP" --defaults-extra-file="$CNF" --single-transaction --routines --default-character-set=utf8mb4 "$DB_NAME" | gzip -9 > "$DESTINO/autoria-$F.sql.gz"
+# Comprueba que el archivo se pueda leer y que no esté vacío
+gzip -t "$DESTINO/autoria-$F.sql.gz"
+[ "$(gzip -dc "$DESTINO/autoria-$F.sql.gz" | head -c 2000 | grep -c 'CREATE TABLE\|MariaDB dump\|MySQL dump')" -ge 1 ] || { echo "El respaldo salió vacío o dañado"; exit 1; }
+cp .env "$DESTINO/env-$F.bak"
+find "$DESTINO" \( -name 'autoria-*.sql.gz' -o -name 'env-*.bak' \) -mtime +"$DIAS" -delete
+echo "OK: $DESTINO/autoria-$F.sql.gz ($(du -h "$DESTINO/autoria-$F.sql.gz" | cut -f1))"
