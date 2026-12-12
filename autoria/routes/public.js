@@ -69,7 +69,7 @@ router.get('/v/:code', wrap(async (req, res) => {
 
 // Imagen de vista previa para redes (Open Graph)
 router.get('/v/:code/og.png', rate('pdf', 60), wrap(async (req, res) => {
-  const [[r]] = await db.query('SELECT r.code, r.registered_at, w.title, w.author_role, u.name AS author FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id WHERE r.code=?', [String(req.params.code).toUpperCase()]);
+  const [[r]] = await db.query('SELECT r.code, r.registered_at, w.title, COALESCE(NULLIF(w.author_role, ""), NULLIF(u.author_role, "")) AS author_role, u.name AS author FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id WHERE r.code=?', [String(req.params.code).toUpperCase()]);
   if (!r) return res.sendStatus(404);
   try { const buf = await require('../lib/og').certImage(res.locals.S, r); res.set('Cache-Control', 'public, max-age=86400').type('image/png').send(buf); }
   catch (e) { console.warn('og falló:', e.message); res.redirect(302, '/v/' + r.code + '/insignia.svg'); }
