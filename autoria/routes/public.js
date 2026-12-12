@@ -180,7 +180,7 @@ router.get('/api/verificar/:hash', rate('apiver', 60), wrap(async (req, res) => 
 }));
 
 // Logo e imagen SEO que sube el administrador (solo claves site/*, solo imágenes)
-router.get('/media/:name', wrap(async (req, res) => {
+router.get(['/media/:name', '/i/:name'], wrap(async (req, res) => {
   if (!/^[0-9a-f]{32}\.(png|jpe?g|webp|gif|ico)$/.test(req.params.name)) return res.sendStatus(404);
   try {
     const o = await r2.getObject('site/' + req.params.name);
