@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const db = require('./db');
 
-const SECRET = new Set(['mp_access_token', 'paypal_secret']);
+const SECRET = new Set(['mp_access_token', 'paypal_secret', 'google_client_secret']);
 const DEFAULTS = {
   site_name: 'Autoría', tagline: 'Obras · Archivos · Evidencias digitales', accent: '#1db954', logo: '', support_email: '',
   hero_title: 'Tu obra tiene dueño. Ahora también tiene prueba.',
@@ -14,6 +14,7 @@ const DEFAULTS = {
   seo_title: 'Autoría · Registra tu obra y demuestra tu autoría', seo_description: 'Registra música, letras, libros, logos y diseños con sello de fecha verificable y certificado en PDF.',
   seo_keywords: 'registro de obras, derechos de autor, prueba de autoría, sello de fecha', seo_image: '',
   mp_enabled: '0', mp_public_key: '', mp_access_token: '',
+  google_enabled: '0', google_client_id: '', google_client_secret: '',
   paypal_enabled: '0', paypal_mode: 'sandbox', paypal_client_id: '', paypal_secret: '',
 };
 

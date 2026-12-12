@@ -18,6 +18,7 @@ const FIELDS = {
   seo: [['seo_title', 'Título SEO (≈60 caracteres)', 'text'], ['seo_description', 'Descripción SEO (≈155 caracteres)', 'textarea'], ['seo_keywords', 'Palabras clave (separadas por coma)', 'text'], ['seo_image', 'Imagen al compartir (1200×630)', 'image']],
   pagos: [['mp_enabled', 'Activar Mercado Pago', 'bool'], ['mp_public_key', 'Mercado Pago · Public Key', 'text'], ['mp_access_token', 'Mercado Pago · Access Token', 'secret'],
     ['paypal_enabled', 'Activar PayPal', 'bool'], ['paypal_mode', 'PayPal · Modo', 'mode'], ['paypal_client_id', 'PayPal · Client ID', 'text'], ['paypal_secret', 'PayPal · Secret', 'secret']],
+  google: [['google_enabled', 'Activar acceso con Google', 'bool'], ['google_client_id', 'Google · ID de cliente', 'text'], ['google_client_secret', 'Google · Secreto de cliente', 'secret']],
 };
 
 router.get('/', wrap(async (req, res) => {

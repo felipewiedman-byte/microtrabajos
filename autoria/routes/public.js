@@ -141,6 +141,37 @@ router.post('/crear-cuenta', wrap(async (req, res) => {
     throw e;
   }
 }));
+
+// ---------- Acceso con Google (OAuth 2.0, flujo de código) ----------
+const crypto = require('crypto');
+router.get('/auth/google', wrap(async (req, res) => {
+  const S = res.locals.S;
+  if (S.google_enabled !== '1' || !S.google_client_id || !S.google_client_secret) return res.status(404).render('msg', { title: 'No disponible', text: 'El acceso con Google no está activado.' });
+  req.session.gstate = crypto.randomBytes(16).toString('hex');
+  const q = new URLSearchParams({ client_id: S.google_client_id, redirect_uri: res.locals.BASE_URL + '/auth/google/callback', response_type: 'code', scope: 'openid email profile', state: req.session.gstate, prompt: 'select_account' });
+  res.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + q);
+}));
+router.get('/auth/google/callback', wrap(async (req, res) => {
+  const S = res.locals.S; const fail = (m) => res.status(400).render('login', { error: m, mode: 'login', title: 'Entrar' });
+  if (!req.query.code || !req.query.state || req.query.state !== req.session.gstate) return fail('No se pudo validar el acceso con Google. Inténtalo de nuevo.');
+  delete req.session.gstate;
+  const tr = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ code: req.query.code, client_id: S.google_client_id, client_secret: S.google_client_secret, redirect_uri: res.locals.BASE_URL + '/auth/google/callback', grant_type: 'authorization_code' }) });
+  const tok = await tr.json().catch(() => ({}));
+  if (!tok.access_token) return fail('Google rechazó el acceso. Revisa la configuración.');
+  const ir = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: 'Bearer ' + tok.access_token } });
+  const info = await ir.json().catch(() => ({}));
+  if (!info.email || !info.email_verified) return fail('Tu cuenta de Google no tiene un correo verificado.');
+  const email = String(info.email).toLowerCase();
+  let [[u]] = await db.query('SELECT * FROM users WHERE email=?', [email]);
+  if (u && u.disabled) return fail('Cuenta desactivada.');
+  if (!u) {
+    const [r] = await db.query('INSERT INTO users (email,name,password_hash) VALUES (?,?,?)', [email, String(info.name || email.split('@')[0]).slice(0, 120), await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 11)]);
+    u = { id: r.insertId, name: info.name || email.split('@')[0], email, is_admin: 0 }; await audit(req, 'signup');
+  }
+  req.session.user = { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin };
+  await audit(req, 'login_google'); res.redirect('/panel');
+}));
 router.post('/salir', (req, res) => req.session.destroy(() => res.redirect('/')));
 
 module.exports = router;
