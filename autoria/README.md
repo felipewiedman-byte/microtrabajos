@@ -13,7 +13,7 @@ npm start                 # http://localhost:3100
 ```
 
 ## Cómo funciona
-- Cada archivo se hashea (SHA-256) en el servidor; opcionalmente se guarda la copia.
+- La huella SHA-256 se calcula en el navegador por trozos (hash-wasm); el archivo no se sube. Guardar copia es opcional y el servidor recalcula la huella para comprobar que coincide.
 - Cada registro encadena `entry_hash = SHA256(prev|file_hash|user|fecha_utc)`. Alterar cualquier fila rompe la cadena y el certificado lo muestra.
 - `anchor_status/anchor_ref` están listos para anclar el último hash en OpenTimestamps o una TSA eIDAS (siguiente fase).
 - `GET /api/verificar/:sha256` devuelve si un hash está registrado.

@@ -3,8 +3,8 @@
 <p class="mut">Registra cualquier archivo en segundos. Guardamos su huella digital en un libro encadenado que nadie puede alterar sin que se note.</p>
 <p><a class="btn" href="/registrar">Registrar una obra</a></p>
 <div class="card"><h3>Verificar un archivo</h3>
-<form method="post" action="/verificar" enctype="multipart/form-data">
-<input type="file" name="file"><div class="mut">o pega su hash SHA-256</div><input name="hash" placeholder="64 caracteres hexadecimales">
+<form method="post" action="/verificar" >
+<input type="file" id="vpick"><div class="mut" id="vst">La huella se calcula en tu navegador; el archivo no se envía.</div><div class="mut">o pega su hash SHA-256</div><input name="hash" id="vh" placeholder="64 caracteres hexadecimales">
 <button>Verificar</button></form>
 <% if (result) { %><hr>
 <% if (result.error) { %><p class="bad"><%= result.error %></p>
@@ -12,4 +12,6 @@
 <% } else { %><p class="ok">Registrado <%= result.rows.length %> vez(es). El más antiguo es el que cuenta:</p>
 <table><% result.rows.forEach(r => { %><tr><td><%= r.title %> · <%= r.author %></td><td><%= new Date(r.registered_at).toISOString() %></td><td><a href="/v/<%= r.code %>">Certificado</a></td></tr><% }) %></table>
 <% } } %></div>
+<script src="/vendor/hash-wasm.js"></script><script src="/hash.js"></script>
+<script>AutoriaHash.fill("vpick","vh","vst")</script>
 <%- include('_foot') %>

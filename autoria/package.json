@@ -10,13 +10,16 @@
     "migrate": "node scripts/migrate.js",
     "test": "node test/chain.js"
   },
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.9",
     "ejs": "^3.1.10",
     "express": "^4.22.3",
     "express-session": "^1.19.0",
+    "hash-wasm": "^4.13.0",
     "multer": "^2.0.2",
     "mysql2": "^3.11.0",
     "qrcode": "^1.5.4"

@@ -20,6 +20,7 @@ app.set('views', path.join(__dirname, 'views'));
 if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/vendor/hash-wasm.js', (req, res) => res.sendFile(path.join(__dirname, 'node_modules/hash-wasm/dist/index.umd.js')));
 app.use(session({
   secret: process.env.SESSION_SECRET || 'dev-only',
   resave: false, saveUninitialized: false,
@@ -106,11 +107,16 @@ app.get('/panel', need, wrap(async (req, res) => {
 app.get('/registrar', need, (req, res) => res.render('register', { error: null }));
 
 app.post('/registrar', need, upload.single('file'), wrap(async (req, res) => {
-  const { title = '', type = 'otro', description = '', keep } = req.body;
-  if (!req.file || !title.trim()) return res.status(400).render('register', { error: 'Falta el archivo o el título.' });
-  const fileHash = await chain.hashFile(req.file.path);
-  const stored = keep ? req.file.filename : null;
-  if (!keep) fs.unlink(req.file.path, () => {});
+  const { title = '', type = 'otro', description = '', keep, filename = '', size = '0', mime = '' } = req.body;
+  const fail = (m) => { if (req.file) fs.unlink(req.file.path, () => {}); return res.status(400).render('register', { error: m }); };
+  let fileHash = (req.body.file_hash || '').toLowerCase();
+  if (!title.trim()) return fail('Falta el título.');
+  if (!/^[0-9a-f]{64}$/.test(fileHash)) return fail('Huella inválida: vuelve a elegir el archivo.');
+  // Si se guarda copia, el servidor recalcula y exige que coincida con la huella del navegador
+  if (keep && req.file && (await chain.hashFile(req.file.path)) !== fileHash) return fail('La copia no coincide con la huella calculada.');
+  const stored = keep && req.file ? req.file.filename : null;
+  if (!stored && req.file) fs.unlink(req.file.path, () => {});
+  req.file = { originalname: (req.file?.originalname || filename || 'archivo').slice(0, 255), mimetype: req.file?.mimetype || mime.slice(0, 120), size: req.file?.size ?? (Number(size) || 0) };
 
   const conn = await db.getConnection();
   try {
