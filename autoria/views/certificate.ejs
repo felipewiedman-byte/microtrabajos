@@ -4,34 +4,36 @@
 <% if (!locals.embed) { %><div class="wrap" style="max-width:860px;padding-bottom:0"><div class="noprint"><% if (!locals.sample && user && user.id === r.user_id) { %><a class="btn g s" href="/obras/<%= r.work_id %>">← Volver a mi obra</a> <a class="btn g s" href="/panel">Mis obras</a><% } else { %><a class="btn g s" href="/">← Ir al inicio</a><% } %></div></div><% } %>
 <div class="wrap" style="max-width:860px;padding-top:16px">
 <%- locals.sample ? '<div class="err" style="margin-bottom:14px"><b>Ejemplo ilustrativo:</b> este no es un registro real.</div>' : '' %>
-<div class="cert<%= bg ? ' hasbg' : '' %>"><% if (bg) { %><img class="cbgi" src="<%= bg %>" alt=""><% } else { %><i class="cb t1"></i><i class="cb t2"></i><i class="cb b1"></i><i class="cb b2"></i><div class="cwm"><%- ART.art %></div><div class="cf1"></div><div class="cf2"></div><% } %>
+<div class="cert<%= bg ? ' hasbg' : '' %>"><% if (bg) { %><img class="cbgi" src="<%= bg %>" alt=""><% } else { %><div class="cwm"><%- ART.art %></div><div class="cf1"></div><div class="cf2"></div><% } %>
 <div class="ci">
+<div class="chd"><div class="chl">
 <div class="clg"><% if (lg) { %><img src="<%= lg %>" alt="<%= S.site_name %>"><% } else { %><i><%- ui.shield.replace('width="20" height="20"','width="26" height="26"') %></i><b><%= S.site_name %></b><% } %></div>
 <div class="csb">REGISTRO DE OBRAS</div>
-<h1 class="ctt">Certificado de Registro</h1><div class="ch2">DE AUTORÍA</div>
+<h1 class="ctt">Certificado de Registro</h1><div class="ch2">DE AUTORÍA</div></div>
+<div class="cqb"><div class="cqr"><img src="<%= qr %>" alt="QR"></div><div class="cpill">VERIFICAR REGISTRO</div><div class="ccd"><%= r.code %></div><div class="curl"><%= BASE_URL.replace(/^https?:\/\//, '') %>/v/<%= r.code %></div></div></div>
 <p class="cst">Se certifica que la obra descrita a continuación fue registrada en nuestro libro encadenado, con constancia de su autoría, de su fecha y de la integridad de su contenido.</p>
-<table class="ctb">
-<tr><td>Autor / Titular</td><td>|</td><td><%= r.author %><% if (r.author_role) { %> <span class="mut">· <%= r.author_role %></span><% } %></td></tr>
-<tr><td>Obra registrada</td><td>|</td><td><span class="cbig"><%= r.title %></span></td></tr>
-<tr><td>Tipo de obra</td><td>|</td><td><%= (TYPES[r.type] || TYPES.otro)[0] %></td></tr>
-<% R.grouped(r).forEach(x => { %><tr><td><%= x[0] %></td><td>|</td><td><%= x[1] %></td></tr><% }) %>
-<% if (coauthors.length) { %><tr><td>Coautores</td><td>|</td><td><% coauthors.forEach(c => { %><%= c.name %><% if (c.role) { %> (<%= c.role %>)<% } %> — <b><%= Number(c.percent) %>%</b><br><% }) %></td></tr><% } %>
-<tr><td>Fecha de registro</td><td>|</td><td><%= fmtDateTime(r.registered_at) %></td></tr>
-<tr><td>Archivo</td><td>|</td><td><%= r.filename %> · <%= fmtBytes(r.size_bytes) %></td></tr>
-<tr><td>Huella (SHA-256)</td><td>|</td><td class="chs"><%= r.file_hash %></td></tr>
-<tr><td>ID de registro</td><td>|</td><td><b><%= r.code %></b></td></tr>
-<tr><td>Sello externo</td><td>|</td><td><%= r.anchor_text || 'Sello externo de ejemplo' %><% if (r.has_ots && r.full) { %><br><a class="csm noprint" href="/v/<%= r.code %>/ots">Descargar prueba OpenTimestamps (.ots)</a><% } %></td></tr>
-<tr><td>Sello de tiempo</td><td>|</td><td><% if (r.has_tsr) { %>Autoridad externa RFC 3161 (<%= r.tsa_name %>) · <%= fmtDateTime(r.tsa_time) %><% if (r.full) { %><br><a class="csm noprint" href="/v/<%= r.code %>/tsr">Descargar sello (.tsr)</a><% } %><% } else { %>En proceso<% } %></td></tr>
-<% if (r.sig) { %><tr><td>Firma digital</td><td>|</td><td>Firmado por el servicio (Ed25519) · llave <%= r.sig_kid.slice(0, 8) %><br><a class="csm noprint" href="/verificacion-tecnica">Cómo verificarla</a></td></tr><% } %>
-<% if (r.decl_ver) { %><tr><td>Declaración</td><td>|</td><td>El titular declaró ser autor o contar con autorización al registrar.</td></tr><% } %>
-<% if (r.ai_text) { %><tr><td>Uso de IA</td><td>|</td><td><%= r.ai_text %></td></tr><% } %>
-<% if (license) { %><tr><td>Licencia</td><td>|</td><td><%= license %></td></tr><% } %>
-<tr><td>Integridad</td><td>|</td><td><b class="<%= integrity.ok ? 'cok' : 'cbad' %>"><%= integrity.ok ? 'Registro íntegro' : 'Registro alterado' %></b></td></tr></table>
+<div class="cg">
+<div class="cf w"><span>Obra registrada</span><div class="cbig"><%= r.title %></div></div>
+<div class="cf"><span>Autor / Titular</span><div><%= r.author %><% if (r.author_role) { %> · <%= r.author_role %><% } %></div></div>
+<div class="cf"><span>Tipo de obra</span><div><%= (TYPES[r.type] || TYPES.otro)[0] %></div></div>
+<% R.grouped(r).forEach(x => { %><div class="cf w"><span><%= x[0] %></span><div><%= x[1] %></div></div><% }) %>
+<% if (coauthors.length) { %><div class="cf w"><span>Coautores</span><div><% coauthors.forEach((c, i) => { %><%= i ? '  ·  ' : '' %><%= c.name %><% if (c.role) { %> (<%= c.role %>)<% } %> — <b><%= Number(c.percent) %>%</b><% }) %></div></div><% } %>
+<div class="cf"><span>Fecha de registro</span><div><%= fmtDateTime(r.registered_at) %></div></div>
+<div class="cf"><span>ID de registro</span><div><b><%= r.code %></b></div></div>
+<div class="cf w"><span>Archivo</span><div><%= r.filename %> · <%= fmtBytes(r.size_bytes) %></div></div>
+<div class="cf w"><span>Huella (SHA-256)</span><div class="chs"><%= r.file_hash %></div></div>
+<div class="cf"><span>Sello externo</span><div><%= r.anchor_text || 'Sello externo de ejemplo' %><% if (r.has_ots && r.full) { %><br><a class="csm noprint" href="/v/<%= r.code %>/ots">Descargar prueba OpenTimestamps (.ots)</a><% } %></div></div>
+<div class="cf"><span>Sello de tiempo</span><div><% if (r.has_tsr) { %>RFC 3161 (<%= r.tsa_name %>) · <%= fmtDateTime(r.tsa_time) %><% if (r.full) { %><br><a class="csm noprint" href="/v/<%= r.code %>/tsr">Descargar sello (.tsr)</a><% } %><% } else { %>En proceso<% } %></div></div>
+<% if (r.sig) { %><div class="cf w"><span>Firma digital</span><div>Firmada por el servicio (Ed25519) · llave <%= r.sig_kid.slice(0, 8) %> <a class="csm noprint" href="/verificacion-tecnica">Cómo verificarla</a></div></div><% } %>
+<% if (r.decl_ver) { %><div class="cf w"><span>Declaración</span><div>El titular declaró ser autor o contar con autorización al registrar.</div></div><% } %>
+<% if (r.ai_text) { %><div class="cf w"><span>Uso de IA</span><div><%= r.ai_text %></div></div><% } %>
+<div class="cf"><span>Licencia</span><div><%= license || 'Todos los derechos reservados' %></div></div>
+<div class="cf"><span>Integridad</span><div><b class="<%= integrity.ok ? 'cok' : 'cbad' %>"><%= integrity.ok ? 'Registro íntegro' : 'Registro alterado' %></b></div></div>
+</div>
 <hr class="chr">
-<div class="cqb"><div class="cqr"><img src="<%= qr %>" alt="QR"></div><div class="cpill">VERIFICAR REGISTRO</div><div class="curl"><%= BASE_URL.replace(/^https?:\/\//, '') %>/v/<%= r.code %></div></div>
 <div class="cr3"><div class="csg"><i></i><b>Sello de integridad</b><span class="chs2"><%= r.entry_hash.slice(0, 16) %>…<%= r.entry_hash.slice(-8) %></span></div>
-<div class="cseal"><%- ART.emblem %></div>
-<div class="csg"><i></i><b>Fecha de emisión</b><%= fmtDate(r.registered_at) %></div></div>
+<div class="csg"><i></i><b>Fecha de emisión</b><%= fmtDate(r.registered_at) %></div>
+<div class="cseal"><%- ART.emblem %></div></div>
 <p class="cft"><%= S.legal_notice %></p></div></div>
 <div class="row noprint" style="margin-top:18px"><% if (!locals.sample) { %><a class="btn" href="/v/<%= r.code %>/pdf">Descargar PDF</a><% } else { %><a class="btn" href="/crear-cuenta">Crear mi primer registro</a><% } %><button class="btn g" onclick="print()">Imprimir</button><% if (!locals.sample) { %><a class="btn g s" href="/v/<%= r.code %>/pdf?tam=oficio" title="PDF en tamaño oficio">PDF oficio</a><a class="btn g s" href="/v/<%= r.code %>/pdf?tam=a4" title="PDF en tamaño A4">PDF A4</a><% } %></div></div>
 <script>(function(){var c=document.querySelector(".cert");if(!c)return;
