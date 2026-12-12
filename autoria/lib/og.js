@@ -17,8 +17,8 @@ async function certImage(S, r) {
   const fecha = new Date(r.registered_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' });
   // El título nunca invade el escudo (queda dentro de 880 px) ni alarga el diseño: baja de tamaño hasta caber en 2-3 líneas
   let fs = 58, tl = [];
-  for (const f of [58, 52, 46, 42]) { fs = f; tl = wrap(r.title, Math.floor(880 / (f * .6)), 9); if (tl.length <= (f >= 52 ? 2 : 3)) break; }
-  if (tl.length > 3) tl = wrap(r.title, Math.floor(880 / (fs * .6)), 3);
+  for (const f of [58, 54, 50, 46, 42, 38]) { fs = f; tl = wrap(r.title, Math.floor(880 / (f * .6)), 99); if (tl.length <= 2) break; }
+  if (tl.length > 2) tl = wrap(r.title, Math.floor(880 / (fs * .6)), 2);   // siempre máximo 2 líneas
   const host = String(process.env.BASE_URL || '').replace(/^https?:\/\//, '').replace(/\/$/, ''); const main = 'www.' + (host.split('.').length > 2 ? host.split('.').slice(1).join('.') : host);
   let ic = await logoBuf(S, 'favicon', [84, 84]); if (!ic) ic = await logoBuf(S, 'cert_logo', [84, 84]);   // tu sello primero, y al lado el escudo
   const sx = 70, tx = ic ? 178 : 70;
