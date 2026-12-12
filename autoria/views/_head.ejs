@@ -8,9 +8,9 @@
 <% if (img) { %><meta property="og:image" content="<%= img.startsWith('http') ? img : BASE_URL + img %>"><meta name="twitter:card" content="summary_large_image"><% } %>
 <meta name="csrf" content="<%= csrf %>">
 <% const lg = mediaUrl(S.logo); if (lg) { %><link rel="icon" href="<%= lg %>"><% } %>
-<link rel="stylesheet" href="/style.css"><style>:root{--ac:<%= S.accent %>;--ac2:<%= S.accent %>1a}</style></head><body>
-<div class="top"><a class="logo" href="/"><% if (lg) { %><img src="<%= lg %>" alt="<%= S.site_name %>"><% } else { %><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></i><%= S.site_name %><% } %></a>
+<link rel="stylesheet" href="/style.css"><style>:root{--ac:<%= S.accent %>;--ac2:#f0f0f3}</style></head><body>
+<div class="top"><a class="logo" href="/"><% if (lg) { %><img src="<%= lg %>" alt="<%= S.site_name %>"><% } else { %><i><%- ui.shield.replace('width="20" height="20"','width="16" height="16"') %></i><%= S.site_name %><% } %></a>
 <div class="nav"><a href="/planes">Planes</a>
-<% if (user) { %><a href="/panel">Mis obras</a><a href="/cuenta">Mi cuenta</a><% if (user.is_admin) { %><a href="/admin">Admin</a><% } %><a class="btn s" href="/registrar">+ Registrar obra</a>
+<% if (user) { %><a href="/panel">Mis obras</a><a href="/cuenta">Mi cuenta</a><% if (user.is_admin) { %><a href="/admin">Admin</a><% } %><a class="btn s" href="/registrar">Registrar obra</a>
 <form method="post" action="/salir"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link">Salir</button></form>
-<% } else { %><a href="/entrar">Entrar</a><a class="btn s" href="/crear-cuenta">Crear cuenta gratis</a><% } %></div></div>
+<% } else { %><a href="/entrar">Entrar</a><a class="btn s" href="/crear-cuenta">Crear cuenta</a><% } %></div></div>

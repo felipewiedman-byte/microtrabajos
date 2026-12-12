@@ -1,5 +1,5 @@
 <%- include('_head') %><div class="wrap"><h1>Mi cuenta</h1><div class="grid g2" style="margin-top:18px;align-items:start">
-<div class="card"><h2>Plan actual</h2><div style="font-size:28px;font-weight:800;color:var(--ac);margin:8px 0"><%= plan.name %></div>
+<div class="card"><h2>Plan actual</h2><div style="font-size:28px;font-weight:600;color:var(--lk);margin:8px 0"><%= plan.name %></div>
 <% if (plan.id !== 'gratis' && until) { %><p class="mut">Activo hasta <b><%= fmtDate(until) %></b></p><% } else { %><p class="mut">Plan gratuito.</p><% } %>
 <p class="mut sm" style="margin:10px 0">Registros este mes: <b><%= use.registrosMes %></b> de <%= plan.registros_mes === null ? 'ilimitados' : plan.registros_mes %><br>Copias: <b><%= fmtBytes(use.bytes) %></b> de <%= plan.storage_mb ? fmtBytes(plan.storage_mb * 1048576) : 'no incluidas' %></p><a class="btn" href="/planes">Cambiar o renovar plan</a></div>
 <div class="card"><h2>Datos</h2><p style="margin-top:8px"><b><%= user.name %></b><br><span class="mut"><%= user.email %></span></p></div></div>

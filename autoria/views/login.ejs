@@ -4,4 +4,4 @@
 <% if (mode === 'signup') { %><label>Nombre</label><input name="name" required><% } %>
 <label>Correo</label><input type="email" name="email" required><label>Contraseña</label><input type="password" name="password" minlength="8" required>
 <div style="margin-top:16px"><button class="btn w"><%= mode === 'signup' ? 'Crear cuenta' : 'Entrar' %></button></div></form>
-<p class="mut sm" style="margin-top:14px"><%- mode === 'signup' ? '¿Ya tienes cuenta? <a href="/entrar" style="color:var(--ac)">Entrar</a>' : '¿Primera vez? <a href="/crear-cuenta" style="color:var(--ac)">Crear cuenta</a>' %></p></div></div><%- include('_foot') %>
+<p class="mut sm" style="margin-top:14px"><%- mode === 'signup' ? '¿Ya tienes cuenta? <a href="/entrar" style="color:var(--lk)">Entrar</a>' : '¿Primera vez? <a href="/crear-cuenta" style="color:var(--lk)">Crear cuenta</a>' %></p></div></div><%- include('_foot') %>

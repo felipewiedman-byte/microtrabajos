@@ -1,21 +1,23 @@
 <%- include('_head') %>
-<div class="hero"><div class="in"><div><span class="chip"><%= S.tagline %></span><h1><%= S.hero_title %></h1><p class="lead"><%= S.hero_subtitle %></p>
-<div class="row" style="margin-top:24px"><a class="btn" style="padding:14px 24px;font-size:16px" href="<%= user ? '/registrar' : '/crear-cuenta' %>"><%= S.hero_cta %></a><a class="btn g" style="padding:14px 24px;font-size:16px" href="/planes">Ver planes</a></div>
-<p class="mut sm" style="margin-top:14px">Gratis para empezar · Sin tarjeta · Se registra en menos de un minuto</p></div>
-<div class="card" style="box-shadow:0 30px 60px -25px var(--ac);padding:24px;margin:0"><div class="row between"><b>Verificar un archivo</b><span class="chip ok">● Público y gratuito</span></div>
-<form method="post" action="/verificar" id="vf"><input type="hidden" name="_csrf" value="<%= csrf %>">
-<label class="drop"><input type="file" id="vpick"><div style="font-size:28px">⬆️</div><b>Elige o suelta tu archivo</b><div class="mut sm" id="vst">La huella se calcula en tu navegador. No se sube nada.</div></label>
-<div class="mut sm" style="text-align:center">o pega una huella SHA-256</div>
-<div class="row" style="flex-wrap:nowrap;margin-top:8px"><input name="hash" id="vh" placeholder="64 caracteres hexadecimales" style="flex:1"><button class="btn">Verificar</button></div></form>
-<% if (result) { %><hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+<div class="hero"><div class="kicker"><%= S.tagline %></div><h1><%= S.hero_title %></h1><p class="lead"><%= S.hero_subtitle %></p>
+<div class="acts"><a class="btn l" href="<%= user ? '/registrar' : '/crear-cuenta' %>"><%= S.hero_cta %></a><a class="tlink" href="/planes">Ver planes &rsaquo;</a></div>
+<div class="verify card"><div class="row between"><h2>Verificar un archivo</h2><span class="mut sm">Público y gratuito</span></div>
+<form method="post" action="/verificar"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<label class="drop"><input type="file" id="vpick"><%- ui.up %><span><b>Elige un archivo</b><br><span class="mut sm" id="vst">La huella se calcula en tu navegador. No se sube nada.</span></span></label>
+<div class="mut sm" style="margin:4px 0 6px">O pega una huella SHA-256</div>
+<div class="row" style="flex-wrap:nowrap;gap:10px"><input name="hash" id="vh" placeholder="64 caracteres hexadecimales" style="flex:1"><button class="btn">Verificar</button></div></form>
+<% if (result) { %><div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
 <% if (result.error) { %><div class="err"><%= result.error %></div>
 <% } else if (!result.rows.length) { %><div class="chip am">Sin registros</div><p class="mut sm" style="margin-top:8px">No hay registros de este archivo.</p>
-<% } else { %><div class="okmsg">✔ Registrado <%= result.rows.length %> vez(es). Cuenta el más antiguo.</div>
-<% result.rows.forEach(r => { %><div class="row between" style="padding:6px 0"><span><b><%= r.title %></b> · <%= r.author %><br><span class="mut sm"><%= fmtDateTime(r.registered_at) %></span></span><a class="btn g s" href="/v/<%= r.code %>">Certificado</a></div><% }) %><% } } %></div></div></div>
-<div class="wrap" style="padding-top:50px"><h2 style="text-align:center;font-size:30px;margin-bottom:6px">Tres pasos, sin papeleo</h2><p class="mut" style="text-align:center;margin-bottom:26px">Registrar una obra toma menos que subirla a una red social.</p>
-<div class="grid g3"><% [['1','Elige tu archivo','Cualquier formato y tamaño. La huella se calcula en tu navegador, sin subirlo.'],['2','Lo fechamos','Su huella queda en un libro encadenado que nadie puede alterar sin que se note.'],['3','Recibe tu certificado','PDF con código QR y una página pública para que cualquiera lo verifique.']].forEach(x => { %>
-<div class="card" style="margin:0"><div class="step"><%= x[0] %></div><h2 style="margin:14px 0 6px"><%= x[1] %></h2><p class="mut"><%= x[2] %></p></div><% }) %></div></div>
-<div class="wrap"><h2 style="text-align:center;font-size:30px;margin-bottom:24px">Todo lo que puedes registrar</h2><div class="grid g4">
-<% Object.values(TYPES).forEach(t => { %><div class="card row" style="margin:0"><div class="ico"><%= t[1] %></div><b><%= t[0] %></b></div><% }) %></div></div>
+<% } else { %><div class="okmsg">Este archivo está registrado (<%= result.rows.length %>). Cuenta el registro más antiguo.</div>
+<% result.rows.forEach(r => { %><div class="row between" style="padding:8px 0"><span><b><%= r.title %></b> · <%= r.author %><br><span class="mut sm"><%= fmtDateTime(r.registered_at) %></span></span><a class="btn g s" href="/v/<%= r.code %>">Ver certificado</a></div><% }) %><% } %></div><% } %></div></div>
+<div class="sec gray"><div class="in"><h2 class="big">Cómo funciona</h2><p class="sub">Tres pasos. Sin papeleo ni intermediarios.</p>
+<div class="grid g3"><% [['01','Elige tu archivo','Cualquier formato y tamaño. La huella digital se calcula en tu navegador; el archivo no se sube.'],['02','Fechamos el registro','La huella queda en un libro encadenado: alterar un solo registro rompe la cadena y se detecta.'],['03','Recibe tu certificado','PDF con código QR y una página pública para que cualquiera lo verifique.']].forEach(x => { %>
+<div class="card" style="margin:0"><div class="num"><%= x[0] %></div><h2 style="margin:10px 0 8px"><%= x[1] %></h2><p class="mut"><%= x[2] %></p></div><% }) %></div></div></div>
+<div class="sec"><div class="in"><h2 class="big">Todo tipo de obra</h2><p class="sub">Si es creación tuya y es un archivo, puedes registrarla.</p>
+<div class="grid g4"><% Object.values(TYPES).forEach(t => { %><div class="card row" style="margin:0;gap:12px;flex-wrap:nowrap;padding:18px"><div class="ico"><%- t[1] %></div><b style="font-weight:500"><%= t[0] %></b></div><% }) %></div></div></div>
+<div class="sec dark"><div class="in"><h2 class="big">Pensado para dar confianza</h2><p class="sub mut">Privacidad por diseño y pruebas que no dependen de la palabra de nadie.</p>
+<div class="grid g4"><% [[ui.lock,'Tu archivo es tuyo','Se procesa en tu dispositivo. Guardamos solo la huella, salvo que pidas una copia.'],[ui.link,'Libro encadenado','Cada registro enlaza con el anterior. Cualquier alteración es detectable.'],[ui.check,'Verificación pública','Cualquier persona puede comprobar un certificado sin crear cuenta.'],[ui.cloud,'Copia de respaldo','Opcional y cifrada, para recuperar tu original si lo pierdes.']].forEach(x => { %>
+<div class="cell"><%- x[0] %><h3 style="color:#fff;margin-bottom:6px"><%= x[1] %></h3><p class="mut sm"><%= x[2] %></p></div><% }) %></div></div></div>
 <script src="/vendor/hash-wasm.js"></script><script src="/hash.js"></script><script>AutoriaHash.fill("vpick","vh","vst")</script>
 <%- include('_foot') %>

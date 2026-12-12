@@ -11,7 +11,7 @@
 <% } else if (f.type === 'image') { %><label><%= f.label %></label><div class="row" style="flex-wrap:nowrap"><% if (f.value) { %><img src="<%= mediaUrl(f.value) %>" alt="" style="height:48px;max-width:160px;object-fit:contain;border:1px solid var(--line);border-radius:8px;padding:4px"><% } %>
 <input name="<%= f.k %>" value="<%= f.value %>" placeholder="Sube un archivo o pega una URL" class="imgv" style="flex:1"><label class="btn g s" style="margin:0">Subir<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="imgf" hidden></label></div><% if (f.help) { %><div class="mut sm"><%= f.help %></div><% } %>
 <% } %><% }) %>
-<% if (sec === 'pagos') { %><div class="card" style="background:var(--ac2);border:0;margin-top:18px"><b>Dónde pegar estos datos</b><ul class="sm" style="margin:8px 0 0 18px;line-height:1.8">
+<% if (sec === 'pagos') { %><div class="card" style="background:var(--bg2);margin-top:18px"><b>Dónde pegar estos datos</b><ul class="sm" style="margin:8px 0 0 18px;line-height:1.8">
 <li>Mercado Pago → Tus integraciones → Credenciales de producción: <b>Public Key</b> y <b>Access Token</b>.</li><li>Webhook de Mercado Pago (Notificaciones): <code><%= base %>/webhooks/mercadopago</code> con el evento "Pagos".</li>
 <li>PayPal → Developer → Apps &amp; Credentials: <b>Client ID</b> y <b>Secret</b>. Pon el precio en dólares de cada plan en "Planes y precios".</li><li>Las claves se guardan cifradas y nunca se muestran de nuevo. Se necesita HTTPS para pagos reales.</li></ul></div><% } %>
 <div style="margin-top:18px"><button class="btn">Guardar cambios</button></div></form>

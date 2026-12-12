@@ -1,15 +1,15 @@
 <%- include('_head') %><div class="wrap narrow" style="max-width:860px"><h1>Registrar una obra</h1>
 <% if (error) { %><div class="err" style="margin-top:14px"><%= error %></div><% } %>
 <form class="card" id="f" method="post" action="/registrar" style="margin-top:18px"><input type="hidden" name="_csrf" value="<%= csrf %>">
-<label class="drop" style="margin-top:0"><input type="file" id="pick"><div style="font-size:28px">📎</div><b id="fname">Elige el archivo de tu obra</b><div class="mut sm" id="st">Tu archivo no se sube: solo se calcula su huella en tu navegador.</div></label>
+<label class="drop" style="margin-top:0"><input type="file" id="pick"><%- ui.file %><span><b id="fname">Elige el archivo de tu obra</b><br><span class="mut sm" id="st">Tu archivo no se sube: solo se calcula su huella en tu navegador.</span></span></label>
 <input type="hidden" name="file_hash" id="fh"><input type="hidden" name="filename" id="fn"><input type="hidden" name="size" id="fs"><input type="hidden" name="mime" id="fm">
 <div class="grid g2"><div><label>Título</label><input name="title" maxlength="200" required></div>
-<div><label>Tipo de obra</label><select name="type"><% Object.entries(TYPES).forEach(([k,t]) => { %><option value="<%= k %>"><%= t[1] %> <%= t[0] %></option><% }) %></select></div>
+<div><label>Tipo de obra</label><select name="type"><% Object.entries(TYPES).forEach(([k,t]) => { %><option value="<%= k %>"><%= t[0] %></option><% }) %></select></div>
 <div><label>Colección</label><select name="collection_id"><option value="">Sin colección</option><% collections.forEach(c => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select></div>
 <div><label>Etiquetas (separadas por coma)</label><input name="tags" maxlength="255"></div></div>
 <label>Descripción (opcional)</label><textarea name="description" rows="3"></textarea>
-<% if (plan.storage_mb) { %><div class="card" style="background:var(--ac2);border-color:transparent;margin:18px 0 0"><label class="check" style="margin:0"><input type="checkbox" name="keep" id="keep"><span><b>☁ Guardar copia cifrada de respaldo</b><br><span class="mut sm">Si pierdes el original, podrás recuperarlo. Tu plan incluye <%= fmtBytes(plan.storage_mb * 1048576) %> (usas <%= fmtBytes(use.bytes) %>).</span></span></label></div>
-<% } else { %><p class="mut sm" style="margin-top:14px">Tu plan guarda solo la huella; conserva tu archivo original. <a href="/planes" style="color:var(--ac)">Ver planes con copia de respaldo</a>.</p><input type="checkbox" id="keep" hidden><% } %>
+<% if (plan.storage_mb) { %><div class="card" style="background:var(--bg2);margin:18px 0 0"><label class="check" style="margin:0"><input type="checkbox" name="keep" id="keep"><span><b>Guardar copia cifrada de respaldo</b><br><span class="mut sm">Si pierdes el original, podrás recuperarlo. Tu plan incluye <%= fmtBytes(plan.storage_mb * 1048576) %> (usas <%= fmtBytes(use.bytes) %>).</span></span></label></div>
+<% } else { %><p class="mut sm" style="margin-top:14px">Tu plan guarda solo la huella; conserva tu archivo original. <a href="/planes" style="color:var(--lk)">Ver planes con copia de respaldo</a>.</p><input type="checkbox" id="keep" hidden><% } %>
 <div class="row between" style="margin-top:20px"><span class="mut sm"><% if (plan.registros_mes !== null) { %>Registros este mes: <%= use.registrosMes %> de <%= plan.registros_mes %>. <% } %>Al registrar aceptas los <a href="/terminos" style="text-decoration:underline">términos</a>.</span>
 <button class="btn" id="go" disabled style="padding:13px 26px">Registrar obra</button></div></form></div>
 <script src="/vendor/hash-wasm.js"></script><script src="/hash.js"></script>
