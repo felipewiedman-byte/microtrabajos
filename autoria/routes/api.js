@@ -36,7 +36,7 @@ router.post('/api/v1/registrar', wrap(async (req, res) => {
   if (req.apiPlan.registros_mes !== null && use.registrosMes >= req.apiPlan.registros_mes) return res.status(402).json({ error: 'Límite mensual de registros alcanzado' });
   const { code, workId } = await createRegistration({ uid: req.apiUser, fileHash: hash, ctx: evCtx(req, true),
     file: { filename: b.filename, mime: b.mime, size: b.size },
-    work: { title: b.title, type: TYPES[b.type] ? b.type : 'otro', description: b.description, tags: b.tags, aiUse: b.ai_use, aiNote: b.ai_note, authorRole: b.author_role } });
+    work: { title: b.title, type: TYPES[b.type] ? b.type : 'otro', description: b.description, tags: b.tags, aiUse: b.ai_use, aiNote: b.ai_note, authorRole: b.author_role, rights: b } });
   const base = res.locals.BASE_URL;
   res.status(201).json({ code, work_id: workId, file_hash: hash, certificado: `${base}/v/${code}`, pdf: `${base}/v/${code}/pdf`, prueba_ots: `${base}/v/${code}/ots` });
 }));

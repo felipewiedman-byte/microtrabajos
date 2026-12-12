@@ -14,6 +14,7 @@
 <tr><td>Autor / Titular</td><td>|</td><td><%= r.author %><% if (r.author_role) { %> <span class="mut">· <%= r.author_role %></span><% } %></td></tr>
 <tr><td>Obra registrada</td><td>|</td><td><span class="cbig"><%= r.title %></span></td></tr>
 <tr><td>Tipo de obra</td><td>|</td><td><%= (TYPES[r.type] || TYPES.otro)[0] %></td></tr>
+<% R.rows(r).forEach(x => { %><tr><td><%= x[0] %></td><td>|</td><td><%= x[1] %><% if (x[0] === 'Sociedad de gestión') { %> <span class="mut">(declarado)</span><% } %></td></tr><% }) %>
 <% if (coauthors.length) { %><tr><td>Coautores</td><td>|</td><td><% coauthors.forEach(c => { %><%= c.name %><% if (c.role) { %> (<%= c.role %>)<% } %> — <b><%= Number(c.percent) %>%</b><br><% }) %></td></tr><% } %>
 <tr><td>Fecha de registro</td><td>|</td><td><%= fmtDateTime(r.registered_at) %></td></tr>
 <tr><td>Archivo</td><td>|</td><td><%= r.filename %> · <%= fmtBytes(r.size_bytes) %></td></tr>

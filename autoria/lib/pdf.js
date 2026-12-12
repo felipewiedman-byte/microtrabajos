@@ -51,6 +51,7 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
   // Tabla de datos
   y += 140;
   const rows = [['Autor / Titular', r.author + (r.author_role ? ' · ' + r.author_role : '')], ['Obra registrada', r.title, 'big'], ['Tipo de obra', (TYPES[r.type] || TYPES.otro)[0]]];
+  for (const x of require('./rights').rows(r)) rows.push([x[0], x[1]]);
   if (coauthors.length) rows.push(['Coautores', coauthors.map((c) => `${c.name}${c.role ? ' (' + c.role + ')' : ''} — ${Number(c.percent)}%`).join('\n')]);
   rows.push(['Fecha de registro', new Date(r.registered_at).toISOString().replace('T', ' ').slice(0, 19) + ' UTC'],
     ['Archivo', `${r.filename} · ${Number(r.size_bytes).toLocaleString('es-CO')} bytes`], ['Huella (SHA-256)', r.file_hash, 'mono'], ['ID de registro', r.code, 'bold'], ['Sello externo', r.anchor_text || 'Pendiente']);

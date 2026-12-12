@@ -2,6 +2,7 @@
 const db = require('./db');
 const chain = require('./chain');
 const { planFor } = require('./plans');
+const rightsLib = require('./rights');
 const AIV = ['ninguno', 'asistido', 'generado'];
 const clean = (s, n) => String(s || '').trim().slice(0, n);
 
@@ -15,9 +16,12 @@ async function createRegistration({ uid, work, file, fileHash, ctx = {} }) {
     if (!workId) {
       let role = clean(work.authorRole, 80);
       if (!role) { const [[u]] = await conn.query('SELECT author_role FROM users WHERE id=?', [uid]); role = u && u.author_role || ''; }   // sin rol en la obra: el de su perfil
-      const [w] = await conn.query('INSERT INTO works (user_id,title,type,description,tags,collection_id,ai_use,ai_note,author_role) VALUES (?,?,?,?,?,?,?,?,?)',
+      const [[pu]] = await conn.query('SELECT rights_label, rights_distributor, rights_society, rights_society_id FROM users WHERE id=?', [uid]);
+      const rg = rightsLib.parse(work.rights || {}).v;
+      for (const [k] of rightsLib.TEXT) if (!rg[k] && pu) rg[k] = pu[k] || null;   // lo que no se indica en la obra se toma del perfil
+      const [w] = await conn.query('INSERT INTO works (user_id,title,type,description,tags,collection_id,ai_use,ai_note,author_role,rights_label,rights_distributor,rights_society,rights_society_id,isrc,iswc,upc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         [uid, clean(work.title, 200), work.type, clean(work.description, 5000) || null, clean(work.tags, 255) || null, work.collectionId || null,
-          AIV.includes(work.aiUse) ? work.aiUse : 'ninguno', clean(work.aiNote, 500) || null, role || null]);
+          AIV.includes(work.aiUse) ? work.aiUse : 'ninguno', clean(work.aiNote, 500) || null, role || null, rg.rights_label, rg.rights_distributor, rg.rights_society, rg.rights_society_id, rg.isrc, rg.iswc, rg.upc]);
       workId = w.insertId;
     }
     const [f] = await conn.query('INSERT INTO work_files (work_id,filename,mime,size_bytes,sha256,stored_as) VALUES (?,?,?,?,?,?)',

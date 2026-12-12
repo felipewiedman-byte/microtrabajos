@@ -43,6 +43,15 @@
 <form id="df" style="display:none" method="post" action="/obras/<%= w.id %>/editar"><input type="hidden" name="_csrf" value="<%= csrf %>">
 <label>Título</label><input name="title" value="<%= w.title %>" maxlength="200"><div class="grid g2"><div><label>Colección</label><select name="collection_id"><option value="">Sin colección</option><% collections.forEach(c => { %><option value="<%= c.id %>" <%= w.collection_id == c.id ? 'selected' : '' %>><%= c.name %></option><% }) %></select></div>
 <div><label>Etiquetas</label><input name="tags" value="<%= w.tags || '' %>"></div><div><label>Tu rol en esta obra</label><input name="author_role" list="roles" maxlength="80" value="<%= w.author_role || '' %>"><%- include('_roles') %></div></div><label>Descripción</label><textarea name="description" rows="3"><%= w.description || '' %></textarea>
+<details class="ed" style="margin:14px 0 4px"><summary class="tlink" style="cursor:pointer;list-style:none;display:inline-block">Datos de derechos (opcional): disquera, distribuidor, BMI/ASCAP/SAYCO, ISRC</summary>
+<p class="mut sm" style="margin:8px 0">Si tu obra ya está en una disquera, un distribuidor o una sociedad de gestión, anótalo: aparece en el certificado como dato declarado por ti, y ayuda a identificar la obra si surge una disputa.</p>
+<div class="grid g2"><div><label>Disquera o sello</label><input name="rights_label" maxlength="120" value="<%= w.rights_label || '' %>"></div>
+<div><label>Distribuidor digital</label><input name="rights_distributor" list="dist" maxlength="120" placeholder="TuneCore, DistroKid..." value="<%= w.rights_distributor || '' %>"></div>
+<div><label>Sociedad de gestión</label><input name="rights_society" list="soc" maxlength="80" placeholder="BMI, ASCAP, SAYCO..." value="<%= w.rights_society || '' %>"></div>
+<div><label>N.º de socio o IPI/CAE</label><input name="rights_society_id" maxlength="60" value="<%= w.rights_society_id || '' %>"></div>
+<div><label>ISRC (grabación)</label><input name="isrc" maxlength="20" placeholder="CO-A1B-26-00001" value="<%= w.isrc || '' %>"></div>
+<div><label>ISWC (composición)</label><input name="iswc" maxlength="20" placeholder="T-123.456.789-0" value="<%= w.iswc || '' %>"></div>
+<div><label>UPC / EAN (álbum)</label><input name="upc" maxlength="20" value="<%= w.upc || '' %>"></div></div></details>
 <label>Uso de inteligencia artificial</label><select name="ai_use"><% Object.entries(AI).forEach(([k,v]) => { %><option value="<%= k %>" <%= w.ai_use === k ? 'selected' : '' %>><%= v %></option><% }) %></select><input name="ai_note" maxlength="500" value="<%= w.ai_note || '' %>" placeholder="Cómo usaste la IA (opcional)" style="margin-top:8px">
 <div style="margin-top:12px"><button class="btn">Guardar cambios</button></div><p class="mut sm" style="margin-top:8px">Cambiar estos datos no altera la huella ni la fecha del registro.</p></form></div>
 <div class="card" id="coautores"><h2>Coautores</h2>

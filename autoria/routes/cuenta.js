@@ -6,6 +6,7 @@ const { planFor, usage } = require('../lib/plans');
 const { TYPES, LICENSES } = require('../lib/labels');
 const { wrap, need, audit, evCtx } = require('../lib/util');
 const { createRegistration } = require('../lib/register');
+const rightsLib = require('../lib/rights');
 const { AI } = require('../lib/labels');
 const webcap = require('../lib/webcapture');
 const router = express.Router();
@@ -50,7 +51,7 @@ router.post('/colecciones/:id/borrar', wrap(async (req, res) => {
 
 router.get('/registrar', wrap(async (req, res) => {
   const uid = req.session.user.id;
-  res.render('register', { myRole: (await db.query('SELECT author_role FROM users WHERE id=?', [uid]))[0][0]?.author_role || '', error: null, collections: await cols(uid), plan: await planFor(uid), use: await usage(uid), title: 'Registrar obra' });
+  res.render('register', { me: (await db.query('SELECT author_role, rights_label, rights_distributor, rights_society, rights_society_id FROM users WHERE id=?', [uid]))[0][0] || {}, myRole: '', error: null, collections: await cols(uid), plan: await planFor(uid), use: await usage(uid), title: 'Registrar obra' });
 }));
 
 router.post('/api/subida', wrap(async (req, res) => {
@@ -66,8 +67,9 @@ router.post('/api/subida', wrap(async (req, res) => {
 router.post('/registrar', wrap(async (req, res) => {
   const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid);
   const b = req.body; const fileHash = String(b.file_hash || '').toLowerCase();
-  const back = async (m) => res.status(400).render('register', { myRole: clean(b.author_role, 80), error: m, collections: await cols(uid), plan, use, title: 'Registrar obra' });
+  const back = async (m) => res.status(400).render('register', { me: { author_role: clean(b.author_role, 80), ...rightsLib.parse(b).v }, myRole: '', error: m, collections: await cols(uid), plan, use, title: 'Registrar obra' });
   if (!clean(b.title, 200)) return back('Falta el título.');
+  const rg = rightsLib.parse(b); if (rg.error) return back(rg.error);
   if (b.declara !== '1') return back('Debes marcar la declaración de autoría para registrar.');
   if (!/^[0-9a-f]{64}$/.test(fileHash)) return back('Huella inválida: vuelve a elegir el archivo.');
   if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) return back(`Llegaste al límite de ${plan.registros_mes} registros este mes. Mejora tu plan para seguir.`);
@@ -85,7 +87,7 @@ router.post('/registrar', wrap(async (req, res) => {
     stored = b.r2_key;
   }
   const { workId, code } = await createRegistration({ uid, fileHash, ctx: evCtx(req, true), file: { filename: b.filename, mime: b.mime, size: b.size, stored },
-    work: { title: b.title, type, description: b.description, tags: b.tags, collectionId: colId, aiUse: b.ai_use, aiNote: b.ai_note, authorRole: b.author_role } });
+    work: { title: b.title, type, description: b.description, tags: b.tags, collectionId: colId, aiUse: b.ai_use, aiNote: b.ai_note, authorRole: b.author_role, rights: rg.v } });
   await audit(req, 'register', code); res.redirect('/obras/' + workId);
 }));
 
@@ -163,8 +165,9 @@ router.post('/obras/:id/editar', wrap(async (req, res) => {
   const w = await ownWork(req); if (!w) return res.sendStatus(404);
   let colId = null;
   if (/^\d+$/.test(req.body.collection_id || '')) { const [[c]] = await db.query('SELECT id FROM collections WHERE id=? AND user_id=?', [req.body.collection_id, w.user_id]); colId = c ? c.id : null; }
-  await db.query('UPDATE works SET title=?, tags=?, description=?, collection_id=?, ai_use=?, ai_note=?, author_role=? WHERE id=?',
-    [clean(req.body.title, 200) || w.title, clean(req.body.tags, 255) || null, clean(req.body.description, 5000) || null, colId, AI[req.body.ai_use] ? req.body.ai_use : w.ai_use, clean(req.body.ai_note, 500) || null, clean(req.body.author_role, 80) || null, w.id]);
+  const rg = rightsLib.parse(req.body); if (rg.error) return res.status(400).render('msg', { title: 'Datos de derechos', text: rg.error, link: ['/obras/' + w.id, 'Volver a la obra'] });
+  await db.query('UPDATE works SET title=?, tags=?, description=?, collection_id=?, ai_use=?, ai_note=?, author_role=?, rights_label=?, rights_distributor=?, rights_society=?, rights_society_id=?, isrc=?, iswc=?, upc=? WHERE id=?',
+    [clean(req.body.title, 200) || w.title, clean(req.body.tags, 255) || null, clean(req.body.description, 5000) || null, colId, AI[req.body.ai_use] ? req.body.ai_use : w.ai_use, clean(req.body.ai_note, 500) || null, clean(req.body.author_role, 80) || null, rg.v.rights_label, rg.v.rights_distributor, rg.v.rights_society, rg.v.rights_society_id, rg.v.isrc, rg.v.iswc, rg.v.upc, w.id]);
   res.redirect('/obras/' + w.id);
 }));
 
@@ -249,18 +252,19 @@ router.post('/cuenta/nombre', wrap(async (req, res) => {
   if (name.length < 2) return res.status(400).render('msg', { title: 'Nombre no válido', text: 'Escribe tu nombre completo o el de tu marca.', link: ['/cuenta', 'Volver'] });
   const role = String(req.body.author_role || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   const old = req.session.user.name;
-  await db.query('UPDATE users SET name=?, author_role=? WHERE id=?', [name, role || null, req.session.user.id]);
+  const pr = rightsLib.parse(req.body).v;
+  await db.query('UPDATE users SET name=?, author_role=?, rights_label=?, rights_distributor=?, rights_society=?, rights_society_id=? WHERE id=?', [name, role || null, pr.rights_label, pr.rights_distributor, pr.rights_society, pr.rights_society_id, req.session.user.id]);
   req.session.user.name = name; if (old !== name) await audit(req, 'name_change', (old + ' -> ' + name).slice(0, 190));   // queda constancia del cambio
   req.session.flash = 'Datos guardados: ' + name + (role ? ' · ' + role : ''); res.redirect('/cuenta');
 }));
 router.get('/cuenta', wrap(async (req, res) => {
   const uid = req.session.user.id;
   const [pays] = await db.query('SELECT p.*, pl.name AS plan_name FROM payments p JOIN plans pl ON pl.id=p.plan_id WHERE p.user_id=? ORDER BY p.id DESC LIMIT 20', [uid]);
-  const [[u]] = await db.query('SELECT plan_until, author_role FROM users WHERE id=?', [uid]);
+  const [[u]] = await db.query('SELECT plan_until, author_role, rights_label, rights_distributor, rights_society, rights_society_id FROM users WHERE id=?', [uid]);
   const newKey = req.session.newKey; delete req.session.newKey;
   const [keys] = await db.query('SELECT id, name, prefix, created_at, last_used FROM api_keys WHERE user_id=? AND revoked=0 ORDER BY id DESC', [uid]);
   const flash = req.session.flash; delete req.session.flash;
-  res.render('cuenta', { flash, myRole: u.author_role || '', newKey, keys, plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
+  res.render('cuenta', { flash, myRole: u.author_role || '', myRights: u, newKey, keys, plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
 }));
 
 module.exports = router;

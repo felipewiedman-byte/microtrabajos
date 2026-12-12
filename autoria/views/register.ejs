@@ -6,9 +6,18 @@
 <div class="stepbox on" data-b="1"><h2>1. Elige el archivo de tu obra</h2><label class="drop"><input type="file" id="pick"><%- ui.file %><span><b id="fname">Elige el archivo de tu obra</b><br><span class="mut sm" id="st">Tu archivo no se sube: solo se calcula su huella en tu navegador.</span></span></label></div>
 <div class="stepbox" data-b="2"><h2>2. Cuéntanos sobre tu obra</h2><div class="grid g2"><div><label>Título</label><input name="title" id="ttl" maxlength="200" required></div>
 <div><label>Tipo de obra</label><select name="type"><% Object.entries(TYPES).forEach(([k,t]) => { %><option value="<%= k %>"><%= t[0] %></option><% }) %></select></div>
-<div><label>Tu rol en esta obra</label><input name="author_role" list="roles" maxlength="80" value="<%= locals.myRole || '' %>" placeholder="Ej.: Cantautor, Compositor, Letrista"><%- include('_roles') %></div>
+<div><label>Tu rol en esta obra</label><input name="author_role" list="roles" maxlength="80" value="<%= me.author_role || '' %>" placeholder="Ej.: Cantautor, Compositor, Letrista"><%- include('_roles') %></div>
 <div><label>Colección</label><select name="collection_id"><option value="">Sin colección</option><% collections.forEach(c => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select></div>
 <div><label>Etiquetas (separadas por coma)</label><input name="tags" maxlength="255"></div></div><label>Descripción (opcional)</label><textarea name="description" rows="3"></textarea>
+<details class="ed" style="margin:14px 0 4px"><summary class="tlink" style="cursor:pointer;list-style:none;display:inline-block">Datos de derechos (opcional): disquera, distribuidor, BMI/ASCAP/SAYCO, ISRC</summary>
+<p class="mut sm" style="margin:8px 0">Si tu obra ya está en una disquera, un distribuidor o una sociedad de gestión, anótalo: aparece en el certificado como dato declarado por ti, y ayuda a identificar la obra si surge una disputa.</p>
+<div class="grid g2"><div><label>Disquera o sello</label><input name="rights_label" maxlength="120" value="<%= me.rights_label || '' %>"></div>
+<div><label>Distribuidor digital</label><input name="rights_distributor" list="dist" maxlength="120" placeholder="TuneCore, DistroKid..." value="<%= me.rights_distributor || '' %>"></div>
+<div><label>Sociedad de gestión</label><input name="rights_society" list="soc" maxlength="80" placeholder="BMI, ASCAP, SAYCO..." value="<%= me.rights_society || '' %>"></div>
+<div><label>N.º de socio o IPI/CAE</label><input name="rights_society_id" maxlength="60" value="<%= me.rights_society_id || '' %>"></div>
+<div><label>ISRC (grabación)</label><input name="isrc" maxlength="20" placeholder="CO-A1B-26-00001" value="<%= me.isrc || '' %>"></div>
+<div><label>ISWC (composición)</label><input name="iswc" maxlength="20" placeholder="T-123.456.789-0" value="<%= me.iswc || '' %>"></div>
+<div><label>UPC / EAN (álbum)</label><input name="upc" maxlength="20" value="<%= me.upc || '' %>"></div></div></details>
 <label>¿Usaste inteligencia artificial en esta obra?</label><select name="ai_use"><% Object.entries(AI).forEach(([k,v]) => { %><option value="<%= k %>"><%= v %></option><% }) %></select>
 <input name="ai_note" maxlength="500" placeholder="Si usaste IA, cuéntanos cómo (opcional)" style="margin-top:8px"></div>
 <div class="stepbox" data-b="3"><h2>3. Copia de respaldo</h2>

@@ -40,7 +40,7 @@ app.use(async (req, res, next) => {
     const S = settings.pub(await settings.all());
     if (!req.session.csrf) { req.session.csrf = crypto.randomBytes(16).toString('hex'); req.session.cookie.maxAge = 864e5; }   // visitantes sin cuenta (y bots): sesión de 1 día; con login, 30 días
     Object.assign(res.locals, { PATH: req.path,
-      S, BASE_URL, TYPES, LICENSES, ui, AI, ART, SOL: require('./lib/soluciones'), onAccent, fmtBytes, fmtDate, fmtDateTime, money, mediaUrl: settings.mediaUrl, csrf: req.session.csrf,
+      S, BASE_URL, R: require('./lib/rights'), TYPES, LICENSES, ui, AI, ART, SOL: require('./lib/soluciones'), onAccent, fmtBytes, fmtDate, fmtDateTime, money, mediaUrl: settings.mediaUrl, csrf: req.session.csrf,
       user: req.session.user || null, title: undefined, canonical: BASE_URL + req.path,
     });
     next();
