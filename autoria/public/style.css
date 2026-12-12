@@ -133,3 +133,9 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 .stl .s.on i{background:var(--ac);color:#08331a}.stl .s.on:before{background:var(--ac)}
 @media(max-width:900px){.stl{grid-template-columns:1fr;gap:16px}.stl .s:before{display:none}}
 .stl .s i svg{width:16px;height:16px}
+.ob-hd{padding:26px 0 8px;background:linear-gradient(180deg,#1b7a41 0%,#145a31 55%,#121212 100%)}.ob-hd .wrap{max-width:1180px}
+.ob-ic{width:74px;height:74px}.ob-ic svg{width:34px;height:34px}.ob-hd h1{font-size:42px;letter-spacing:-.03em}
+.ob-am{background:#f5c02e;color:#1a1300}.ob-ok{background:var(--ac);color:#08331a}
+.ob-hd+.wrap{margin-top:-40px!important}.ob-hd .btn.dk{background:rgba(0,0,0,.3)}
+.stl .s:before{height:3px;top:13px}
+.card td:first-child{padding-left:0}

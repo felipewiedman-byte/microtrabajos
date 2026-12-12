@@ -1,7 +1,7 @@
 <%- include('_head') %><div class="ob-hd"><div class="wrap"><div class="mut sm" style="margin-bottom:14px"><a href="/panel">← Mis obras</a></div>
 <div class="row between" style="align-items:flex-end"><div class="row" style="flex-wrap:nowrap;gap:18px"><div class="ob-ic"><%- (TYPES[w.type] || TYPES.otro)[1] %></div><div><h1><%= w.title %></h1>
-<div class="row" style="gap:8px;margin-top:8px"><span class="chip ob-c"><%= (TYPES[w.type] || TYPES.otro)[0] %></span><span class="chip ob-c"><%= r.anchor_status === 'anclado' ? 'Anclado en Bitcoin' : r.has_ots ? 'Sellado · confirmando en Bitcoin' : 'Registrado · sello en cola' %></span><span class="chip ob-c">IA: <%= AI[w.ai_use] || AI.ninguno %></span><span class="ob-d"><%= fmtDateTime(r.registered_at) %></span></div></div></div>
-<div class="row"><a class="btn wh" data-cert href="/v/<%= r.code %>">Ver certificado</a><a class="btn dk" href="/v/<%= r.code %>/pdf">Descargar PDF</a><% if (r.stored_as) { %><a class="btn dk" href="/obras/<%= w.id %>/archivo">Mi copia</a><% } %><a class="btn dk" href="/obras/<%= w.id %>/version">Nueva versión</a></div></div></div></div>
+<div class="row" style="gap:8px;margin-top:8px"><span class="chip ob-c"><%= (TYPES[w.type] || TYPES.otro)[0] %></span><span class="chip <%= r.anchor_status === 'anclado' ? 'ob-ok' : 'ob-am' %>"><%= r.anchor_status === 'anclado' ? 'Anclado en Bitcoin' : r.has_ots ? 'Sellado · confirmando en Bitcoin' : 'Registrado · sello en cola' %></span><span class="chip ob-c"><%= AI[w.ai_use] || AI.ninguno %></span><span class="ob-d">Registrada el <%= fmtDate(r.registered_at).replace(/ de /g, " ").replace(".", "") %> · <%= new Date(r.registered_at).toISOString().slice(11,16) %> UTC</span></div></div></div>
+<div class="row"><a class="btn" data-cert href="/v/<%= r.code %>">Ver certificado</a><a class="btn dk" href="/v/<%= r.code %>/pdf">Descargar PDF</a><% if (r.stored_as) { %><a class="btn dk" href="/obras/<%= w.id %>/archivo">Mi copia</a><% } %><a class="btn dk" href="/obras/<%= w.id %>/version">Nueva versión</a></div></div></div></div>
 <div class="wrap" style="margin-top:-26px;position:relative">
 <div class="grid g4" style="margin-bottom:16px">
 <div class="card stat"><div class="mut sm">Versiones</div><div class="big"><%= vers.length %></div></div>
@@ -9,7 +9,7 @@
 <div class="card stat"><div class="mut sm">Coautores</div><div class="big"><%= coauthors.length %></div></div>
 <div class="card stat hi"><div class="mut sm">Licencia</div><div class="big" style="font-size:18px;margin-top:10px"><%= lic ? LICENSES[lic.kind] : 'Todos los derechos reservados' %></div></div></div>
 <div class="card"><h2>Estado de tu registro</h2><div class="stl">
-<div class="s on"><i><%- ui.check %></i><b>Registrado</b><span class="mut sm"><%= fmtDateTime(r.registered_at) %></span></div>
+<div class="s on"><i><%- ui.check %></i><b>Registrado</b><span class="mut sm"><%= fmtDate(r.registered_at).replace(/ de /g, " ").replace(".", "") %> · <%= new Date(r.registered_at).toISOString().slice(11,16) %> UTC</span></div>
 <div class="s <%= r.has_ots ? 'on' : '' %> <%= r.anchor_status === 'anclado' ? 'ln' : '' %>"><i><% if (r.has_ots) { %><%- ui.check %><% } else { %>2<% } %></i><b>Sellado en calendarios</b><span class="mut sm"><%= r.has_ots ? 'Enviado a OpenTimestamps' : 'En cola' %></span></div>
 <div class="s <%= r.anchor_status === 'anclado' ? 'on' : '' %>"><i><% if (r.anchor_status === 'anclado') { %><%- ui.check %><% } else { %>3<% } %></i><b>Anclado en Bitcoin</b><span class="mut sm"><%= r.anchor_status === 'anclado' ? (r.anchor_ref || 'Bitcoin') : 'Se confirma en unas horas' %></span></div></div></div>
 <div class="grid g3" style="margin-bottom:16px">
@@ -18,7 +18,7 @@
 <div class="step-card"><div class="ico" style="margin-bottom:8px"><%- ui.users %></div><b>Coautores</b><div class="mut sm" style="margin:4px 0 10px">Deja por escrito quién participó y en qué porcentaje.</div><a class="btn g s" href="#coautores">Añadir coautor</a></div></div>
 <div class="grid side" style="grid-template-columns:1.5fr 1fr;align-items:start"><div>
 <div class="card"><h2>Historial de versiones</h2><div style="display:grid;gap:10px;margin-top:12px"><% vers.slice().reverse().forEach((v, i) => { %>
-<div class="step-card row between" style="flex-wrap:nowrap"><span class="vn"><em><%= vers.length - i %></em><span><b>Versión <%= vers.length - i %></b><% if (i === 0) { %> <span class="chip ok">Actual</span><% } %><br><span class="mut sm"><%= fmtDateTime(v.registered_at) %> · <%= v.filename %></span><br><span class="mono"><%= v.file_hash.slice(0, 20) %>…</span></span></span>
+<div class="step-card row between" style="flex-wrap:nowrap"><span class="vn"><em><%= vers.length - i %></em><span><b><%= v.filename %></b><% if (i === 0) { %> <span class="chip ok">Actual</span><% } %><br><span class="mut sm"><%= fmtDateTime(v.registered_at) %></span><br><span class="mono"><%= v.file_hash.slice(0, 20) %>…</span></span></span>
 <span class="row" style="gap:6px;flex-wrap:nowrap"><a class="btn g s" data-cert href="/v/<%= v.code %>">Certificado</a><a class="btn g s" href="/v/<%= v.code %>/pdf">PDF</a></span></div><% }) %></div></div>
 <div class="card"><h2>Prueba de registro</h2><div class="tw"><table style="margin-top:6px">
 <tr><td class="mut" width="170">Archivo</td><td><%= r.filename %> · <%= fmtBytes(r.size_bytes) %></td></tr>
