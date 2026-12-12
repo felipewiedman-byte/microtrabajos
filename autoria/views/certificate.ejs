@@ -1,15 +1,33 @@
 <% if (locals.embed) { %><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><style>:root{--ac:<%= S.accent %>;--acx:<%= onAccent(S.accent) %>}body{background:#121212}</style></head><body class="embed">
-<% } else { %><%- include('_head') %><% } %><% if (!locals.embed) { %><div class="wrap" style="max-width:840px;padding-bottom:0"><div class="noprint"><% if (!locals.sample && user && user.id === r.user_id) { %><a class="btn g s" href="/obras/<%= r.work_id %>">← Volver a mi obra</a> <a class="btn g s" href="/panel">Mis obras</a><% } else { %><a class="btn g s" href="/">← Ir al inicio</a><% } %></div></div><% } %><div class="wrap narrow" style="max-width:840px;padding-top:16px"><%- locals.sample ? '<div class="err" style="margin-bottom:14px"><b>Ejemplo ilustrativo:</b> este no es un registro real.</div>' : '' %><div class="paper"><div class="row between"><div><span class="mut sm" style="letter-spacing:2px">CERTIFICADO DE REGISTRO</span><h1 style="margin-top:6px"><%= r.title %></h1><div class="mut"><%= (TYPES[r.type] || TYPES.otro)[0] %> · Titular: <b><%= r.author %></b></div></div>
-<span class="chip <%= integrity.ok ? 'ok' : 'bad' %>"><%= integrity.ok ? 'Registro íntegro' : 'Registro alterado' %></span></div>
-<div class="tw"><table style="margin-top:14px">
-<tr><td class="mut" width="190">Fecha y hora</td><td><%= fmtDateTime(r.registered_at) %></td></tr>
-<tr><td class="mut">Archivo</td><td><%= r.filename %> · <%= fmtBytes(r.size_bytes) %></td></tr>
-<tr><td class="mut">Huella SHA-256</td><td class="mono"><%= r.file_hash %></td></tr>
-<tr><td class="mut">Eslabón anterior</td><td class="mono"><%= r.prev_hash %></td></tr><tr><td class="mut">Hash del registro</td><td class="mono"><%= r.entry_hash %></td></tr>
-<tr><td class="mut">Código</td><td><b><%= r.code %></b></td></tr>
-<tr><td class="mut">Sello externo</td><td><span class="chip <%= r.anchor_status === 'anclado' ? 'ok' : 'am' %>"><%= r.anchor_text || 'Sello externo de ejemplo' %></span><% if (r.has_ots) { %> <a class="sm noprint" style="text-decoration:underline" href="/v/<%= r.code %>/ots">Descargar prueba .ots</a><% } %></td></tr>
-<% if (r.ai_text) { %><tr><td class="mut">Uso de IA</td><td><%= r.ai_text %></td></tr><% } %>
-<% if (coauthors.length) { %><tr><td class="mut">Coautores</td><td><% coauthors.forEach(c => { %><div><%= c.name %><% if (c.role) { %> · <%= c.role %><% } %> — <b><%= Number(c.percent) %>%</b></div><% }) %></td></tr><% } %>
-<% if (license) { %><tr><td class="mut">Licencia</td><td><%= license %></td></tr><% } %></table></div>
-<div class="row between" style="margin-top:18px;align-items:flex-end"><img src="<%= qr %>" alt="QR" width="130" height="130"><div class="mut sm" style="max-width:440px"><%= S.legal_notice %></div></div>
-</div><div class="row noprint" style="margin-top:18px"><% if (!locals.sample) { %><a class="btn" href="/v/<%= r.code %>/pdf">Descargar PDF</a><% } else { %><a class="btn" href="/crear-cuenta">Crear mi primer registro</a><% } %><button class="btn g" onclick="print()">Imprimir</button></div></div><% if (locals.embed) { %></body></html><% } else { %><%- include('_foot') %><% } %>
+<% } else { %><%- include('_head') %><% } %>
+<% const lg = mediaUrl(S.logo); %>
+<% if (!locals.embed) { %><div class="wrap" style="max-width:860px;padding-bottom:0"><div class="noprint"><% if (!locals.sample && user && user.id === r.user_id) { %><a class="btn g s" href="/obras/<%= r.work_id %>">← Volver a mi obra</a> <a class="btn g s" href="/panel">Mis obras</a><% } else { %><a class="btn g s" href="/">← Ir al inicio</a><% } %></div></div><% } %>
+<div class="wrap" style="max-width:860px;padding-top:16px">
+<%- locals.sample ? '<div class="err" style="margin-bottom:14px"><b>Ejemplo ilustrativo:</b> este no es un registro real.</div>' : '' %>
+<div class="cert"><i class="cb t1"></i><i class="cb t2"></i><i class="cb b1"></i><i class="cb b2"></i><div class="cwm"><%- ART.art %></div><div class="cf1"></div><div class="cf2"></div>
+<div class="ci">
+<div class="clg"><% if (lg) { %><img src="<%= lg %>" alt="<%= S.site_name %>"><% } else { %><i><%- ui.shield.replace('width="20" height="20"','width="26" height="26"') %></i><b><%= S.site_name %></b><% } %></div>
+<div class="csb">REGISTRO DE OBRAS</div>
+<h1 class="ctt">Certificado de Registro</h1><div class="ch2">DE AUTORÍA</div>
+<p class="cst">Se certifica que la obra descrita a continuación fue registrada en nuestro libro encadenado, con constancia de su autoría, de su fecha y de la integridad de su contenido.</p>
+<table class="ctb">
+<tr><td>Autor / Titular</td><td>|</td><td><%= r.author %></td></tr>
+<tr><td>Obra registrada</td><td>|</td><td><span class="cbig"><%= r.title %></span></td></tr>
+<tr><td>Tipo de obra</td><td>|</td><td><%= (TYPES[r.type] || TYPES.otro)[0] %></td></tr>
+<% if (coauthors.length) { %><tr><td>Coautores</td><td>|</td><td><% coauthors.forEach(c => { %><%= c.name %><% if (c.role) { %> (<%= c.role %>)<% } %> — <b><%= Number(c.percent) %>%</b><br><% }) %></td></tr><% } %>
+<tr><td>Fecha de registro</td><td>|</td><td><%= fmtDateTime(r.registered_at) %></td></tr>
+<tr><td>Archivo</td><td>|</td><td><%= r.filename %> · <%= fmtBytes(r.size_bytes) %></td></tr>
+<tr><td>Huella (SHA-256)</td><td>|</td><td class="chs"><%= r.file_hash %></td></tr>
+<tr><td>ID de registro</td><td>|</td><td><b><%= r.code %></b></td></tr>
+<tr><td>Sello externo</td><td>|</td><td><%= r.anchor_text || 'Sello externo de ejemplo' %><% if (r.has_ots) { %><br><a class="csm noprint" href="/v/<%= r.code %>/ots">Descargar prueba OpenTimestamps (.ots)</a><% } %></td></tr>
+<% if (r.ai_text) { %><tr><td>Uso de IA</td><td>|</td><td><%= r.ai_text %></td></tr><% } %>
+<% if (license) { %><tr><td>Licencia</td><td>|</td><td><%= license %></td></tr><% } %>
+<tr><td>Integridad</td><td>|</td><td><b class="<%= integrity.ok ? 'cok' : 'cbad' %>"><%= integrity.ok ? 'Registro íntegro' : 'Registro alterado' %></b></td></tr></table>
+<hr class="chr">
+<div class="cqb"><div class="cqr"><img src="<%= qr %>" alt="QR"></div><div class="cpill">VERIFICAR REGISTRO</div><div class="curl"><%= BASE_URL.replace(/^https?:\/\//, '') %>/v/<%= r.code %></div></div>
+<div class="cr3"><div class="csg"><i></i><b>Sello de integridad</b><span class="chs2"><%= r.entry_hash.slice(0, 16) %>…<%= r.entry_hash.slice(-8) %></span></div>
+<div class="cseal"><%- ART.emblem %></div>
+<div class="csg"><i></i><b>Fecha de emisión</b><%= fmtDate(r.registered_at) %></div></div>
+<p class="cft"><%= S.legal_notice %></p></div></div>
+<div class="row noprint" style="margin-top:18px"><% if (!locals.sample) { %><a class="btn" href="/v/<%= r.code %>/pdf">Descargar PDF</a><% } else { %><a class="btn" href="/crear-cuenta">Crear mi primer registro</a><% } %><button class="btn g" onclick="print()">Imprimir</button></div></div>
+<% if (locals.embed) { %></body></html><% } else { %><%- include('_foot') %><% } %>
