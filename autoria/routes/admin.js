@@ -40,12 +40,19 @@ router.get('/', wrap(async (req, res) => {
 
 router.get('/usuarios', wrap(async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 80);
+  const f = ['admin', 'pago', 'bloq'].includes(req.query.f) ? req.query.f : 'todos';
+  const where = []; const args = [];
+  if (q) { where.push('(u.email LIKE ? OR u.name LIKE ?)'); args.push(`%${q}%`, `%${q}%`); }
+  if (f === 'admin') where.push('u.is_admin=1');
+  if (f === 'bloq') where.push('u.disabled=1');
+  if (f === 'pago') where.push("u.plan_id<>'gratis' AND u.plan_until > UTC_TIMESTAMP()");
   const [users] = await db.query(
     `SELECT u.id,u.name,u.email,u.created_at,u.plan_id,u.plan_until,u.is_admin,u.disabled,
             (SELECT COUNT(*) FROM works w WHERE w.user_id=u.id) obras FROM users u
-      ${q ? 'WHERE u.email LIKE ? OR u.name LIKE ?' : ''} ORDER BY u.id DESC LIMIT 200`, q ? [`%${q}%`, `%${q}%`] : []);
+      ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY u.id DESC LIMIT 200`, args);
+  const [[c]] = await db.query("SELECT COUNT(*) todos, SUM(is_admin=1) admin, SUM(disabled=1) bloq, SUM(plan_id<>'gratis' AND plan_until > UTC_TIMESTAMP()) pago FROM users");
   const [plans] = await db.query('SELECT id,name FROM plans ORDER BY sort');
-  res.render('admin/usuarios', { users, plans, q, adm: 'usuarios', title: 'Usuarios' });
+  res.render('admin/usuarios', { users, plans, q, f, counts: c, adm: 'usuarios', title: 'Usuarios' });
 }));
 
 router.post('/usuarios/:id', wrap(async (req, res) => {
@@ -77,7 +84,7 @@ router.get('/ajustes/:sec?', wrap(async (req, res) => {
   const sec = FIELDS[req.params.sec] ? req.params.sec : 'marca';
   const S = await settings.all();
   const fields = FIELDS[sec].map(([k, label, type, help]) => ({ k, label, type, help, value: type === 'secret' ? '' : S[k], hasSecret: type === 'secret' && !!S[k] }));
-  res.render('admin/ajustes', { sec, fields, saved: req.query.ok, adm: 'ajustes', title: 'Ajustes', mediaUrl: settings.mediaUrl, base: res.locals.BASE_URL });
+  res.render('admin/ajustes', { sec, fields, saved: req.query.ok, adm: 'aj-' + sec, title: 'Ajustes', mediaUrl: settings.mediaUrl, base: res.locals.BASE_URL });
 }));
 router.post('/ajustes/:sec', wrap(async (req, res) => {
   const sec = FIELDS[req.params.sec]; if (!sec) return res.sendStatus(404);
@@ -103,18 +110,26 @@ router.post('/api/subida', wrap(async (req, res) => {
 }));
 
 router.get('/pagos', wrap(async (req, res) => {
-  const [pays] = await db.query('SELECT p.*, u.email, pl.name plan_name FROM payments p JOIN users u ON u.id=p.user_id JOIN plans pl ON pl.id=p.plan_id ORDER BY p.id DESC LIMIT 200');
-  res.render('admin/pagos', { pays, adm: 'pagos', title: 'Pagos' });
+  const f = ['aprobado', 'pendiente', 'rechazado'].includes(req.query.f) ? req.query.f : 'todos';
+  const [pays] = await db.query(`SELECT p.*, u.email, pl.name plan_name FROM payments p JOIN users u ON u.id=p.user_id JOIN plans pl ON pl.id=p.plan_id ${f !== 'todos' ? 'WHERE p.status=?' : ''} ORDER BY p.id DESC LIMIT 200`, f !== 'todos' ? [f] : []);
+  const [[c]] = await db.query("SELECT COUNT(*) todos, SUM(status='aprobado') aprobado, SUM(status='pendiente') pendiente, SUM(status='rechazado') rechazado, COALESCE(SUM(CASE WHEN status='aprobado' AND currency='COP' THEN amount END),0) total_cop, COALESCE(SUM(CASE WHEN status='aprobado' AND currency='USD' THEN amount END),0) total_usd FROM payments");
+  res.render('admin/pagos', { pays, f, counts: c, adm: 'pagos', title: 'Pagos' });
 }));
 
+async function regsData(q) {
+  const [regs] = await db.query(`SELECT r.id, r.code, r.registered_at, r.file_hash, r.anchor_status, (r.ots IS NOT NULL) has_ots, (r.tsr IS NOT NULL) has_tsr, (r.sig IS NOT NULL) has_sig, w.title, w.type, u.email
+    FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id ${q ? 'WHERE r.code LIKE ? OR w.title LIKE ? OR u.email LIKE ? OR r.file_hash LIKE ?' : ''} ORDER BY r.id DESC LIMIT 200`,
+    q ? [`${q}%`, `%${q}%`, `%${q}%`, `${q}%`] : []);
+  const [[s]] = await db.query("SELECT COUNT(*) total, SUM(registered_at >= UTC_DATE()) hoy, SUM(anchor_status='anclado') btc, SUM(tsr IS NOT NULL) tsa, SUM(sig IS NOT NULL) firmados FROM registrations");
+  return { regs, stats: s };
+}
 router.get('/registros', wrap(async (req, res) => {
-  const [regs] = await db.query('SELECT r.id, r.code, r.registered_at, r.file_hash, r.anchor_status, w.title, w.type, u.email FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 200');
-  res.render('admin/registros', { regs, audit: null, adm: 'registros', title: 'Registros' });
+  const q = String(req.query.q || '').trim().slice(0, 80);
+  res.render('admin/registros', { ...(await regsData(q)), q, audit: null, adm: 'registros', title: 'Registros' });
 }));
 router.post('/registros/auditar', wrap(async (req, res) => {
   const [all] = await db.query('SELECT id,file_hash,user_id,prev_hash,entry_hash,registered_at FROM registrations ORDER BY id');
-  const [regs] = await db.query('SELECT r.id, r.code, r.registered_at, r.file_hash, r.anchor_status, w.title, w.type, u.email FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 200');
-  res.render('admin/registros', { regs, audit: { ...chain.verifyChain(all), total: all.length }, adm: 'registros', title: 'Registros' });
+  res.render('admin/registros', { ...(await regsData('')), q: '', audit: { ...chain.verifyChain(all), total: all.length }, adm: 'registros', title: 'Registros' });
 }));
 
 module.exports = router;

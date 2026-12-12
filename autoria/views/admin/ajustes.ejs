@@ -1,7 +1,7 @@
-<%- include('_head') %><h1>Ajustes del sitio</h1>
-<div class="tabs" style="margin-top:14px"><% [['marca','Marca'],['textos','Textos'],['seo','SEO'],['pagos','Pagos'],['google','Google']].forEach(t => { %><a class="<%= sec === t[0] ? 'on' : '' %>" href="/admin/ajustes/<%= t[0] %>"><%= t[1] %></a><% }) %></div>
-<% if (saved) { %><div class="okmsg">Guardado.</div><% } %>
-<form class="card" method="post" action="/admin/ajustes/<%= sec %>"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<%- include('_head') %><% const HD = { marca: ['Marca', 'Nombre, logo, color y contacto de tu sitio.'], textos: ['Textos y legales', 'Portada, pie de página, aviso del certificado, términos y privacidad.'], seo: ['SEO', 'Cómo aparece tu sitio en Google y al compartirlo.'], pagos: ['Cobros', 'Claves de Mercado Pago y PayPal. Se guardan cifradas.'], google: ['Acceso con Google', 'Permite entrar y crear cuenta con Google.'] }[sec]; %>
+<div class="ah"><div><h1><%= HD[0] %></h1><p class="mut"><%= HD[1] %></p></div></div>
+<% if (saved) { %><div class="okmsg">Cambios guardados.</div><% } %>
+<form class="card stg" method="post" action="/admin/ajustes/<%= sec %>"><input type="hidden" name="_csrf" value="<%= csrf %>">
 <% fields.forEach(f => { %><% if (f.type === 'text') { %><label><%= f.label %></label><input name="<%= f.k %>" value="<%= f.value %>">
 <% } else if (f.type === 'textarea') { %><label><%= f.label %></label><textarea name="<%= f.k %>" rows="<%= f.k.endsWith('_text') ? 10 : 3 %>"><%= f.value %></textarea>
 <% } else if (f.type === 'color') { %><label><%= f.label %></label><input type="color" name="<%= f.k %>" value="<%= f.value %>" style="width:90px;height:44px;padding:4px">
@@ -15,7 +15,7 @@
 <% if (sec === 'pagos') { %><div class="card" style="background:var(--bg2);margin-top:18px"><b>Dónde pegar estos datos</b><ul class="sm" style="margin:8px 0 0 18px;line-height:1.8">
 <li>Mercado Pago → Tus integraciones → Credenciales de producción: <b>Public Key</b> y <b>Access Token</b>.</li><li>Webhook de Mercado Pago (Notificaciones): <code><%= base %>/webhooks/mercadopago</code> con el evento "Pagos".</li>
 <li>PayPal → Developer → Apps &amp; Credentials: <b>Client ID</b> y <b>Secret</b>. Pon el precio en dólares de cada plan en "Planes y precios".</li><li>Las claves se guardan cifradas y nunca se muestran de nuevo. Se necesita HTTPS para pagos reales.</li></ul></div><% } %>
-<div style="margin-top:18px"><button class="btn">Guardar cambios</button></div></form>
+<div class="pft"><button class="btn">Guardar cambios</button></div></form>
 <script>
 document.querySelectorAll('.imgf').forEach(inp=>inp.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const ext=(f.name.split('.').pop()||'').toLowerCase();const out=inp.closest('.row').querySelector('.imgv');
 try{const r=await fetch('/admin/api/subida',{method:'POST',headers:{'Content-Type':'application/json','x-csrf':document.querySelector('meta[name=csrf]').content},body:JSON.stringify({ext})});const j=await r.json();if(!r.ok)throw new Error(j.error);
