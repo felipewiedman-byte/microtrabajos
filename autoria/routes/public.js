@@ -203,10 +203,19 @@ const legal = (k, field, ph) => router.get('/' + (k === 'terminos' ? 'terminos' 
   res.render('info', { pg, slug: k, title: pg.title });
 });
 legal('terminos', 'terms_text'); legal('privacidad', 'privacy_text');
-router.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /panel\nSitemap: ${res.locals.BASE_URL}/sitemap.xml\n`));
+router.get('/robots.txt', (req, res) => res.type('text/plain').send(
+  `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /panel\nDisallow: /cuenta\nDisallow: /obras/\nDisallow: /registrar\nDisallow: /capturar\nDisallow: /pagar/\nDisallow: /pago/\nDisallow: /api/\nDisallow: /auth/\nDisallow: /webhooks/\nDisallow: /media/\n\nSitemap: ${res.locals.BASE_URL}/sitemap.xml\n`));
+// Páginas públicas que sí deben aparecer en Google (los certificados individuales /v/... no: son de cada autor)
+const lastmod = () => { const fs = require('fs'), path = require('path'); let m = 0;
+  for (const d of ['../views', '../lib']) { const dir = path.join(__dirname, d); for (const f of fs.readdirSync(dir)) { try { const t = fs.statSync(path.join(dir, f)).mtimeMs; if (t > m) m = t; } catch { /* ignorar */ } } }
+  return new Date(m || Date.now()).toISOString().slice(0, 10); };
 router.get('/sitemap.xml', (req, res) => {
-  const u = ['', '/planes', '/ejemplo', '/api-docs', '/como-funciona', '/seguridad', '/ayuda', ...Object.keys(SOL).map((k) => '/para/' + k), '/terminos', '/privacidad'].map((p) => `<url><loc>${res.locals.BASE_URL}${p}</loc></url>`).join('');
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u}</urlset>`);
+  const lm = lastmod();
+  const pages = [['/', 1.0, 'weekly'], ['/planes', 0.9, 'weekly'], ['/como-funciona', 0.8, 'monthly'], ['/ejemplo', 0.7, 'monthly'], ['/seguridad', 0.7, 'monthly'],
+    ...Object.keys(SOL).map((k) => ['/para/' + k, 0.8, 'monthly']), ['/verificacion-tecnica', 0.6, 'monthly'], ['/libro', 0.5, 'daily'],
+    ['/ayuda', 0.6, 'monthly'], ['/api-docs', 0.5, 'monthly'], ['/terminos', 0.3, 'yearly'], ['/privacidad', 0.3, 'yearly'], ['/crear-cuenta', 0.6, 'monthly']];
+  const u = pages.map(([p, pr, cf]) => `<url><loc>${res.locals.BASE_URL}${p}</loc><lastmod>${lm}</lastmod><changefreq>${cf}</changefreq><priority>${pr.toFixed(1)}</priority></url>`).join('');
+  res.set('Cache-Control', 'public, max-age=3600').type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u}</urlset>`);
 });
 
 // ---------- Cuenta ----------

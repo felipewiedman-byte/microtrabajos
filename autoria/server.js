@@ -35,6 +35,8 @@ app.use((req, res, next) => {
 // Ajustes del sitio (nombre, logo, textos, SEO) disponibles en todas las vistas
 app.use(async (req, res, next) => {
   try {
+    // Áreas privadas y certificados individuales: que los buscadores no los guarden (aunque alguien comparta el enlace)
+    if (/^\/(v|admin|panel|cuenta|obras|registrar|registrar-lote|capturar|pagar|pago|entrar|salir|recuperar|restablecer|media|libro\.json|api)(\/|$)/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     const S = settings.pub(await settings.all());
     if (!req.session.csrf) { req.session.csrf = crypto.randomBytes(16).toString('hex'); req.session.cookie.maxAge = 864e5; }   // visitantes sin cuenta (y bots): sesión de 1 día; con login, 30 días
     Object.assign(res.locals, { PATH: req.path,

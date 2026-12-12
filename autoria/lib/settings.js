@@ -12,6 +12,7 @@ const DEFAULTS = {
   terms_text: 'Términos de uso pendientes de redactar. Edítalos en Administración → Ajustes → Textos.',
   privacy_text: 'Política de privacidad pendiente de redactar. Edítala en Administración → Ajustes → Textos.',
   seo_title: 'Autoría · Registra tu obra y demuestra tu autoría', seo_description: 'Registra música, letras, libros, logos y diseños con sello de fecha verificable y certificado en PDF.',
+  google_verification: '',
   seo_keywords: 'registro de obras, derechos de autor, prueba de autoría, sello de fecha', seo_image: '',
   mp_enabled: '0', mp_public_key: '', mp_access_token: '',
   smtp_host: '', smtp_port: '587', smtp_user: '', smtp_pass: '', mail_from: '',
