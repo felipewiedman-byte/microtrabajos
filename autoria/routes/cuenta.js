@@ -91,6 +91,7 @@ router.post('/registrar', wrap(async (req, res) => {
 router.get('/obras/:id', wrap(async (req, res) => {
   const w = await ownWork(req); const uid = req.session.user.id;
   if (!w) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa obra no existe.' });
+  const [[hh]] = await db.query("SELECT COUNT(*) n FROM work_files WHERE work_id=? AND filename='pagina.html' AND stored_as IS NOT NULL", [w.id]); w.has_html = hh.n > 0;
   const [vers] = await db.query('SELECT r.id, r.code, r.file_hash, r.registered_at, r.anchor_status, (r.ots IS NOT NULL) AS has_ots, f.filename, f.size_bytes, f.stored_as FROM registrations r JOIN work_files f ON f.id=r.file_id WHERE r.work_id=? ORDER BY r.id', [w.id]);
   const r = vers[vers.length - 1];
   const [coauthors] = await db.query('SELECT * FROM coauthors WHERE work_id=? ORDER BY percent DESC', [w.id]);
@@ -165,17 +166,20 @@ router.post('/capturar', wrap(async (req, res) => {
   if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) return back('Llegaste al límite de registros de este mes.');
   let cap;
   try { cap = await webcap.capture(clean(req.body.url, 2000)); } catch (e) { return back(e.message.length < 140 ? e.message : 'No se pudo capturar esa página.'); }
-  if (use.bytes + cap.png.length > plan.storage_mb * MB) return back('No te queda espacio de copias. Mejora tu plan.');
+  if (use.bytes + cap.png.length + cap.html.length > plan.storage_mb * MB) return back('No te queda espacio de copias. Mejora tu plan.');
   const key = r2.newKey(uid); await r2.putBuffer(key, cap.png, 'image/png');
   const fileHash = require('../lib/chain').sha256Buf(cap.png);
   const desc = `Captura de ${cap.finalUrl}\nFecha de captura (UTC): ${cap.capturedAt.toISOString()}\nSHA-256 del HTML: ${cap.htmlSha256}`.replace(/\\n/g, '\n');
   const { workId, code } = await createRegistration({ uid, fileHash, ctx: evCtx(req, false), file: { filename: 'captura.png', mime: 'image/png', size: cap.png.length, stored: key },
     work: { title: clean(cap.title, 200), type: 'web', description: desc, tags: 'web,captura' } });
+  // Copia del HTML tal como lo vio el servidor: sin ella la huella del HTML no se podría comprobar
+  const hkey = r2.newKey(uid); await r2.putBuffer(hkey, cap.html, 'text/html; charset=utf-8');
+  await db.query('INSERT INTO work_files (work_id,filename,mime,size_bytes,sha256,stored_as) VALUES (?,?,?,?,?,?)', [workId, 'pagina.html', 'text/html', cap.html.length, cap.htmlSha256, hkey]);
   await audit(req, 'capture', code); res.redirect('/obras/' + workId);
 }));
 
 router.get('/obras/:id/archivo', wrap(async (req, res) => {
-  const [[f]] = await db.query(`SELECT f.stored_as, f.filename FROM work_files f JOIN works w ON w.id=f.work_id WHERE w.id=? AND w.user_id=? AND f.stored_as IS NOT NULL ORDER BY f.id DESC LIMIT 1`, [req.params.id, req.session.user.id]);
+  const [[f]] = await db.query(`SELECT f.stored_as, f.filename FROM work_files f JOIN works w ON w.id=f.work_id WHERE w.id=? AND w.user_id=? AND f.stored_as IS NOT NULL AND f.filename ${req.query.tipo === 'html' ? '=' : '<>'} 'pagina.html' ORDER BY f.id DESC LIMIT 1`, [req.params.id, req.session.user.id]);
   if (!f) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa obra no tiene copia guardada.' });
   await audit(req, 'download', req.params.id);
   res.redirect(await r2.presignGet(f.stored_as, f.filename));

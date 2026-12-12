@@ -35,7 +35,7 @@ async function capture(urlStr) {
     await page.goto(u.href, { waitUntil: 'networkidle', timeout: 30000 }).catch(async () => { if (!page.url() || page.url() === 'about:blank') throw new Error('No se pudo abrir la página.'); });
     const html = await page.content();
     const png = await page.screenshot({ fullPage: true, type: 'png', timeout: 20000 }).catch(() => page.screenshot({ type: 'png' }));
-    return { png, title: (await page.title()) || u.hostname, finalUrl: page.url(), htmlSha256: crypto.createHash('sha256').update(html).digest('hex'), capturedAt: new Date() };
+    return { png, html: Buffer.from(html, 'utf8'), title: (await page.title()) || u.hostname, finalUrl: page.url(), htmlSha256: crypto.createHash('sha256').update(html).digest('hex'), capturedAt: new Date() };
   } finally { await browser.close(); }
 }
 module.exports = { capture, available, assertPublic };
