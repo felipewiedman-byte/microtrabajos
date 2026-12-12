@@ -26,7 +26,10 @@ router.get('/panel', wrap(async (req, res) => {
   const [works] = await db.query(sql + ' ORDER BY w.id DESC LIMIT 300', p);
   const [[tot]] = await db.query('SELECT COUNT(*) n FROM works WHERE user_id=?', [uid]);
   const [[none]] = await db.query('SELECT COUNT(*) n FROM works WHERE user_id=? AND collection_id IS NULL', [uid]);
-  res.render('panel', { works, q, tipo: t, col: c, collections: await cols(uid), plan: await planFor(uid), use: await usage(uid), total: tot.n, none: none.n, title: 'Mis obras' });
+  const [[pd]] = await db.query("SELECT COUNT(*) n FROM audit_log WHERE user_id=? AND action='pdf'", [uid]);
+  const plan0 = await planFor(uid);
+  const steps = [['Crear tu cuenta', true, null], ['Registrar tu primera obra', tot.n > 0, '/registrar'], ['Descargar tu certificado PDF', pd.n > 0, tot.n ? '/panel' : null], ['Elegir un plan con copia de respaldo', plan0.storage_mb > 0, '/planes']];
+  res.render('panel', { steps, works, q, tipo: t, col: c, collections: await cols(uid), plan: await planFor(uid), use: await usage(uid), total: tot.n, none: none.n, title: 'Mis obras' });
 }));
 
 router.post('/colecciones', wrap(async (req, res) => {

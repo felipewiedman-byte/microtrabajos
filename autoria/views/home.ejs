@@ -1,23 +1,26 @@
 <%- include('_head') %>
-<div class="hero"><div class="kicker"><%= S.tagline %></div><h1><%= S.hero_title %></h1><p class="lead"><%= S.hero_subtitle %></p>
-<div class="acts"><a class="btn l" href="<%= user ? '/registrar' : '/crear-cuenta' %>"><%= S.hero_cta %></a><a class="tlink" href="/planes">Ver planes &rsaquo;</a></div>
-<div class="verify card"><div class="row between"><h2>Verificar un archivo</h2><span class="mut sm">Público y gratuito</span></div>
+<% const sm = (i) => i.replace('width="20" height="20"','width="16" height="16"'); %>
+<div class="hero"><div class="art"><%- ART.art %></div><div class="in2"><div>
+<span class="kicker"><%= S.tagline %></span><h1><%= S.hero_title %></h1><p class="lead"><%= S.hero_subtitle %></p>
+<div class="acts"><a class="btn l" href="<%= user ? '/registrar' : '/crear-cuenta' %>"><%= S.hero_cta %></a><a class="btn g l" href="/ejemplo">Ver un certificado de ejemplo</a></div>
+<div class="perks"><span><%- sm(ui.check) %> Gratis para empezar</span><span><%- sm(ui.lock) %> Tu archivo no se sube</span><span><%- sm(ui.file) %> Certificado en PDF</span></div></div>
+<div class="card vcard"><div class="emb"><%- ART.emblem %></div>
+<div class="row between"><h2>Verificar un archivo</h2><span class="mut sm">Público y gratuito</span></div>
 <form method="post" action="/verificar"><input type="hidden" name="_csrf" value="<%= csrf %>">
 <label class="drop"><input type="file" id="vpick"><%- ui.up %><span><b>Elige un archivo</b><br><span class="mut sm" id="vst">La huella se calcula en tu navegador. No se sube nada.</span></span></label>
 <div class="mut sm" style="margin:4px 0 6px">O pega una huella SHA-256</div>
-<div class="row" style="flex-wrap:nowrap;gap:10px"><input name="hash" id="vh" placeholder="64 caracteres hexadecimales" style="flex:1"><button class="btn">Verificar</button></div></form>
-<% if (result) { %><div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
-<% if (result.error) { %><div class="err"><%= result.error %></div>
-<% } else if (!result.rows.length) { %><div class="chip am">Sin registros</div><p class="mut sm" style="margin-top:8px">No hay registros de este archivo.</p>
-<% } else { %><div class="okmsg">Este archivo está registrado (<%= result.rows.length %>). Cuenta el registro más antiguo.</div>
-<% result.rows.forEach(r => { %><div class="row between" style="padding:8px 0"><span><b><%= r.title %></b> · <%= r.author %><br><span class="mut sm"><%= fmtDateTime(r.registered_at) %></span></span><a class="btn g s" href="/v/<%= r.code %>">Ver certificado</a></div><% }) %><% } %></div><% } %></div></div>
-<div class="sec gray"><div class="in"><h2 class="big">Cómo funciona</h2><p class="sub">Tres pasos. Sin papeleo ni intermediarios.</p>
-<div class="grid g3"><% [['01','Elige tu archivo','Cualquier formato y tamaño. La huella digital se calcula en tu navegador; el archivo no se sube.'],['02','Fechamos el registro','La huella queda en un libro encadenado: alterar un solo registro rompe la cadena y se detecta.'],['03','Recibe tu certificado','PDF con código QR y una página pública para que cualquiera lo verifique.']].forEach(x => { %>
-<div class="card" style="margin:0"><div class="num"><%= x[0] %></div><h2 style="margin:10px 0 8px"><%= x[1] %></h2><p class="mut"><%= x[2] %></p></div><% }) %></div></div></div>
-<div class="sec"><div class="in"><h2 class="big">Todo tipo de obra</h2><p class="sub">Si es creación tuya y es un archivo, puedes registrarla.</p>
-<div class="grid g4"><% Object.values(TYPES).forEach(t => { %><div class="card row" style="margin:0;gap:12px;flex-wrap:nowrap;padding:18px"><div class="ico"><%- t[1] %></div><b style="font-weight:500"><%= t[0] %></b></div><% }) %></div></div></div>
-<div class="sec dark"><div class="in"><h2 class="big">Pensado para dar confianza</h2><p class="sub mut">Privacidad por diseño y pruebas que no dependen de la palabra de nadie.</p>
-<div class="grid g4"><% [[ui.lock,'Tu archivo es tuyo','Se procesa en tu dispositivo. Guardamos solo la huella, salvo que pidas una copia.'],[ui.link,'Libro encadenado','Cada registro enlaza con el anterior. Cualquier alteración es detectable.'],[ui.check,'Verificación pública','Cualquier persona puede comprobar un certificado sin crear cuenta.'],[ui.cloud,'Copia de respaldo','Opcional y cifrada, para recuperar tu original si lo pierdes.']].forEach(x => { %>
-<div class="cell"><%- x[0] %><h3 style="color:#fff;margin-bottom:6px"><%= x[1] %></h3><p class="mut sm"><%= x[2] %></p></div><% }) %></div></div></div>
+<div class="row" style="flex-wrap:nowrap;gap:10px"><input name="hash" id="vh" placeholder="64 caracteres hexadecimales" style="flex:1"><button class="btn">Verificar</button></div></form></div></div></div>
+<div class="strip"><div class="in"><% [[ui.fp,'Huella única','SHA-256'],[ui.link,'Libro encadenado','Alterarlo se detecta'],[ui.lock,'Privacidad total','Tu archivo no se sube'],[ui.check,'Verificación pública','Sin crear cuenta'],[ui.file,'Certificado PDF','Con código QR']].forEach(x => { %><div class="it"><%- x[0] %><div><b><%= x[1] %></b><br><span class="t"><%= x[2] %></span></div></div><% }) %></div></div>
+<div class="sec" id="como"><div class="w"><h2 class="big">Así de simple</h2><p class="sub">Cuatro pasos. Sin papeleo ni intermediarios.</p>
+<div class="grid g4 steps"><% [[ui.file,'Elige tu archivo','Cualquier formato. No sale de tu dispositivo.'],[ui.fp,'Calculamos su huella','Un código único que identifica tu obra.'],[ui.clock,'Le ponemos fecha','Queda en un libro encadenado e inalterable.'],[ui.shield,'Recibes tu certificado','PDF con QR y página pública verificable.']].forEach((x, i) => { %>
+<div class="sc"><div class="ring"><%- x[0] %><span class="n"><%= i + 1 %></span></div><h3><%= x[1] %></h3><p class="mut sm" style="margin-top:6px"><%= x[2] %></p></div><% }) %></div>
+<div style="text-align:center;margin-top:36px"><a class="btn g" href="/ejemplo">Ver un certificado de ejemplo</a></div></div></div>
+<div class="sec alt"><div class="w"><h2 class="big">¿Qué puedes registrar?</h2><p class="sub">Si es creación tuya y es un archivo, puedes registrarla.</p>
+<div class="grid g4"><% Object.values(TYPES).forEach(t => { %><div class="card row" style="margin:0;gap:12px;flex-wrap:nowrap;padding:18px"><div class="ico"><%- t[1] %></div><b style="font-weight:600"><%= t[0] %></b></div><% }) %></div></div></div>
+<div class="sec gplans"><div class="w"><h2 class="big">Planes simples</h2><p class="sub">Empieza gratis. Mejora cuando lo necesites.</p>
+<div class="grid g3" style="align-items:start"><% plans.slice(0, 3).forEach(p => { %><%- include('_plan', { p }) %><% }) %></div>
+<div style="text-align:center;margin-top:28px"><a class="btn g" href="/planes">Comparar todos los planes</a></div></div></div>
+<div class="sec" id="preguntas"><div class="w" style="max-width:760px"><h2 class="big">Preguntas frecuentes</h2><p class="sub">Lo esencial, sin letra pequeña.</p>
+<% [['¿Esto reemplaza el registro oficial de derecho de autor?','No. Es una prueba privada de autoría y fecha. Para el registro oficial acude a la entidad de tu país (en Colombia, la Dirección Nacional de Derecho de Autor). Nuestro certificado sirve como evidencia adicional.'],['¿Suben mi archivo a sus servidores?','No. La huella se calcula en tu navegador y solo guardamos ese código. Si eliges la copia de respaldo, se guarda cifrada y solo tú puedes descargarla.'],['¿Cómo sé que la fecha no se puede cambiar?','Cada registro enlaza con el anterior en un libro encadenado. Modificar uno rompe la cadena y se detecta en la verificación pública.']].forEach(q => { %><details class="faq"><summary><%= q[0] %></summary><p><%= q[1] %></p></details><% }) %></div></div>
 <script src="/vendor/hash-wasm.js"></script><script src="/hash.js"></script><script>AutoriaHash.fill("vpick","vh","vst")</script>
 <%- include('_foot') %>

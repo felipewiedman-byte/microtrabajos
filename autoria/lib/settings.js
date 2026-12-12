@@ -3,10 +3,10 @@ const db = require('./db');
 
 const SECRET = new Set(['mp_access_token', 'paypal_secret']);
 const DEFAULTS = {
-  site_name: 'Autoría', tagline: 'Registro de autoría', accent: '#111827', logo: '', support_email: '',
-  hero_title: 'Tu obra, con fecha y prueba verificable.',
-  hero_subtitle: 'Registra música, textos, imágenes y diseños. Tu archivo no sale de tu dispositivo: guardamos su huella digital y emitimos un certificado que cualquiera puede verificar.',
-  hero_cta: 'Registrar una obra',
+  site_name: 'Autoría', tagline: 'Registro de autoría con fecha verificable', accent: '#1db954', logo: '', support_email: '',
+  hero_title: 'Demuestra que tu obra es tuya, y desde cuándo.',
+  hero_subtitle: 'Registra música, letras, libros, logos, fotos y diseños. Tu archivo no sale de tu dispositivo: solo guardamos su huella digital y la fechamos de forma verificable.',
+  hero_cta: 'Registrar mi primera obra',
   footer_text: 'Servicio de registro privado: prueba autoría y fecha, pero no sustituye el registro oficial de derechos de autor de tu país.',
   legal_notice: 'Este certificado acredita que la huella indicada existía en la fecha señalada. No sustituye el registro oficial de derechos de autor de tu país.',
   terms_text: 'Términos de uso pendientes de redactar. Edítalos en Administración → Ajustes → Textos.',

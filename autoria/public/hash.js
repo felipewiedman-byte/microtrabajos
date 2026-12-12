@@ -21,7 +21,7 @@ const AutoriaHash = (() => {
         $(c.hash).value = await sha256File(file, pct(st));
         if (c.label) $(c.label).textContent = file.name; $(c.name).value = file.name; $(c.size).value = file.size; $(c.mime).value = file.type;
         st.textContent = 'Huella lista: ' + $(c.hash).value.slice(0, 16) + '… (el archivo no se sube)';
-        $(c.go).disabled = false;
+        $(c.go).disabled = false; c.onReady && c.onReady(file);
       });
       // Con "guardar copia": primero sube directo a R2 (URL firmada), luego envía el formulario
       f.addEventListener('submit', async (e) => {

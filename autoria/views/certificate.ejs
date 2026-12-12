@@ -1,4 +1,4 @@
-<%- include('_head') %><div class="wrap narrow" style="max-width:840px"><div class="card"><div class="row between"><div><span class="mut sm" style="letter-spacing:2px">CERTIFICADO DE REGISTRO</span><h1 style="margin-top:6px"><%= r.title %></h1><div class="mut"><%= (TYPES[r.type] || TYPES.otro)[0] %> · Titular: <b style="color:var(--ink)"><%= r.author %></b></div></div>
+<%- include('_head') %><div class="wrap narrow" style="max-width:840px"><%- locals.sample ? '<div class="err" style="margin-bottom:14px"><b>Ejemplo ilustrativo:</b> este no es un registro real.</div>' : '' %><div class="paper"><div class="row between"><div><span class="mut sm" style="letter-spacing:2px">CERTIFICADO DE REGISTRO</span><h1 style="margin-top:6px"><%= r.title %></h1><div class="mut"><%= (TYPES[r.type] || TYPES.otro)[0] %> · Titular: <b><%= r.author %></b></div></div>
 <span class="chip <%= integrity.ok ? 'ok' : 'bad' %>"><%= integrity.ok ? 'Registro íntegro' : 'Registro alterado' %></span></div>
 <div class="tw"><table style="margin-top:14px">
 <tr><td class="mut" width="190">Fecha y hora</td><td><%= fmtDateTime(r.registered_at) %></td></tr>
@@ -10,4 +10,4 @@
 <% if (coauthors.length) { %><tr><td class="mut">Coautores</td><td><% coauthors.forEach(c => { %><div><%= c.name %><% if (c.role) { %> · <%= c.role %><% } %> — <b><%= Number(c.percent) %>%</b></div><% }) %></td></tr><% } %>
 <% if (license) { %><tr><td class="mut">Licencia</td><td><%= license %></td></tr><% } %></table></div>
 <div class="row between" style="margin-top:18px;align-items:flex-end"><img src="<%= qr %>" alt="QR" width="130" height="130"><div class="mut sm" style="max-width:440px"><%= S.legal_notice %></div></div>
-<div class="row noprint" style="margin-top:18px"><a class="btn" href="/v/<%= r.code %>/pdf">Descargar PDF</a><button class="btn g" onclick="print()">Imprimir</button></div></div></div><%- include('_foot') %>
+</div><div class="row noprint" style="margin-top:18px"><% if (!locals.sample) { %><a class="btn" href="/v/<%= r.code %>/pdf">Descargar PDF</a><% } else { %><a class="btn" href="/crear-cuenta">Crear mi primer registro</a><% } %><button class="btn g" onclick="print()">Imprimir</button></div></div><%- include('_foot') %>

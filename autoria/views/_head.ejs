@@ -2,15 +2,15 @@
 <% const pageTitle = locals.title ? locals.title + ' · ' + S.site_name : S.seo_title; const img = mediaUrl(S.seo_image); %>
 <title><%= pageTitle %></title>
 <meta name="description" content="<%= S.seo_description %>"><meta name="keywords" content="<%= S.seo_keywords %>">
-<link rel="canonical" href="<%= canonical %>"><meta name="theme-color" content="<%= S.accent %>">
+<link rel="canonical" href="<%= canonical %>"><meta name="theme-color" content="#000000">
 <meta property="og:type" content="website"><meta property="og:site_name" content="<%= S.site_name %>"><meta property="og:title" content="<%= pageTitle %>">
 <meta property="og:description" content="<%= S.seo_description %>"><meta property="og:url" content="<%= canonical %>">
 <% if (img) { %><meta property="og:image" content="<%= img.startsWith('http') ? img : BASE_URL + img %>"><meta name="twitter:card" content="summary_large_image"><% } %>
 <meta name="csrf" content="<%= csrf %>">
 <% const lg = mediaUrl(S.logo); if (lg) { %><link rel="icon" href="<%= lg %>"><% } %>
-<link rel="stylesheet" href="/style.css"><style>:root{--ac:<%= S.accent %>;--ac2:#f0f0f3}</style></head><body>
+<link rel="stylesheet" href="/style.css"><style>:root{--ac:<%= S.accent %>;--acx:<%= onAccent(S.accent) %>}</style></head><body>
 <div class="top"><a class="logo" href="/"><% if (lg) { %><img src="<%= lg %>" alt="<%= S.site_name %>"><% } else { %><i><%- ui.shield.replace('width="20" height="20"','width="16" height="16"') %></i><%= S.site_name %><% } %></a>
-<div class="nav"><a href="/planes">Planes</a>
-<% if (user) { %><a href="/panel">Mis obras</a><a href="/cuenta">Mi cuenta</a><% if (user.is_admin) { %><a href="/admin">Admin</a><% } %><a class="btn s" href="/registrar">Registrar obra</a>
+<div class="nav"><a class="hide" href="/#como">Cómo funciona</a><a href="/planes">Planes</a><a class="hide" href="/#preguntas">Preguntas</a>
+<% if (user) { %><a href="/panel">Mis obras</a><a class="hide" href="/cuenta">Mi cuenta</a><% if (user.is_admin) { %><a href="/admin">Admin</a><% } %><a class="btn s" href="/registrar">Registrar obra</a>
 <form method="post" action="/salir"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link">Salir</button></form>
 <% } else { %><a href="/entrar">Entrar</a><a class="btn s" href="/crear-cuenta">Crear cuenta</a><% } %></div></div>

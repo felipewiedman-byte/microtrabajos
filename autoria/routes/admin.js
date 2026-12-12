@@ -29,7 +29,12 @@ router.get('/', wrap(async (req, res) => {
     paying: (await q("SELECT COUNT(*) n FROM users WHERE plan_id<>'gratis' AND plan_until > UTC_TIMESTAMP()")).n,
   };
   const [latest] = await db.query('SELECT r.code, r.registered_at, w.title, u.name FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 8');
-  res.render('admin/index', { stats, latest, adm: 'index', title: 'Administración' });
+  const [ks] = await db.query('SELECT k FROM settings'); const set = new Set(ks.map((x) => x.k));
+  const S = res.locals.S;
+  const setup = [['Nombre y color del sitio', set.has('site_name') || set.has('accent'), '/admin/ajustes/marca'], ['Textos de la portada', set.has('hero_title'), '/admin/ajustes/textos'],
+    ['Logo', !!S.logo, '/admin/ajustes/marca'], ['Imagen y textos SEO', !!S.seo_image && set.has('seo_title'), '/admin/ajustes/seo'],
+    ['Claves de pago (Mercado Pago o PayPal)', S.mp_enabled === '1' || S.paypal_enabled === '1', '/admin/ajustes/pagos'], ['Términos y privacidad', set.has('terms_text') && set.has('privacy_text'), '/admin/ajustes/textos']];
+  res.render('admin/index', { setup, stats, latest, adm: 'index', title: 'Administración' });
 }));
 
 router.get('/usuarios', wrap(async (req, res) => {

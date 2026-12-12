@@ -9,7 +9,19 @@ const { LICENSES } = require('../lib/labels');
 const { wrap, audit } = require('../lib/util');
 const router = express.Router();
 
-router.get('/', (req, res) => res.render('home', { result: null }));
+router.get('/', wrap(async (req, res) => {
+  const [plans] = await db.query('SELECT * FROM plans WHERE active=1 ORDER BY sort, price');
+  res.render('home', { plans });
+}));
+
+// Certificado de muestra: ilustrativo, no existe en el libro
+router.get('/ejemplo', wrap(async (req, res) => {
+  const z = '0'.repeat(64);
+  const r = { code: 'EJEMPLO', title: 'Mi primera canción', type: 'musica', author: 'Nombre del autor', registered_at: new Date(), filename: 'mi-cancion.wav', size_bytes: 34567890,
+    file_hash: 'a3f1' + 'c9d2'.repeat(15), prev_hash: z, entry_hash: 'b7e4' + '51ac'.repeat(15), anchor_status: 'pendiente' };
+  const qr = await QRCode.toDataURL(res.locals.BASE_URL + '/ejemplo', { margin: 1, width: 180 });
+  res.render('certificate', { r, coauthors: [], license: null, integrity: { ok: true }, qr, sample: true, title: 'Certificado de ejemplo' });
+}));
 
 router.get('/planes', wrap(async (req, res) => {
   const [plans] = await db.query('SELECT * FROM plans WHERE active=1 ORDER BY sort, price');
@@ -18,12 +30,12 @@ router.get('/planes', wrap(async (req, res) => {
 
 router.post('/verificar', wrap(async (req, res) => {
   const hash = (req.body.hash || '').trim().toLowerCase();
-  if (!/^[0-9a-f]{64}$/.test(hash)) return res.render('home', { result: { error: 'Elige un archivo o pega un hash SHA-256 válido.' } });
+  if (!/^[0-9a-f]{64}$/.test(hash)) return res.render('verificacion', { title: 'Verificación', result: { error: 'Elige un archivo o pega un hash SHA-256 válido.' } });
   const [rows] = await db.query(
     `SELECT r.code, r.registered_at, r.anchor_status, w.title, w.type, u.name AS author
        FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
       WHERE r.file_hash=? ORDER BY r.id`, [hash]);
-  res.render('home', { result: { hash, rows } });
+  res.render('verificacion', { title: 'Verificación', result: { hash, rows } });
 }));
 
 async function loadCert(code) {
@@ -51,6 +63,7 @@ router.get('/v/:code', wrap(async (req, res) => {
 router.get('/v/:code/pdf', wrap(async (req, res) => {
   const c = await loadCert(req.params.code);
   if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
+  if (req.session && req.session.user && req.session.user.id === c.r.user_id) audit(req, 'pdf', c.r.code).catch(() => {});
   await certificatePdf(res, { ...c, url: `${res.locals.BASE_URL}/v/${c.r.code}`, S: res.locals.S });
 }));
 
@@ -77,7 +90,7 @@ router.get('/terminos', (req, res) => res.render('texto', { title: 'Términos de
 router.get('/privacidad', (req, res) => res.render('texto', { title: 'Política de privacidad', body: res.locals.S.privacy_text }));
 router.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /panel\nSitemap: ${res.locals.BASE_URL}/sitemap.xml\n`));
 router.get('/sitemap.xml', (req, res) => {
-  const u = ['', '/planes', '/terminos', '/privacidad'].map((p) => `<url><loc>${res.locals.BASE_URL}${p}</loc></url>`).join('');
+  const u = ['', '/planes', '/ejemplo', '/terminos', '/privacidad'].map((p) => `<url><loc>${res.locals.BASE_URL}${p}</loc></url>`).join('');
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u}</urlset>`);
 });
 

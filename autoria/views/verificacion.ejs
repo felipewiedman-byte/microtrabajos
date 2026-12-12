@@ -1,0 +1,8 @@
+<%- include('_head') %><div class="wrap narrow" style="max-width:720px"><div class="card" style="text-align:center;padding:40px 28px">
+<% if (result.error) { %><div class="ico" style="margin:0 auto 14px;color:var(--bad)"><%- ui.help %></div><h1>No pudimos verificar</h1><div class="err" style="margin:16px 0"><%= result.error %></div>
+<% } else if (!result.rows.length) { %><div class="ico" style="margin:0 auto 14px;color:var(--am)"><%- ui.help %></div><h1>Sin registros</h1><p class="mut" style="margin:10px 0">No hay registros de este archivo en nuestro libro. Si lo modificaste, aunque sea un byte, la huella cambia.</p>
+<% } else { %><div style="width:84px;height:84px;border-radius:50%;background:var(--ac);color:var(--acx);display:grid;place-items:center;margin:0 auto 16px"><%- ui.check.replace('width="20" height="20"','width="44" height="44"') %></div><h1>Este archivo está registrado</h1>
+<p class="mut" style="margin:8px 0 18px">Hay <%= result.rows.length %> registro(s). Cuenta el más antiguo.</p>
+<% result.rows.forEach(r => { %><div class="row between step-card" style="text-align:left;margin-bottom:8px"><span><b><%= r.title %></b> · <%= r.author %><br><span class="mut sm"><%= fmtDateTime(r.registered_at) %></span></span><a class="btn g s" href="/v/<%= r.code %>">Ver certificado</a></div><% }) %><% } %>
+<div style="margin-top:20px"><a class="btn g" href="/">Verificar otro archivo</a></div></div>
+<div class="tip"><b>¿Cómo leer este resultado?</b><div class="sm" style="margin-top:4px">La huella es un código único del archivo. Si coincide con un registro, ese archivo exacto existía en la fecha del certificado.</div></div></div><%- include('_foot') %>

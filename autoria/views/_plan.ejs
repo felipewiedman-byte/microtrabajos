@@ -1,0 +1,15 @@
+<div class="card pl <%= p.highlight ? 'hl' : '' %>"><% if (p.highlight) { %><span class="chip tag">Más elegido</span><% } %>
+<b style="font-size:18px"><%= p.name %></b><div class="mut sm" style="min-height:40px"><%= p.tagline %></div>
+<div style="margin:12px 0"><span class="price"><%= money(p.price) %></span><span class="mut"> /30 días</span><% if (p.price_usd > 0) { %><div class="mut sm">≈ US$<%= Number(p.price_usd).toFixed(2) %></div><% } %></div>
+<% if (!p.price) { %><a class="btn g w" href="<%= user ? '/panel' : '/crear-cuenta' %>">Empezar gratis</a>
+<% } else if (!user) { %><a class="btn w <%= p.highlight ? '' : 'g' %>" href="/crear-cuenta">Crear cuenta y elegir</a>
+<% } else { %><div class="grid" style="gap:8px">
+<% if (S.mp_enabled === '1') { %><form method="post" action="/pagar/<%= p.id %>/mercadopago"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn w">Pagar con Mercado Pago</button></form><% } %>
+<% if (S.paypal_enabled === '1' && p.price_usd > 0) { %><form method="post" action="/pagar/<%= p.id %>/paypal"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn g w">Pagar con PayPal</button></form><% } %>
+<% if (S.mp_enabled !== '1' && S.paypal_enabled !== '1') { %><span class="chip am">Pagos próximamente</span><% } %></div><% } %>
+<div class="feat"><% const ck = ui.check.replace('width="20" height="20"','width="16" height="16"'); %>
+<div><%- ck %><%= p.registros_mes === null ? 'Registros ilimitados' : p.registros_mes + ' registros al mes' %></div>
+<div><%- ck %>Certificado PDF con QR</div><div><%- ck %>Verificación pública</div>
+<div><%- ck %><%= p.storage_mb ? fmtBytes(p.storage_mb * 1048576) + ' de copias cifradas' : 'Solo huella (tú guardas el original)' %></div>
+<% if (p.max_file_mb) { %><div><%- ck %>Archivos de hasta <%= fmtBytes(p.max_file_mb * 1048576) %></div><% } %>
+<% if (p.coautores) { %><div><%- ck %>Coautores y porcentajes</div><% } %><% if (p.licencias) { %><div><%- ck %>Licencias por obra</div><% } %><% if (p.api) { %><div><%- ck %>Acceso por API</div><% } %></div></div>

@@ -6,6 +6,8 @@ const session = require('express-session');
 const settings = require('./lib/settings');
 const { fmtBytes, fmtDate, fmtDateTime, money } = require('./lib/util');
 const { TYPES, LICENSES, ui } = require('./lib/labels');
+const ART = require('./lib/art');
+const onAccent = (hex) => { const n = parseInt(String(hex).slice(1), 16); const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l > 0.55 ? '#000000' : '#ffffff'; };
 
 const app = express();
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:3100').replace(/\/$/, '');
@@ -32,7 +34,7 @@ app.use(async (req, res, next) => {
     const S = settings.pub(await settings.all());
     if (!req.session.csrf) req.session.csrf = crypto.randomBytes(16).toString('hex');
     Object.assign(res.locals, {
-      S, BASE_URL, TYPES, LICENSES, ui, fmtBytes, fmtDate, fmtDateTime, money, mediaUrl: settings.mediaUrl, csrf: req.session.csrf,
+      S, BASE_URL, TYPES, LICENSES, ui, ART, onAccent, fmtBytes, fmtDate, fmtDateTime, money, mediaUrl: settings.mediaUrl, csrf: req.session.csrf,
       user: req.session.user || null, title: undefined, canonical: BASE_URL + req.path,
     });
     next();
