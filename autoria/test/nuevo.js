@@ -34,7 +34,7 @@ function client(base) {
   assert.strictEqual((await u.req('POST', `/obras/${workId}/version`, { _csrf: t, file_hash: sha('v2' + st), filename: 'b.png', size: 6, mime: 'image/png' })).status, 302);
   assert.strictEqual((await u.req('POST', `/obras/${workId}/version`, { _csrf: t, file_hash: sha('v2' + st), filename: 'b.png', size: 6 })).status, 400, 'versión repetida');
   const obra = await (await u.req('GET', '/obras/' + workId)).text();
-  assert.ok(obra.includes('Versión 2') && obra.includes('Versión 1'), 'historial');
+  assert.ok((obra.match(/class="vn"/g) || []).length === 2 && obra.includes('Actual'), 'historial');
   assert.ok((await (await u.req('GET', '/panel')).text()).includes('2 versiones'));
   console.log('✔ versiones de una obra');
 
