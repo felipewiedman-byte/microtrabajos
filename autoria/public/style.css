@@ -220,3 +220,9 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 @media(max-width:900px){.ut .us .av{width:32px;height:32px;font-size:14px}.ut .us>div{min-width:0;max-width:150px}.ut .us .sm,.ut .us b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.ut .btn.s{padding:8px 10px}}
 @media(max-width:900px){.ut .us>div{max-width:112px}.ut .us{gap:8px}.ut .btn.s{padding:8px 9px;font-size:13px}.ut .chip{font-size:11px}}
 .cert.hasbg .ci{position:relative}.cbgi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+
+/* Ventana de acceso */
+.ao .ab{position:relative;background:#1a1a1a;border-radius:10px;width:min(440px,94vw);max-height:92vh;overflow:auto;padding:8px 10px 6px;margin:auto}
+.ao .ab .x{position:absolute;top:10px;right:12px;z-index:2;background:#2c2c2c;border:0;color:#fff;width:32px;height:32px;border-radius:6px;font-size:20px;line-height:1;cursor:pointer}
+.ao .ab .card{background:transparent;margin:0;padding:18px 14px 12px}
+.ao .ab h1{font-size:26px;margin:0 36px 0 0}

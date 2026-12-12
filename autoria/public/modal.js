@@ -13,3 +13,27 @@
     mo.classList.add('on'); document.body.style.overflow = 'hidden';
   });
 })();
+
+// Ventana emergente de acceso (entrar / crear cuenta)
+(function () {
+  var ao = document.createElement('div'); ao.className = 'mo ao';
+  ao.innerHTML = '<div class="ab" role="dialog" aria-modal="true"><button class="x" aria-label="Cerrar">&times;</button><div class="abc"></div></div>';
+  document.body.appendChild(ao);
+  var box = ao.querySelector('.abc');
+  function close() { ao.classList.remove('on'); document.body.style.overflow = ''; }
+  function open(href) {
+    fetch(href + '?modal=1', { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (h) {
+      box.innerHTML = h; ao.classList.add('on'); document.body.style.overflow = 'hidden';
+      var f = box.querySelector('input'); if (f) setTimeout(function () { f.focus(); }, 50);
+    }).catch(function () { location.href = href; });
+  }
+  ao.addEventListener('click', function (e) { if (e.target === ao || e.target.closest('.ao .x')) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    var h = a.getAttribute('href'); if (h !== '/entrar' && h !== '/crear-cuenta') return;
+    e.preventDefault();
+    var sh = document.getElementById('sheet'); if (sh) sh.classList.remove('on');
+    open(h);
+  });
+})();

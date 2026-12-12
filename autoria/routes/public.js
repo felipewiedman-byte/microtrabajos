@@ -185,8 +185,8 @@ router.get('/sitemap.xml', (req, res) => {
 const attempts = new Map();
 const limited = (ip) => { const now = Date.now(); const a = (attempts.get(ip) || []).filter((t) => now - t < 60000); attempts.set(ip, a); return a.length >= 8; };
 
-router.get('/entrar', (req, res) => res.render('login', { error: null, mode: 'login', title: 'Entrar' }));
-router.get('/crear-cuenta', (req, res) => res.render('login', { error: null, mode: 'signup', title: 'Crear cuenta' }));
+router.get('/entrar', (req, res) => res.render('login', { error: null, mode: 'login', title: 'Entrar', modal: req.query.modal === '1' }));
+router.get('/crear-cuenta', (req, res) => res.render('login', { error: null, mode: 'signup', title: 'Crear cuenta', modal: req.query.modal === '1' }));
 
 router.post('/entrar', wrap(async (req, res) => {
   if (limited(req.ip)) return res.status(429).render('login', { error: 'Demasiados intentos. Espera un minuto.', mode: 'login' });
