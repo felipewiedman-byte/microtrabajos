@@ -4,15 +4,17 @@ const { TYPES } = require('./labels');
 const r2 = require('./r2');
 
 // Logo subido en el admin (PNG o JPG; otros formatos caen al nombre del sitio)
-async function loadLogo(S) {
-  const m = /^media:([0-9a-f]{32}\.(png|jpe?g))$/.exec(S.logo || ''); if (!m) return null;
+async function loadMedia(v) {
+  const m = /^media:([0-9a-f]{32}\.(png|jpe?g))$/.exec(v || ''); if (!m) return null;
   try { const o = await r2.getObject('site/' + m[1]); const ch = []; for await (const c of o.Body) ch.push(c); return Buffer.concat(ch); } catch { return null; }
 }
+
+const loadLogo = (S) => loadMedia(S.cert_logo || S.logo);
 
 // Certificado A4 en streaming: no se guarda ningún archivo
 async function certificatePdf(res, { r, coauthors, license, integrity, url, S }) {
   const qr = await QRCode.toBuffer(url, { margin: 1, width: 240 });
-  const logo = await loadLogo(S);
+  const logo = await loadLogo(S); const bgImg = await loadMedia(S.cert_bg);
   const doc = new PDFDocument({ size: 'A4', margin: 0, info: { Title: 'Certificado ' + r.code, Author: S.site_name } });
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="certificado-${r.code}.pdf"`);
@@ -20,6 +22,9 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S })
   const AC = /^#[0-9a-fA-F]{6}$/.test(S.accent || '') ? S.accent : '#1db954'; const INK = '#111111'; const W = 595;
   doc.rect(0, 0, W, 842).fill('#fbfaf6');
   // Marco y esquinas
+  let custom = false;
+  if (bgImg) { try { doc.image(bgImg, 0, 0, { width: W, height: 842 }); custom = true; } catch { custom = false; } }
+  if (!custom) {
   // marca de agua: cubos isométricos translúcidos (como el banner)
   const cube = (cx, cy, z, o) => {
     const k = .866 * z;
@@ -33,6 +38,7 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S })
   doc.rect(18, 18, 559, 806).lineWidth(2).stroke(INK); doc.rect(25, 25, 545, 792).lineWidth(.8).stroke(AC);
   doc.polygon([18, 18], [152, 18], [18, 152]).fill(AC); doc.polygon([18, 18], [136, 18], [18, 136]).fill(INK);
   doc.polygon([577, 824], [443, 824], [577, 690]).fill(AC); doc.polygon([577, 824], [459, 824], [577, 706]).fill(INK);
+  }
   // Logo o nombre
   let y = 52;
   if (logo) { try { doc.image(logo, W / 2 - 110, y, { fit: [220, 62], align: 'center', valign: 'center' }); y += 70; } catch { y = textLogo(); } } else y = textLogo();

@@ -13,6 +13,8 @@ router.use(need, adminOnly);
 // Campos editables de Ajustes, por sección
 const FIELDS = {
   marca: [['site_name', 'Nombre del sitio', 'text'], ['tagline', 'Lema', 'text'], ['logo', 'Logo', 'image', 'PNG, JPG o WEBP. Se sube a tu R2.'], ['favicon', 'Ícono de pestaña (favicon)', 'image', 'El que se ve en la pestaña del navegador y en Google. PNG cuadrado, mínimo 48×48 (ideal 192×192).'], ['accent', 'Color principal', 'color'], ['support_email', 'Correo de contacto', 'text']],
+  certificado: [['cert_logo', 'Logo del certificado', 'image', 'Para fondo CLARO (letras oscuras). PNG con fondo transparente, 800 × 240 px (proporción 10:3). En el PDF se ajusta a un máximo de 220 × 62 pt. Solo PNG o JPG. Si lo dejas vacío se usa el logo de Marca.'],
+    ['cert_bg', 'Fondo del certificado (opcional)', 'image', 'Reemplaza el marco, las esquinas y los cubos. Tamaño A4 vertical: 1240 × 1754 px (150 ppp), ideal 2480 × 3508 px (300 ppp), proporción 1:1,414. PNG o JPG. Deja libre y claro el centro (texto oscuro encima) y ~140 px arriba para el logo.']],
   textos: [['hero_title', 'Título de la portada', 'text'], ['hero_subtitle', 'Subtítulo de la portada', 'textarea'], ['hero_cta', 'Texto del botón principal', 'text'],
     ['footer_text', 'Pie de página', 'textarea'], ['legal_notice', 'Aviso legal del certificado', 'textarea'], ['terms_text', 'Términos de uso', 'textarea'], ['privacy_text', 'Política de privacidad', 'textarea']],
   seo: [['seo_title', 'Título SEO (≈60 caracteres)', 'text'], ['seo_description', 'Descripción SEO (≈155 caracteres)', 'textarea'], ['seo_keywords', 'Palabras clave (separadas por coma)', 'text'], ['seo_image', 'Imagen al compartir (1200×630)', 'image']],

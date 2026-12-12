@@ -1,10 +1,10 @@
 <% if (locals.embed) { %><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><style>:root{--ac:<%= S.accent %>;--acx:<%= onAccent(S.accent) %>}body{background:#121212}</style></head><body class="embed">
 <% } else { %><%- include('_head') %><% } %>
-<% const lg = mediaUrl(S.logo); %>
+<% const lg = mediaUrl(S.cert_logo || S.logo); const bg = mediaUrl(S.cert_bg); %>
 <% if (!locals.embed) { %><div class="wrap" style="max-width:860px;padding-bottom:0"><div class="noprint"><% if (!locals.sample && user && user.id === r.user_id) { %><a class="btn g s" href="/obras/<%= r.work_id %>">← Volver a mi obra</a> <a class="btn g s" href="/panel">Mis obras</a><% } else { %><a class="btn g s" href="/">← Ir al inicio</a><% } %></div></div><% } %>
 <div class="wrap" style="max-width:860px;padding-top:16px">
 <%- locals.sample ? '<div class="err" style="margin-bottom:14px"><b>Ejemplo ilustrativo:</b> este no es un registro real.</div>' : '' %>
-<div class="cert"><i class="cb t1"></i><i class="cb t2"></i><i class="cb b1"></i><i class="cb b2"></i><div class="cwm"><%- ART.art %></div><div class="cf1"></div><div class="cf2"></div>
+<div class="cert<%= bg ? ' hasbg' : '' %>"><% if (bg) { %><img class="cbgi" src="<%= bg %>" alt=""><% } else { %><i class="cb t1"></i><i class="cb t2"></i><i class="cb b1"></i><i class="cb b2"></i><div class="cwm"><%- ART.art %></div><div class="cf1"></div><div class="cf2"></div><% } %>
 <div class="ci">
 <div class="clg"><% if (lg) { %><img src="<%= lg %>" alt="<%= S.site_name %>"><% } else { %><i><%- ui.shield.replace('width="20" height="20"','width="26" height="26"') %></i><b><%= S.site_name %></b><% } %></div>
 <div class="csb">REGISTRO DE OBRAS</div>

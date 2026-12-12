@@ -2,5 +2,5 @@
  ['General', [['index', 'Resumen', '/admin', ui.grid]]],
  ['Gestión', [['usuarios', 'Usuarios', '/admin/usuarios', ui.users], ['registros', 'Registros', '/admin/registros', ui.file], ['pagos', 'Pagos', '/admin/pagos', ui.card]]],
  ['Negocio', [['planes', 'Planes y precios', '/admin/planes', ui.tag]]],
- ['Sitio', [['aj-marca', 'Marca', '/admin/ajustes/marca', ui.brush], ['aj-textos', 'Textos y legales', '/admin/ajustes/textos', ui.doc], ['aj-seo', 'SEO', '/admin/ajustes/seo', ui.search], ['aj-pagos', 'Cobros', '/admin/ajustes/pagos', ui.key], ['aj-google', 'Acceso con Google', '/admin/ajustes/google', ui.globe]]],
+ ['Sitio', [['aj-marca', 'Marca', '/admin/ajustes/marca', ui.brush], ['aj-certificado', 'Certificado', '/admin/ajustes/certificado', ui.file], ['aj-textos', 'Textos y legales', '/admin/ajustes/textos', ui.doc], ['aj-seo', 'SEO', '/admin/ajustes/seo', ui.search], ['aj-pagos', 'Cobros', '/admin/ajustes/pagos', ui.key], ['aj-google', 'Acceso con Google', '/admin/ajustes/google', ui.globe]]],
 ]; %><div class="adm"><aside class="admnav"><% NAV.forEach(g => { %><div class="ng"><p><%= g[0] %></p><% g[1].forEach(i => { %><a class="<%= adm === i[0] ? 'on' : '' %>" href="<%= i[2] %>"><%- i[3] %><span><%= i[1] %></span></a><% }) %></div><% }) %></aside><section class="admc">
