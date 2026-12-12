@@ -3,6 +3,7 @@
 const O = require('opentimestamps');
 const db = require('./db');
 const tsa = require('./tsa');
+const sign = require('./sign');
 
 const attestations = (det) => [...det.timestamp.allAttestations().values()];
 const bitcoinOf = (det) => attestations(det).find((a) => a instanceof O.Notary.BitcoinBlockHeaderAttestation);
@@ -33,6 +34,7 @@ async function runOnce(log = console) {
       try { await db.query('UPDATE registrations SET ots=?, anchor_at=UTC_TIMESTAMP(), anchor_tries=anchor_tries+1 WHERE id=?', [await stamp(r.entry_hash), r.id]); }
       catch (e) { await db.query('UPDATE registrations SET anchor_tries=anchor_tries+1 WHERE id=?', [r.id]); log.warn('sello falló:', r.id, e.message); }
     }
+    await sign.signPending(); await sign.checkpoint();
     const [tfresh] = await db.query('SELECT id, entry_hash FROM registrations WHERE tsr IS NULL AND tsa_tries < 10 ORDER BY id LIMIT 20');
     for (const r of tfresh) {
       try { const s = await tsa.stamp(r.entry_hash); await db.query('UPDATE registrations SET tsr=?, tsa_name=?, tsa_time=?, tsa_tries=tsa_tries+1 WHERE id=?', [s.tsr, s.name, s.time, r.id]); }

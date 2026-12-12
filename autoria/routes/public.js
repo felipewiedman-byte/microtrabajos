@@ -6,7 +6,8 @@ const chain = require('../lib/chain');
 const r2 = require('../lib/r2');
 const { certificatePdf } = require('../lib/pdf');
 const { LICENSES, AI, anchorText } = require('../lib/labels');
-const { wrap, audit } = require('../lib/util');
+const { wrap, audit, DECL_VER } = require('../lib/util');
+const signer = require('../lib/sign');
 const router = express.Router();
 
 router.get('/', wrap(async (req, res) => {
@@ -40,7 +41,7 @@ router.post('/verificar', wrap(async (req, res) => {
 
 async function loadCert(code) {
   const [[r]] = await db.query(
-    `SELECT r.id, r.code, r.work_id, r.file_id, r.user_id, r.file_hash, r.prev_hash, r.entry_hash, r.registered_at, r.anchor_status, r.anchor_ref, (r.ots IS NOT NULL) AS has_ots, (r.tsr IS NOT NULL) AS has_tsr, r.tsa_name, r.tsa_time, r.decl_ver,
+    `SELECT r.id, r.code, r.work_id, r.file_id, r.user_id, r.file_hash, r.prev_hash, r.entry_hash, r.registered_at, r.anchor_status, r.anchor_ref, (r.ots IS NOT NULL) AS has_ots, (r.tsr IS NOT NULL) AS has_tsr, r.tsa_name, r.tsa_time, r.decl_ver, r.sig, r.sig_kid, r.registered_at AS _t,
            w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, u.name AS author, f.filename, f.size_bytes
        FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
        JOIN work_files f ON f.id=r.file_id WHERE r.code=?`, [String(code).toUpperCase()]);
@@ -96,6 +97,7 @@ router.get('/v/:code/evidencia', wrap(async (req, res) => {
     titular: r.author, fecha_registro_utc: new Date(r.registered_at).toISOString(),
     libro_encadenado: { hash_anterior: r.prev_hash, hash_registro: r.entry_hash, formula: 'SHA256(hash_anterior|sha256_archivo|id_usuario|fecha_registro_ISO)', integro: c.integrity.ok },
     declaracion_autoria: r.decl_ver ? { version_texto: r.decl_ver, ip: x.decl_ip, navegador: x.decl_ua, fecha_utc: new Date(r.registered_at).toISOString() } : null,
+    firma_del_servicio: r.sig ? { algoritmo: 'Ed25519', llave_id: r.sig_kid, llave_publica: `${base}/llave-publica`, mensaje_firmado: signer.regMessage({ code: r.code, entry_hash: r.entry_hash, file_hash: r.file_hash, registered_at: r.registered_at }), firma_base64: r.sig, guia: `${base}/verificacion-tecnica` } : null,
     sello_bitcoin: { estado: r.anchor_status, referencia: r.anchor_ref || null, archivo: r.has_ots ? `${base}/v/${r.code}/ots` : null, verificar: 'ots verify -d <hash_registro> ' + r.code + '.ots' },
     sello_tiempo_rfc3161: r.has_tsr ? { autoridad: r.tsa_name, hora_utc: new Date(r.tsa_time).toISOString(), archivo: `${base}/v/${r.code}/tsr`, verificar: 'openssl ts -verify -digest <hash_registro> -in ' + r.code + '.tsr -CAfile <cadena_de_la_autoridad.pem>' } : null,
     eventos: log.map((e) => ({ accion: e.action, ip: e.ip, fecha_utc: new Date(e.created_at).toISOString() })),
@@ -104,6 +106,24 @@ router.get('/v/:code/evidencia', wrap(async (req, res) => {
   audit(req, 'evidencia', r.code).catch(() => {});
   res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="evidencia-${r.code}.json"` }).send(JSON.stringify(j, null, 2));
 }));
+
+// Llave pública con la que el servicio firma cada registro y cada corte del libro
+const pubKey = wrap(async (req, res) => { const k = await signer.getKeys(); res.type('text/plain').send(k.pem); });
+router.get('/llave-publica', pubKey); router.get('/.well-known/autoria-llave-publica.pem', pubKey);
+
+// Libro público: estado actual y cortes diarios firmados (solo huellas; ningún dato personal)
+router.get('/libro', wrap(async (req, res) => {
+  const k = await signer.getKeys();
+  const [[head]] = await db.query('SELECT entry_hash FROM registrations ORDER BY id DESC LIMIT 1');
+  const [[n]] = await db.query('SELECT COUNT(*) c FROM registrations');
+  const [cps] = await db.query('SELECT day, entries, head_hash, sig, kid FROM ledger_checkpoints ORDER BY day DESC LIMIT 60');
+  res.render('libro', { head: head ? head.entry_hash : null, total: n.c, cps, kid: k.kid, title: 'Libro público de registros' });
+}));
+router.get('/libro.json', wrap(async (req, res) => {
+  const [cps] = await db.query('SELECT day, entries, head_hash, sig, kid FROM ledger_checkpoints ORDER BY day DESC LIMIT 400');
+  res.json({ mensaje: 'autoria:corte:v1|<dia>|<registros>|<hash_cabeza>', cortes: cps.map((c) => ({ ...c, day: new Date(c.day).toISOString().slice(0, 10) })) });
+}));
+router.get('/verificacion-tecnica', wrap(async (req, res) => res.render('tecnica', { title: 'Cómo verificar un registro por tu cuenta' })));
 
 router.get('/api/verificar/:hash', wrap(async (req, res) => {
   const h = req.params.hash.toLowerCase();
@@ -166,11 +186,12 @@ router.post('/entrar', wrap(async (req, res) => {
 
 router.post('/crear-cuenta', wrap(async (req, res) => {
   const { name = '', email = '', password = '' } = req.body;
+  if (req.body.acepto !== '1') return res.status(400).render('login', { error: 'Debes aceptar los Términos y la Política de Privacidad.', mode: 'signup' });
   if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email) || password.length < 8)
     return res.status(400).render('login', { error: 'Nombre, correo válido y contraseña de 8+ caracteres.', mode: 'signup' });
   try {
-    const [r] = await db.query('INSERT INTO users (email,name,password_hash) VALUES (?,?,?)',
-      [email.toLowerCase().trim(), name.trim().slice(0, 120), await bcrypt.hash(password, 11)]);
+    const [r] = await db.query('INSERT INTO users (email,name,password_hash,terms_ver,terms_at,terms_ip) VALUES (?,?,?,?,UTC_TIMESTAMP(),?)',
+      [email.toLowerCase().trim(), name.trim().slice(0, 120), await bcrypt.hash(password, 11), DECL_VER, req.ip]);
     req.session.user = { id: r.insertId, name: name.trim(), email: email.toLowerCase().trim(), is_admin: false };
     await audit(req, 'signup'); res.redirect('/panel');
   } catch (e) {
@@ -203,7 +224,7 @@ router.get('/auth/google/callback', wrap(async (req, res) => {
   let [[u]] = await db.query('SELECT * FROM users WHERE email=?', [email]);
   if (u && u.disabled) return fail('Cuenta desactivada.');
   if (!u) {
-    const [r] = await db.query('INSERT INTO users (email,name,password_hash) VALUES (?,?,?)', [email, String(info.name || email.split('@')[0]).slice(0, 120), await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 11)]);
+    const [r] = await db.query('INSERT INTO users (email,name,password_hash,terms_ver,terms_at,terms_ip) VALUES (?,?,?,?,UTC_TIMESTAMP(),?)', [email, String(info.name || email.split('@')[0]).slice(0, 120), await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 11), DECL_VER + '-google', req.ip]);
     u = { id: r.insertId, name: info.name || email.split('@')[0], email, is_admin: 0 }; await audit(req, 'signup');
   }
   req.session.user = { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin };

@@ -1,0 +1,8 @@
+<%- include('_head') %><div class="wrap" style="max-width:860px"><h1>Libro público de registros</h1>
+<p class="mut" style="margin:8px 0 18px">Cada día firmamos digitalmente cuántos registros contiene el libro y la huella de su último registro. Así cualquiera puede comprobar que el libro no se modificó hacia atrás. Aquí solo hay huellas: ningún dato personal.</p>
+<div class="grid g3" style="margin-bottom:16px"><div class="card stat hi"><div class="mut sm">Registros en el libro</div><div class="big"><%= Number(total).toLocaleString('es-CO') %></div></div>
+<div class="card" style="grid-column:span 2"><div class="mut sm">Huella del último registro</div><div class="mono" style="word-break:break-all;margin-top:6px"><%= head || '—' %></div><div class="mut sm" style="margin-top:10px">Llave de firma <b><%= kid %></b> · <a class="tlink" href="/llave-publica">llave pública</a> · <a class="tlink" href="/libro.json">datos (JSON)</a> · <a class="tlink" href="/verificacion-tecnica">cómo verificar</a></div></div></div>
+<div class="card"><h2>Cortes diarios firmados</h2>
+<% if (!cps.length) { %><p class="mut" style="margin-top:10px">Aún no hay cortes. El primero se genera en el siguiente ciclo del servicio.</p><% } else { %>
+<div style="overflow:auto;margin-top:10px"><table class="t"><tr><th>Día (UTC)</th><th>Registros</th><th>Huella de la cabeza</th></tr>
+<% cps.forEach(c => { %><tr><td><%= new Date(c.day).toISOString().slice(0, 10) %></td><td><%= c.entries %></td><td class="mono sm" title="Firma: <%= c.sig %>"><%= c.head_hash.slice(0, 20) %>…<%= c.head_hash.slice(-8) %></td></tr><% }) %></table></div><% } %></div></div><%- include('_foot') %>

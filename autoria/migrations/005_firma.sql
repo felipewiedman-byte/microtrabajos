@@ -1,0 +1,12 @@
+-- Firma digital del servicio (Ed25519), cortes públicos del libro y aceptación de términos
+ALTER TABLE registrations ADD COLUMN sig VARCHAR(100) NULL, ADD COLUMN sig_kid CHAR(16) NULL;
+ALTER TABLE users ADD COLUMN terms_ver VARCHAR(20) NULL, ADD COLUMN terms_at DATETIME NULL, ADD COLUMN terms_ip VARCHAR(45) NULL;
+CREATE TABLE IF NOT EXISTS ledger_checkpoints (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  day DATE NOT NULL UNIQUE,
+  entries BIGINT UNSIGNED NOT NULL,
+  head_hash CHAR(64) NOT NULL,
+  sig VARCHAR(100) NOT NULL,
+  kid CHAR(16) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

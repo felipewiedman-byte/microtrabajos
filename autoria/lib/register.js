@@ -23,6 +23,7 @@ async function createRegistration({ uid, work, file, fileHash, ctx = {} }) {
     await conn.query('INSERT INTO registrations (code,work_id,file_id,user_id,file_hash,prev_hash,entry_hash,registered_at,decl_ver,decl_ip,decl_ua) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
       [code, workId, f.insertId, uid, fileHash, prev, chain.entryHash(prev, fileHash, uid, at), at, ctx.declVer || null, clean(ctx.ip, 45) || null, clean(ctx.ua, 255) || null]);
     await conn.commit();
+    require('./sign').signPending(1, code).catch(() => {});
     return { workId, code };
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
 }

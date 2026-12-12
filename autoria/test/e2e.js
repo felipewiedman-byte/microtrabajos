@@ -36,7 +36,7 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
   // sin token CSRF se rechaza
   assert.strictEqual((await u.req('POST', '/crear-cuenta', { name: 'Ana', email, password: '12345678' })).status, 403, 'csrf exigido');
-  assert.strictEqual((await u.req('POST', '/crear-cuenta', { _csrf: t, name: 'Ana', email, password: '12345678' })).status, 302);
+  assert.strictEqual((await u.req('POST', '/crear-cuenta', { _csrf: t, name: 'Ana', email, password: '12345678', acepto: '1' })).status, 302);
   t = await u.csrf();
   console.log('✔ cuenta + CSRF');
 

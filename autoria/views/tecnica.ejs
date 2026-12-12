@@ -1,0 +1,16 @@
+<%- include('_head') %><div class="wrap" style="max-width:860px"><h1>Cómo verificar un registro por tu cuenta</h1>
+<p class="mut" style="margin:8px 0 18px">Esta guía es para ti, tu abogado o un perito. Cada comprobación usa herramientas estándar y no depende de que este servicio esté en línea. Reemplaza <span class="mono">CODIGO</span> por el código del certificado.</p>
+<div class="card"><h2>1. La huella de tu archivo</h2><p class="mut sm" style="margin:6px 0">Debe coincidir con la huella del certificado. Si cambia un solo byte, cambia la huella.</p><pre class="mono sm" style="white-space:pre-wrap">sha256sum mi-archivo.ext</pre></div>
+<div class="card"><h2>2. La firma digital del servicio (Ed25519)</h2><p class="mut sm" style="margin:6px 0">En tu paquete de evidencia (JSON) están el <b>mensaje firmado</b> y la <b>firma en base64</b>. La llave pública está en <a class="tlink" href="/llave-publica">/llave-publica</a>.</p>
+<pre class="mono sm" style="white-space:pre-wrap">printf '%s' '&lt;mensaje_firmado&gt;' &gt; mensaje.txt
+echo '&lt;firma_base64&gt;' | base64 -d &gt; firma.bin
+curl -O <%= BASE_URL %>/llave-publica
+openssl pkeyutl -verify -pubin -inkey llave-publica -rawin -in mensaje.txt -sigfile firma.bin</pre><p class="mut sm">Debe responder <b>Signature Verified Successfully</b>.</p></div>
+<div class="card"><h2>3. El sello de tiempo de una autoridad externa (RFC 3161)</h2><p class="mut sm" style="margin:6px 0">Descarga el <span class="mono">.tsr</span> del certificado y la cadena de certificados de la autoridad que indica (DigiCert, Sectigo o FreeTSA publican la suya).</p>
+<pre class="mono sm" style="white-space:pre-wrap">openssl ts -reply -in CODIGO.tsr -text
+openssl ts -verify -digest &lt;hash_registro&gt; -in CODIGO.tsr -CAfile cadena-de-la-autoridad.pem</pre></div>
+<div class="card"><h2>4. El sello en Bitcoin (OpenTimestamps)</h2><p class="mut sm" style="margin:6px 0">Descarga el <span class="mono">.ots</span> del certificado. Con el cliente oficial de OpenTimestamps:</p>
+<pre class="mono sm" style="white-space:pre-wrap">ots verify -d &lt;hash_registro&gt; CODIGO.ots</pre></div>
+<div class="card"><h2>5. El libro encadenado</h2><p class="mut sm" style="margin:6px 0">El <b>hash_registro</b> se calcula así, con los datos del paquete de evidencia:</p>
+<pre class="mono sm" style="white-space:pre-wrap">SHA256( hash_anterior | sha256_archivo | id_usuario | fecha_registro_ISO )</pre><p class="mut sm">Los cortes diarios firmados del <a class="tlink" href="/libro">libro público</a> permiten comprobar que el libro no se modificó hacia atrás.</p></div>
+<div class="tip"><b>Importante</b><div class="sm" style="margin-top:4px">Estas pruebas demuestran que una huella existía en una fecha y quién la registró. La valoración legal la hace el juez; este servicio no reemplaza el registro oficial ante la Dirección Nacional de Derecho de Autor.</div></div></div><%- include('_foot') %>

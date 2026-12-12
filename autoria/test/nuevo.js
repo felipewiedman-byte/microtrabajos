@@ -17,7 +17,7 @@ function client(base) {
 (async () => {
   const server = app.listen(0); const base = 'http://127.0.0.1:' + server.address().port; const st = Date.now();
   const u = client(base); let t = await u.csrf();
-  await u.req('POST', '/crear-cuenta', { _csrf: t, name: 'Eva', email: `n${st}@ex.co`, password: '12345678' }); t = await u.csrf();
+  await u.req('POST', '/crear-cuenta', { _csrf: t, name: 'Eva', email: `n${st}@ex.co`, password: '12345678', acepto: '1' }); t = await u.csrf();
   const [[me]] = await db.query('SELECT id FROM users WHERE email=?', [`n${st}@ex.co`]);
   await db.query("UPDATE users SET plan_id='pro', plan_until=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY) WHERE id=?", [me.id]);
 
@@ -36,6 +36,17 @@ function client(base) {
   assert.ok(dd.decl_ver && dd.decl_ip, 'declaración guardada');
   assert.ok(cert.includes('declaró ser autor'), 'declaración en certificado');
   console.log('✔ declaración de autoría obligatoria y guardada');
+
+  // firma digital del servicio, corte del libro y aceptación de términos
+  const sg = require('../lib/sign');
+  await sg.signPending(1, reg.code);
+  const [[sr]] = await db.query('SELECT code, entry_hash, file_hash, registered_at, sig FROM registrations WHERE code=?', [reg.code]);
+  assert.ok(sr.sig && await sg.verify(sg.regMessage(sr), sr.sig), 'firma válida');
+  assert.ok(!(await sg.verify(sg.regMessage(sr) + 'x', sr.sig)), 'firma alterada falla');
+  await db.query("DELETE FROM ledger_checkpoints WHERE day=UTC_DATE()"); assert.strictEqual(await sg.checkpoint(), true); assert.strictEqual(await sg.checkpoint(), false);
+  assert.strictEqual((await u.req('GET', '/libro')).status, 200);
+  const [[tm]] = await db.query('SELECT terms_ver, terms_ip FROM users WHERE id=?', [me.id]); assert.ok(tm.terms_ver && tm.terms_ip, 'términos aceptados guardados');
+  console.log('✔ firma digital, corte diario y aceptación de términos');
 
   // versiones
   assert.strictEqual((await u.req('POST', `/obras/${workId}/version`, { _csrf: t, file_hash: sha('v2' + st), filename: 'b.png', size: 6, mime: 'image/png', declara: '1' })).status, 302);
