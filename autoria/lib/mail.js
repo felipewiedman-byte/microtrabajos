@@ -19,14 +19,52 @@ function transport(c) {
   return tr.t;
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function layout(S, title, body, btn) {
-  const acc = '#1db954';
-  return `<div style="background:#f4f4f4;padding:24px 12px;font-family:Arial,Helvetica,sans-serif"><div style="max-width:520px;margin:auto;background:#fff;border-radius:8px;overflow:hidden"><div style="background:#000;color:#fff;padding:18px 24px;font-size:18px;font-weight:bold">${esc(S.site_name || 'Autoría')}</div><div style="padding:26px 24px;color:#222;font-size:15px;line-height:1.6"><h2 style="margin:0 0 12px;font-size:20px">${esc(title)}</h2>${body}${btn ? `<p style="margin:24px 0"><a href="${esc(btn[1])}" style="background:${acc};color:#000;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:6px;display:inline-block">${esc(btn[0])}</a></p><p style="font-size:12px;color:#777;word-break:break-all">Si el botón no funciona, copia este enlace en tu navegador:<br>${esc(btn[1])}</p>` : ''}</div><div style="padding:14px 24px;background:#fafafa;color:#888;font-size:12px">Este mensaje se envió automáticamente. Si no esperabas este correo, puedes ignorarlo.</div></div></div>`;
+// Logo para correo: el del certificado (letras oscuras, fondo claro); si no hay, el del sitio sobre fondo negro; si no, el nombre en texto
+const logoCache = new Map();
+async function loadLogo(S) {
+  const v = S.cert_logo || S.logo; const light = !!S.cert_logo;
+  const m = /^media:([0-9a-f]{32}\.(png|jpe?g))$/.exec(v || ''); if (!m) return null;
+  const hit = logoCache.get(m[1]); if (hit && Date.now() - hit.t < 600000) return hit.v;
+  try {
+    const o = await require('./r2').getObject('site/' + m[1]); const ch = []; for await (const c of o.Body) ch.push(c);
+    const r = { buf: Buffer.concat(ch), type: m[2] === 'png' ? 'image/png' : 'image/jpeg', light }; logoCache.set(m[1], { t: Date.now(), v: r }); return r;
+  } catch { return null; }
 }
-async function send(S, to, subject, title, body, btn) {
+// logoSrc: 'cid:logo-autoria' en el correo real (adjunto en línea, se ve aunque el cliente bloquee imágenes remotas); data: URI en la vista previa
+function layout(S, title, body, btn, opts = {}) {
+  const acc = '#1db954', name = esc(S.site_name || 'Autoría'), base = esc(opts.base || '');
+  const lg = opts.logo;
+  const head = lg
+    ? `<td align="center" style="background:${lg.light ? '#ffffff' : '#000000'};padding:30px 24px 26px"><img src="${opts.logoSrc}" alt="${name}" width="220" style="display:block;border:0;max-width:220px;max-height:66px;width:auto;height:auto;margin:0 auto"></td>`
+    : `<td align="center" style="background:#000000;padding:28px 24px;color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:.2px">${name}</td>`;
+  const facts = (opts.facts || []).length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 4px;background:#f3f6f4;border-radius:6px"><tr><td style="padding:6px 18px">${opts.facts.map(([k, v], i) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:11px 0;color:#5f6b64;font-size:13px;width:38%;vertical-align:top${i ? ';border-top:1px solid #e3e9e5' : ''}">${esc(k)}</td><td style="padding:11px 0;color:#111;font-size:14px;font-weight:bold;vertical-align:top${i ? ';border-top:1px solid #e3e9e5' : ''}">${esc(v)}</td></tr></table>`).join('')}</td></tr></table>` : '';
+  const button = btn ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 10px"><tr><td style="background:${acc};border-radius:6px"><a href="${esc(btn[1])}" style="display:inline-block;padding:14px 28px;color:#000000;font-size:15px;font-weight:bold;text-decoration:none">${esc(btn[0])}</a></td></tr></table><p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:#8a948e;word-break:break-all">Si el botón no funciona, copia este enlace en tu navegador:<br><a href="${esc(btn[1])}" style="color:#5f6b64">${esc(btn[1])}</a></p>` : '';
+  const links = opts.base ? ['Términos|/terminos', 'Privacidad|/privacidad', 'Cómo verificar|/verificacion-tecnica'].map((x) => { const [t, h] = x.split('|'); return `<a href="${base}${h}" style="color:#9fe6b8;text-decoration:none">${t}</a>`; }).join(' &nbsp;·&nbsp; ') : '';
+  const legal = [S.legal_name, S.legal_id].filter(Boolean).map(esc).join(' · ');
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#eef1ef"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1ef"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:Arial,Helvetica,sans-serif">
+<tr><td style="border-radius:6px 6px 0 0;overflow:hidden"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${head}</tr><tr><td style="background:${acc};height:5px;line-height:5px;font-size:0">&nbsp;</td></tr></table></td></tr>
+<tr><td style="background:#ffffff;padding:34px 32px 30px;color:#2a2a2a;font-size:15px;line-height:1.65">
+<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;color:#000000;letter-spacing:-.3px">${esc(title)}</h1>${body}${facts}${button}</td></tr>
+<tr><td style="background:#000000;border-radius:0 0 6px 6px;padding:24px 32px;text-align:center;font-size:12px;line-height:1.7;color:#a9b3ad">
+<div style="color:#ffffff;font-size:14px;font-weight:bold">${name}</div>${S.tagline ? `<div>${esc(S.tagline)}</div>` : ''}
+${links ? `<div style="margin-top:10px">${links}</div>` : ''}${S.support_email ? `<div style="margin-top:10px">¿Dudas? Escríbenos a <a href="mailto:${esc(S.support_email)}" style="color:#9fe6b8;text-decoration:none">${esc(S.support_email)}</a></div>` : ''}
+${legal ? `<div style="margin-top:8px;color:#7d8782">${legal}</div>` : ''}<div style="margin-top:12px;color:#7d8782">Mensaje automático. Si no esperabas este correo, puedes ignorarlo.</div></td></tr>
+</table></td></tr></table></body></html>`;
+}
+async function send(S, to, subject, title, body, btn, opts = {}) {
   const c = await refresh(); if (!c.ok) return false;
-  try { await transport(c).sendMail({ from: c.from || c.user, to, subject, html: layout(S, title, body, btn), text: `${title}\n\n${body.replace(/<[^>]+>/g, '')}\n${btn ? btn[1] : ''}` }); return true; }
-  catch (e) { console.warn('correo falló:', e.message); lastError = e.message; return false; }
+  try {
+    const lg = await loadLogo(S); const base = opts.base || (process.env.BASE_URL || '').replace(/\/$/, '');
+    const html = layout(S, title, body, btn, { ...opts, base, logo: lg, logoSrc: 'cid:logo-autoria' });
+    const facts = (opts.facts || []).map(([k, v]) => `${k}: ${v}`).join('\n');
+    await transport(c).sendMail({ from: c.from || c.user, to, subject, html,
+      text: `${title}\n\n${body.replace(/<\/p>/g, '\n\n').replace(/<[^>]+>/g, '')}${facts ? '\n' + facts + '\n' : ''}\n${btn ? btn[0] + ': ' + btn[1] : ''}`,
+      attachments: lg ? [{ filename: lg.type === 'image/png' ? 'logo.png' : 'logo.jpg', content: lg.buf, contentType: lg.type, cid: 'logo-autoria', contentDisposition: 'inline' }] : [] });
+    return true;
+  } catch (e) { console.warn('correo falló:', e.message); lastError = e.message; return false; }
 }
 // Tokens de un solo uso (se guarda solo el hash)
 async function newToken(userId, kind, hours) {
@@ -51,6 +89,6 @@ async function sendReset(S, base, user) {
   return send(S, user.email, 'Restablece tu contraseña', 'Restablece tu contraseña', '<p>Recibimos una solicitud para cambiar tu contraseña. El enlace vale 1 hora y solo se puede usar una vez.</p><p>Si no fuiste tú, ignora este correo: tu contraseña no cambia.</p>', ['Crear nueva contraseña', `${base}/restablecer?t=${t}`]);
 }
 async function notifyAnchored(S, base, row) {
-  return send(S, row.email, 'Tu registro quedó anclado en Bitcoin', 'Tu registro quedó anclado', `<p>La obra <b>${esc(row.title)}</b> ya quedó anclada en la red Bitcoin (${esc(row.anchor_ref || '')}). Esa es la prueba externa más fuerte de la fecha de tu registro.</p><p>Ya puedes descargar el certificado y el archivo de prueba .ots.</p>`, ['Ver mi certificado', `${base}/v/${row.code}`]);
+  return send(S, row.email, 'Tu registro quedó anclado en Bitcoin', 'Tu registro quedó anclado', `<p>Tu obra ya quedó anclada en la red Bitcoin. Esa es la prueba externa más fuerte de la fecha de tu registro: nadie puede cambiarla después.</p><p>Ya puedes descargar el certificado y el archivo de prueba <b>.ots</b> desde la página de tu obra.</p>`, ['Ver mi certificado', `${base}/v/${row.code}`], { base, facts: [['Obra', row.title], ['Código de registro', row.code], ['Red', row.anchor_ref || 'Bitcoin']] });
 }
-module.exports = { lastError: () => lastError, refresh, enabled, send, newToken, useToken, sendVerify, sendReset, notifyAnchored };
+module.exports = { layout, loadLogo, lastError: () => lastError, refresh, enabled, send, newToken, useToken, sendVerify, sendReset, notifyAnchored };

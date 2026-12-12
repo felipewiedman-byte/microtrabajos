@@ -33,7 +33,7 @@ async function receipt(p, until) {
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   await mail.send(S, x.email, 'Recibimos tu pago', 'Pago recibido',
     `<p>Hola ${esc(String(x.name).split(' ')[0])}, recibimos tu pago de <b>${amt}</b>. Tu plan <b>${esc(x.plan)}</b> está activo hasta el <b>${fmtDate(until)}</b>.</p><p>No hay cobros automáticos: cuando venza, tú decides si renuevas.</p>`,
-    ['Ir a mi cuenta', baseUrl() + '/cuenta']);
+    ['Ir a mi cuenta', baseUrl() + '/cuenta'], { facts: [['Plan', x.plan], ['Valor pagado', amt], ['Activo hasta', fmtDate(until)]] });
 }
 
 // Mercado Pago: nunca se confía en lo que llega del navegador ni en el cuerpo del aviso; se consulta el pago
