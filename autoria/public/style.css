@@ -226,3 +226,18 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 .ao .ab .x{position:absolute;top:10px;right:12px;z-index:2;background:#2c2c2c;border:0;color:#fff;width:32px;height:32px;border-radius:6px;font-size:20px;line-height:1;cursor:pointer}
 .ao .ab .card{background:transparent;margin:0;padding:18px 14px 12px}
 .ao .ab h1{font-size:26px;margin:0 36px 0 0}
+
+/* Planes: tabla comparativa y preguntas frecuentes */
+.cmpw{overflow-x:auto;background:#1a1a1a;border-radius:var(--r)}
+.cmp{width:100%;border-collapse:collapse;min-width:640px;font-size:14px}
+.cmp th,.cmp td{padding:13px 16px;text-align:center;border-top:1px solid #262626}
+.cmp thead th{border-top:0;font-size:15px;padding:18px 16px}
+.cmp th:first-child,.cmp td:first-child{text-align:left;color:#cfcfcf;width:34%}
+.cmp td svg{color:var(--ac);vertical-align:middle;display:inline-block}
+.cmp thead .chip{font-size:10px;vertical-align:middle;margin-left:4px}
+.faq details{background:#1a1a1a;border-radius:var(--r);margin-bottom:8px;padding:0 18px}
+.faq summary{cursor:pointer;padding:16px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--ac);font-size:20px;line-height:1;flex:none}
+.faq details[open] summary::after{content:"\2212"}
+.faq details p{margin:0 0 16px;color:#b8b8b8;line-height:1.65;font-size:14px}
