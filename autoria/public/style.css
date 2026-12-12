@@ -152,3 +152,4 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 @media(max-width:900px){.inf{grid-template-columns:1fr}.inf aside{display:none}}
 .pgs .sec{padding:44px 40px}.pgs .sec h2.big{font-size:30px}.pgs .sec .sub{margin:8px auto 24px;font-size:16px}.pgs .cta{padding:44px 24px}
 @media(max-width:900px){.pgs .sec{padding:32px 18px}}
+.mn{flex:none}
