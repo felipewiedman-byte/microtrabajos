@@ -2,7 +2,7 @@
 <% const sm = (i) => i.replace('width="20" height="20"','width="16" height="16"'); %>
 <div class="hero"><div class="art"><%- ART.art %></div><div class="in2"><div>
 <span class="kicker"><%= S.tagline %></span><h1><%= S.hero_title %></h1><p class="lead"><%= S.hero_subtitle %></p>
-<div class="acts"><a class="btn l" href="<%= user ? '/registrar' : '/crear-cuenta' %>"><%= S.hero_cta %></a><a class="btn g l" href="/ejemplo">Ver un certificado de ejemplo</a></div>
+<div class="acts"><a class="btn l" href="<%= user ? '/registrar' : '/crear-cuenta' %>"><%= S.hero_cta %></a><a class="btn g l" href="/ejemplo" data-cert>Ver un certificado de ejemplo</a></div>
 <div class="perks"><span><%- sm(ui.check) %> Gratis para empezar</span><span><%- sm(ui.lock) %> Tu archivo no se sube</span><span><%- sm(ui.file) %> Certificado en PDF</span></div></div>
 <div class="card vcard"><div class="emb"><%- ART.emblem %></div>
 <div class="row between"><h2>Verificar un archivo</h2><span class="mut sm">Público y gratuito</span></div>
@@ -14,7 +14,7 @@
 <div class="sec" id="como"><div class="w"><h2 class="big">Así de simple</h2><p class="sub">Cuatro pasos. Sin papeleo ni intermediarios.</p>
 <div class="grid g4 steps"><% [[ui.file,'Elige tu archivo','Cualquier formato. No sale de tu dispositivo.'],[ui.fp,'Calculamos su huella','Un código único que identifica tu obra.'],[ui.clock,'Le ponemos fecha','Queda en un libro encadenado e inalterable.'],[ui.shield,'Recibes tu certificado','PDF con QR y página pública verificable.']].forEach((x, i) => { %>
 <div class="sc"><div class="ring"><%- x[0] %><span class="n"><%= i + 1 %></span></div><h3><%= x[1] %></h3><p class="mut sm" style="margin-top:6px"><%= x[2] %></p></div><% }) %></div>
-<div style="text-align:center;margin-top:36px"><a class="btn g" href="/ejemplo">Ver un certificado de ejemplo</a></div></div></div>
+<div style="text-align:center;margin-top:36px"><a class="btn g" href="/ejemplo" data-cert>Ver un certificado de ejemplo</a></div></div></div>
 <div class="sec alt"><div class="w"><h2 class="big">¿Qué puedes registrar?</h2><p class="sub">Si es creación tuya y es un archivo, puedes registrarla.</p>
 <div class="grid g4"><% Object.values(TYPES).forEach(t => { %><div class="card row" style="margin:0;gap:12px;flex-wrap:nowrap;padding:18px"><div class="ico"><%- t[1] %></div><b style="font-weight:600"><%= t[0] %></b></div><% }) %></div></div></div>
 <div class="sec gplans"><div class="w"><h2 class="big">Planes simples</h2><p class="sub">Empieza gratis. Mejora cuando lo necesites.</p>

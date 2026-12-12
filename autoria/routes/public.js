@@ -20,7 +20,7 @@ router.get('/ejemplo', wrap(async (req, res) => {
   const r = { code: 'EJEMPLO', title: 'Mi primera canción', type: 'musica', author: 'Nombre del autor', registered_at: new Date(), filename: 'mi-cancion.wav', size_bytes: 34567890,
     file_hash: 'a3f1' + 'c9d2'.repeat(15), prev_hash: z, entry_hash: 'b7e4' + '51ac'.repeat(15), anchor_status: 'pendiente' };
   const qr = await QRCode.toDataURL(res.locals.BASE_URL + '/ejemplo', { margin: 1, width: 180 });
-  res.render('certificate', { r, coauthors: [], license: null, integrity: { ok: true }, qr, sample: true, title: 'Certificado de ejemplo' });
+  res.render('certificate', { r, coauthors: [], license: null, integrity: { ok: true }, qr, sample: true, embed: req.query.embed === '1', title: 'Certificado de ejemplo' });
 }));
 
 router.get('/planes', wrap(async (req, res) => {
