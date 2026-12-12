@@ -1,24 +1,22 @@
 require('dotenv').config();
 const path = require('path');
-const fs = require('fs');
 const express = require('express');
 const session = require('express-session');
-const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const QRCode = require('qrcode');
 const db = require('./lib/db');
 const chain = require('./lib/chain');
+const r2 = require('./lib/r2');
 
 const app = express();
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3100';
-const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-const upload = multer({ dest: UPLOAD_DIR, limits: { fileSize: Number(process.env.MAX_FILE_MB || 200) * 1024 * 1024 } });
+const MAX_BYTES = Number(process.env.MAX_FILE_MB || 2048) * 1024 * 1024;
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
 app.use(express.urlencoded({ extended: false }));
+app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/vendor/hash-wasm.js', (req, res) => res.sendFile(path.join(__dirname, 'node_modules/hash-wasm/dist/index.umd.js')));
 app.use(session({
@@ -37,10 +35,9 @@ const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 // ---------- Público ----------
 app.get('/', (req, res) => res.render('home', { result: null }));
 
-app.post('/verificar', upload.single('file'), wrap(async (req, res) => {
-  let hash = (req.body.hash || '').trim().toLowerCase();
-  if (req.file) { hash = await chain.hashFile(req.file.path); fs.unlink(req.file.path, () => {}); }
-  if (!/^[0-9a-f]{64}$/.test(hash)) return res.render('home', { result: { error: 'Sube un archivo o pega un hash SHA-256 válido.' } });
+app.post('/verificar', wrap(async (req, res) => {
+  const hash = (req.body.hash || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(hash)) return res.render('home', { result: { error: 'Elige un archivo o pega un hash SHA-256 válido.' } });
   const [rows] = await db.query(
     `SELECT r.code, r.registered_at, w.title, w.type, u.name AS author
        FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
@@ -98,7 +95,8 @@ app.post('/salir', (req, res) => req.session.destroy(() => res.redirect('/')));
 // ---------- Panel y registro ----------
 app.get('/panel', need, wrap(async (req, res) => {
   const [works] = await db.query(
-    `SELECT w.id, w.title, w.type, r.code, r.registered_at, r.anchor_status
+    `SELECT w.id, w.title, w.type, r.code, r.registered_at, r.anchor_status,
+            EXISTS(SELECT 1 FROM work_files f WHERE f.work_id=w.id AND f.stored_as IS NOT NULL) AS has_copy
        FROM works w LEFT JOIN registrations r ON r.work_id=w.id
       WHERE w.user_id=? ORDER BY w.id DESC`, [req.session.user.id]);
   res.render('panel', { works });
@@ -106,17 +104,28 @@ app.get('/panel', need, wrap(async (req, res) => {
 
 app.get('/registrar', need, (req, res) => res.render('register', { error: null }));
 
-app.post('/registrar', need, upload.single('file'), wrap(async (req, res) => {
-  const { title = '', type = 'otro', description = '', keep, filename = '', size = '0', mime = '' } = req.body;
-  const fail = (m) => { if (req.file) fs.unlink(req.file.path, () => {}); return res.status(400).render('register', { error: m }); };
-  let fileHash = (req.body.file_hash || '').toLowerCase();
+// Paso 1 (solo si el usuario guarda copia): URL firmada para subir directo a R2
+app.post('/api/subida', need, wrap(async (req, res) => {
+  const size = Number(req.body.size);
+  if (!(size > 0) || size > MAX_BYTES) return res.status(400).json({ error: `Máximo ${MAX_BYTES / 1048576} MB por archivo.` });
+  const key = r2.newKey(req.session.user.id);
+  res.json({ key, url: await r2.presignPut(key) });
+}));
+
+app.post('/registrar', need, wrap(async (req, res) => {
+  const { title = '', type = 'otro', description = '', filename = '', size = '0', mime = '', r2_key = '' } = req.body;
+  const fileHash = (req.body.file_hash || '').toLowerCase();
+  const fail = (m) => res.status(400).render('register', { error: m });
   if (!title.trim()) return fail('Falta el título.');
   if (!/^[0-9a-f]{64}$/.test(fileHash)) return fail('Huella inválida: vuelve a elegir el archivo.');
-  // Si se guarda copia, el servidor recalcula y exige que coincida con la huella del navegador
-  if (keep && req.file && (await chain.hashFile(req.file.path)) !== fileHash) return fail('La copia no coincide con la huella calculada.');
-  const stored = keep && req.file ? req.file.filename : null;
-  if (!stored && req.file) fs.unlink(req.file.path, () => {});
-  req.file = { originalname: (req.file?.originalname || filename || 'archivo').slice(0, 255), mimetype: req.file?.mimetype || mime.slice(0, 120), size: req.file?.size ?? (Number(size) || 0) };
+  let stored = null;
+  if (r2_key) {
+    if (!r2.ownsKey(req.session.user.id, r2_key) || !(await r2.head(r2_key))) return fail('No se encontró la copia subida.');
+    if ((await r2.hashObject(r2_key)) !== fileHash) { await r2.remove(r2_key); return fail('La copia subida no coincide con la huella calculada.'); }
+    stored = r2_key;
+  }
+  const meta = { originalname: filename.slice(0, 255) || 'archivo', mimetype: mime.slice(0, 120), size: Number(size) || 0 };
+  req.file = meta;
 
   const conn = await db.getConnection();
   try {
@@ -140,6 +149,15 @@ app.post('/registrar', need, upload.single('file'), wrap(async (req, res) => {
     await audit(req, 'register', code);
     res.redirect('/v/' + code);
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
+}));
+
+app.get('/obras/:id/archivo', need, wrap(async (req, res) => {
+  const [[f]] = await db.query(
+    `SELECT f.stored_as, f.filename FROM work_files f JOIN works w ON w.id=f.work_id
+      WHERE w.id=? AND w.user_id=? AND f.stored_as IS NOT NULL`, [req.params.id, req.session.user.id]);
+  if (!f) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa obra no tiene copia guardada.' });
+  await audit(req, 'download', req.params.id);
+  res.redirect(await r2.presignGet(f.stored_as, f.filename));
 }));
 
 app.use((err, req, res, next) => {

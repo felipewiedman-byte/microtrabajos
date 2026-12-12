@@ -1,14 +1,14 @@
 <%- include('_head') %>
 <h1>Registrar una obra</h1>
 <% if (error) { %><p class="bad"><%= error %></p><% } %>
-<form class="card" id="f" method="post" action="/registrar" enctype="multipart/form-data">
+<form class="card" id="f" method="post" action="/registrar">
 <label>Archivo</label><input type="file" id="pick" required>
 <div class="mut" id="st">Tu archivo no se sube: solo se calcula su huella en tu navegador.</div>
 <input type="hidden" name="file_hash" id="fh"><input type="hidden" name="filename" id="fn"><input type="hidden" name="size" id="fs"><input type="hidden" name="mime" id="fm">
 <label>Título</label><input name="title" maxlength="200" required>
 <label>Tipo</label><select name="type"><% ['musica','imagen','texto','video','software','otro'].forEach(t => { %><option><%= t %></option><% }) %></select>
 <label>Descripción (opcional)</label><textarea name="description" rows="3"></textarea>
-<label><input type="checkbox" name="keep" id="keep" style="width:auto"> Guardar también una copia del archivo como respaldo (opcional)</label>
+<label><input type="checkbox" name="keep" id="keep" style="width:auto"> Guardar también una copia cifrada en la nube como respaldo (opcional)</label>
 <button id="go" disabled>Registrar</button></form>
 <script src="/vendor/hash-wasm.js"></script><script src="/hash.js"></script>
 <script>AutoriaHash.bind({pick:"pick",go:"go",st:"st",f:"f",hash:"fh",name:"fn",size:"fs",mime:"fm",keep:"keep"})</script>

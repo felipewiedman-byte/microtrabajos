@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS work_files (
   mime       VARCHAR(120) NULL,
   size_bytes BIGINT UNSIGNED NOT NULL,
   sha256     CHAR(64) NOT NULL,
-  stored_as  VARCHAR(255) NULL,           -- NULL = solo se guardó el hash
+  stored_as  VARCHAR(255) NULL,           -- clave del objeto en R2; NULL = solo se guardó el hash
   FOREIGN KEY (work_id) REFERENCES works(id) ON DELETE CASCADE,
   INDEX (sha256)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

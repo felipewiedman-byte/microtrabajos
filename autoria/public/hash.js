@@ -23,13 +23,25 @@ const AutoriaHash = (() => {
         st.textContent = 'Huella lista: ' + $(c.hash).value.slice(0, 16) + '… (el archivo no se sube)';
         $(c.go).disabled = false;
       });
-      // Solo se adjunta el archivo si el usuario pidió guardar copia
-      f.addEventListener('submit', (e) => {
-        if ($(c.keep).checked) {
-          const dt = new DataTransfer(); dt.items.add($(c.pick).files[0]);
-          const real = document.createElement('input'); real.type = 'file'; real.name = 'file'; real.hidden = true;
-          real.files = dt.files; f.appendChild(real);
-        }
+      // Con "guardar copia": primero sube directo a R2 (URL firmada), luego envía el formulario
+      f.addEventListener('submit', async (e) => {
+        if (!$(c.keep).checked || f.dataset.done) return;
+        e.preventDefault(); $(c.go).disabled = true;
+        const file = $(c.pick).files[0];
+        try {
+          const r = await fetch('/api/subida', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ size: file.size }) });
+          const j = await r.json(); if (!r.ok) throw new Error(j.error || 'No se pudo preparar la subida');
+          await new Promise((ok, no) => {
+            const x = new XMLHttpRequest(); x.open('PUT', j.url);
+            x.upload.onprogress = (ev) => { st.textContent = 'Subiendo copia… ' + Math.round(100 * ev.loaded / ev.total) + '%'; };
+            x.onload = () => (x.status < 300 ? ok() : no(new Error('R2 respondió ' + x.status)));
+            x.onerror = () => no(new Error('Falló la subida a R2')); x.send(file);
+          });
+          let k = document.getElementById('r2k');
+          if (!k) { k = document.createElement('input'); k.type = 'hidden'; k.name = 'r2_key'; k.id = 'r2k'; f.appendChild(k); }
+          k.value = j.key; f.dataset.done = '1'; f.submit();
+        } catch (err) { st.textContent = 'Error: ' + err.message; $(c.go).disabled = false; }
       });
     },
     fill(pickId, hashId, stId) {
