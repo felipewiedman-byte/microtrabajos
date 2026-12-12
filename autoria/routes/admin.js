@@ -84,6 +84,7 @@ router.post('/planes/:id', wrap(async (req, res) => {
 }));
 
 router.post('/correo/prueba', wrap(async (req, res) => {
+  for (const [k, , type] of FIELDS.correo) { const v = req.body[k]; if (v === undefined || (type === 'secret' && !v)) continue; await settings.set(k, String(v).trim().slice(0, 600)); }
   const mail = require('../lib/mail'); const [[u]] = await db.query('SELECT email FROM users WHERE id=?', [req.session.user.id]);
   const S = settings.pub(await settings.all()); const ok = await mail.send(S, u.email, 'Prueba de correo', 'Correo de prueba', '<p>Si lees esto, el envío de correos de tu sitio funciona.</p>');
   res.redirect('/admin/ajustes/correo?prueba=' + (ok ? 'ok' : 'error') + (ok ? '' : '&m=' + encodeURIComponent(mail.lastError() || 'Faltan datos')));
