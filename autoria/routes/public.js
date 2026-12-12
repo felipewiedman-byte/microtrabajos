@@ -8,6 +8,7 @@ const { certificatePdf } = require('../lib/pdf');
 const { LICENSES, AI, anchorText } = require('../lib/labels');
 const { wrap, audit, DECL_VER } = require('../lib/util');
 const signer = require('../lib/sign');
+const mail = require('../lib/mail');
 const router = express.Router();
 
 router.get('/', wrap(async (req, res) => {
@@ -208,7 +209,9 @@ router.post('/crear-cuenta', wrap(async (req, res) => {
     const [r] = await db.query('INSERT INTO users (email,name,password_hash,terms_ver,terms_at,terms_ip) VALUES (?,?,?,?,UTC_TIMESTAMP(),?)',
       [email.toLowerCase().trim(), name.trim().slice(0, 120), await bcrypt.hash(password, 11), DECL_VER, req.ip]);
     req.session.user = { id: r.insertId, name: name.trim(), email: email.toLowerCase().trim(), is_admin: false };
-    await audit(req, 'signup'); res.redirect('/panel');
+    await audit(req, 'signup');
+    mail.sendVerify(res.locals.S, res.locals.BASE_URL, { id: r.insertId, name: name.trim(), email: email.toLowerCase().trim() }).catch(() => {});
+    res.redirect('/panel');
   } catch (e) {
     if (e.code === 'ER_DUP_ENTRY') return res.status(409).render('login', { error: 'Ese correo ya tiene cuenta.', mode: 'signup' });
     throw e;
@@ -238,12 +241,53 @@ router.get('/auth/google/callback', wrap(async (req, res) => {
   const email = String(info.email).toLowerCase();
   let [[u]] = await db.query('SELECT * FROM users WHERE email=?', [email]);
   if (u && u.disabled) return fail('Cuenta desactivada.');
+  if (u && !u.email_verified_at) await db.query('UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=?', [u.id]);
   if (!u) {
     const [r] = await db.query('INSERT INTO users (email,name,password_hash,terms_ver,terms_at,terms_ip) VALUES (?,?,?,?,UTC_TIMESTAMP(),?)', [email, String(info.name || email.split('@')[0]).slice(0, 120), await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 11), DECL_VER + '-google', req.ip]);
+    await db.query('UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=?', [r.insertId]);
     u = { id: r.insertId, name: info.name || email.split('@')[0], email, is_admin: 0 }; await audit(req, 'signup');
   }
   req.session.user = { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin };
   await audit(req, 'login_google'); res.redirect('/panel');
+}));
+
+// ---------- Verificación de correo y recuperación de contraseña ----------
+router.get('/verificar', wrap(async (req, res) => {
+  const uid = await mail.useToken(req.query.t, 'verify');
+  if (!uid) return res.status(400).render('msg', { title: 'Enlace no válido', text: 'Este enlace ya se usó o venció. Inicia sesión y pide uno nuevo desde tu panel.', link: ['/panel', 'Ir a mi panel'] });
+  await db.query('UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=? AND email_verified_at IS NULL', [uid]);
+  res.render('msg', { title: 'Correo confirmado', text: 'Listo, tu correo quedó verificado.', link: ['/panel', 'Ir a mi panel'] });
+}));
+router.post('/reenviar-verificacion', wrap(async (req, res) => {
+  if (!req.session.user) return res.redirect('/entrar');
+  if (limited(req.ip)) return res.status(429).render('msg', { title: 'Espera un momento', text: 'Demasiados intentos. Prueba en un minuto.' });
+  attempts.set(req.ip, [...(attempts.get(req.ip) || []), Date.now()]);
+  const [[u]] = await db.query('SELECT id,name,email,email_verified_at FROM users WHERE id=?', [req.session.user.id]);
+  if (u && !u.email_verified_at) await mail.sendVerify(res.locals.S, res.locals.BASE_URL, u);
+  res.render('msg', { title: 'Revisa tu correo', text: mail.enabled() ? 'Te enviamos un enlace para confirmar tu correo. Revisa también la carpeta de spam.' : 'El envío de correos aún no está activado en este sitio.', link: ['/panel', 'Volver al panel'] });
+}));
+router.get('/recuperar', (req, res) => res.render('recuperar', { mode: 'pedir', sent: false, error: null, title: 'Recuperar contraseña' }));
+router.post('/recuperar', wrap(async (req, res) => {
+  if (limited(req.ip)) return res.status(429).render('recuperar', { mode: 'pedir', sent: false, error: 'Demasiados intentos. Espera un minuto.', title: 'Recuperar contraseña' });
+  attempts.set(req.ip, [...(attempts.get(req.ip) || []), Date.now()]);
+  const [[u]] = await db.query('SELECT id,name,email,disabled FROM users WHERE email=?', [(req.body.email || '').toLowerCase().trim()]);
+  if (u && !u.disabled) mail.sendReset(res.locals.S, res.locals.BASE_URL, u).catch(() => {});
+  res.render('recuperar', { mode: 'pedir', sent: true, error: null, title: 'Recuperar contraseña' }); // misma respuesta exista o no el correo
+}));
+router.get('/restablecer', wrap(async (req, res) => {
+  const h = require('crypto').createHash('sha256').update(String(req.query.t || '')).digest('hex');
+  const [[t]] = await db.query("SELECT id FROM auth_tokens WHERE token_hash=? AND kind='reset' AND used_at IS NULL AND expires_at > UTC_TIMESTAMP()", [h]);
+  if (!t) return res.status(400).render('msg', { title: 'Enlace no válido', text: 'Este enlace ya se usó o venció. Pide uno nuevo.', link: ['/recuperar', 'Pedir otro enlace'] });
+  res.render('recuperar', { mode: 'nueva', token: req.query.t, sent: false, error: null, title: 'Nueva contraseña' });
+}));
+router.post('/restablecer', wrap(async (req, res) => {
+  const pw = req.body.password || '';
+  if (pw.length < 8) return res.status(400).render('recuperar', { mode: 'nueva', token: req.body.t, sent: false, error: 'La contraseña debe tener 8 caracteres o más.', title: 'Nueva contraseña' });
+  const uid = await mail.useToken(req.body.t, 'reset');
+  if (!uid) return res.status(400).render('msg', { title: 'Enlace no válido', text: 'Este enlace ya se usó o venció. Pide uno nuevo.', link: ['/recuperar', 'Pedir otro enlace'] });
+  await db.query('UPDATE users SET password_hash=?, email_verified_at=COALESCE(email_verified_at, UTC_TIMESTAMP()) WHERE id=?', [await bcrypt.hash(pw, 11), uid]);
+  req.session.user = null;
+  res.render('msg', { title: 'Contraseña actualizada', text: 'Ya puedes entrar con tu nueva contraseña.', link: ['/entrar', 'Entrar'] });
 }));
 router.post('/salir', (req, res) => req.session.destroy(() => res.redirect('/')));
 

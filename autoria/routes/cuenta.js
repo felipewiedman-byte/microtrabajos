@@ -31,9 +31,10 @@ router.get('/panel', wrap(async (req, res) => {
   const [[none]] = await db.query('SELECT COUNT(*) n FROM works WHERE user_id=? AND collection_id IS NULL', [uid]);
   const [[pd]] = await db.query("SELECT COUNT(*) n FROM audit_log WHERE user_id=? AND action='pdf'", [uid]);
   const [[lastReg]] = await db.query('SELECT code FROM registrations WHERE user_id=? ORDER BY id DESC LIMIT 1', [uid]);
+  const [[uv]] = await db.query('SELECT email_verified_at FROM users WHERE id=?', [uid]);
   const plan0 = await planFor(uid);
   const steps = [['Crear tu cuenta', true, null], ['Registrar tu primera obra', tot.n > 0, '/registrar'], ['Descargar tu certificado PDF', pd.n > 0, lastReg ? '/v/' + lastReg.code + '/pdf' : null], ['Elegir un plan con copia de respaldo', plan0.storage_mb > 0, '/planes']];
-  res.render('panel', { steps, works, q, tipo: t, col: c, collections: await cols(uid), plan: await planFor(uid), use: await usage(uid), total: tot.n, none: none.n, title: 'Mis obras' });
+  res.render('panel', { unverified: !!(uv && !uv.email_verified_at), steps, works, q, tipo: t, col: c, collections: await cols(uid), plan: await planFor(uid), use: await usage(uid), total: tot.n, none: none.n, title: 'Mis obras' });
 }));
 
 router.post('/colecciones', wrap(async (req, res) => {

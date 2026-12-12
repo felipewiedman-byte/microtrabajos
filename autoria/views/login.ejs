@@ -5,6 +5,7 @@
 <form method="post" action="<%= mode === 'signup' ? '/crear-cuenta' : '/entrar' %>"><input type="hidden" name="_csrf" value="<%= csrf %>">
 <% if (mode === 'signup') { %><label>Nombre</label><input name="name" required><% } %>
 <label>Correo</label><input type="email" name="email" required><label>Contraseña</label><input type="password" name="password" minlength="8" required>
+<% if (mode !== 'signup') { %><div style="text-align:right;margin-top:6px"><a href="/recuperar" class="sm" style="color:var(--lk)">¿Olvidaste tu contraseña?</a></div><% } %>
 <% if (mode === 'signup') { %><label class="check" style="margin:14px 0 0"><input type="checkbox" name="acepto" value="1" required><span style="font-weight:400;line-height:1.5">Acepto los <a href="/terminos" class="tlink" target="_blank">Términos</a> y la <a href="/privacidad" class="tlink" target="_blank">Política de Privacidad</a>.</span></label><% } %>
 <div style="margin-top:16px"><button class="btn w"><%= mode === 'signup' ? 'Crear cuenta' : 'Entrar' %></button></div></form>
 <p class="mut sm" style="margin-top:14px"><%- mode === 'signup' ? '¿Ya tienes cuenta? <a href="/entrar" style="color:var(--lk)">Entrar</a>' : '¿Primera vez? <a href="/crear-cuenta" style="color:var(--lk)">Crear cuenta</a>' %></p></div><% if (!locals.modal) { %></div><%- include('_foot') %><% } %>

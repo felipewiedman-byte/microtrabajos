@@ -4,6 +4,8 @@ const O = require('opentimestamps');
 const db = require('./db');
 const tsa = require('./tsa');
 const sign = require('./sign');
+const mail = require('./mail');
+const settings = require('./settings');
 
 const attestations = (det) => [...det.timestamp.allAttestations().values()];
 const bitcoinOf = (det) => attestations(det).find((a) => a instanceof O.Notary.BitcoinBlockHeaderAttestation);
@@ -43,7 +45,13 @@ async function runOnce(log = console) {
     const [open] = await db.query("SELECT id, ots FROM registrations WHERE ots IS NOT NULL AND anchor_status='pendiente' AND anchor_at < (UTC_TIMESTAMP() - INTERVAL 30 MINUTE) ORDER BY id LIMIT 20");
     for (const r of open) {
       const u = await upgrade(r.ots);
-      if (u.height) await db.query("UPDATE registrations SET ots=?, anchor_status='anclado', anchor_ref=? WHERE id=?", [u.buf, 'Bitcoin · bloque ' + u.height, r.id]);
+      if (u.height) {
+        await db.query("UPDATE registrations SET ots=?, anchor_status='anclado', anchor_ref=? WHERE id=?", [u.buf, 'Bitcoin · bloque ' + u.height, r.id]);
+        try {
+          const [[n]] = await db.query('SELECT u.email, w.title, g.code, g.anchor_ref FROM registrations g JOIN works w ON w.id=g.work_id JOIN users u ON u.id=g.user_id WHERE g.id=?', [r.id]);
+          if (n) await mail.notifyAnchored(settings.pub(await settings.all()), (process.env.BASE_URL || '').replace(/\/$/, ''), n);
+        } catch (e) { log.warn('aviso de anclaje:', e.message); }
+      }
       else if (u.changed) await db.query('UPDATE registrations SET ots=? WHERE id=?', [u.buf, r.id]);
       await db.query('UPDATE registrations SET anchor_at=UTC_TIMESTAMP() WHERE id=? AND anchor_status=\'pendiente\'', [r.id]);
     }

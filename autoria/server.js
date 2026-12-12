@@ -20,6 +20,7 @@ app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/vendor/hash-wasm.js', (req, res) => res.sendFile(path.join(__dirname, 'node_modules/hash-wasm/dist/index.umd.js')));
 app.use(session({
+  store: process.env.SESSIONS === 'memory' ? undefined : new (require('./lib/sessionstore'))(),
   secret: process.env.SESSION_SECRET || 'dev-only', resave: false, saveUninitialized: false,
   cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 30 * 864e5 },
 }));
