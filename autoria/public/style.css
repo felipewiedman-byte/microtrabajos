@@ -283,3 +283,4 @@ details.ed summary::-webkit-details-marker{display:none}
 .sv .badge.n{background:#2c2c2c;color:#cfcfcf}.sv .off{opacity:.8}.sv .off .k{color:#8a8a8a}.sv .off li svg{color:#8a8a8a}.sv .btn.dis{background:#2c2c2c;color:#8a8a8a;border:0;cursor:default}
 @media(max-width:900px){.sv{grid-template-columns:1fr}.sv .c{padding:22px}}
 .cp .cico{width:44px;height:44px;border-radius:6px;background:var(--okbg);color:var(--ac);display:grid;place-items:center;margin-bottom:14px}
+.cp .cq{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#222;border-radius:6px;padding:10px 14px;margin:0 0 16px;font-size:13px;color:var(--mut)}.cp .cq b{color:var(--ac);font-weight:700}

@@ -201,11 +201,12 @@ router.post('/obras/:id/licencia', wrap(async (req, res) => {
 
 router.get('/capturar', wrap(async (req, res) => {
   const uid = req.session.user.id;
-  res.render('capturar', { error: null, plan: await planFor(uid), on: webcap.available(), title: 'Capturar página web', modal: req.query.modal === '1' });
+  const [[cm]] = await db.query("SELECT COUNT(*) n FROM audit_log WHERE user_id=? AND action='capture' AND created_at >= DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01')", [uid]);
+  res.render('capturar', { error: null, plan: await planFor(uid), on: webcap.available(), usadas: cm.n, title: 'Capturar página web', modal: req.query.modal === '1' });
 }));
 router.post('/capturar', wrap(async (req, res) => {
   const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid);
-  const back = (m) => res.status(400).render('capturar', { error: m, plan, on: webcap.available(), title: 'Capturar página web' });
+  const back = (m) => res.status(400).render('capturar', { error: m, plan, on: webcap.available(), usadas: 0, title: 'Capturar página web' });
   if (!webcap.available()) return back('La captura de páginas no está activada en este servidor.');
   if (!plan.storage_mb || !plan.captura_mes) return back('La captura de páginas está incluida en los planes de pago.');
   const [[cm]] = await db.query("SELECT COUNT(*) n FROM audit_log WHERE user_id=? AND action='capture' AND created_at >= DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01')", [uid]);
