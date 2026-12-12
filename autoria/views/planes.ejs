@@ -7,6 +7,7 @@
 const rows = [
  ['Precio cada 30 días', p => p.price ? money(p.price) : 'Gratis'],
  ['Registros al mes', p => p.registros_mes === null ? 'Ilimitados' : p.registros_mes],
+ ['Costo por registro (si usas todo el cupo)', p => (p.price && p.registros_mes) ? money(Math.round(p.price / p.registros_mes)) : (p.price ? '—' : 'Gratis')],
  ['Certificado PDF sin marca de agua', p => p.evidencia ? yes : no],
  ['Descarga de sellos (Bitcoin y RFC 3161) y paquete de evidencia', p => p.evidencia ? yes : no],
  ['Copias cifradas de respaldo', p => p.storage_mb ? fmtBytes(p.storage_mb * 1048576) : no],

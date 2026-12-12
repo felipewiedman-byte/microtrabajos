@@ -19,7 +19,7 @@ const pdfText = (buf) => { let raw = ''; const s = buf.toString('latin1'); const
 (async () => {
   const server = app.listen(0); const base = 'http://127.0.0.1:' + server.address().port; const st = Date.now();
   // Estado de planes conocido (los otros tests editan precios y límites)
-  await db.query("UPDATE plans SET registros_mes=3, storage_mb=0, max_file_mb=0, coautores=0, licencias=0, api=0, evidencia=0, captura_mes=0, lote=0, active=1 WHERE id='gratis'");
+  await db.query("UPDATE plans SET registros_mes=2, storage_mb=0, max_file_mb=0, coautores=0, licencias=0, api=0, evidencia=0, captura_mes=0, lote=0, active=1 WHERE id='gratis'");
   await db.query("UPDATE plans SET registros_mes=30, storage_mb=2048, max_file_mb=100, coautores=0, licencias=0, api=0, evidencia=1, captura_mes=5, lote=0, active=1 WHERE id='creador'");
   await db.query("UPDATE plans SET registros_mes=150, storage_mb=20480, max_file_mb=250, coautores=1, licencias=1, api=0, evidencia=1, captura_mes=30, lote=1, active=1 WHERE id='pro'");
   await db.query("UPDATE plans SET registros_mes=600, storage_mb=102400, max_file_mb=500, coautores=1, licencias=1, api=1, evidencia=1, captura_mes=150, lote=1, active=1 WHERE id='estudio'");
