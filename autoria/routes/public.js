@@ -185,7 +185,12 @@ router.get('/api-docs', (req, res) => res.render('apidocs', { title: 'API' }));
 const legal = (k, field, ph) => router.get('/' + (k === 'terminos' ? 'terminos' : 'privacidad'), (req, res) => {
   const t = res.locals.S[field] || '';
   if (t && !t.includes('pendiente') && !t.includes('pendientes')) return res.render('texto', { title: PAGS[k].title, body: t });
-  res.render('info', { pg: PAGS[k], slug: k, title: PAGS[k].title });
+  let pg = PAGS[k]; const S = res.locals.S;
+  if (k === 'privacidad' && S.legal_name) {   // identifica al responsable con los datos del Admin (Ley 1581)
+    const datos = [S.legal_name, S.legal_id && 'NIT/CC ' + S.legal_id, S.legal_address, S.support_email && 'correo ' + S.support_email].filter(Boolean).join(' · ');
+    pg = { ...pg, sections: pg.sections.map((x) => (x.id === 'responsable' ? { ...x, p: ['El responsable del tratamiento de los datos personales es: ' + datos + '.', 'Puedes contactarlo para cualquier consulta o solicitud sobre tus datos.'] } : x)) };
+  }
+  res.render('info', { pg, slug: k, title: pg.title });
 });
 legal('terminos', 'terms_text'); legal('privacidad', 'privacy_text');
 router.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /panel\nSitemap: ${res.locals.BASE_URL}/sitemap.xml\n`));

@@ -3,7 +3,7 @@ const db = require('./db');
 
 const SECRET = new Set(['mp_access_token', 'paypal_secret', 'google_client_secret', 'sign_key', 'smtp_pass']);
 const DEFAULTS = {
-  site_name: 'Autoría', tagline: 'Obras · Archivos · Evidencias digitales', accent: '#1db954', logo: '', favicon: '', cert_logo: '', cert_bg: '', support_email: '',
+  site_name: 'Autoría', tagline: 'Obras · Archivos · Evidencias digitales', accent: '#1db954', logo: '', favicon: '', cert_logo: '', cert_bg: '', support_email: '', legal_name: '', legal_id: '', legal_address: '',
   hero_title: 'Tu obra tiene dueño. Ahora también tiene prueba.',
   hero_subtitle: 'Registra tu autoría y deja constancia fechada de cualquier archivo, con certificados que cualquiera puede verificar. Tu archivo nunca sale de tu dispositivo: solo guardamos su huella digital.',
   hero_cta: 'Registrar mi primera obra',
