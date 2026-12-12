@@ -1,6 +1,6 @@
 // Cloudflare R2 (API compatible con S3). Nada se guarda en el disco del servidor.
 const crypto = require('crypto');
-const { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand, ListObjectsV2Command } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 
 const BUCKET = process.env.R2_BUCKET;
@@ -36,4 +36,7 @@ const presignPutKey = (key) => getSignedUrl(client, new PutObjectCommand({ Bucke
 const putBuffer = (key, body, type) => client.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, ContentType: type }));
 const getObject = (key) => client.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
 
-module.exports = { putBuffer, presignPutKey, getObject, newKey, ownsKey, presignPut, presignGet, head, remove, hashObject };
+// Lista objetos de un prefijo (hasta 1000), para la retención de respaldos
+const list = async (prefix) => (await client.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: prefix }))).Contents || [];
+
+module.exports = { list, putBuffer, presignPutKey, getObject, newKey, ownsKey, presignPut, presignGet, head, remove, hashObject };
