@@ -1,5 +1,5 @@
 // Respaldos cifrados en tu Cloudflare R2 (carpeta respaldos/ del mismo bucket).
-//   node scripts/respaldo-r2.js subir  <archivo.sql.gz>     cifra y sube; conserva los últimos DIAS_R2 (30)
+//   node scripts/respaldo-r2.js subir  <archivo.sql.gz>     cifra y sube; deja en R2 solo la copia más reciente (COPIAS_R2, por defecto 1)
 //   node scripts/respaldo-r2.js listar                       muestra los respaldos guardados
 //   node scripts/respaldo-r2.js bajar  <nombre> > salida.sql.gz   descarga y descifra
 // El cifrado (AES-256-GCM) usa SECRETS_KEY del .env: guarda esa clave aparte, sin ella no se puede abrir el respaldo.
@@ -29,12 +29,16 @@ async function main(r2) {
     const nombre = require('path').basename(arg || '');
     if (!arg || !fs.existsSync(arg)) throw new Error('Indica el archivo a subir');
     const key = 'respaldos/' + nombre + '.enc';
-    await r2.putBuffer(key, cifrar(fs.readFileSync(arg)), 'application/octet-stream');
-    if (!(await r2.head(key))) throw new Error('La subida no quedó confirmada en R2');
-    const guardar = Number(process.env.DIAS_R2 || 30);
+    const dato = cifrar(fs.readFileSync(arg));
+    await r2.putBuffer(key, dato, 'application/octet-stream');
+    // Solo se borran las copias viejas cuando la nueva está confirmada con su tamaño completo
+    const h = await r2.head(key);
+    if (!h || Number(h.ContentLength) !== dato.length) throw new Error('La subida no quedó confirmada en R2: se conservan las copias anteriores');
+    const guardar = Math.max(1, Number(process.env.COPIAS_R2 || 1));
     const todos = (await r2.list('respaldos/')).sort((a, b) => new Date(b.LastModified) - new Date(a.LastModified));
-    for (const o of todos.slice(guardar)) await r2.remove(o.Key);
-    console.log(`R2: respaldo guardado cifrado (${key}). Hay ${Math.min(todos.length, guardar)} en la nube.`);
+    const sobran = todos.filter((o, i) => i >= guardar && o.Key !== key);
+    for (const o of sobran) await r2.remove(o.Key);
+    console.log(`R2: respaldo guardado cifrado (${key}). Copias en la nube: ${todos.length - sobran.length}${sobran.length ? ` (se borraron ${sobran.length} viejas)` : ''}.`);
   } else if (cmd === 'listar') {
     const todos = (await r2.list('respaldos/')).sort((a, b) => new Date(b.LastModified) - new Date(a.LastModified));
     if (!todos.length) console.log('No hay respaldos en R2.');

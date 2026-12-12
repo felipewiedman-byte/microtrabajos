@@ -1,10 +1,10 @@
 #!/bin/bash
 # Respaldo diario de Autoría: base de datos comprimida (local + copia cifrada en tu R2) y copia del .env (solo local).
-# Uso:  bash scripts/respaldo.sh            (guarda en /var/backups/autoria y conserva los últimos 14 días)
+# Uso:  bash scripts/respaldo.sh            (guarda en /var/backups/autoria y conserva los últimos 3 días en este servidor; en R2 solo la última copia)
 #       DESTINO=/otra/ruta DIAS=30 bash scripts/respaldo.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-DESTINO="${DESTINO:-/var/backups/autoria}"; DIAS="${DIAS:-14}"
+DESTINO="${DESTINO:-/var/backups/autoria}"; DIAS="${DIAS:-3}"
 [ -f .env ] || { echo "No encuentro .env en $(pwd)"; exit 1; }
 set -a; . ./.env; set +a
 DUMP="$(command -v mysqldump || command -v mariadb-dump || true)"; [ -n "$DUMP" ] || { echo "Falta mysqldump (apt install mariadb-client)"; exit 1; }
