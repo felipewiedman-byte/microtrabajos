@@ -45,44 +45,52 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
   }
   // Todo el contenido va en una función: se mide primero y se escala si hace falta para que quepa en una sola hoja
   const paint = (d) => {
+    const GAP = PH > 900 ? 14 : 9, CX = 261;   // CX: centro del encabezado (deja libre la esquina derecha para el QR)
+    // QR arriba a la derecha, con su código
+    const qx = PW - 142;
+    d.roundedRect(qx, 38, 86, 86, 6).lineWidth(1.4).stroke(INK); d.image(qr, qx + 5, 43, { width: 76 });
+    d.roundedRect(qx - 2, 129, 90, 14, 3).fill(INK); d.font('Helvetica-Bold').fontSize(6.5).fillColor('#ffffff').text('VERIFICAR REGISTRO', qx - 2, 133.5, { width: 90, align: 'center', characterSpacing: .5 });
+    d.font('Courier-Bold').fontSize(8).fillColor(INK).text(r.code, qx - 14, 148, { width: 114, align: 'center' });
+    d.font('Times-Roman').fontSize(6.8).fillColor('#444444').text(url.replace(/^https?:\/\//, ''), qx - 14, 160, { width: 114, align: 'center' });
     // Logo o nombre
-    let y = 52;
-    if (logo) { try { d.image(logo, W / 2 - 110, y, { fit: [220, 62], align: 'center', valign: 'center' }); y += 70; } catch { y = textLogo(); } } else y = textLogo();
-    function textLogo() { d.font('Times-Bold').fontSize(26).fillColor(INK).text(S.site_name, 0, 62, { width: W, align: 'center' }); return 100; }
-    d.font('Helvetica-Bold').fontSize(8).fillColor(INK).text('REGISTRO DE OBRAS', 0, y + 2, { width: W, align: 'center', characterSpacing: 3.4 });
-    d.font('Times-Bold').fontSize(27).fillColor(INK).text('CERTIFICADO DE REGISTRO', 0, y + 34, { width: W, align: 'center', characterSpacing: .6 });
-    d.font('Helvetica-Bold').fontSize(10).fillColor(INK).text('DE AUTORÍA', 0, y + 70, { width: W, align: 'center', characterSpacing: 5 });
-    d.rect(W / 2 - 150, y + 75, 80, 1.6).fill(AC); d.rect(W / 2 + 70, y + 75, 80, 1.6).fill(AC);
-    d.font('Times-Roman').fontSize(11).fillColor('#333333').text('Se certifica que la obra descrita a continuación fue registrada en nuestro libro encadenado, con constancia de su autoría, de su fecha y de la integridad de su contenido.', 100, y + 96, { width: 395, align: 'center', lineGap: 2 });
-    // Tabla de datos
-    y += 140;
-    const rows = [['Autor / Titular', r.author + (r.author_role ? ' · ' + r.author_role : '')], ['Obra registrada', r.title, 'big'], ['Tipo de obra', (TYPES[r.type] || TYPES.otro)[0]]];
-    for (const x of require('./rights').grouped(r)) rows.push([x[0], x[1]]);
-    if (coauthors.length) rows.push(['Coautores', coauthors.map((c) => `${c.name}${c.role ? ' (' + c.role + ')' : ''} — ${Number(c.percent)}%`).join('\n')]);
-    rows.push(['Fecha de registro', new Date(r.registered_at).toISOString().replace('T', ' ').slice(0, 19) + ' UTC'],
-      ['Archivo', `${r.filename} · ${Number(r.size_bytes).toLocaleString('es-CO')} bytes`], ['Huella (SHA-256)', r.file_hash, 'mono'], ['ID de registro', r.code, 'bold'], ['Sello externo', r.anchor_text || 'Pendiente']);
-    rows.push(['Sello de tiempo', r.has_tsr ? `Autoridad externa RFC 3161 (${r.tsa_name}) · ${new Date(r.tsa_time).toISOString().replace('T', ' ').slice(0, 19)} UTC` : 'En proceso']);
-    if (r.sig) rows.push(['Firma digital', `Firmado por el servicio (Ed25519) · llave ${r.sig_kid.slice(0, 8)}`]);
-    if (r.decl_ver) rows.push(['Declaración', 'El titular declaró ser autor o contar con autorización al registrar.']);
-    if (r.ai_text) rows.push(['Uso de IA', r.ai_text]); if (license) rows.push(['Licencia', license]);
-    rows.push(['Integridad', integrity && integrity.ok ? 'Registro íntegro' : 'Registro alterado', 'bold']);
-    for (const [k, v, st] of rows) {
-      const f = st === 'mono' ? 'Courier' : st === 'big' || st === 'bold' ? 'Times-Bold' : 'Times-Roman'; const fs = st === 'mono' ? 8.2 : st === 'big' ? 13 : 11;
-      d.font(f).fontSize(fs); const h = d.heightOfString(String(v), { width: 270 });
-      d.font('Times-Bold').fontSize(11).fillColor(INK).text(k, 92, y, { width: 118 });
-      d.font('Times-Bold').fontSize(11).fillColor(AC).text('|', 214, y);
-      d.font(f).fontSize(fs).fillColor(st === 'mono' ? '#333333' : INK).text(String(v), 228, y + (st === 'big' ? -1 : 0), { width: 270 });
-      y += Math.max(h, 13) + 6;
-    }
-    // Verificación
-    d.rect(110, y + 2, 375, .8).fill(INK);
-    const qy = y + 14; d.roundedRect(W / 2 - 45, qy, 90, 90, 6).lineWidth(1.6).stroke(INK); d.image(qr, W / 2 - 39, qy + 6, { width: 78 });
-    d.roundedRect(W / 2 - 62, qy + 98, 124, 17, 3).fill(INK); d.font('Helvetica-Bold').fontSize(7.5).fillColor('#ffffff').text('VERIFICAR REGISTRO', 0, qy + 103, { width: W, align: 'center', characterSpacing: .6 });
-    d.font('Times-Roman').fontSize(9).fillColor('#222222').text(url.replace(/^https?:\/\//, ''), 0, qy + 120, { width: W, align: 'center' });
-    // Escudo con candado (sin círculos) y bloques inferiores
-    const by = qy + 160; const ex = W / 2 - 24, ey = by - 4;
-    { // emblema igual al de la web: escudo degradado + escudo oscuro + candado claro
-      const sc = .55, ox = W / 2 - 60 * sc, oy = by - 8;
+    let y = 40;
+    if (logo) { try { d.image(logo, CX - 100, y, { fit: [200, 56], align: 'center', valign: 'center' }); y += 62; } catch { y = textLogo(); } } else y = textLogo();
+    function textLogo() { d.font('Times-Bold').fontSize(24).fillColor(INK).text(S.site_name, CX - 190, 48, { width: 380, align: 'center' }); return 84; }
+    d.font('Helvetica-Bold').fontSize(8).fillColor(INK).text('REGISTRO DE OBRAS', CX - 190, y + 2, { width: 380, align: 'center', characterSpacing: 3.4 });
+    d.font('Times-Bold').fontSize(24).fillColor(INK).text('CERTIFICADO DE REGISTRO', CX - 190, y + 22, { width: 380, align: 'center', characterSpacing: .4 });
+    d.font('Helvetica-Bold').fontSize(10).fillColor(INK).text('DE AUTORÍA', CX - 190, y + 54, { width: 380, align: 'center', characterSpacing: 5 });
+    d.rect(CX - 140, y + 59, 70, 1.6).fill(AC); d.rect(CX + 70, y + 59, 70, 1.6).fill(AC);
+    d.font('Times-Roman').fontSize(10.5).fillColor('#333333').text('Se certifica que la obra descrita a continuación fue registrada en nuestro libro encadenado, con constancia de su autoría, de su fecha y de la integridad de su contenido.', 60, Math.max(y + 82, 178), { width: PW - 120, align: 'center', lineGap: 2 });
+    // Datos: dos columnas (etiqueta arriba, valor abajo, letra grande)
+    y = Math.max(y + 82, 178) + 46;
+    const L0 = 62, CW = (PW - 124 - 18) / 2, R0 = L0 + CW + 18, FW = PW - 124;
+    const cell = (x, w, yy, k, v, st) => {
+      const f = st === 'mono' ? 'Courier' : st === 'big' || st === 'bold' ? 'Times-Bold' : 'Times-Roman'; const fs = st === 'mono' ? 8.6 : st === 'big' ? 15 : 12;
+      d.font('Helvetica-Bold').fontSize(7).fillColor(AC).text(String(k).toUpperCase(), x, yy, { width: w, characterSpacing: .8 });
+      d.font(f).fontSize(fs).fillColor(st === 'mono' ? '#333333' : INK).text(String(v), x, yy + 10, { width: w });
+      return 10 + d.heightOfString(String(v), { width: w });
+    };
+    const hh = (k, v, st, w) => { const f = st === 'mono' ? 'Courier' : st === 'big' || st === 'bold' ? 'Times-Bold' : 'Times-Roman'; const fs = st === 'mono' ? 8.6 : st === 'big' ? 15 : 12; d.font(f).fontSize(fs); return 10 + d.heightOfString(String(v), { width: w }); };
+    const full1 = (k, v, st) => { const h = cell(L0, FW, y, k, v, st); y += h + GAP; };
+    const pair = (a, b) => { if (!b) return full1(a[0], a[1], a[2]); const h = Math.max(hh(a[0], a[1], a[2], CW), hh(b[0], b[1], b[2], CW)); cell(L0, CW, y, ...a); cell(R0, CW, y, ...b); y += h + GAP; };
+    const utc = (t) => new Date(t).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+    full1('Obra registrada', r.title, 'big');
+    pair(['Autor / Titular', r.author + (r.author_role ? ' · ' + r.author_role : '')], ['Tipo de obra', (TYPES[r.type] || TYPES.otro)[0]]);
+    const gr = require('./rights').grouped(r);
+    for (let i = 0; i < gr.length; i += 1) full1(gr[i][0], gr[i][1]);
+    if (coauthors.length) full1('Coautores', coauthors.map((c) => `${c.name}${c.role ? ' (' + c.role + ')' : ''} — ${Number(c.percent)}%`).join('   ·   '));
+    pair(['Fecha de registro', utc(r.registered_at)], ['ID de registro', r.code, 'bold']);
+    full1('Archivo', `${r.filename} · ${Number(r.size_bytes).toLocaleString('es-CO')} bytes`);
+    full1('Huella (SHA-256)', r.file_hash, 'mono');
+    pair(['Sello externo', r.anchor_text || 'Pendiente'], ['Sello de tiempo', r.has_tsr ? `RFC 3161 (${r.tsa_name}) · ${utc(r.tsa_time)}` : 'En proceso']);
+    if (r.sig) full1('Firma digital', `Firmada por el servicio (Ed25519) · llave ${r.sig_kid.slice(0, 8)}`);
+    if (r.decl_ver) full1('Declaración', 'El titular declaró ser autor o contar con autorización al registrar.');
+    if (r.ai_text) full1('Uso de IA', r.ai_text);
+    pair(['Licencia', license || 'Todos los derechos reservados'], ['Integridad', integrity && integrity.ok ? 'Registro íntegro' : 'Registro alterado', 'bold']);
+    // Sellos y escudo
+    y += 4; d.rect(L0, y, FW, .8).fill(INK);
+    const by = y + 16;
+    { const sc = .55, ox = PW / 2 - 60 * sc, oy = by - 6;
       d.save().translate(ox, oy).scale(sc);
       const g1 = d.linearGradient(0, 5, 0, 136); g1.stop(0, '#5dff9a').stop(.55, '#1ed760').stop(1, '#0c6b33');
       d.path('M60 5 L109 23 V69 C109 101 89 123 60 136 C31 123 11 101 11 69 V23 Z').lineWidth(1.6).fillAndStroke(g1, '#a6ffc7');
@@ -92,23 +100,23 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
       d.path('M46 62 V52 a14 14 0 0 1 28 0 V62').lineWidth(6.5).lineCap('round').stroke('#e8fff1');
       d.roundedRect(37, 60, 46, 36, 5).fill(g3);
       d.circle(60, 75.5, 5.2).fill('#08331a'); d.roundedRect(57.7, 77, 4.6, 11, 2.3).fill('#08331a');
-      d.restore();
-    }
-    d.rect(92, by + 26, 150, .8).fill(INK); d.rect(353, by + 26, 150, .8).fill(INK);
-    d.font('Times-Bold').fontSize(10.5).fillColor(INK).text('Sello de integridad', 92, by + 31, { width: 150, align: 'center' });
-    d.font('Courier').fontSize(7).fillColor('#555555').text(`${r.entry_hash.slice(0, 16)}…${r.entry_hash.slice(-8)}`, 92, by + 44, { width: 150, align: 'center' });
-    d.font('Times-Bold').fontSize(10.5).fillColor(INK).text('Fecha de emisión', 353, by + 31, { width: 150, align: 'center' });
-    d.font('Times-Roman').fontSize(10).fillColor('#222222').text(new Date(r.registered_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' }), 353, by + 44, { width: 150, align: 'center' });
-    d.font('Times-Italic').fontSize(8.2).fillColor('#444444').text(S.legal_notice || '', 90, by + 80, { width: 370, align: 'center', lineGap: 1 });
-    return by + 80 + d.heightOfString(S.legal_notice || '', { width: 370, lineGap: 1 });
-
+      d.restore(); }
+    const bw = 170, sx1 = L0 + 4, sx2 = PW - L0 - 4 - bw;
+    d.rect(sx1, by + 36, bw, .8).fill(INK); d.rect(sx2, by + 36, bw, .8).fill(INK);
+    d.font('Times-Bold').fontSize(11).fillColor(INK).text('Sello de integridad', sx1, by + 41, { width: bw, align: 'center' });
+    d.font('Courier').fontSize(7.4).fillColor('#555555').text(`${r.entry_hash.slice(0, 16)}…${r.entry_hash.slice(-8)}`, sx1, by + 55, { width: bw, align: 'center' });
+    d.font('Times-Bold').fontSize(11).fillColor(INK).text('Fecha de emisión', sx2, by + 41, { width: bw, align: 'center' });
+    d.font('Times-Roman').fontSize(10.5).fillColor('#222222').text(new Date(r.registered_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' }), sx2, by + 55, { width: bw, align: 'center' });
+    const ln = S.legal_notice || '';
+    d.font('Times-Italic').fontSize(8.6).fillColor('#444444').text(ln, 100, by + 82, { width: PW - 200, align: 'center', lineGap: 1 });
+    return by + 82 + d.heightOfString(ln, { width: PW - 200, lineGap: 1 });
   };
   const medida = new PDFDocument({ size: [PW, 5000], margin: 0 }); medida.page.margins.bottom = -1e6;
   const fondo = paint(medida);                       // altura natural del contenido
-  const tope = 40, base = PH - (full ? 44 : 84);                   // zona útil de la hoja
-  const k = Math.min(1, (base - tope) / (fondo - 52 + 12));
+  const tope = 36, base = PH - (full ? 40 : 84);                   // zona útil de la hoja
+  const k = Math.min(1, (base - tope) / (fondo - 36 + 8));
   doc.save();
-  doc.translate((PW - W) / 2 + W * (1 - k) / 2, 52 * (1 - k) + (k === 1 ? Math.max(0, Math.min(60, (base - fondo) / 2)) : 0)); doc.scale(k);
+  doc.translate(PW * (1 - k) / 2, 36 * (1 - k) + (k === 1 ? Math.max(0, Math.min(30, (base - fondo) / 2)) : 0)); doc.scale(k);
   paint(doc);
   doc.restore();
   if (!full) {   // plan gratuito: marca de agua y aviso (los registros hechos con plan de pago salen siempre limpios)
