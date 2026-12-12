@@ -3,7 +3,7 @@
 <p class="sm" style="text-align:center;margin-top:24px;color:#cfe8d9">Precios en pesos colombianos. Cada pago activa el plan por 30 días, sin renovación automática. Lo que registres con un plan de pago conserva su evidencia completa aunque el plan termine.</p></div></div>
 <div class="wrap" style="max-width:1020px;margin-top:40px"><h2 style="font-size:26px;margin-bottom:14px">Compara los planes</h2>
 <div class="cmpw"><table class="cmp"><thead><tr><th></th><% plans.forEach(p => { %><th><%= p.name %><% if (p.highlight) { %> <span class="chip">Más elegido</span><% } %></th><% }) %></tr></thead><tbody>
-<% const yes = ui.check.replace('width="20" height="20"','width="18" height="18"'); const no = '<span class="mut">—</span>';
+<% const yes = ui.check.replace('width="20" height="20"','width="18" height="18"'); const no = '<svg class="nx" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-label="No incluido"><title>No incluido</title><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const rows = [
  ['Precio cada 30 días', p => p.price ? money(p.price) : 'Gratis'],
  ['Registros al mes', p => p.registros_mes === null ? 'Ilimitados' : p.registros_mes],
