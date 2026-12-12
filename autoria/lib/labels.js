@@ -17,6 +17,12 @@ const ICONS = {
 const NAMES = { musica: 'Música y audio', letra: 'Letra o poema', libro: 'Libro', texto: 'Texto', imagen: 'Imagen o ilustración', logo: 'Logo o marca', foto: 'Fotografía', diseno: 'Diseño', video: 'Video', guion: 'Guion', software: 'Software o código', web: 'Página web (captura)', otro: 'Otro' };
 const TYPES = Object.fromEntries(Object.entries(NAMES).map(([k, n]) => [k, [n, svg(ICONS[k])]]));
 const ui = {
+  home: svg('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  folder: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+  user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+  grid: svg('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'),
+  tag: svg('<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.2"/>'),
   up: svg('<path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 20h16"/>'),
   down: svg('<path d="M12 4v12M6 10l6 6 6-6"/><path d="M4 20h16"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
