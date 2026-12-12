@@ -1,0 +1,11 @@
+<%- include('_head') %>
+<h1>Registrar una obra</h1>
+<% if (error) { %><p class="bad"><%= error %></p><% } %>
+<form class="card" method="post" action="/registrar" enctype="multipart/form-data">
+<label>Archivo</label><input type="file" name="file" required>
+<label>Título</label><input name="title" maxlength="200" required>
+<label>Tipo</label><select name="type"><% ['musica','imagen','texto','video','software','otro'].forEach(t => { %><option><%= t %></option><% }) %></select>
+<label>Descripción (opcional)</label><textarea name="description" rows="3"></textarea>
+<label><input type="checkbox" name="keep" style="width:auto"> Guardar también una copia del archivo (si no, solo su huella)</label>
+<button>Registrar</button></form>
+<%- include('_foot') %>

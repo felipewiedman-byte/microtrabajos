@@ -1,0 +1,6 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><%= typeof title !== 'undefined' ? title + ' · ' : '' %>Autoría</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><a href="/"><b>Autoría</b></a><nav>
+<% if (user) { %><a href="/panel">Mis obras</a><a href="/registrar">Registrar</a>
+<form method="post" action="/salir"><button>Salir</button></form>
+<% } else { %><a href="/entrar">Entrar</a><a class="btn" href="/crear-cuenta">Crear cuenta</a><% } %></nav></header><main>

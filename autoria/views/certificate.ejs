@@ -1,0 +1,18 @@
+<%- include('_head') %>
+<div class="card">
+<h1>Certificado de registro</h1>
+<p><b><%= r.title %></b> <span class="mut">(<%= r.type %>)</span><br>Autor: <b><%= r.author %></b></p>
+<table>
+<tr><td>Fecha y hora (UTC)</td><td><%= new Date(r.registered_at).toISOString() %></td></tr>
+<tr><td>Archivo</td><td><%= r.filename %> · <%= r.size_bytes %> bytes</td></tr>
+<tr><td>Huella SHA-256</td><td><code><%= r.file_hash %></code></td></tr>
+<tr><td>Eslabón anterior</td><td><code><%= r.prev_hash %></code></td></tr>
+<tr><td>Hash del registro</td><td><code><%= r.entry_hash %></code></td></tr>
+<tr><td>Código</td><td><b><%= r.code %></b></td></tr>
+<tr><td>Anclaje externo</td><td><%= r.anchor_status %></td></tr>
+<tr><td>Integridad del libro</td><td class="<%= integrity.ok ? 'ok' : 'bad' %>"><%= integrity.ok ? 'Cadena íntegra' : 'Cadena alterada en el registro #' + integrity.brokenAt %></td></tr>
+</table>
+<p><img src="<%= qr %>" alt="QR"></p>
+<p class="mut noprint">Este certificado acredita que existía esta huella en esa fecha. No sustituye al registro oficial de derechos de autor.</p>
+<button class="noprint" onclick="print()">Imprimir / PDF</button></div>
+<%- include('_foot') %>

@@ -1,0 +1,24 @@
+{
+  "name": "autoria",
+  "version": "0.1.0",
+  "description": "Autoría: registro de obras con sello de tiempo, cadena de hashes verificable y licencias.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "migrate": "node scripts/migrate.js",
+    "test": "node test/chain.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.9",
+    "ejs": "^3.1.10",
+    "express": "^4.22.3",
+    "express-session": "^1.19.0",
+    "multer": "^2.0.2",
+    "mysql2": "^3.11.0",
+    "qrcode": "^1.5.4"
+  }
+}

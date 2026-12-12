@@ -1,0 +1,9 @@
+<%- include('_head') %>
+<h1><%= mode === 'signup' ? 'Crear cuenta' : 'Entrar' %></h1>
+<% if (error) { %><p class="bad"><%= error %></p><% } %>
+<form class="card" method="post" action="<%= mode === 'signup' ? '/crear-cuenta' : '/entrar' %>">
+<% if (mode === 'signup') { %><label>Nombre</label><input name="name" required><% } %>
+<label>Correo</label><input type="email" name="email" required>
+<label>Contraseña</label><input type="password" name="password" minlength="8" required>
+<button><%= mode === 'signup' ? 'Crear cuenta' : 'Entrar' %></button></form>
+<%- include('_foot') %>

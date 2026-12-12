@@ -1,0 +1,148 @@
+require('dotenv').config();
+const path = require('path');
+const fs = require('fs');
+const express = require('express');
+const session = require('express-session');
+const multer = require('multer');
+const bcrypt = require('bcryptjs');
+const QRCode = require('qrcode');
+const db = require('./lib/db');
+const chain = require('./lib/chain');
+
+const app = express();
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3100';
+const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const upload = multer({ dest: UPLOAD_DIR, limits: { fileSize: Number(process.env.MAX_FILE_MB || 200) * 1024 * 1024 } });
+
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
+app.use(express.urlencoded({ extended: false }));
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'dev-only',
+  resave: false, saveUninitialized: false,
+  cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 30 * 864e5 },
+}));
+app.use((req, res, next) => { res.locals.user = req.session.user || null; res.locals.BASE_URL = BASE_URL; next(); });
+
+const need = (req, res, next) => (req.session.user ? next() : res.redirect('/entrar'));
+const audit = (req, action, detail) =>
+  db.query('INSERT INTO audit_log (user_id, action, detail, ip) VALUES (?,?,?,?)',
+    [req.session.user?.id || null, action, detail || null, req.ip]).catch(() => {});
+const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
+
+// ---------- Público ----------
+app.get('/', (req, res) => res.render('home', { result: null }));
+
+app.post('/verificar', upload.single('file'), wrap(async (req, res) => {
+  let hash = (req.body.hash || '').trim().toLowerCase();
+  if (req.file) { hash = await chain.hashFile(req.file.path); fs.unlink(req.file.path, () => {}); }
+  if (!/^[0-9a-f]{64}$/.test(hash)) return res.render('home', { result: { error: 'Sube un archivo o pega un hash SHA-256 válido.' } });
+  const [rows] = await db.query(
+    `SELECT r.code, r.registered_at, w.title, w.type, u.name AS author
+       FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
+      WHERE r.file_hash=? ORDER BY r.id`, [hash]);
+  res.render('home', { result: { hash, rows } });
+}));
+
+app.get('/v/:code', wrap(async (req, res) => {
+  const [[r]] = await db.query(
+    `SELECT r.*, w.title, w.type, w.description, u.name AS author, f.filename, f.size_bytes
+       FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
+       JOIN work_files f ON f.id=r.file_id WHERE r.code=?`, [req.params.code.toUpperCase()]);
+  if (!r) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
+  const [all] = await db.query('SELECT id,file_hash,user_id,prev_hash,entry_hash,registered_at FROM registrations ORDER BY id');
+  const qr = await QRCode.toDataURL(`${BASE_URL}/v/${r.code}`, { margin: 1, width: 180 });
+  res.render('certificate', { r, qr, integrity: chain.verifyChain(all) });
+}));
+
+app.get('/api/verificar/:hash', wrap(async (req, res) => {
+  const h = req.params.hash.toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(h)) return res.status(400).json({ error: 'hash inválido' });
+  const [rows] = await db.query('SELECT code, registered_at FROM registrations WHERE file_hash=? ORDER BY id', [h]);
+  res.json({ hash: h, registrado: rows.length > 0, registros: rows });
+}));
+
+// ---------- Cuenta ----------
+app.get('/entrar', (req, res) => res.render('login', { error: null, mode: 'login' }));
+app.get('/crear-cuenta', (req, res) => res.render('login', { error: null, mode: 'signup' }));
+
+app.post('/entrar', wrap(async (req, res) => {
+  const [[u]] = await db.query('SELECT * FROM users WHERE email=?', [(req.body.email || '').toLowerCase().trim()]);
+  if (!u || !(await bcrypt.compare(req.body.password || '', u.password_hash)))
+    return res.status(401).render('login', { error: 'Correo o contraseña incorrectos.', mode: 'login' });
+  req.session.user = { id: u.id, name: u.name, email: u.email };
+  await audit(req, 'login'); res.redirect('/panel');
+}));
+
+app.post('/crear-cuenta', wrap(async (req, res) => {
+  const { name = '', email = '', password = '' } = req.body;
+  if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email) || password.length < 8)
+    return res.status(400).render('login', { error: 'Nombre, correo válido y contraseña de 8+ caracteres.', mode: 'signup' });
+  try {
+    const [r] = await db.query('INSERT INTO users (email,name,password_hash) VALUES (?,?,?)',
+      [email.toLowerCase().trim(), name.trim(), await bcrypt.hash(password, 11)]);
+    req.session.user = { id: r.insertId, name: name.trim(), email: email.toLowerCase().trim() };
+    await audit(req, 'signup'); res.redirect('/panel');
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') return res.status(409).render('login', { error: 'Ese correo ya tiene cuenta.', mode: 'signup' });
+    throw e;
+  }
+}));
+
+app.post('/salir', (req, res) => req.session.destroy(() => res.redirect('/')));
+
+// ---------- Panel y registro ----------
+app.get('/panel', need, wrap(async (req, res) => {
+  const [works] = await db.query(
+    `SELECT w.id, w.title, w.type, r.code, r.registered_at, r.anchor_status
+       FROM works w LEFT JOIN registrations r ON r.work_id=w.id
+      WHERE w.user_id=? ORDER BY w.id DESC`, [req.session.user.id]);
+  res.render('panel', { works });
+}));
+
+app.get('/registrar', need, (req, res) => res.render('register', { error: null }));
+
+app.post('/registrar', need, upload.single('file'), wrap(async (req, res) => {
+  const { title = '', type = 'otro', description = '', keep } = req.body;
+  if (!req.file || !title.trim()) return res.status(400).render('register', { error: 'Falta el archivo o el título.' });
+  const fileHash = await chain.hashFile(req.file.path);
+  const stored = keep ? req.file.filename : null;
+  if (!keep) fs.unlink(req.file.path, () => {});
+
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [w] = await conn.query('INSERT INTO works (user_id,title,type,description) VALUES (?,?,?,?)',
+      [req.session.user.id, title.trim().slice(0, 200), type, description.trim() || null]);
+    const [f] = await conn.query(
+      'INSERT INTO work_files (work_id,filename,mime,size_bytes,sha256,stored_as) VALUES (?,?,?,?,?,?)',
+      [w.insertId, req.file.originalname.slice(0, 255), req.file.mimetype, req.file.size, fileHash, stored]);
+    // Bloquea el último eslabón para que la cadena sea estrictamente secuencial
+    const [[last]] = await conn.query('SELECT entry_hash FROM registrations ORDER BY id DESC LIMIT 1 FOR UPDATE');
+    const prev = last ? last.entry_hash : chain.GENESIS;
+    const at = new Date();
+    const code = chain.newCode();
+    await conn.query(
+      `INSERT INTO registrations (code,work_id,file_id,user_id,file_hash,prev_hash,entry_hash,registered_at)
+       VALUES (?,?,?,?,?,?,?,?)`,
+      [code, w.insertId, f.insertId, req.session.user.id, fileHash, prev,
+       chain.entryHash(prev, fileHash, req.session.user.id, at), at]);
+    await conn.commit();
+    await audit(req, 'register', code);
+    res.redirect('/v/' + code);
+  } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
+}));
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).render('msg', { title: 'Error', text: 'Algo falló. Inténtalo de nuevo.' });
+});
+
+if (require.main === module) {
+  const port = Number(process.env.PORT || 3100);
+  app.listen(port, () => console.log(`Autoría escuchando en ${BASE_URL} (puerto ${port})`));
+}
+module.exports = app;

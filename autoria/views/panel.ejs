@@ -1,0 +1,9 @@
+<%- include('_head') %>
+<h1>Mis obras</h1>
+<% if (!works.length) { %><p class="mut">Aún no has registrado nada.</p><% } else { %>
+<table><tr><th>Obra</th><th>Tipo</th><th>Fecha (UTC)</th><th></th></tr>
+<% works.forEach(w => { %><tr><td><%= w.title %></td><td><%= w.type %></td>
+<td><%= w.registered_at ? new Date(w.registered_at).toISOString().replace('T',' ').slice(0,19) : '' %></td>
+<td><% if (w.code) { %><a href="/v/<%= w.code %>">Certificado</a><% } %></td></tr><% }) %></table><% } %>
+<p><a class="btn" href="/registrar">Registrar otra</a></p>
+<%- include('_foot') %>
