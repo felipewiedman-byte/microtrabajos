@@ -1,4 +1,4 @@
-// El pago se abre en una ventana aparte para que el usuario no pierda su página.
+// El pago se abre en una pestaña nueva para que el usuario no pierda su página.
 // La ventana avisa por BroadcastChannel (funciona aunque PayPal/Mercado Pago corten la relación con la ventana original).
 (function () {
   var bc = window.BroadcastChannel ? new BroadcastChannel('autoria-pago') : null;
@@ -28,9 +28,8 @@
   };
   document.addEventListener('submit', function (e) {
     var f = e.target; if (!f.action || f.action.indexOf('/pagar/') < 0) return;
-    var w = 520, h = 740, l = Math.max(0, (screen.width - w) / 2), t = Math.max(0, (screen.height - h) / 2);
-    var win = window.open('', 'pago', 'popup=yes,width=' + w + ',height=' + h + ',left=' + l + ',top=' + t);
-    f.target = win ? 'pago' : '_blank';      // si el navegador la bloquea, se abre en pestaña nueva
+    var win = window.open('', 'pago');      // sin medidas: el navegador la abre como pestaña nueva
+    f.target = win ? 'pago' : '_blank';
     if (win) { try { win.document.write('<title>Pago</title><body style="background:#000;color:#fff;font:16px system-ui;display:grid;place-items:center;height:100vh;margin:0">Conectando con el medio de pago...</body>'); } catch (x) {} }
   });
 })();
