@@ -8,14 +8,14 @@
 <div class="card stat hi"><div class="mut sm">Copia de respaldo</div><div class="big"><%= r.stored_as ? fmtBytes(r.size_bytes) : 'No' %></div></div>
 <div class="card stat"><div class="mut sm">Coautores</div><div class="big"><%= coauthors.length %></div></div>
 <div class="card stat hi"><div class="mut sm">Licencia</div><div class="big" style="font-size:18px;margin-top:10px"><%= lic ? LICENSES[lic.kind] : 'Todos los derechos reservados' %></div></div></div>
-<div class="card"><h2>Estado de tu registro</h2><div class="stp">
-<div class="s on"><i>1</i><b>Registrado</b><span class="mut sm">Huella y fecha en el libro encadenado</span></div>
-<div class="s <%= r.has_ots ? 'on' : '' %>"><i>2</i><b>Sellado en calendarios</b><span class="mut sm">Prueba externa OpenTimestamps</span></div>
-<div class="s <%= r.anchor_status === 'anclado' ? 'on' : '' %>"><i>3</i><b>Anclado en Bitcoin</b><span class="mut sm"><%= r.anchor_status === 'anclado' ? (r.anchor_ref || 'Bitcoin') : 'Se confirma solo, puede tardar horas' %></span></div></div></div>
+<div class="card"><h2>Estado de tu registro</h2><div class="stl">
+<div class="s on"><i><%- ui.check %></i><b>Registrado</b><span class="mut sm"><%= fmtDateTime(r.registered_at) %></span></div>
+<div class="s <%= r.has_ots ? 'on' : '' %> <%= r.anchor_status === 'anclado' ? 'ln' : '' %>"><i><% if (r.has_ots) { %><%- ui.check %><% } else { %>2<% } %></i><b>Sellado en calendarios</b><span class="mut sm"><%= r.has_ots ? 'Enviado a OpenTimestamps' : 'En cola' %></span></div>
+<div class="s <%= r.anchor_status === 'anclado' ? 'on' : '' %>"><i><% if (r.anchor_status === 'anclado') { %><%- ui.check %><% } else { %>3<% } %></i><b>Anclado en Bitcoin</b><span class="mut sm"><%= r.anchor_status === 'anclado' ? (r.anchor_ref || 'Bitcoin') : 'Se confirma en unas horas' %></span></div></div></div>
 <div class="grid g3" style="margin-bottom:16px">
 <div class="step-card" style="background:#146c38"><div class="ico" style="margin-bottom:8px;background:rgba(0,0,0,.25);color:#fff"><%- ui.file %></div><b>Descarga tu certificado</b><div class="sm" style="margin:4px 0 10px;color:#d9f5e3">PDF con QR, listo para guardar o imprimir.</div><a class="btn wh s" href="/v/<%= r.code %>/pdf">Descargar PDF</a></div>
 <div class="step-card"><div class="ico" style="margin-bottom:8px"><%- ui.share %></div><b>Comparte la verificación</b><div class="mut sm" style="margin:4px 0 10px">Cualquiera puede comprobar tu registro con este enlace.</div><button type="button" class="btn g s" onclick="navigator.clipboard.writeText('<%= qrUrl %>');this.textContent='¡Copiado!'">Copiar enlace</button></div>
-<div class="step-card"><div class="ico" style="margin-bottom:8px"><%- ui.users %></div><b>Coautores y respaldo</b><div class="mut sm" style="margin:4px 0 10px">Añade coautores o mejora tu plan para guardar la copia.</div><a class="btn g s" href="/planes">Ver planes</a></div></div>
+<div class="step-card"><div class="ico" style="margin-bottom:8px"><%- ui.users %></div><b>Coautores</b><div class="mut sm" style="margin:4px 0 10px">Deja por escrito quién participó y en qué porcentaje.</div><a class="btn g s" href="#coautores">Añadir coautor</a></div></div>
 <div class="grid side" style="grid-template-columns:1.5fr 1fr;align-items:start"><div>
 <div class="card"><h2>Historial de versiones</h2><div style="display:grid;gap:10px;margin-top:12px"><% vers.slice().reverse().forEach((v, i) => { %>
 <div class="step-card row between" style="flex-wrap:nowrap"><span class="vn"><em><%= vers.length - i %></em><span><b>Versión <%= vers.length - i %></b><% if (i === 0) { %> <span class="chip ok">Actual</span><% } %><br><span class="mut sm"><%= fmtDateTime(v.registered_at) %> · <%= v.filename %></span><br><span class="mono"><%= v.file_hash.slice(0, 20) %>…</span></span></span>
@@ -24,12 +24,18 @@
 <tr><td class="mut" width="170">Archivo</td><td><%= r.filename %> · <%= fmtBytes(r.size_bytes) %></td></tr>
 <tr><td class="mut">Huella SHA-256</td><td class="mono"><%= r.file_hash %></td></tr><tr><td class="mut">Código público</td><td><b><%= r.code %></b></td></tr>
 <tr><td class="mut">Copia de respaldo</td><td><%= r.stored_as ? 'Guardada cifrada en la nube' : 'No guardada (solo la huella)' %></td></tr></table></div></div>
-<div class="card"><h2>Datos de la obra</h2><form method="post" action="/obras/<%= w.id %>/editar"><input type="hidden" name="_csrf" value="<%= csrf %>">
+</div>
+<div><div class="card"><h2>Datos de la obra</h2><div class="tw" id="dv"><table style="margin-top:6px">
+<tr><td class="mut" width="130">Título</td><td><%= w.title %></td></tr><tr><td class="mut">Uso de IA</td><td><%= AI[w.ai_use] || AI.ninguno %></td></tr>
+<tr><td class="mut">Colección</td><td><%= (collections.find(c => c.id == w.collection_id) || {}).name || 'Sin colección' %></td></tr>
+<% if (w.tags) { %><tr><td class="mut">Etiquetas</td><td><%= w.tags %></td></tr><% } %><% if (w.description) { %><tr><td class="mut">Descripción</td><td><%= w.description %></td></tr><% } %></table>
+<button type="button" class="btn g s" style="margin-top:10px" onclick="document.getElementById('dv').style.display='none';document.getElementById('df').style.display='block'">Editar datos</button></div>
+<form id="df" style="display:none" method="post" action="/obras/<%= w.id %>/editar"><input type="hidden" name="_csrf" value="<%= csrf %>">
 <label>Título</label><input name="title" value="<%= w.title %>" maxlength="200"><div class="grid g2"><div><label>Colección</label><select name="collection_id"><option value="">Sin colección</option><% collections.forEach(c => { %><option value="<%= c.id %>" <%= w.collection_id == c.id ? 'selected' : '' %>><%= c.name %></option><% }) %></select></div>
 <div><label>Etiquetas</label><input name="tags" value="<%= w.tags || '' %>"></div></div><label>Descripción</label><textarea name="description" rows="3"><%= w.description || '' %></textarea>
 <label>Uso de inteligencia artificial</label><select name="ai_use"><% Object.entries(AI).forEach(([k,v]) => { %><option value="<%= k %>" <%= w.ai_use === k ? 'selected' : '' %>><%= v %></option><% }) %></select><input name="ai_note" maxlength="500" value="<%= w.ai_note || '' %>" placeholder="Cómo usaste la IA (opcional)" style="margin-top:8px">
-<div style="margin-top:12px"><button class="btn">Guardar cambios</button></div><p class="mut sm" style="margin-top:8px">Cambiar estos datos no altera la huella ni la fecha del registro.</p></form></div></div>
-<div><div class="card"><h2>Coautores</h2>
+<div style="margin-top:12px"><button class="btn">Guardar cambios</button></div><p class="mut sm" style="margin-top:8px">Cambiar estos datos no altera la huella ni la fecha del registro.</p></form></div>
+<div class="card" id="coautores"><h2>Coautores</h2>
 <% if (!coauthors.length) { %><p class="mut sm" style="margin:8px 0">Solo tú figuras como titular.</p><% } %>
 <div style="display:grid;gap:12px;margin:12px 0"><% coauthors.forEach(c => { %><div><div class="row between" style="flex-wrap:nowrap"><span><%= c.name %><% if (c.role) { %> <span class="mut">· <%= c.role %></span><% } %></span><b><%= Number(c.percent) %>%</b></div><div class="bar"><i style="width:<%= c.percent %>%"></i></div>
 <form method="post" action="/obras/<%= w.id %>/coautores/<%= c.id %>/borrar"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="sm mut" style="background:none;border:0;cursor:pointer;padding:0;text-decoration:underline">Quitar</button></form></div><% }) %></div>

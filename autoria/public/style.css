@@ -118,7 +118,7 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 .embed .wrap{padding:20px}
 @media print{.top,.noprint,.foot{display:none}body{background:#fff}}
 .cseal ellipse{display:none}
-.ob-hd{background:linear-gradient(180deg,#1b7a41 0%,#0f4a28 100%);padding:26px 0 52px}.ob-hd h1{color:#fff;margin:0}.ob-hd a{color:#d9f5e3}
+.ob-hd{background:linear-gradient(180deg,#1b7a41 0%,#121212 100%);padding:26px 0 70px}.ob-hd h1{color:#fff;margin:0}.ob-hd a{color:#d9f5e3}
 .ob-ic{width:64px;height:64px;border-radius:var(--r);display:grid;place-items:center;background:rgba(0,0,0,.28);color:#fff;flex:none}.ob-ic svg{width:30px;height:30px}
 .ob-c{background:rgba(0,0,0,.28);color:#fff}.ob-d{color:#d9f5e3;font-size:13px}
 .btn.wh{background:#fff;color:#0f4a28}.btn.dk{background:rgba(0,0,0,.3);color:#fff;border:0}.btn.wh{border:0}
@@ -127,3 +127,9 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 .stp .s.on{opacity:1;background:#146c38}.stp .s.on i{background:#fff;color:#0f4a28}.stp .s.on .mut{color:#d9f5e3}
 .vn{display:flex;gap:12px;align-items:center}.vn em{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#08331a;font-style:normal;font-weight:700;flex:none}
 @media(max-width:900px){.stp{grid-template-columns:1fr}}
+.stl{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;position:relative}.stl .s{display:grid;justify-items:center;gap:4px;text-align:center;position:relative;padding:0 8px}
+.stl .s i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#333;color:#fff;font-style:normal;font-weight:700;font-size:13px;position:relative;z-index:1}
+.stl .s:before{content:"";position:absolute;top:14px;left:-50%;right:50%;height:2px;background:#333}.stl .s:first-child:before{display:none}
+.stl .s.on i{background:var(--ac);color:#08331a}.stl .s.on:before{background:var(--ac)}
+@media(max-width:900px){.stl{grid-template-columns:1fr;gap:16px}.stl .s:before{display:none}}
+.stl .s i svg{width:16px;height:16px}
