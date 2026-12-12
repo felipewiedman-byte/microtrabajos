@@ -15,6 +15,7 @@
 <% } else { %><p class="mut" style="margin-top:12px">Tu plan guarda solo la huella; conserva tu archivo original. <a href="/planes" class="tlink">Ver planes con copia de respaldo</a>.</p><input type="checkbox" id="keep" hidden><% } %></div>
 <div class="stepbox" data-b="4"><h2>4. Revisa y registra</h2><div class="step-card" style="margin-top:12px"><div class="mut sm">Obra</div><b id="rv1"></b><div class="mut sm" style="margin-top:8px">Archivo</div><div id="rv2" class="sm"></div><div class="mut sm" style="margin-top:8px">Huella SHA-256</div><div class="mono" id="rv3"></div></div>
 <p class="mut sm" style="margin-top:12px"><% if (plan.registros_mes !== null) { %>Registros este mes: <%= use.registrosMes %> de <%= plan.registros_mes %>. <% } %>Al registrar aceptas los <a href="/terminos" class="tlink">términos</a>.</p></div>
+<div id="sb" class="mut sm" style="margin-top:14px"></div>
 <div class="row between" style="margin-top:22px"><button type="button" class="btn g" id="back" style="visibility:hidden">Atrás</button><button type="button" class="btn" id="next" disabled>Continuar</button><button class="btn" id="go" disabled style="display:none">Registrar obra</button></div></form>
 <div style="display:grid;gap:12px"><div class="card" style="margin:0"><div class="ico" style="margin-bottom:10px"><%- ui.fp %></div><b>¿Qué es la huella?</b><p class="mut sm" style="margin-top:4px">Un código único calculado a partir de tu archivo. Si cambia un solo byte, la huella cambia.</p></div>
 <div class="card" style="margin:0"><div class="ico" style="margin-bottom:10px"><%- ui.lock %></div><b>Tu archivo es privado</b><p class="mut sm" style="margin-top:4px">No se sube a ningún lado, salvo que elijas la copia de respaldo.</p></div>
@@ -29,6 +30,6 @@ $('back').style.visibility=n>1?'visible':'hidden';$('next').style.display=n<4?''
 if(n===4){$('rv1').textContent=document.querySelector('[name=title]').value;$('rv2').textContent=$('fn').value+' · '+Math.round($('fs').value/1024)+' KB';$('rv3').textContent=$('fh').value}
 $('next').disabled=!(n===1?ready:n===2?!!$('ttl').value.trim():true)}
 $('back').onclick=function(){show(cur-1)};$('next').onclick=function(){show(cur+1)};$('ttl').oninput=function(){if(cur===2)show(2)};
-AutoriaHash.bind({pick:"pick",go:"go",st:"st",f:"f",hash:"fh",name:"fn",size:"fs",mime:"fm",keep:"keep",label:"fname",onReady:function(){ready=true;$('go').disabled=false;show(cur)}});
+AutoriaHash.bind({pick:"pick",go:"go",st:"st",f:"f",hash:"fh",name:"fn",size:"fs",mime:"fm",keep:"keep",label:"fname",stSubmit:"sb",onReady:function(){ready=true;$('go').disabled=false;show(cur)}});
 $('pick').addEventListener('change',function(){ready=false;$('next').disabled=true});show(1);
 </script><%- include('_foot') %>

@@ -15,7 +15,7 @@ const AutoriaHash = (() => {
   return {
     sha256File,
     bind(c) {
-      const f = $(c.f), st = $(c.st);
+      const f = $(c.f), st = $(c.st), sub = c.stSubmit ? $(c.stSubmit) : st;
       $(c.pick).addEventListener('change', async (e) => {
         const file = e.target.files[0]; $(c.go).disabled = true; if (!file) return;
         $(c.hash).value = await sha256File(file, pct(st));
@@ -26,7 +26,7 @@ const AutoriaHash = (() => {
       // Con "guardar copia": primero sube directo a R2 (URL firmada), luego envía el formulario
       f.addEventListener('submit', async (e) => {
         if (!$(c.keep).checked || f.dataset.done) return;
-        e.preventDefault(); $(c.go).disabled = true;
+        e.preventDefault(); $(c.go).disabled = true; sub.className = 'mut sm'; sub.textContent = 'Preparando la subida…';
         const file = $(c.pick).files[0];
         try {
           const r = await fetch('/api/subida', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-csrf': document.querySelector('meta[name=csrf]').content },
@@ -34,14 +34,14 @@ const AutoriaHash = (() => {
           const j = await r.json(); if (!r.ok) throw new Error(j.error || 'No se pudo preparar la subida');
           await new Promise((ok, no) => {
             const x = new XMLHttpRequest(); x.open('PUT', j.url);
-            x.upload.onprogress = (ev) => { st.textContent = 'Subiendo copia… ' + Math.round(100 * ev.loaded / ev.total) + '%'; };
+            x.upload.onprogress = (ev) => { sub.textContent = 'Subiendo copia… ' + Math.round(100 * ev.loaded / ev.total) + '%'; };
             x.onload = () => (x.status < 300 ? ok() : no(new Error('R2 respondió ' + x.status)));
             x.onerror = () => no(new Error('Falló la subida a R2')); x.send(file);
           });
           let k = document.getElementById('r2k');
           if (!k) { k = document.createElement('input'); k.type = 'hidden'; k.name = 'r2_key'; k.id = 'r2k'; f.appendChild(k); }
           k.value = j.key; f.dataset.done = '1'; f.submit();
-        } catch (err) { st.textContent = 'Error: ' + err.message; $(c.go).disabled = false; }
+        } catch (err) { sub.className = 'err'; sub.textContent = 'No se pudo subir la copia: ' + err.message + '. Puedes desmarcar la copia de respaldo y registrar solo la huella.'; $(c.go).disabled = false; }
       });
     },
     fill(pickId, hashId, stId) {
