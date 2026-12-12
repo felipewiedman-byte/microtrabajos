@@ -116,7 +116,8 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 .mh b{font-size:14px}.mh .x{background:#262626;color:#fff;border:0;width:32px;height:32px;border-radius:var(--r);cursor:pointer;font-size:18px;line-height:1}.mh .x:hover{background:var(--ac);color:var(--acx)}
 .mb iframe{flex:1;width:100%;border:0;background:#121212}
 .embed .wrap{padding:20px}
-@media print{.top,.noprint,.foot{display:none}body{background:#fff}}
+@page{size:letter;margin:.3in}
+@media print{.top,.noprint,.foot,.tabbar,.sheet,.burger{display:none!important}html,body{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important;height:auto!important}.wrap{max-width:none!important;padding:0!important;margin:0!important}.cert{margin:0!important;border-radius:0;break-inside:avoid;page-break-inside:avoid}}
 .cseal ellipse{display:none}
 .ob-hd{background:linear-gradient(180deg,#1b7a41 0%,#121212 100%);padding:26px 0 70px}.ob-hd h1{color:#fff;margin:0}.ob-hd a{color:#d9f5e3}
 .ob-ic{width:64px;height:64px;border-radius:var(--r);display:grid;place-items:center;background:rgba(0,0,0,.28);color:#fff;flex:none}.ob-ic svg{width:30px;height:30px}

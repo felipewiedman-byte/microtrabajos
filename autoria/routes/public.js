@@ -82,7 +82,7 @@ router.get('/v/:code/pdf', rate('pdf', 20), wrap(async (req, res) => {
   const c = await loadCert(req.params.code);
   if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
   if (req.session && req.session.user && Number(req.session.user.id) === Number(c.r.user_id)) audit(req, 'pdf', c.r.code).catch(() => {});
-  await certificatePdf(res, { ...c, full: c.r.full, url: `${res.locals.BASE_URL}/v/${c.r.code}`, S: res.locals.S });
+  await certificatePdf(res, { ...c, full: c.r.full, papel: ['carta', 'oficio', 'a4'].includes(req.query.tam) ? req.query.tam : 'carta', url: `${res.locals.BASE_URL}/v/${c.r.code}`, S: res.locals.S });
 }));
 
 // Prueba OpenTimestamps (.ots) del hash del registro: se verifica con `ots verify -d <entry_hash> archivo.ots`

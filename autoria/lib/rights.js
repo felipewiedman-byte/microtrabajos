@@ -22,4 +22,15 @@ function parse(b = {}) {
 }
 // Filas para mostrar en el certificado: [rótulo, valor]
 const rows = (r) => FIELDS.map(([k, l]) => [l, r[k]]).filter((x) => x[1]);
-module.exports = { SOCIETIES, DISTRIBUTORS, FIELDS, TEXT, parse, rows };
+// Versión compacta para el certificado (tres filas como máximo, para que quepa en una hoja)
+function grouped(r) {
+  const out = [];
+  const lab = [r.rights_label, r.rights_distributor].filter(Boolean);
+  if (lab.length) out.push([r.rights_label && r.rights_distributor ? 'Disquera / Distribuidor' : r.rights_label ? 'Disquera o sello' : 'Distribuidor digital', lab.join(' · ')]);
+  if (r.rights_society) out.push(['Sociedad de gestión', r.rights_society + (r.rights_society_id ? ' · ' + r.rights_society_id : '') + ' (declarado)']);
+  else if (r.rights_society_id) out.push(['N.º de socio o IPI/CAE', r.rights_society_id]);
+  const cod = [r.isrc && 'ISRC ' + r.isrc, r.iswc && 'ISWC ' + r.iswc, r.upc && 'UPC ' + r.upc].filter(Boolean);
+  if (cod.length) out.push(['Códigos', cod.join(' · ')]);
+  return out;
+}
+module.exports = { SOCIETIES, DISTRIBUTORS, FIELDS, TEXT, parse, rows, grouped };
