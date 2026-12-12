@@ -19,7 +19,7 @@ async function certImage(S, r) {
   const lg = await logoBuf(S);
   let ic = await logoBuf(S, 'favicon', [84, 84]); if (!ic) ic = await logoBuf(S, 'cert_logo', [84, 84]);   // tu sello primero, y al lado el escudo
   const sx = ic ? 180 : 70;
-  const name = esc(S.site_name || 'Autoría');
+  const nm = String(S.site_name || 'Autoría').split(/\s+[-–|]\s+/)[0].trim(); const name = esc(nm.length > 24 ? nm.slice(0, 23).trim() + '…' : nm);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#000"/><rect x="0" y="0" width="14" height="630" fill="${acc}"/>
 <g transform="translate(${sx},100)"><rect width="84" height="84" rx="12" fill="${acc}"/><path d="M42 16 L64 24 V44 C64 58 54 67 42 72 C30 67 20 58 20 44 V24 Z" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round"/><path d="M31 43 L39 51 L54 35" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text x="${sx + 110}" y="135" font-family="Inter,Arial,Helvetica,sans-serif" font-size="26" font-weight="700" fill="${acc}" letter-spacing="3">OBRA REGISTRADA</text>
