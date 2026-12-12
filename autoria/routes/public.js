@@ -61,7 +61,19 @@ router.get('/v/:code', wrap(async (req, res) => {
   const c = await loadCert(req.params.code);
   if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
   const qr = await QRCode.toDataURL(`${res.locals.BASE_URL}/v/${c.r.code}`, { margin: 1, width: 180 });
-  res.render('certificate', { ...c, qr, embed: req.query.embed === '1', title: 'Certificado ' + c.r.code });
+  res.render('certificate', { ...c, qr, embed: req.query.embed === '1', title: 'Certificado ' + c.r.code, ogDesc: `Obra registrada: «${c.r.title}», de ${c.r.author}. Fecha de registro: ${new Date(c.r.registered_at).toISOString().slice(0, 10)}. Verifica este certificado.` });
+}));
+
+
+// Insignia para incrustar en el sitio del autor: "Registrado en …" con enlace al certificado
+router.get('/v/:code/insignia.svg', wrap(async (req, res) => {
+  const [[r]] = await db.query('SELECT registered_at FROM registrations WHERE code=?', [String(req.params.code).toUpperCase()]);
+  if (!r) return res.sendStatus(404);
+  const S = res.locals.S; const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const acc = /^#[0-9a-f]{6}$/i.test(S.accent || '') ? S.accent : '#1ed760';
+  const t1 = 'Registrado en ' + (S.site_name || 'Autoría'); const t2 = new Date(r.registered_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const w = Math.max(168, Math.round(46 + Math.max(t1.length * 6.9, t2.length * 5.6) + 12));
+  res.set('Cache-Control', 'public, max-age=3600').type('image/svg+xml').send(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="40" viewBox="0 0 ${w} 40" role="img" aria-label="${esc(t1)} · ${esc(t2)}"><rect width="${w}" height="40" rx="6" fill="#000"/><rect x="6" y="6" width="28" height="28" rx="5" fill="${acc}"/><path d="M20 11 L28 14 V21 C28 26 24.5 29.5 20 31 C15.5 29.5 12 26 12 21 V14 Z" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round"/><path d="M16.5 20.5 L19 23 L24 17.5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="42" y="17" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="700" fill="#fff">${esc(t1)}</text><text x="42" y="30" font-family="Arial,Helvetica,sans-serif" font-size="10" fill="#9a9a9a">${esc(t2)} · Ver certificado</text></svg>`);
 }));
 
 router.get('/v/:code/pdf', wrap(async (req, res) => {

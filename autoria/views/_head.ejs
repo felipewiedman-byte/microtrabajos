@@ -1,10 +1,10 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <% const pageTitle = locals.title ? locals.title + ' · ' + S.site_name : S.seo_title; const img = mediaUrl(S.seo_image); %>
 <title><%= pageTitle %></title>
-<meta name="description" content="<%= S.seo_description %>"><meta name="keywords" content="<%= S.seo_keywords %>">
+<% const ogd = locals.ogDesc || S.seo_description; %><meta name="description" content="<%= ogd %>"><meta name="keywords" content="<%= S.seo_keywords %>">
 <link rel="canonical" href="<%= canonical %>"><meta name="theme-color" content="#000000">
 <meta property="og:type" content="website"><meta property="og:site_name" content="<%= S.site_name %>"><meta property="og:title" content="<%= pageTitle %>">
-<meta property="og:description" content="<%= S.seo_description %>"><meta property="og:url" content="<%= canonical %>">
+<meta property="og:description" content="<%= ogd %>"><meta property="og:url" content="<%= canonical %>">
 <% if (img) { %><meta property="og:image" content="<%= img.startsWith('http') ? img : BASE_URL + img %>"><meta name="twitter:card" content="summary_large_image"><% } %>
 <meta name="csrf" content="<%= csrf %>">
 <% const lg = mediaUrl(S.logo); %><link rel="icon" href="<%= S.favicon ? '/favicon.ico' : '/favicon.svg' %>"><% if (S.favicon) { %><link rel="apple-touch-icon" href="/favicon.ico"><% } %>
