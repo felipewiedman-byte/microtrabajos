@@ -1,0 +1,51 @@
+<%- include('_head') %><div class="wrap" style="max-width:1020px"><div class="row between" style="margin-bottom:6px"><h1>Registrar varios archivos</h1><a class="btn g s" href="/registrar">Registrar uno solo</a></div>
+<p class="mut" style="margin:6px 0 18px">Elige varios archivos o una carpeta. Cada archivo queda como una obra distinta, con su propio certificado. Los archivos no se suben: solo se calcula la huella de cada uno en tu navegador.</p>
+<div class="card" id="boxPick"><label class="drop" id="dz"><input type="file" id="pick" multiple><%- ui.file %><span><b>Elige los archivos de tus obras</b><br><span class="mut sm">Hasta <%= max %> archivos por vez. También puedes arrastrarlos aquí.</span></span></label>
+<div class="row" style="margin-top:10px"><label class="btn g s" style="cursor:pointer">Elegir una carpeta<input type="file" id="pickDir" webkitdirectory multiple style="display:none"></label></div></div>
+
+<div id="boxList" style="display:none">
+<div class="card"><h2 style="margin-bottom:10px">Valores para todas las obras</h2>
+<div class="grid g2"><div><label style="margin-top:0">Colección</label><select id="col"><option value="">Sin colección</option><% collections.forEach(c => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select></div>
+<div><label style="margin-top:0">Etiquetas (separadas por coma)</label><input id="tags" maxlength="255"></div>
+<div><label>¿Usaste inteligencia artificial?</label><select id="ai"><% Object.entries(AI).forEach(([k,v]) => { %><option value="<%= k %>"><%= v %></option><% }) %></select></div>
+<div><label>Si usaste IA, cuéntanos cómo (opcional)</label><input id="ainote" maxlength="500"></div></div></div>
+<div class="card"><div class="row between"><h2>Tus archivos <span class="mut sm" id="cnt"></span></h2><span class="mut sm" id="hst"></span></div>
+<div id="rows" style="margin-top:10px"></div></div>
+<div class="card"><label class="check" style="margin:0"><input type="checkbox" id="decl"><span style="font-weight:400;line-height:1.5"><b>Declaro que soy autor o titular de estas obras</b>, o que cuento con autorización de quien lo es, y que la información que doy es veraz. Entiendo que estos registros son una constancia técnica y no reemplazan el registro oficial ante la Dirección Nacional de Derecho de Autor.</span></label>
+<p class="mut sm" style="margin-top:12px"><% if (plan.registros_mes !== null) { %>Te quedan <b id="left"><%= Math.max(0, plan.registros_mes - use.registrosMes) %></b> registros este mes (<%= use.registrosMes %> de <%= plan.registros_mes %> usados). <% } %>Al registrar aceptas los <a href="/terminos" class="tlink">términos</a>.</p>
+<div id="msg" class="mut sm" style="margin-top:10px"></div>
+<div class="row between" style="margin-top:16px"><button class="btn g" type="button" id="clear">Empezar de nuevo</button><button class="btn" type="button" id="go" disabled>Registrar todas</button></div></div></div>
+<div id="boxDone" style="display:none"><div class="card"><h2 id="doneT"></h2><div id="doneR" style="margin-top:12px"></div><div class="row" style="margin-top:16px"><a class="btn" href="/panel">Ver mis obras</a><a class="btn g" href="/registrar-lote">Registrar más</a></div></div></div>
+</div>
+<style>.lr{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.3fr) 150px 36px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.lr:first-child{border-top:0}.lr .fn{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lr input,.lr select{margin:0}.lr .st{font-size:12px;color:var(--mut)}.lr .rm{background:#2c2c2c;border:0;color:#fff;width:32px;height:32px;border-radius:6px;cursor:pointer;font-size:18px}.lr.bad .st{color:#ff6b6b}.lr.okr .st{color:var(--ac)}@media(max-width:700px){.lr{grid-template-columns:minmax(0,1fr) 36px}.lr .c3,.lr .c2{grid-column:1/-1}}</style>
+<script src="/vendor/hash-wasm.js"></script><script src="/hash.js"></script>
+<script>
+var MAX=<%= max %>,LEFT=<%= plan.registros_mes === null ? 'null' : Math.max(0, plan.registros_mes - use.registrosMes) %>,TYPES=<%- JSON.stringify(Object.fromEntries(Object.entries(TYPES).filter(function(e){return e[0]!=='web'}).map(function(e){return [e[0],e[1][0]]}))) %>;
+var EXT={musica:'mp3 wav flac aac ogg m4a aiff wma mid midi',imagen:'png svg psd ai tif tiff bmp gif webp',foto:'jpg jpeg heic raw cr2 nef arw dng',video:'mp4 mov avi mkv webm wmv m4v',texto:'txt rtf doc docx odt md',libro:'pdf epub mobi',software:'js ts py java c cpp cs go rs php zip rar 7z',diseno:'fig sketch xd indd'};
+function guess(n){var e=(n.split('.').pop()||'').toLowerCase();for(var k in EXT)if((' '+EXT[k]+' ').indexOf(' '+e+' ')>-1)return k;return 'otro'}
+var items=[],busy=false,$=function(i){return document.getElementById(i)};
+function opts(sel){return Object.keys(TYPES).map(function(k){return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+TYPES[k]+'</option>'}).join('')}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function draw(){var h='';items.forEach(function(it,i){h+='<div class="lr'+(it.err?' bad':'')+'" data-i="'+i+'"><div><input data-f="title" value="'+esc(it.title)+'" maxlength="200" aria-label="Título"><div class="fn">'+esc(it.file.name)+' · '+(it.file.size>1048576?(it.file.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(it.file.size/1024))+' KB')+'</div></div><div class="c2"><select data-f="type" aria-label="Tipo">'+opts(it.type)+'</select></div><div class="c3 st">'+esc(it.err||(it.hash?'Huella lista':'Calculando… '+Math.round((it.p||0)*100)+'%'))+'</div><button class="rm" type="button" data-rm="'+i+'" aria-label="Quitar">&times;</button></div>'});
+$('rows').innerHTML=h;$('cnt').textContent='('+items.length+')';upd()}
+function upd(){var ok=items.length&&items.every(function(i){return i.hash&&!i.err&&i.title.trim()});$('go').disabled=!(ok&&$('decl').checked&&!busy);
+var over=LEFT!==null&&items.length>LEFT;$('msg').textContent=over?'Solo se registrarán las primeras '+LEFT+' obras: es lo que te queda este mes.':'';var n=items.filter(function(i){return i.hash}).length;$('hst').textContent=n<items.length?'Calculando huellas… '+n+' de '+items.length:'Todas las huellas listas'}
+$('rows').addEventListener('input',function(e){var r=e.target.closest('.lr'),f=e.target.dataset.f;if(r&&f){items[+r.dataset.i][f]=e.target.value;upd()}});
+$('rows').addEventListener('click',function(e){var b=e.target.closest('[data-rm]');if(b){items.splice(+b.dataset.rm,1);if(!items.length)reset();else draw()}});
+$('decl').onchange=upd;$('clear').onclick=reset;
+function reset(){items=[];$('boxList').style.display='none';$('boxPick').style.display='';$('pick').value='';$('pickDir').value=''}
+async function add(files){files=Array.prototype.slice.call(files).filter(function(f){return f.size>0&&!/^\./.test(f.name)});if(!files.length)return;
+var room=MAX-items.length;if(files.length>room){$('msg').textContent='Máximo '+MAX+' archivos por vez; se agregaron los primeros '+room+'.';files=files.slice(0,room)}
+files.forEach(function(f){items.push({file:f,title:f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' '),type:guess(f.name)})});
+$('boxPick').style.display='none';$('boxList').style.display='';draw();
+for(var i=0;i<items.length;i++){var it=items[i];if(it.hash||it.err)continue;try{it.hash=await AutoriaHash.sha256File(it.file,function(p){it.p=p;if(Math.round(p*100)%10===0)draw()})}catch(e){it.err='No se pudo leer el archivo'}draw()}}
+$('pick').addEventListener('change',function(e){add(e.target.files)});$('pickDir').addEventListener('change',function(e){add(e.target.files)});
+var dz=$('dz');['dragover','dragenter'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault()})});dz.addEventListener('drop',function(e){e.preventDefault();add(e.dataTransfer.files)});
+$('go').onclick=async function(){busy=true;$('go').disabled=true;$('go').textContent='Registrando…';
+var body={declara:true,collection_id:$('col').value,tags:$('tags').value,ai_use:$('ai').value,ai_note:$('ainote').value,items:items.map(function(i){return{title:i.title,type:i.type,filename:i.file.name,size:i.file.size,mime:i.file.type,file_hash:i.hash}})};
+try{var r=await fetch('/api/lote',{method:'POST',headers:{'Content-Type':'application/json','x-csrf':document.querySelector('meta[name=csrf]').content},body:JSON.stringify(body)});var j=await r.json();if(!r.ok)throw new Error(j.error||'No se pudo registrar');
+$('boxList').style.display='none';$('boxDone').style.display='';var ok=j.results.filter(function(x){return x.code}).length;
+$('doneT').textContent=ok+' de '+j.results.length+' obras registradas';
+$('doneR').innerHTML=j.results.map(function(x){return '<div class="row between" style="padding:8px 0;border-top:1px solid var(--line);flex-wrap:nowrap"><span style="min-width:0"><b>'+esc(x.title)+'</b><br><span class="mut sm">'+esc(x.filename)+'</span></span>'+(x.code?'<a class="btn g s" style="flex:none" href="/v/'+x.code+'" data-cert>Ver certificado</a>':'<span class="sm" style="color:#ff6b6b;text-align:right">'+esc(x.error)+'</span>')+'</div>'}).join('')}
+catch(e){busy=false;$('go').textContent='Registrar todas';$('msg').textContent=e.message;$('msg').style.color='#ff6b6b';upd()}};
+</script><%- include('_foot') %>

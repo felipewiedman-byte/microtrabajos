@@ -1,4 +1,4 @@
-<%- include('_head') %><div class="wrap" style="max-width:1020px"><h1>Registrar una obra</h1>
+<%- include('_head') %><div class="wrap" style="max-width:1020px"><div class="row between"><h1>Registrar una obra</h1><a class="btn g s" href="/registrar-lote">Registrar varios archivos a la vez</a></div>
 <div class="prog" style="margin:22px 0"><% ['Archivo','Datos','Respaldo','Listo'].forEach((s, i) => { %><% if (i) { %><div class="ln" data-ln="<%= i %>"></div><% } %><div class="s" data-s="<%= i + 1 %>"><b><%= i + 1 %></b><span><%= s %></span></div><% }) %></div>
 <% if (error) { %><div class="err"><%= error %></div><% } %>
 <div class="grid" style="grid-template-columns:1.5fr 1fr;align-items:start"><form class="card" id="f" method="post" action="/registrar"><input type="hidden" name="_csrf" value="<%= csrf %>">

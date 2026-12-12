@@ -88,6 +88,44 @@ router.post('/registrar', wrap(async (req, res) => {
   await audit(req, 'register', code); res.redirect('/obras/' + workId);
 }));
 
+
+// ---------- Registro de varios archivos a la vez (solo huellas; cada archivo es una obra) ----------
+const LOTE_MAX = 50;
+router.get('/registrar-lote', wrap(async (req, res) => {
+  const uid = req.session.user.id;
+  res.render('lote', { collections: await cols(uid), plan: await planFor(uid), use: await usage(uid), max: LOTE_MAX, title: 'Registrar varios archivos' });
+}));
+router.post('/api/lote', wrap(async (req, res) => {
+  const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid); const b = req.body || {};
+  if (b.declara !== true) return res.status(400).json({ error: 'Debes marcar la declaración de autoría para registrar.' });
+  const items = Array.isArray(b.items) ? b.items.slice(0, LOTE_MAX) : [];
+  if (!items.length) return res.status(400).json({ error: 'No hay archivos para registrar.' });
+  let colId = null;
+  if (/^\d+$/.test(String(b.collection_id || ''))) { const [[c]] = await db.query('SELECT id FROM collections WHERE id=? AND user_id=?', [b.collection_id, uid]); colId = c ? c.id : null; }
+  let left = plan.registros_mes === null ? Infinity : Math.max(0, plan.registros_mes - use.registrosMes);
+  const seen = new Set(); const results = [];
+  for (const it of items) {
+    const hash = String(it.file_hash || '').toLowerCase(); const title = clean(it.title, 200); const r = { title: title || it.filename || 'Sin título', filename: clean(it.filename, 255) };
+    try {
+      if (!title) r.error = 'Falta el título.';
+      else if (!/^[0-9a-f]{64}$/.test(hash)) r.error = 'Huella inválida.';
+      else if (seen.has(hash)) r.error = 'Repetido en esta lista.';
+      else if (left <= 0) r.error = 'Sin registros disponibles este mes.';
+      else {
+        const [[dup]] = await db.query('SELECT code FROM registrations WHERE user_id=? AND file_hash=? LIMIT 1', [uid, hash]);
+        if (dup) r.error = 'Ya lo habías registrado (' + dup.code + ').';
+        else {
+          const { code } = await createRegistration({ uid, fileHash: hash, ctx: evCtx(req, true), file: { filename: it.filename, mime: it.mime, size: it.size, stored: null },
+            work: { title, type: TYPES[it.type] && it.type !== 'web' ? it.type : 'otro', description: '', tags: b.tags, collectionId: colId, aiUse: b.ai_use, aiNote: b.ai_note } });
+          r.code = code; left--; seen.add(hash); await audit(req, 'register', code);
+        }
+      }
+    } catch (e) { r.error = 'No se pudo registrar.'; }
+    results.push(r);
+  }
+  res.json({ results });
+}));
+
 router.get('/obras/:id', wrap(async (req, res) => {
   const w = await ownWork(req); const uid = req.session.user.id;
   if (!w) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa obra no existe.' });
