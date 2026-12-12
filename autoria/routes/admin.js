@@ -32,13 +32,18 @@ router.get('/', wrap(async (req, res) => {
     paid: (await q("SELECT COALESCE(SUM(amount),0) t FROM payments WHERE status='aprobado' AND currency='COP'")).t,
     paying: (await q("SELECT COUNT(*) n FROM users WHERE plan_id<>'gratis' AND plan_until > UTC_TIMESTAMP()")).n,
   };
+  // Espacio en R2 y costo estimado (precios públicos de Cloudflare: 10 GB gratis y US$0,015 por GB al mes)
+  const [[sp]] = await db.query('SELECT COALESCE(SUM(size_bytes),0) b, COUNT(*) n FROM work_files WHERE stored_as IS NOT NULL');
+  const gb = Number(sp.b) / 1073741824; const R2_FREE = 10, R2_GB = 0.015;
+  const storage = { gb, files: sp.n, free: R2_FREE, cost: Math.max(0, gb - R2_FREE) * R2_GB };
+  const [topUse] = await db.query("SELECT u.name, u.email, u.plan_id, COALESCE(SUM(f.size_bytes),0) b FROM work_files f JOIN works w ON w.id=f.work_id JOIN users u ON u.id=w.user_id WHERE f.stored_as IS NOT NULL GROUP BY u.id ORDER BY b DESC LIMIT 5");
   const [latest] = await db.query('SELECT r.code, r.registered_at, w.title, u.name FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 8');
   const [ks] = await db.query('SELECT k FROM settings'); const set = new Set(ks.map((x) => x.k));
   const S = res.locals.S;
   const setup = [['Nombre y color del sitio', set.has('site_name') || set.has('accent'), '/admin/ajustes/marca'], ['Textos de la portada', set.has('hero_title'), '/admin/ajustes/textos'],
     ['Logo', !!S.logo, '/admin/ajustes/marca'], ['Imagen y textos SEO', !!S.seo_image && set.has('seo_title'), '/admin/ajustes/seo'],
     ['Claves de pago (Mercado Pago o PayPal)', S.mp_enabled === '1' || S.paypal_enabled === '1', '/admin/ajustes/pagos'], ['Términos y privacidad', set.has('terms_text') && set.has('privacy_text'), '/admin/ajustes/textos']];
-  res.render('admin/index', { setup, stats, latest, adm: 'index', title: 'Administración' });
+  res.render('admin/index', { setup, stats, storage, topUse, latest, adm: 'index', title: 'Administración' });
 }));
 
 router.get('/usuarios', wrap(async (req, res) => {
