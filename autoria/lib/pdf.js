@@ -40,29 +40,27 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
   };
   [[430, 250, 46, .16], [500, 330, 34, .12], [380, 340, 40, .14], [440, 430, 52, .18], [520, 480, 36, .12], [150, 560, 40, .12], [230, 610, 48, .15], [110, 680, 34, .1], [330, 640, 38, .12], [200, 150, 30, .1], [90, 330, 36, .1], [480, 600, 44, .14]].forEach(c => cube(...c));
   doc.rect(18, 18, PW - 36, PH - 36).lineWidth(2).stroke(INK); doc.rect(25, 25, PW - 50, PH - 50).lineWidth(.8).stroke(AC);
-  doc.polygon([18, 18], [152, 18], [18, 152]).fill(AC); doc.polygon([18, 18], [136, 18], [18, 136]).fill(INK);
-  doc.polygon([PW - 18, PH - 18], [PW - 152, PH - 18], [PW - 18, PH - 152]).fill(AC); doc.polygon([PW - 18, PH - 18], [PW - 136, PH - 18], [PW - 18, PH - 136]).fill(INK);
   }
   // Todo el contenido va en una función: se mide primero y se escala si hace falta para que quepa en una sola hoja
-  const paint = (d) => {
-    const GAP = PH > 900 ? 14 : 9, CX = 261;   // CX: centro del encabezado (deja libre la esquina derecha para el QR)
+  const paint = (d, GAP) => {
+    const CX = 261;   // CX: centro del encabezado (deja libre la esquina derecha para el QR)
     // QR arriba a la derecha, con su código
-    const qx = PW - 142;
-    d.roundedRect(qx, 38, 86, 86, 6).lineWidth(1.4).stroke(INK); d.image(qr, qx + 5, 43, { width: 76 });
+    const qx = PW - 138;
+    d.roundedRect(qx, 40, 86, 86, 6).lineWidth(1.4).stroke(INK); d.image(qr, qx + 5, 45, { width: 76 });
     d.roundedRect(qx - 2, 129, 90, 14, 3).fill(INK); d.font('Helvetica-Bold').fontSize(6.5).fillColor('#ffffff').text('VERIFICAR REGISTRO', qx - 2, 133.5, { width: 90, align: 'center', characterSpacing: .5 });
     d.font('Courier-Bold').fontSize(8).fillColor(INK).text(r.code, qx - 14, 148, { width: 114, align: 'center' });
     d.font('Times-Roman').fontSize(6.8).fillColor('#444444').text(url.replace(/^https?:\/\//, ''), qx - 14, 160, { width: 114, align: 'center' });
-    // Logo o nombre
-    let y = 40;
-    if (logo) { try { d.image(logo, CX - 100, y, { fit: [200, 56], align: 'center', valign: 'center' }); y += 62; } catch { y = textLogo(); } } else y = textLogo();
-    function textLogo() { d.font('Times-Bold').fontSize(24).fillColor(INK).text(S.site_name, CX - 190, 48, { width: 380, align: 'center' }); return 84; }
-    d.font('Helvetica-Bold').fontSize(8).fillColor(INK).text('REGISTRO DE OBRAS', CX - 190, y + 2, { width: 380, align: 'center', characterSpacing: 3.4 });
-    d.font('Times-Bold').fontSize(24).fillColor(INK).text('CERTIFICADO DE REGISTRO', CX - 190, y + 22, { width: 380, align: 'center', characterSpacing: .4 });
-    d.font('Helvetica-Bold').fontSize(10).fillColor(INK).text('DE AUTORÍA', CX - 190, y + 54, { width: 380, align: 'center', characterSpacing: 5 });
-    d.rect(CX - 140, y + 59, 70, 1.6).fill(AC); d.rect(CX + 70, y + 59, 70, 1.6).fill(AC);
-    d.font('Times-Roman').fontSize(10.5).fillColor('#333333').text('Se certifica que la obra descrita a continuación fue registrada en nuestro libro encadenado, con constancia de su autoría, de su fecha y de la integridad de su contenido.', 60, Math.max(y + 82, 178), { width: PW - 120, align: 'center', lineGap: 2 });
+    // Logo o nombre (alineado a la izquierda, como todo lo demás)
+    const LX = 62; let y = 44;
+    if (logo) { try { d.image(logo, LX, y, { fit: [200, 56], align: 'left', valign: 'center' }); y += 66; } catch { y = textLogo(); } } else y = textLogo();
+    function textLogo() { d.font('Times-Bold').fontSize(24).fillColor(INK).text(S.site_name, LX, 50, { width: 340 }); return 88; }
+    d.font('Helvetica-Bold').fontSize(8).fillColor(INK).text('REGISTRO DE OBRAS', LX, y, { width: 340, characterSpacing: 3.4 });
+    d.font('Times-Bold').fontSize(26).fillColor(INK).text('CERTIFICADO DE REGISTRO', LX, y + 16, { width: 380, characterSpacing: .4 });
+    d.font('Helvetica-Bold').fontSize(10).fillColor(INK).text('DE AUTORÍA', LX, y + 50, { width: 340, characterSpacing: 5 });
+    d.rect(LX, y + 66, 80, 2).fill(AC);
+    d.font('Times-Roman').fontSize(10.5).fillColor('#333333').text('Se certifica que la obra descrita a continuación fue registrada en nuestro libro encadenado, con constancia de su autoría, de su fecha y de la integridad de su contenido.', LX, Math.max(y + 82, 178), { width: PW - 124, align: 'left', lineGap: 2 });
     // Datos: dos columnas (etiqueta arriba, valor abajo, letra grande)
-    y = Math.max(y + 82, 178) + 46;
+    y = Math.max(y + 82, 178) + 44;
     const L0 = 62, CW = (PW - 124 - 18) / 2, R0 = L0 + CW + 18, FW = PW - 124;
     const cell = (x, w, yy, k, v, st) => {
       const f = st === 'mono' ? 'Courier' : st === 'big' || st === 'bold' ? 'Times-Bold' : 'Times-Roman'; const fs = st === 'mono' ? 8.6 : st === 'big' ? 15 : 12;
@@ -87,10 +85,10 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
     if (r.decl_ver) full1('Declaración', 'El titular declaró ser autor o contar con autorización al registrar.');
     if (r.ai_text) full1('Uso de IA', r.ai_text);
     pair(['Licencia', license || 'Todos los derechos reservados'], ['Integridad', integrity && integrity.ok ? 'Registro íntegro' : 'Registro alterado', 'bold']);
-    // Sellos y escudo
+    // Sellos (izquierda) y escudo en la esquina inferior derecha
     y += 4; d.rect(L0, y, FW, .8).fill(INK);
     const by = y + 16;
-    { const sc = .55, ox = PW / 2 - 60 * sc, oy = by - 6;
+    { const sc = .62, ox = PW - 62 - 120 * sc + 8, oy = by - 4;
       d.save().translate(ox, oy).scale(sc);
       const g1 = d.linearGradient(0, 5, 0, 136); g1.stop(0, '#5dff9a').stop(.55, '#1ed760').stop(1, '#0c6b33');
       d.path('M60 5 L109 23 V69 C109 101 89 123 60 136 C31 123 11 101 11 69 V23 Z').lineWidth(1.6).fillAndStroke(g1, '#a6ffc7');
@@ -101,23 +99,24 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
       d.roundedRect(37, 60, 46, 36, 5).fill(g3);
       d.circle(60, 75.5, 5.2).fill('#08331a'); d.roundedRect(57.7, 77, 4.6, 11, 2.3).fill('#08331a');
       d.restore(); }
-    const bw = 170, sx1 = L0 + 4, sx2 = PW - L0 - 4 - bw;
+    const bw = 160, sx1 = L0, sx2 = L0 + bw + 24;
     d.rect(sx1, by + 36, bw, .8).fill(INK); d.rect(sx2, by + 36, bw, .8).fill(INK);
-    d.font('Times-Bold').fontSize(11).fillColor(INK).text('Sello de integridad', sx1, by + 41, { width: bw, align: 'center' });
-    d.font('Courier').fontSize(7.4).fillColor('#555555').text(`${r.entry_hash.slice(0, 16)}…${r.entry_hash.slice(-8)}`, sx1, by + 55, { width: bw, align: 'center' });
-    d.font('Times-Bold').fontSize(11).fillColor(INK).text('Fecha de emisión', sx2, by + 41, { width: bw, align: 'center' });
-    d.font('Times-Roman').fontSize(10.5).fillColor('#222222').text(new Date(r.registered_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' }), sx2, by + 55, { width: bw, align: 'center' });
+    d.font('Times-Bold').fontSize(11).fillColor(INK).text('Sello de integridad', sx1, by + 41, { width: bw });
+    d.font('Courier').fontSize(7.4).fillColor('#555555').text(`${r.entry_hash.slice(0, 16)}…${r.entry_hash.slice(-8)}`, sx1, by + 55, { width: bw });
+    d.font('Times-Bold').fontSize(11).fillColor(INK).text('Fecha de emisión', sx2, by + 41, { width: bw });
+    d.font('Times-Roman').fontSize(10.5).fillColor('#222222').text(new Date(r.registered_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' }), sx2, by + 55, { width: bw });
     const ln = S.legal_notice || '';
-    d.font('Times-Italic').fontSize(8.6).fillColor('#444444').text(ln, 100, by + 82, { width: PW - 200, align: 'center', lineGap: 1 });
-    return by + 82 + d.heightOfString(ln, { width: PW - 200, lineGap: 1 });
+    d.font('Times-Italic').fontSize(8.6).fillColor('#444444').text(ln, L0, by + 84, { width: PW - 124, align: 'left', lineGap: 1 });
+    return by + 84 + d.heightOfString(ln, { width: PW - 124, lineGap: 1 });
   };
   const medida = new PDFDocument({ size: [PW, 5000], margin: 0 }); medida.page.margins.bottom = -1e6;
-  const fondo = paint(medida);                       // altura natural del contenido
-  const tope = 36, base = PH - (full ? 40 : 84);                   // zona útil de la hoja
+  const tope = 36, base = PH - (full ? 40 : 84);
+  let gap = PH > 900 ? 14 : 9, fondo = paint(medida, gap);
+  while (fondo > base && gap > 2) { gap -= 1; const m2 = new PDFDocument({ size: [PW, 5000], margin: 0 }); m2.page.margins.bottom = -1e6; fondo = paint(m2, gap); }                       // altura natural del contenido
   const k = Math.min(1, (base - tope) / (fondo - 36 + 8));
   doc.save();
   doc.translate(PW * (1 - k) / 2, 36 * (1 - k) + (k === 1 ? Math.max(0, Math.min(30, (base - fondo) / 2)) : 0)); doc.scale(k);
-  paint(doc);
+  paint(doc, gap);
   doc.restore();
   if (!full) {   // plan gratuito: marca de agua y aviso (los registros hechos con plan de pago salen siempre limpios)
     doc.save().rotate(-35, { origin: [PW / 2, PH / 2] }).font('Helvetica-Bold').fontSize(64).fillColor('#000000').fillOpacity(0.07).text('PLAN GRATUITO', 0, PH / 2 - 36, { width: PW, align: 'center' }).restore();
