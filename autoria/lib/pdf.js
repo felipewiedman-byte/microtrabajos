@@ -50,7 +50,7 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
   doc.font('Times-Roman').fontSize(11).fillColor('#333333').text('Se certifica que la obra descrita a continuación fue registrada en nuestro libro encadenado, con constancia de su autoría, de su fecha y de la integridad de su contenido.', 100, y + 96, { width: 395, align: 'center', lineGap: 2 });
   // Tabla de datos
   y += 140;
-  const rows = [['Autor / Titular', r.author], ['Obra registrada', r.title, 'big'], ['Tipo de obra', (TYPES[r.type] || TYPES.otro)[0]]];
+  const rows = [['Autor / Titular', r.author + (r.author_role ? ' · ' + r.author_role : '')], ['Obra registrada', r.title, 'big'], ['Tipo de obra', (TYPES[r.type] || TYPES.otro)[0]]];
   if (coauthors.length) rows.push(['Coautores', coauthors.map((c) => `${c.name}${c.role ? ' (' + c.role + ')' : ''} — ${Number(c.percent)}%`).join('\n')]);
   rows.push(['Fecha de registro', new Date(r.registered_at).toISOString().replace('T', ' ').slice(0, 19) + ' UTC'],
     ['Archivo', `${r.filename} · ${Number(r.size_bytes).toLocaleString('es-CO')} bytes`], ['Huella (SHA-256)', r.file_hash, 'mono'], ['ID de registro', r.code, 'bold'], ['Sello externo', r.anchor_text || 'Pendiente']);

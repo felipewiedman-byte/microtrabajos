@@ -6,6 +6,7 @@
 <div class="stepbox on" data-b="1"><h2>1. Elige el archivo de tu obra</h2><label class="drop"><input type="file" id="pick"><%- ui.file %><span><b id="fname">Elige el archivo de tu obra</b><br><span class="mut sm" id="st">Tu archivo no se sube: solo se calcula su huella en tu navegador.</span></span></label></div>
 <div class="stepbox" data-b="2"><h2>2. Cuéntanos sobre tu obra</h2><div class="grid g2"><div><label>Título</label><input name="title" id="ttl" maxlength="200" required></div>
 <div><label>Tipo de obra</label><select name="type"><% Object.entries(TYPES).forEach(([k,t]) => { %><option value="<%= k %>"><%= t[0] %></option><% }) %></select></div>
+<div><label>Tu rol en esta obra</label><input name="author_role" list="roles" maxlength="80" value="<%= locals.myRole || '' %>" placeholder="Ej.: Cantautor, Compositor, Letrista"><%- include('_roles') %></div>
 <div><label>Colección</label><select name="collection_id"><option value="">Sin colección</option><% collections.forEach(c => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select></div>
 <div><label>Etiquetas (separadas por coma)</label><input name="tags" maxlength="255"></div></div><label>Descripción (opcional)</label><textarea name="description" rows="3"></textarea>
 <label>¿Usaste inteligencia artificial en esta obra?</label><select name="ai_use"><% Object.entries(AI).forEach(([k,v]) => { %><option value="<%= k %>"><%= v %></option><% }) %></select>

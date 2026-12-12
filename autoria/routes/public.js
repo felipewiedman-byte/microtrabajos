@@ -44,7 +44,7 @@ router.post('/verificar', rate('ver', 60), wrap(async (req, res) => {
 async function loadCert(code) {
   const [[r]] = await db.query(
     `SELECT r.id, r.code, r.work_id, r.file_id, r.user_id, r.file_hash, r.prev_hash, r.entry_hash, r.registered_at, r.anchor_status, r.anchor_ref, (r.ots IS NOT NULL) AS has_ots, (r.tsr IS NOT NULL) AS has_tsr, r.tsa_name, r.tsa_time, r.decl_ver, r.sig, r.sig_kid, r.completa, r.registered_at AS _t,
-           w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, u.name AS author, f.filename, f.size_bytes
+           w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, w.author_role, u.name AS author, f.filename, f.size_bytes
        FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
        JOIN work_files f ON f.id=r.file_id WHERE r.code=?`, [String(code).toUpperCase()]);
   if (!r) return null;
@@ -117,7 +117,7 @@ router.get('/v/:code/evidencia', wrap(async (req, res) => {
   const j = {
     servicio: res.locals.S.site_name, generado_en: new Date().toISOString(), codigo: r.code, verificacion_publica: `${base}/v/${r.code}`,
     obra: { titulo: r.title, tipo: r.type, archivo: r.filename, tamano_bytes: Number(r.size_bytes), sha256: r.file_hash },
-    titular: r.author, fecha_registro_utc: new Date(r.registered_at).toISOString(),
+    titular: r.author, rol_del_autor: r.author_role || null, fecha_registro_utc: new Date(r.registered_at).toISOString(),
     libro_encadenado: { hash_anterior: r.prev_hash, hash_registro: r.entry_hash, formula: 'SHA256(hash_anterior|sha256_archivo|id_usuario|fecha_registro_ISO)', integro: c.integrity.ok },
     declaracion_autoria: r.decl_ver ? { version_texto: r.decl_ver, ip: x.decl_ip, navegador: x.decl_ua, fecha_utc: new Date(r.registered_at).toISOString() } : null,
     firma_del_servicio: r.sig ? { algoritmo: 'Ed25519', llave_id: r.sig_kid, llave_publica: `${base}/llave-publica`, mensaje_firmado: signer.regMessage({ code: r.code, entry_hash: r.entry_hash, file_hash: r.file_hash, registered_at: r.registered_at }), firma_base64: r.sig, guia: `${base}/verificacion-tecnica` } : null,

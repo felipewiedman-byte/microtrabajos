@@ -13,9 +13,11 @@ async function createRegistration({ uid, work, file, fileHash, ctx = {} }) {
     await conn.beginTransaction();
     let workId = work.id;
     if (!workId) {
-      const [w] = await conn.query('INSERT INTO works (user_id,title,type,description,tags,collection_id,ai_use,ai_note) VALUES (?,?,?,?,?,?,?,?)',
+      let role = clean(work.authorRole, 80);
+      if (!role) { const [[u]] = await conn.query('SELECT author_role FROM users WHERE id=?', [uid]); role = u && u.author_role || ''; }   // sin rol en la obra: el de su perfil
+      const [w] = await conn.query('INSERT INTO works (user_id,title,type,description,tags,collection_id,ai_use,ai_note,author_role) VALUES (?,?,?,?,?,?,?,?,?)',
         [uid, clean(work.title, 200), work.type, clean(work.description, 5000) || null, clean(work.tags, 255) || null, work.collectionId || null,
-          AIV.includes(work.aiUse) ? work.aiUse : 'ninguno', clean(work.aiNote, 500) || null]);
+          AIV.includes(work.aiUse) ? work.aiUse : 'ninguno', clean(work.aiNote, 500) || null, role || null]);
       workId = w.insertId;
     }
     const [f] = await conn.query('INSERT INTO work_files (work_id,filename,mime,size_bytes,sha256,stored_as) VALUES (?,?,?,?,?,?)',
