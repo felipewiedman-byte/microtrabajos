@@ -6,7 +6,7 @@ const chain = require('../lib/chain');
 const r2 = require('../lib/r2');
 const { certificatePdf } = require('../lib/pdf');
 const { LICENSES, AI, anchorText } = require('../lib/labels');
-const { wrap, audit, DECL_VER } = require('../lib/util');
+const { wrap, audit, rate, setUser, DECL_VER } = require('../lib/util');
 const signer = require('../lib/sign');
 const mail = require('../lib/mail');
 const router = express.Router();
@@ -30,7 +30,7 @@ router.get('/planes', wrap(async (req, res) => {
   res.render('planes', { plans, title: 'Planes' });
 }));
 
-router.post('/verificar', wrap(async (req, res) => {
+router.post('/verificar', rate('ver', 60), wrap(async (req, res) => {
   const hash = (req.body.hash || '').trim().toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(hash)) return res.render('verificacion', { title: 'Verificación', result: { error: 'Elige un archivo o pega un hash SHA-256 válido.' } });
   const [rows] = await db.query(
@@ -76,7 +76,7 @@ router.get('/v/:code/insignia.svg', wrap(async (req, res) => {
   res.set('Cache-Control', 'public, max-age=3600').type('image/svg+xml').send(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="40" viewBox="0 0 ${w} 40" role="img" aria-label="${esc(t1)} · ${esc(t2)}"><rect width="${w}" height="40" rx="6" fill="#000"/><rect x="6" y="6" width="28" height="28" rx="5" fill="${acc}"/><path d="M20 11 L28 14 V21 C28 26 24.5 29.5 20 31 C15.5 29.5 12 26 12 21 V14 Z" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round"/><path d="M16.5 20.5 L19 23 L24 17.5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="42" y="17" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="700" fill="#fff">${esc(t1)}</text><text x="42" y="30" font-family="Arial,Helvetica,sans-serif" font-size="10" fill="#9a9a9a">${esc(t2)} · Ver certificado</text></svg>`);
 }));
 
-router.get('/v/:code/pdf', wrap(async (req, res) => {
+router.get('/v/:code/pdf', rate('pdf', 20), wrap(async (req, res) => {
   const c = await loadCert(req.params.code);
   if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
   if (req.session && req.session.user && Number(req.session.user.id) === Number(c.r.user_id)) audit(req, 'pdf', c.r.code).catch(() => {});
@@ -153,7 +153,7 @@ router.get('/libro.json', wrap(async (req, res) => {
 }));
 router.get('/verificacion-tecnica', wrap(async (req, res) => res.render('tecnica', { title: 'Cómo verificar un registro por tu cuenta' })));
 
-router.get('/api/verificar/:hash', wrap(async (req, res) => {
+router.get('/api/verificar/:hash', rate('apiver', 60), wrap(async (req, res) => {
   const h = req.params.hash.toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(h)) return res.status(400).json({ error: 'hash inválido' });
   const [rows] = await db.query('SELECT code, registered_at, anchor_status FROM registrations WHERE file_hash=? ORDER BY id', [h]);
@@ -208,11 +208,11 @@ router.post('/entrar', wrap(async (req, res) => {
     attempts.set(req.ip, [...(attempts.get(req.ip) || []), Date.now()]);
     return res.status(401).render('login', { error: u?.disabled ? 'Cuenta desactivada.' : 'Correo o contraseña incorrectos.', mode: 'login' });
   }
-  req.session.user = { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin };
+  setUser(req, { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin });
   await audit(req, 'login'); res.redirect(u.is_admin && req.query.admin ? '/admin' : '/panel');
 }));
 
-router.post('/crear-cuenta', wrap(async (req, res) => {
+router.post('/crear-cuenta', rate('signup', 10), wrap(async (req, res) => {
   const { name = '', email = '', password = '' } = req.body;
   if (req.body.acepto !== '1') return res.status(400).render('login', { error: 'Debes aceptar los Términos y la Política de Privacidad.', mode: 'signup' });
   if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email) || password.length < 8)
@@ -220,7 +220,7 @@ router.post('/crear-cuenta', wrap(async (req, res) => {
   try {
     const [r] = await db.query('INSERT INTO users (email,name,password_hash,terms_ver,terms_at,terms_ip) VALUES (?,?,?,?,UTC_TIMESTAMP(),?)',
       [email.toLowerCase().trim(), name.trim().slice(0, 120), await bcrypt.hash(password, 11), DECL_VER, req.ip]);
-    req.session.user = { id: r.insertId, name: name.trim(), email: email.toLowerCase().trim(), is_admin: false };
+    setUser(req, { id: r.insertId, name: name.trim(), email: email.toLowerCase().trim(), is_admin: false });
     await audit(req, 'signup');
     mail.sendVerify(res.locals.S, res.locals.BASE_URL, { id: r.insertId, name: name.trim(), email: email.toLowerCase().trim() }).catch(() => {});
     res.redirect('/panel');
@@ -243,11 +243,11 @@ router.get('/auth/google/callback', wrap(async (req, res) => {
   const S = res.locals.S; const fail = (m) => res.status(400).render('login', { error: m, mode: 'login', title: 'Entrar' });
   if (!req.query.code || !req.query.state || req.query.state !== req.session.gstate) return fail('No se pudo validar el acceso con Google. Inténtalo de nuevo.');
   delete req.session.gstate;
-  const tr = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+  const tr = await fetch('https://oauth2.googleapis.com/token', { signal: AbortSignal.timeout(15000), method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ code: req.query.code, client_id: S.google_client_id, client_secret: S.google_client_secret, redirect_uri: res.locals.BASE_URL + '/auth/google/callback', grant_type: 'authorization_code' }) });
   const tok = await tr.json().catch(() => ({}));
   if (!tok.access_token) return fail('Google rechazó el acceso. Revisa la configuración.');
-  const ir = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: 'Bearer ' + tok.access_token } });
+  const ir = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { signal: AbortSignal.timeout(15000), headers: { authorization: 'Bearer ' + tok.access_token } });
   const info = await ir.json().catch(() => ({}));
   if (!info.email || !info.email_verified) return fail('Tu cuenta de Google no tiene un correo verificado.');
   const email = String(info.email).toLowerCase();
@@ -259,7 +259,7 @@ router.get('/auth/google/callback', wrap(async (req, res) => {
     await db.query('UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=?', [r.insertId]);
     u = { id: r.insertId, name: info.name || email.split('@')[0], email, is_admin: 0 }; await audit(req, 'signup');
   }
-  req.session.user = { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin };
+  setUser(req, { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin });
   await audit(req, 'login_google'); res.redirect('/panel');
 }));
 

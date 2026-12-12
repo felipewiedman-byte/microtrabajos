@@ -32,11 +32,10 @@ async function hashObject(key) {
   return h.digest('hex');
 }
 
-const presignPutKey = (key) => getSignedUrl(client, new PutObjectCommand({ Bucket: BUCKET, Key: key }), { expiresIn: 900 });
 const putBuffer = (key, body, type) => client.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, ContentType: type }));
 const getObject = (key) => client.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
 
 // Lista objetos de un prefijo (hasta 1000), para la retención de respaldos
 const list = async (prefix) => (await client.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: prefix }))).Contents || [];
 
-module.exports = { list, putBuffer, presignPutKey, getObject, newKey, ownsKey, presignPut, presignGet, head, remove, hashObject };
+module.exports = { list, putBuffer, getObject, newKey, ownsKey, presignPut, presignGet, head, remove, hashObject };

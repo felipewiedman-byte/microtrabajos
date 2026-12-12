@@ -1,9 +1,11 @@
 // Mercado Pago (Checkout Pro) y PayPal (Orders v2). Las claves se leen de los ajustes del administrador.
 const MP = 'https://api.mercadopago.com';
+// Toda llamada a un proveedor tiene tiempo máximo: si se cuelga, no deja colgado al comprador ni al worker
+const f = (url, o = {}) => fetch(url, { ...o, signal: AbortSignal.timeout(15000) });
 const json = async (r) => { const t = await r.text(); try { return JSON.parse(t); } catch { return { raw: t }; } };
 
 async function mpPreference(s, { title, price, paymentId, baseUrl }) {
-  const r = await fetch(MP + '/checkout/preferences', {
+  const r = await f(MP + '/checkout/preferences', {
     method: 'POST', headers: { Authorization: 'Bearer ' + s.mp_access_token, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       items: [{ title, quantity: 1, unit_price: Number(price), currency_id: 'COP' }],
@@ -16,13 +18,20 @@ async function mpPreference(s, { title, price, paymentId, baseUrl }) {
   return j.init_point;
 }
 async function mpPayment(s, id) {
-  const r = await fetch(`${MP}/v1/payments/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + s.mp_access_token } });
+  const r = await f(`${MP}/v1/payments/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + s.mp_access_token } });
+  if (r.status >= 500) throw new Error('Mercado Pago no disponible (' + r.status + ')');
   return r.ok ? json(r) : null;
+}
+// Pagos de una preferencia (por external_reference): sirve para recuperar pagos cuyo aviso nunca llegó
+async function mpSearch(s, ref) {
+  const r = await f(`${MP}/v1/payments/search?external_reference=${encodeURIComponent(ref)}&sort=date_created&criteria=desc&limit=10`, { headers: { Authorization: 'Bearer ' + s.mp_access_token } });
+  if (r.status >= 500) throw new Error('Mercado Pago no disponible (' + r.status + ')');
+  return r.ok ? ((await json(r)).results || []) : [];
 }
 
 const ppBase = (s) => (s.paypal_mode === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com');
 async function ppToken(s) {
-  const r = await fetch(ppBase(s) + '/v1/oauth2/token', {
+  const r = await f(ppBase(s) + '/v1/oauth2/token', {
     method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(`${s.paypal_client_id}:${s.paypal_secret}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
     body: 'grant_type=client_credentials',
   });
@@ -30,7 +39,7 @@ async function ppToken(s) {
 }
 async function ppOrder(s, { amountUsd, paymentId, baseUrl, title }) {
   const t = await ppToken(s);
-  const r = await fetch(ppBase(s) + '/v2/checkout/orders', {
+  const r = await f(ppBase(s) + '/v2/checkout/orders', {
     method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       intent: 'CAPTURE',
@@ -44,9 +53,14 @@ async function ppOrder(s, { amountUsd, paymentId, baseUrl, title }) {
 }
 async function ppCapture(s, orderId) {
   const t = await ppToken(s);
-  const r = await fetch(`${ppBase(s)}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
-    method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+  const r = await f(`${ppBase(s)}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', 'PayPal-Request-Id': 'cap-' + orderId },
   });
   return json(r);
 }
-module.exports = { mpPreference, mpPayment, ppOrder, ppCapture };
+async function ppGetOrder(s, orderId) {
+  const t = await ppToken(s);
+  const r = await f(`${ppBase(s)}/v2/checkout/orders/${encodeURIComponent(orderId)}`, { headers: { Authorization: 'Bearer ' + t } });
+  return r.ok ? json(r) : null;
+}
+module.exports = { mpPreference, mpPayment, mpSearch, ppOrder, ppCapture, ppGetOrder };

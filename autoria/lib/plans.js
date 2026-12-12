@@ -15,13 +15,28 @@ async function usage(userId) {
     'SELECT COALESCE(SUM(f.size_bytes),0) bytes FROM work_files f JOIN works w ON w.id=f.work_id WHERE w.user_id=? AND f.stored_as IS NOT NULL', [userId]);
   return { registrosMes: a.n, bytes: Number(b.bytes) };
 }
-// Suma 30 días (acumula si ya tenía ese plan vigente)
-async function activatePlan(userId, planId, days = 30) {
-  const [[u]] = await db.query('SELECT plan_id, plan_until FROM users WHERE id=?', [userId]);
-  const now = new Date();
-  const base = u.plan_id === planId && u.plan_until && new Date(u.plan_until) > now ? new Date(u.plan_until) : now;
-  const until = new Date(base.getTime() + days * 864e5);
-  await db.query('UPDATE users SET plan_id=?, plan_until=? WHERE id=?', [planId, until, userId]);
+// Suma 30 días. Mismo plan vigente: se acumula. Plan superior: los días que quedaban del plan anterior
+// se convierten (por precio) en días extra del nuevo, para no perder lo ya pagado.
+// Recibe una conexión para poder usarse dentro de una transacción.
+async function activatePlan(userId, planId, days = 30, conn = db) {
+  const [[u]] = await conn.query('SELECT plan_id, plan_until FROM users WHERE id=? FOR UPDATE', [userId]);
+  const now = new Date(); const active = u.plan_until && new Date(u.plan_until) > now;
+  let base = now; let extra = 0;
+  if (active && u.plan_id === planId) base = new Date(u.plan_until);
+  else if (active && u.plan_id !== 'gratis') {
+    const [pl] = await conn.query('SELECT id, price FROM plans WHERE id IN (?,?)', [u.plan_id, planId]);
+    const o = pl.find((x) => x.id === u.plan_id); const n = pl.find((x) => x.id === planId);
+    if (o && n && Number(o.price) > 0 && Number(n.price) > Number(o.price)) extra = Math.floor(((new Date(u.plan_until) - now) / 864e5) * Number(o.price) / Number(n.price));
+  }
+  const until = new Date(base.getTime() + (days + extra) * 864e5);
+  await conn.query('UPDATE users SET plan_id=?, plan_until=? WHERE id=?', [planId, until, userId]);
   return until;
 }
-module.exports = { planFor, usage, activatePlan };
+// ¿Puede comprar este plan? No se permite bajar a uno más barato mientras el actual siga vigente
+async function canBuy(userId, plan) {
+  const cur = await planFor(userId);
+  const [[u]] = await db.query('SELECT plan_until FROM users WHERE id=?', [userId]);
+  if (cur.id !== 'gratis' && cur.id !== plan.id && Number(cur.price) > Number(plan.price)) return { ok: false, plan: cur, until: u.plan_until };
+  return { ok: true };
+}
+module.exports = { planFor, usage, activatePlan, canBuy };

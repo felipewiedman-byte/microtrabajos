@@ -120,7 +120,7 @@ router.post('/api/subida', wrap(async (req, res) => {
   const ext = String(req.body.ext || '').toLowerCase().replace('jpeg', 'jpg');
   if (!['png', 'jpg', 'webp', 'gif', 'ico'].includes(ext)) return res.status(400).json({ error: 'Formato no permitido' });
   const name = crypto.randomBytes(16).toString('hex') + '.' + ext;
-  res.json({ name: 'media:' + name, url: await r2.presignPutKey('site/' + name) });
+  res.json({ name: 'media:' + name, url: await r2.presignPut('site/' + name) });
 }));
 
 router.get('/pagos', wrap(async (req, res) => {

@@ -26,15 +26,16 @@ router.get('/panel', wrap(async (req, res) => {
   if (q) { sql += ' AND (w.title LIKE ? OR w.tags LIKE ?)'; p.push(`%${q}%`, `%${q}%`); }
   if (TYPES[t]) { sql += ' AND w.type=?'; p.push(t); }
   if (/^\d+$/.test(c)) { sql += ' AND w.collection_id=?'; p.push(c); } else if (c === 'none') sql += ' AND w.collection_id IS NULL';
-  const [works] = await db.query(sql + ' ORDER BY w.id DESC LIMIT 300', p);
-  const [[tot]] = await db.query('SELECT COUNT(*) n FROM works WHERE user_id=?', [uid]);
-  const [[none]] = await db.query('SELECT COUNT(*) n FROM works WHERE user_id=? AND collection_id IS NULL', [uid]);
-  const [[pd]] = await db.query("SELECT COUNT(*) n FROM audit_log WHERE user_id=? AND action='pdf'", [uid]);
-  const [[lastReg]] = await db.query('SELECT code FROM registrations WHERE user_id=? ORDER BY id DESC LIMIT 1', [uid]);
-  const [[uv]] = await db.query('SELECT email_verified_at FROM users WHERE id=?', [uid]);
-  const plan0 = await planFor(uid);
-  const steps = [['Crear tu cuenta', true, null], ['Registrar tu primera obra', tot.n > 0, '/registrar'], ['Descargar tu certificado PDF', pd.n > 0, lastReg ? '/v/' + lastReg.code + '/pdf' : null], ['Elegir un plan con copia de respaldo', plan0.storage_mb > 0, '/planes']];
-  res.render('panel', { unverified: !!(uv && !uv.email_verified_at), steps, works, q, tipo: t, col: c, collections: await cols(uid), plan: await planFor(uid), use: await usage(uid), total: tot.n, none: none.n, title: 'Mis obras' });
+  const [[works], [[tot]], [[none]], [[pd]], [[lastReg]], [[uv]], plan, use, collections] = await Promise.all([
+    db.query(sql + ' ORDER BY w.id DESC LIMIT 300', p),
+    db.query('SELECT COUNT(*) n FROM works WHERE user_id=?', [uid]),
+    db.query('SELECT COUNT(*) n FROM works WHERE user_id=? AND collection_id IS NULL', [uid]),
+    db.query("SELECT COUNT(*) n FROM audit_log WHERE user_id=? AND action='pdf'", [uid]),
+    db.query('SELECT code FROM registrations WHERE user_id=? ORDER BY id DESC LIMIT 1', [uid]),
+    db.query('SELECT email_verified_at FROM users WHERE id=?', [uid]),
+    planFor(uid), usage(uid), cols(uid)]);
+  const steps = [['Crear tu cuenta', true, null], ['Registrar tu primera obra', tot.n > 0, '/registrar'], ['Descargar tu certificado PDF', pd.n > 0, lastReg ? '/v/' + lastReg.code + '/pdf' : null], ['Elegir un plan con copia de respaldo', plan.storage_mb > 0, '/planes']];
+  res.render('panel', { unverified: !!(uv && !uv.email_verified_at), steps, works, q, tipo: t, col: c, collections, plan, use, total: tot.n, none: none.n, title: 'Mis obras' });
 }));
 
 router.post('/colecciones', wrap(async (req, res) => {
@@ -206,14 +207,17 @@ router.post('/capturar', wrap(async (req, res) => {
   try { cap = await webcap.capture(clean(req.body.url, 2000)); } catch (e) { return back(e.message.length < 140 ? e.message : 'No se pudo capturar esa página.'); }
   if (use.bytes + cap.png.length + cap.html.length > plan.storage_mb * MB) return back('No te queda espacio de copias. Mejora tu plan.');
   const key = r2.newKey(uid); await r2.putBuffer(key, cap.png, 'image/png');
+  let hkey = null;
+  try {
   const fileHash = require('../lib/chain').sha256Buf(cap.png);
-  const desc = `Captura de ${cap.finalUrl}\nFecha de captura (UTC): ${cap.capturedAt.toISOString()}\nSHA-256 del HTML: ${cap.htmlSha256}`.replace(/\\n/g, '\n');
+  const desc = `Captura de ${cap.finalUrl}\nFecha de captura (UTC): ${cap.capturedAt.toISOString()}\nSHA-256 del HTML: ${cap.htmlSha256}`;
   const { workId, code } = await createRegistration({ uid, fileHash, ctx: evCtx(req, false), file: { filename: 'captura.png', mime: 'image/png', size: cap.png.length, stored: key },
     work: { title: clean(cap.title, 200), type: 'web', description: desc, tags: 'web,captura' } });
   // Copia del HTML tal como lo vio el servidor: sin ella la huella del HTML no se podría comprobar
-  const hkey = r2.newKey(uid); await r2.putBuffer(hkey, cap.html, 'text/html; charset=utf-8');
+  hkey = r2.newKey(uid); await r2.putBuffer(hkey, cap.html, 'text/html; charset=utf-8');
   await db.query('INSERT INTO work_files (work_id,filename,mime,size_bytes,sha256,stored_as) VALUES (?,?,?,?,?,?)', [workId, 'pagina.html', 'text/html', cap.html.length, cap.htmlSha256, hkey]);
   await audit(req, 'capture', code); res.redirect('/obras/' + workId);
+  } catch (e) { r2.remove(key); if (hkey) r2.remove(hkey); throw e; }   // sin registro no deben quedar archivos huérfanos en R2
 }));
 
 router.get('/obras/:id/archivo', wrap(async (req, res) => {

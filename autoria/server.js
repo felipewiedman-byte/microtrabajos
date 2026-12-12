@@ -15,10 +15,13 @@ app.disable('x-powered-by');
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
+app.use(require('compression')());   // HTML/CSS/JS/JSON comprimidos: menos ancho de banda
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use(express.json({ limit: '100kb' }));
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/vendor/hash-wasm.js', (req, res) => res.sendFile(path.join(__dirname, 'node_modules/hash-wasm/dist/index.umd.js')));
+app.use(express.static(path.join(__dirname, 'public'), { etag: true, setHeaders: (res, f) => {
+  res.setHeader('Cache-Control', /\.(css|js)$/.test(f) ? 'public, max-age=300, must-revalidate' : 'public, max-age=604800');
+} }));
+app.use('/vendor/hash-wasm.js', (req, res) => res.sendFile(path.join(__dirname, 'node_modules/hash-wasm/dist/index.umd.js'), { maxAge: '7d' }));
 app.use(session({
   store: process.env.SESSIONS === 'memory' ? undefined : new (require('./lib/sessionstore'))(),
   secret: process.env.SESSION_SECRET || 'dev-only', resave: false, saveUninitialized: false,
@@ -33,7 +36,7 @@ app.use((req, res, next) => {
 app.use(async (req, res, next) => {
   try {
     const S = settings.pub(await settings.all());
-    if (!req.session.csrf) req.session.csrf = crypto.randomBytes(16).toString('hex');
+    if (!req.session.csrf) { req.session.csrf = crypto.randomBytes(16).toString('hex'); req.session.cookie.maxAge = 864e5; }   // visitantes sin cuenta (y bots): sesión de 1 día; con login, 30 días
     Object.assign(res.locals, { PATH: req.path,
       S, BASE_URL, TYPES, LICENSES, ui, AI, ART, SOL: require('./lib/soluciones'), onAccent, fmtBytes, fmtDate, fmtDateTime, money, mediaUrl: settings.mediaUrl, csrf: req.session.csrf,
       user: req.session.user || null, title: undefined, canonical: BASE_URL + req.path,
@@ -63,6 +66,6 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   const port = Number(process.env.PORT || 3100);
   app.listen(port, () => console.log(`Autoría escuchando en ${BASE_URL} (puerto ${port})`));
-  require('./lib/anchor').start();
+  require('./lib/anchor').start(); require('./lib/pagos').start();
 }
 module.exports = app;
