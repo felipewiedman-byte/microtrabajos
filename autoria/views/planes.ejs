@@ -1,0 +1,17 @@
+<%- include('_head') %><div class="wrap"><div style="text-align:center;margin:20px 0 34px"><h1 style="font-size:40px;letter-spacing:-1.4px">Un plan para cada creador</h1><p class="mut" style="font-size:17px;margin-top:6px">Pagos de 30 días, sin permanencia. Empieza gratis cuando quieras.</p></div>
+<div class="grid g4" style="align-items:start">
+<% plans.forEach(p => { %><div class="card pl <%= p.highlight ? 'hl' : '' %>"><% if (p.highlight) { %><span class="chip tag">Más elegido</span><% } %>
+<b style="font-size:18px"><%= p.name %></b><div class="mut sm" style="min-height:40px"><%= p.tagline %></div>
+<div style="margin:12px 0"><span class="price"><%= money(p.price) %></span><span class="mut"> /30 días</span><% if (p.price_usd > 0) { %><div class="mut sm">≈ US$<%= Number(p.price_usd).toFixed(2) %></div><% } %></div>
+<% if (!p.price) { %><a class="btn g w" href="<%= user ? '/panel' : '/crear-cuenta' %>">Empezar gratis</a>
+<% } else if (!user) { %><a class="btn w <%= p.highlight ? '' : 'g' %>" href="/crear-cuenta">Crear cuenta y elegir</a>
+<% } else { %><div class="grid" style="gap:8px">
+<% if (S.mp_enabled === '1') { %><form method="post" action="/pagar/<%= p.id %>/mercadopago"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn w">Pagar con Mercado Pago</button></form><% } %>
+<% if (S.paypal_enabled === '1' && p.price_usd > 0) { %><form method="post" action="/pagar/<%= p.id %>/paypal"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn g w">Pagar con PayPal</button></form><% } %>
+<% if (S.mp_enabled !== '1' && S.paypal_enabled !== '1') { %><span class="chip am">Pagos próximamente</span><% } %></div><% } %>
+<div class="feat"><div>✔ <%= p.registros_mes === null ? 'Registros ilimitados' : p.registros_mes + ' registros al mes' %></div>
+<div>✔ Certificado PDF con QR</div><div>✔ Verificación pública</div>
+<div><%= p.storage_mb ? '✔ ' + fmtBytes(p.storage_mb * 1048576) + ' de copias cifradas' : '• Solo huella (tú guardas el original)' %></div>
+<% if (p.max_file_mb) { %><div>✔ Archivos de hasta <%= fmtBytes(p.max_file_mb * 1048576) %></div><% } %>
+<% if (p.coautores) { %><div>✔ Coautores y porcentajes</div><% } %><% if (p.licencias) { %><div>✔ Licencias por obra</div><% } %><% if (p.api) { %><div>✔ Acceso por API</div><% } %></div></div><% }) %></div>
+<p class="mut sm" style="text-align:center;margin-top:20px">Precios en pesos colombianos. <%= S.legal_notice %></p></div><%- include('_foot') %>

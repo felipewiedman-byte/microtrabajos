@@ -1,0 +1,114 @@
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+const db = require('../lib/db');
+const settings = require('../lib/settings');
+const chain = require('../lib/chain');
+const r2 = require('../lib/r2');
+const { activatePlan } = require('../lib/plans');
+const { wrap, need, adminOnly, audit } = require('../lib/util');
+const router = express.Router();
+router.use(need, adminOnly);
+
+// Campos editables de Ajustes, por sección
+const FIELDS = {
+  marca: [['site_name', 'Nombre del sitio', 'text'], ['tagline', 'Lema', 'text'], ['logo', 'Logo', 'image', 'PNG, JPG o WEBP. Se sube a tu R2.'], ['accent', 'Color principal', 'color'], ['support_email', 'Correo de contacto', 'text']],
+  textos: [['hero_title', 'Título de la portada', 'text'], ['hero_subtitle', 'Subtítulo de la portada', 'textarea'], ['hero_cta', 'Texto del botón principal', 'text'],
+    ['footer_text', 'Pie de página', 'textarea'], ['legal_notice', 'Aviso legal del certificado', 'textarea'], ['terms_text', 'Términos de uso', 'textarea'], ['privacy_text', 'Política de privacidad', 'textarea']],
+  seo: [['seo_title', 'Título SEO (≈60 caracteres)', 'text'], ['seo_description', 'Descripción SEO (≈155 caracteres)', 'textarea'], ['seo_keywords', 'Palabras clave (separadas por coma)', 'text'], ['seo_image', 'Imagen al compartir (1200×630)', 'image']],
+  pagos: [['mp_enabled', 'Activar Mercado Pago', 'bool'], ['mp_public_key', 'Mercado Pago · Public Key', 'text'], ['mp_access_token', 'Mercado Pago · Access Token', 'secret'],
+    ['paypal_enabled', 'Activar PayPal', 'bool'], ['paypal_mode', 'PayPal · Modo', 'mode'], ['paypal_client_id', 'PayPal · Client ID', 'text'], ['paypal_secret', 'PayPal · Secret', 'secret']],
+};
+
+router.get('/', wrap(async (req, res) => {
+  const q = async (sql) => (await db.query(sql))[0][0];
+  const stats = {
+    users: (await q('SELECT COUNT(*) n FROM users')).n, works: (await q('SELECT COUNT(*) n FROM works')).n,
+    regs: (await q('SELECT COUNT(*) n FROM registrations')).n, today: (await q('SELECT COUNT(*) n FROM registrations WHERE registered_at >= UTC_DATE()')).n,
+    paid: (await q("SELECT COALESCE(SUM(amount),0) t FROM payments WHERE status='aprobado' AND currency='COP'")).t,
+    paying: (await q("SELECT COUNT(*) n FROM users WHERE plan_id<>'gratis' AND plan_until > UTC_TIMESTAMP()")).n,
+  };
+  const [latest] = await db.query('SELECT r.code, r.registered_at, w.title, u.name FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 8');
+  res.render('admin/index', { stats, latest, adm: 'index', title: 'Administración' });
+}));
+
+router.get('/usuarios', wrap(async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 80);
+  const [users] = await db.query(
+    `SELECT u.id,u.name,u.email,u.created_at,u.plan_id,u.plan_until,u.is_admin,u.disabled,
+            (SELECT COUNT(*) FROM works w WHERE w.user_id=u.id) obras FROM users u
+      ${q ? 'WHERE u.email LIKE ? OR u.name LIKE ?' : ''} ORDER BY u.id DESC LIMIT 200`, q ? [`%${q}%`, `%${q}%`] : []);
+  const [plans] = await db.query('SELECT id,name FROM plans ORDER BY sort');
+  res.render('admin/usuarios', { users, plans, q, adm: 'usuarios', title: 'Usuarios' });
+}));
+
+router.post('/usuarios/:id', wrap(async (req, res) => {
+  const id = Number(req.params.id); const b = req.body;
+  const [[plan]] = await db.query('SELECT id FROM plans WHERE id=?', [b.plan_id]);
+  if (!plan) return res.sendStatus(400);
+  const self = id === req.session.user.id;
+  const days = Math.max(0, Math.min(3650, Number(b.days) || 0));
+  if (days) { await db.query("UPDATE users SET plan_id=?, plan_until=NULL WHERE id=?", [plan.id, id]); if (plan.id !== 'gratis') await activatePlan(id, plan.id, days); }
+  await db.query('UPDATE users SET is_admin=?, disabled=? WHERE id=?', [self ? 1 : b.is_admin ? 1 : 0, self ? 0 : b.disabled ? 1 : 0, id]);
+  if (b.new_password && String(b.new_password).length >= 8) await db.query('UPDATE users SET password_hash=? WHERE id=?', [await bcrypt.hash(b.new_password, 11), id]);
+  await audit(req, 'admin_user', id); res.redirect('/admin/usuarios');
+}));
+
+router.get('/planes', wrap(async (req, res) => {
+  const [plans] = await db.query('SELECT * FROM plans ORDER BY sort');
+  res.render('admin/planes', { plans, adm: 'planes', title: 'Planes y precios' });
+}));
+router.post('/planes/:id', wrap(async (req, res) => {
+  const b = req.body; const n = (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Math.max(0, Number(v)) : d);
+  await db.query(`UPDATE plans SET name=?, tagline=?, price=?, price_usd=?, registros_mes=?, storage_mb=?, max_file_mb=?, coautores=?, licencias=?, api=?, highlight=?, active=?, sort=? WHERE id=?`,
+    [String(b.name).slice(0, 60), String(b.tagline || '').slice(0, 200), Math.round(n(b.price)), n(b.price_usd), b.registros_mes === '' ? null : Math.round(n(b.registros_mes)),
+      Math.round(n(b.storage_mb)), Math.round(n(b.max_file_mb)), b.coautores ? 1 : 0, b.licencias ? 1 : 0, b.api ? 1 : 0, b.highlight ? 1 : 0,
+      req.params.id === 'gratis' ? 1 : b.active ? 1 : 0, Math.round(n(b.sort)), req.params.id]);
+  await audit(req, 'admin_plan', req.params.id); res.redirect('/admin/planes');
+}));
+
+router.get('/ajustes/:sec?', wrap(async (req, res) => {
+  const sec = FIELDS[req.params.sec] ? req.params.sec : 'marca';
+  const S = await settings.all();
+  const fields = FIELDS[sec].map(([k, label, type, help]) => ({ k, label, type, help, value: type === 'secret' ? '' : S[k], hasSecret: type === 'secret' && !!S[k] }));
+  res.render('admin/ajustes', { sec, fields, saved: req.query.ok, adm: 'ajustes', title: 'Ajustes', mediaUrl: settings.mediaUrl, base: res.locals.BASE_URL });
+}));
+router.post('/ajustes/:sec', wrap(async (req, res) => {
+  const sec = FIELDS[req.params.sec]; if (!sec) return res.sendStatus(404);
+  for (const [k, , type] of sec) {
+    let v = req.body[k];
+    if (type === 'bool') v = req.body[k] ? '1' : '0';
+    else if (type === 'secret') { if (!v) continue; v = String(v).trim(); }
+    else if (v === undefined) continue;
+    else if (type === 'color') v = /^#[0-9a-fA-F]{6}$/.test(v) ? v : '#4f46e5';
+    else if (type === 'mode') v = v === 'live' ? 'live' : 'sandbox';
+    else if (type === 'image') v = /^(media:[0-9a-f]{32}\.(png|jpe?g|webp|gif|ico)|https?:\/\/\S+|)$/.test(String(v).trim()) ? String(v).trim() : '';
+    else v = String(v).slice(0, k.endsWith('_text') ? 20000 : 600);
+    await settings.set(k, v);
+  }
+  await audit(req, 'admin_settings', req.params.sec); res.redirect(`/admin/ajustes/${req.params.sec}?ok=1`);
+}));
+// Subida del logo/imagen SEO directo a R2 (carpeta site/)
+router.post('/api/subida', wrap(async (req, res) => {
+  const ext = String(req.body.ext || '').toLowerCase().replace('jpeg', 'jpg');
+  if (!['png', 'jpg', 'webp', 'gif', 'ico'].includes(ext)) return res.status(400).json({ error: 'Formato no permitido' });
+  const name = crypto.randomBytes(16).toString('hex') + '.' + ext;
+  res.json({ name: 'media:' + name, url: await r2.presignPutKey('site/' + name) });
+}));
+
+router.get('/pagos', wrap(async (req, res) => {
+  const [pays] = await db.query('SELECT p.*, u.email, pl.name plan_name FROM payments p JOIN users u ON u.id=p.user_id JOIN plans pl ON pl.id=p.plan_id ORDER BY p.id DESC LIMIT 200');
+  res.render('admin/pagos', { pays, adm: 'pagos', title: 'Pagos' });
+}));
+
+router.get('/registros', wrap(async (req, res) => {
+  const [regs] = await db.query('SELECT r.id, r.code, r.registered_at, r.file_hash, r.anchor_status, w.title, w.type, u.email FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 200');
+  res.render('admin/registros', { regs, audit: null, adm: 'registros', title: 'Registros' });
+}));
+router.post('/registros/auditar', wrap(async (req, res) => {
+  const [all] = await db.query('SELECT id,file_hash,user_id,prev_hash,entry_hash,registered_at FROM registrations ORDER BY id');
+  const [regs] = await db.query('SELECT r.id, r.code, r.registered_at, r.file_hash, r.anchor_status, w.title, w.type, u.email FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 200');
+  res.render('admin/registros', { regs, audit: { ...chain.verifyChain(all), total: all.length }, adm: 'registros', title: 'Registros' });
+}));
+
+module.exports = router;

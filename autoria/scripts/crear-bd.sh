@@ -13,5 +13,5 @@ CREATE USER IF NOT EXISTS '$DB_USER'@'127.0.0.1' IDENTIFIED BY '$DB_PASSWORD';
 GRANT ALL PRIVILEGES ON \`$DB_NAME\`.* TO '$DB_USER'@'localhost', '$DB_USER'@'127.0.0.1';
 FLUSH PRIVILEGES;
 SQL
-$MYSQL_ADMIN "$DB_NAME" < schema.sql
-echo "Base '$DB_NAME' lista. Pon en .env: DB_NAME=$DB_NAME DB_USER=$DB_USER DB_PASSWORD=<la clave que usaste>"
+echo "Base '$DB_NAME' creada. Ahora pon la clave en .env y ejecuta: npm run migrate"
+: " Pon en .env: DB_NAME=$DB_NAME DB_USER=$DB_USER DB_PASSWORD=<la clave que usaste>"

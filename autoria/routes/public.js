@@ -1,0 +1,118 @@
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const QRCode = require('qrcode');
+const db = require('../lib/db');
+const chain = require('../lib/chain');
+const r2 = require('../lib/r2');
+const { certificatePdf } = require('../lib/pdf');
+const { LICENSES } = require('../lib/labels');
+const { wrap, audit } = require('../lib/util');
+const router = express.Router();
+
+router.get('/', (req, res) => res.render('home', { result: null }));
+
+router.get('/planes', wrap(async (req, res) => {
+  const [plans] = await db.query('SELECT * FROM plans WHERE active=1 ORDER BY sort, price');
+  res.render('planes', { plans, title: 'Planes' });
+}));
+
+router.post('/verificar', wrap(async (req, res) => {
+  const hash = (req.body.hash || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(hash)) return res.render('home', { result: { error: 'Elige un archivo o pega un hash SHA-256 válido.' } });
+  const [rows] = await db.query(
+    `SELECT r.code, r.registered_at, r.anchor_status, w.title, w.type, u.name AS author
+       FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
+      WHERE r.file_hash=? ORDER BY r.id`, [hash]);
+  res.render('home', { result: { hash, rows } });
+}));
+
+async function loadCert(code) {
+  const [[r]] = await db.query(
+    `SELECT r.*, w.title, w.type, w.description, w.tags, u.name AS author, f.filename, f.size_bytes
+       FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
+       JOIN work_files f ON f.id=r.file_id WHERE r.code=?`, [String(code).toUpperCase()]);
+  if (!r) return null;
+  const [coauthors] = await db.query('SELECT name, role, percent FROM coauthors WHERE work_id=? ORDER BY percent DESC', [r.work_id]);
+  const [[lic]] = await db.query('SELECT kind FROM licenses WHERE work_id=?', [r.work_id]);
+  // Integridad local: el registro se recalcula y enlaza con el anterior (la auditoría completa está en el admin)
+  const [[prev]] = await db.query('SELECT entry_hash FROM registrations WHERE id<? ORDER BY id DESC LIMIT 1', [r.id]);
+  const okSelf = r.entry_hash === chain.entryHash(r.prev_hash, r.file_hash, r.user_id, r.registered_at);
+  const okLink = r.prev_hash === (prev ? prev.entry_hash : chain.GENESIS);
+  return { r, coauthors, license: lic ? LICENSES[lic.kind] : null, integrity: { ok: okSelf && okLink } };
+}
+
+router.get('/v/:code', wrap(async (req, res) => {
+  const c = await loadCert(req.params.code);
+  if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
+  const qr = await QRCode.toDataURL(`${res.locals.BASE_URL}/v/${c.r.code}`, { margin: 1, width: 180 });
+  res.render('certificate', { ...c, qr, title: 'Certificado ' + c.r.code });
+}));
+
+router.get('/v/:code/pdf', wrap(async (req, res) => {
+  const c = await loadCert(req.params.code);
+  if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
+  await certificatePdf(res, { ...c, url: `${res.locals.BASE_URL}/v/${c.r.code}`, S: res.locals.S });
+}));
+
+router.get('/api/verificar/:hash', wrap(async (req, res) => {
+  const h = req.params.hash.toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(h)) return res.status(400).json({ error: 'hash inválido' });
+  const [rows] = await db.query('SELECT code, registered_at, anchor_status FROM registrations WHERE file_hash=? ORDER BY id', [h]);
+  res.json({ hash: h, registrado: rows.length > 0, registros: rows });
+}));
+
+// Logo e imagen SEO que sube el administrador (solo claves site/*, solo imágenes)
+router.get('/media/:name', wrap(async (req, res) => {
+  if (!/^[0-9a-f]{32}\.(png|jpe?g|webp|gif|ico)$/.test(req.params.name)) return res.sendStatus(404);
+  try {
+    const o = await r2.getObject('site/' + req.params.name);
+    const ct = String(o.ContentType || '');
+    if (!/^image\/(png|jpeg|webp|gif|x-icon|vnd\.microsoft\.icon)$/.test(ct)) return res.sendStatus(404);
+    res.set({ 'Content-Type': ct, 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+    o.Body.pipe(res);
+  } catch { res.sendStatus(404); }
+}));
+
+router.get('/terminos', (req, res) => res.render('texto', { title: 'Términos de uso', body: res.locals.S.terms_text }));
+router.get('/privacidad', (req, res) => res.render('texto', { title: 'Política de privacidad', body: res.locals.S.privacy_text }));
+router.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /panel\nSitemap: ${res.locals.BASE_URL}/sitemap.xml\n`));
+router.get('/sitemap.xml', (req, res) => {
+  const u = ['', '/planes', '/terminos', '/privacidad'].map((p) => `<url><loc>${res.locals.BASE_URL}${p}</loc></url>`).join('');
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u}</urlset>`);
+});
+
+// ---------- Cuenta ----------
+const attempts = new Map();
+const limited = (ip) => { const now = Date.now(); const a = (attempts.get(ip) || []).filter((t) => now - t < 60000); attempts.set(ip, a); return a.length >= 8; };
+
+router.get('/entrar', (req, res) => res.render('login', { error: null, mode: 'login', title: 'Entrar' }));
+router.get('/crear-cuenta', (req, res) => res.render('login', { error: null, mode: 'signup', title: 'Crear cuenta' }));
+
+router.post('/entrar', wrap(async (req, res) => {
+  if (limited(req.ip)) return res.status(429).render('login', { error: 'Demasiados intentos. Espera un minuto.', mode: 'login' });
+  const [[u]] = await db.query('SELECT * FROM users WHERE email=?', [(req.body.email || '').toLowerCase().trim()]);
+  if (!u || u.disabled || !(await bcrypt.compare(req.body.password || '', u.password_hash))) {
+    attempts.set(req.ip, [...(attempts.get(req.ip) || []), Date.now()]);
+    return res.status(401).render('login', { error: u?.disabled ? 'Cuenta desactivada.' : 'Correo o contraseña incorrectos.', mode: 'login' });
+  }
+  req.session.user = { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin };
+  await audit(req, 'login'); res.redirect(u.is_admin && req.query.admin ? '/admin' : '/panel');
+}));
+
+router.post('/crear-cuenta', wrap(async (req, res) => {
+  const { name = '', email = '', password = '' } = req.body;
+  if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email) || password.length < 8)
+    return res.status(400).render('login', { error: 'Nombre, correo válido y contraseña de 8+ caracteres.', mode: 'signup' });
+  try {
+    const [r] = await db.query('INSERT INTO users (email,name,password_hash) VALUES (?,?,?)',
+      [email.toLowerCase().trim(), name.trim().slice(0, 120), await bcrypt.hash(password, 11)]);
+    req.session.user = { id: r.insertId, name: name.trim(), email: email.toLowerCase().trim(), is_admin: false };
+    await audit(req, 'signup'); res.redirect('/panel');
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') return res.status(409).render('login', { error: 'Ese correo ya tiene cuenta.', mode: 'signup' });
+    throw e;
+  }
+}));
+router.post('/salir', (req, res) => req.session.destroy(() => res.redirect('/')));
+
+module.exports = router;

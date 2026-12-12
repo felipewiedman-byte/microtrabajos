@@ -1,0 +1,51 @@
+const crypto = require('crypto');
+const db = require('./db');
+
+const SECRET = new Set(['mp_access_token', 'paypal_secret']);
+const DEFAULTS = {
+  site_name: 'Autoría', tagline: 'Prueba de autoría con sello de fecha', accent: '#4f46e5', logo: '', support_email: '',
+  hero_title: 'Demuestra que tu obra es tuya, y desde cuándo.',
+  hero_subtitle: 'Registra música, letras, libros, logos, fotos, diseños y más. Tu archivo no sale de tu dispositivo: solo guardamos su huella digital y la fechamos de forma verificable.',
+  hero_cta: 'Registrar mi primera obra',
+  footer_text: 'Servicio de registro privado: prueba autoría y fecha, pero no sustituye el registro oficial de derechos de autor de tu país.',
+  legal_notice: 'Este certificado acredita que la huella indicada existía en la fecha señalada. No sustituye el registro oficial de derechos de autor de tu país.',
+  terms_text: 'Términos de uso pendientes de redactar. Edítalos en Administración → Ajustes → Textos.',
+  privacy_text: 'Política de privacidad pendiente de redactar. Edítala en Administración → Ajustes → Textos.',
+  seo_title: 'Autoría · Registra tu obra y demuestra tu autoría', seo_description: 'Registra música, letras, libros, logos y diseños con sello de fecha verificable y certificado en PDF.',
+  seo_keywords: 'registro de obras, derechos de autor, prueba de autoría, sello de fecha', seo_image: '',
+  mp_enabled: '0', mp_public_key: '', mp_access_token: '',
+  paypal_enabled: '0', paypal_mode: 'sandbox', paypal_client_id: '', paypal_secret: '',
+};
+
+const key = () => crypto.createHash('sha256').update(process.env.SECRETS_KEY || process.env.SESSION_SECRET || 'dev').digest();
+const enc = (t) => {
+  const iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', key(), iv);
+  const ct = Buffer.concat([c.update(t, 'utf8'), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64');
+};
+const dec = (s) => {
+  try {
+    const b = Buffer.from(s, 'base64'); const d = crypto.createDecipheriv('aes-256-gcm', key(), b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
+  } catch { return ''; }
+};
+
+let cache = null; let at = 0;
+async function all() {
+  if (cache && Date.now() - at < 30000) return cache;
+  const [rows] = await db.query('SELECT k, v, is_secret FROM settings');
+  const o = { ...DEFAULTS };
+  for (const r of rows) o[r.k] = r.is_secret ? dec(r.v) : (r.v ?? '');
+  cache = o; at = Date.now(); return o;
+}
+async function set(k, v) {
+  if (!(k in DEFAULTS)) return;
+  const sec = SECRET.has(k) ? 1 : 0;
+  await db.query('INSERT INTO settings (k,v,is_secret) VALUES (?,?,?) ON DUPLICATE KEY UPDATE v=VALUES(v), is_secret=VALUES(is_secret)', [k, sec ? enc(v) : v, sec]);
+  cache = null;
+}
+// Lo que pueden ver las páginas públicas: nunca claves de pago
+const pub = (s) => Object.fromEntries(Object.entries(s).filter(([k]) => !/^(mp_|paypal_)/.test(k) || k.endsWith('_enabled')));
+const mediaUrl = (v) => (!v ? '' : v.startsWith('media:') ? '/media/' + v.slice(6) : v);
+
+module.exports = { all, set, pub, mediaUrl, DEFAULTS, SECRET };

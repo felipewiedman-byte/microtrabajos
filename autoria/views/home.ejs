@@ -1,17 +1,21 @@
 <%- include('_head') %>
-<h1>Demuestra que tu obra es tuya, y desde cuándo.</h1>
-<p class="mut">Registra cualquier archivo en segundos. Guardamos su huella digital en un libro encadenado que nadie puede alterar sin que se note.</p>
-<p><a class="btn" href="/registrar">Registrar una obra</a></p>
-<div class="card"><h3>Verificar un archivo</h3>
-<form method="post" action="/verificar" >
-<input type="file" id="vpick"><div class="mut" id="vst">La huella se calcula en tu navegador; el archivo no se envía.</div><div class="mut">o pega su hash SHA-256</div><input name="hash" id="vh" placeholder="64 caracteres hexadecimales">
-<button>Verificar</button></form>
-<% if (result) { %><hr>
-<% if (result.error) { %><p class="bad"><%= result.error %></p>
-<% } else if (!result.rows.length) { %><p>No hay registros de este archivo.</p><code><%= result.hash %></code>
-<% } else { %><p class="ok">Registrado <%= result.rows.length %> vez(es). El más antiguo es el que cuenta:</p>
-<table><% result.rows.forEach(r => { %><tr><td><%= r.title %> · <%= r.author %></td><td><%= new Date(r.registered_at).toISOString() %></td><td><a href="/v/<%= r.code %>">Certificado</a></td></tr><% }) %></table>
-<% } } %></div>
-<script src="/vendor/hash-wasm.js"></script><script src="/hash.js"></script>
-<script>AutoriaHash.fill("vpick","vh","vst")</script>
+<div class="hero"><div class="in"><div><span class="chip"><%= S.tagline %></span><h1><%= S.hero_title %></h1><p class="lead"><%= S.hero_subtitle %></p>
+<div class="row" style="margin-top:24px"><a class="btn" style="padding:14px 24px;font-size:16px" href="<%= user ? '/registrar' : '/crear-cuenta' %>"><%= S.hero_cta %></a><a class="btn g" style="padding:14px 24px;font-size:16px" href="/planes">Ver planes</a></div>
+<p class="mut sm" style="margin-top:14px">Gratis para empezar · Sin tarjeta · Se registra en menos de un minuto</p></div>
+<div class="card" style="box-shadow:0 30px 60px -25px var(--ac);padding:24px;margin:0"><div class="row between"><b>Verificar un archivo</b><span class="chip ok">● Público y gratuito</span></div>
+<form method="post" action="/verificar" id="vf"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<label class="drop"><input type="file" id="vpick"><div style="font-size:28px">⬆️</div><b>Elige o suelta tu archivo</b><div class="mut sm" id="vst">La huella se calcula en tu navegador. No se sube nada.</div></label>
+<div class="mut sm" style="text-align:center">o pega una huella SHA-256</div>
+<div class="row" style="flex-wrap:nowrap;margin-top:8px"><input name="hash" id="vh" placeholder="64 caracteres hexadecimales" style="flex:1"><button class="btn">Verificar</button></div></form>
+<% if (result) { %><hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+<% if (result.error) { %><div class="err"><%= result.error %></div>
+<% } else if (!result.rows.length) { %><div class="chip am">Sin registros</div><p class="mut sm" style="margin-top:8px">No hay registros de este archivo.</p>
+<% } else { %><div class="okmsg">✔ Registrado <%= result.rows.length %> vez(es). Cuenta el más antiguo.</div>
+<% result.rows.forEach(r => { %><div class="row between" style="padding:6px 0"><span><b><%= r.title %></b> · <%= r.author %><br><span class="mut sm"><%= fmtDateTime(r.registered_at) %></span></span><a class="btn g s" href="/v/<%= r.code %>">Certificado</a></div><% }) %><% } } %></div></div></div>
+<div class="wrap" style="padding-top:50px"><h2 style="text-align:center;font-size:30px;margin-bottom:6px">Tres pasos, sin papeleo</h2><p class="mut" style="text-align:center;margin-bottom:26px">Registrar una obra toma menos que subirla a una red social.</p>
+<div class="grid g3"><% [['1','Elige tu archivo','Cualquier formato y tamaño. La huella se calcula en tu navegador, sin subirlo.'],['2','Lo fechamos','Su huella queda en un libro encadenado que nadie puede alterar sin que se note.'],['3','Recibe tu certificado','PDF con código QR y una página pública para que cualquiera lo verifique.']].forEach(x => { %>
+<div class="card" style="margin:0"><div class="step"><%= x[0] %></div><h2 style="margin:14px 0 6px"><%= x[1] %></h2><p class="mut"><%= x[2] %></p></div><% }) %></div></div>
+<div class="wrap"><h2 style="text-align:center;font-size:30px;margin-bottom:24px">Todo lo que puedes registrar</h2><div class="grid g4">
+<% Object.values(TYPES).forEach(t => { %><div class="card row" style="margin:0"><div class="ico"><%= t[1] %></div><b><%= t[0] %></b></div><% }) %></div></div>
+<script src="/vendor/hash-wasm.js"></script><script src="/hash.js"></script><script>AutoriaHash.fill("vpick","vh","vst")</script>
 <%- include('_foot') %>

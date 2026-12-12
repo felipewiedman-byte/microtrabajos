@@ -1,6 +1,16 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title><%= typeof title !== 'undefined' ? title + ' · ' : '' %>Autoría</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><a href="/"><b>Autoría</b></a><nav>
-<% if (user) { %><a href="/panel">Mis obras</a><a href="/registrar">Registrar</a>
-<form method="post" action="/salir"><button>Salir</button></form>
-<% } else { %><a href="/entrar">Entrar</a><a class="btn" href="/crear-cuenta">Crear cuenta</a><% } %></nav></header><main>
+<% const pageTitle = locals.title ? locals.title + ' · ' + S.site_name : S.seo_title; const img = mediaUrl(S.seo_image); %>
+<title><%= pageTitle %></title>
+<meta name="description" content="<%= S.seo_description %>"><meta name="keywords" content="<%= S.seo_keywords %>">
+<link rel="canonical" href="<%= canonical %>"><meta name="theme-color" content="<%= S.accent %>">
+<meta property="og:type" content="website"><meta property="og:site_name" content="<%= S.site_name %>"><meta property="og:title" content="<%= pageTitle %>">
+<meta property="og:description" content="<%= S.seo_description %>"><meta property="og:url" content="<%= canonical %>">
+<% if (img) { %><meta property="og:image" content="<%= img.startsWith('http') ? img : BASE_URL + img %>"><meta name="twitter:card" content="summary_large_image"><% } %>
+<meta name="csrf" content="<%= csrf %>">
+<% const lg = mediaUrl(S.logo); if (lg) { %><link rel="icon" href="<%= lg %>"><% } %>
+<link rel="stylesheet" href="/style.css"><style>:root{--ac:<%= S.accent %>;--ac2:<%= S.accent %>1a}</style></head><body>
+<div class="top"><a class="logo" href="/"><% if (lg) { %><img src="<%= lg %>" alt="<%= S.site_name %>"><% } else { %><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></i><%= S.site_name %><% } %></a>
+<div class="nav"><a href="/planes">Planes</a>
+<% if (user) { %><a href="/panel">Mis obras</a><a href="/cuenta">Mi cuenta</a><% if (user.is_admin) { %><a href="/admin">Admin</a><% } %><a class="btn s" href="/registrar">+ Registrar obra</a>
+<form method="post" action="/salir"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link">Salir</button></form>
+<% } else { %><a href="/entrar">Entrar</a><a class="btn s" href="/crear-cuenta">Crear cuenta gratis</a><% } %></div></div>

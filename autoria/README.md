@@ -12,6 +12,17 @@ npm start                 # http://localhost:3100
 ```
 Si en tu servidor no entras a MySQL con `mysql -u root`, usa `MYSQL_ADMIN="mysql -u tu_admin -p"` delante del comando.
 
+## Actualizar una instalación existente
+```bash
+cd /var/www/autoria-repo && git pull && cd autoria
+echo "SECRETS_KEY=$(openssl rand -hex 32)" >> .env      # solo la primera vez; no la cambies luego
+npm install --omit=dev && npm run migrate && pm2 restart autoria --update-env
+```
+Crea tu cuenta en `/crear-cuenta` y conviértela en administradora: `node scripts/hacer-admin.js tu@correo.com`. Después entra a `/admin`.
+
+## Administración (`/admin`)
+Resumen, usuarios (plan, días de regalo, bloqueo, admin, clave), planes y precios (COP y USD), ajustes (nombre, logo, color, textos, SEO, claves de Mercado Pago y PayPal cifradas), pagos y auditoría del libro de registros.
+
 ## Almacenamiento: todo en Cloudflare R2 (nada en el disco del servidor)
 1. En Cloudflare crea un bucket **privado** (p. ej. `autoria-obras`) y un token de API de R2 con permiso de lectura/escritura sobre ese bucket. Pon `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_BUCKET` en `.env`.
 2. Configura CORS del bucket para que el navegador pueda subir directo:

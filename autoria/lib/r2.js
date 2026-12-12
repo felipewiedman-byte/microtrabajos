@@ -32,4 +32,7 @@ async function hashObject(key) {
   return h.digest('hex');
 }
 
-module.exports = { newKey, ownsKey, presignPut, presignGet, head, remove, hashObject };
+const presignPutKey = (key) => getSignedUrl(client, new PutObjectCommand({ Bucket: BUCKET, Key: key }), { expiresIn: 900 });
+const getObject = (key) => client.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
+
+module.exports = { presignPutKey, getObject, newKey, ownsKey, presignPut, presignGet, head, remove, hashObject };

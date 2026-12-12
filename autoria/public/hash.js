@@ -19,7 +19,7 @@ const AutoriaHash = (() => {
       $(c.pick).addEventListener('change', async (e) => {
         const file = e.target.files[0]; $(c.go).disabled = true; if (!file) return;
         $(c.hash).value = await sha256File(file, pct(st));
-        $(c.name).value = file.name; $(c.size).value = file.size; $(c.mime).value = file.type;
+        if (c.label) $(c.label).textContent = file.name; $(c.name).value = file.name; $(c.size).value = file.size; $(c.mime).value = file.type;
         st.textContent = 'Huella lista: ' + $(c.hash).value.slice(0, 16) + '… (el archivo no se sube)';
         $(c.go).disabled = false;
       });
@@ -29,7 +29,7 @@ const AutoriaHash = (() => {
         e.preventDefault(); $(c.go).disabled = true;
         const file = $(c.pick).files[0];
         try {
-          const r = await fetch('/api/subida', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          const r = await fetch('/api/subida', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-csrf': document.querySelector('meta[name=csrf]').content },
             body: JSON.stringify({ size: file.size }) });
           const j = await r.json(); if (!r.ok) throw new Error(j.error || 'No se pudo preparar la subida');
           await new Promise((ok, no) => {
