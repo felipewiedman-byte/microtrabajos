@@ -65,10 +65,19 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S })
   doc.font('Times-Roman').fontSize(9).fillColor('#222222').text(url.replace(/^https?:\/\//, ''), 0, qy + 120, { width: W, align: 'center' });
   // Escudo con candado (sin círculos) y bloques inferiores
   const by = Math.min(qy + 142, 735); const ex = W / 2 - 24, ey = by - 4;
-  doc.path(`M${ex + 24} ${ey} L${ex + 48} ${ey + 10} L${ex + 48} ${ey + 29} C${ex + 48} ${ey + 43} ${ex + 36} ${ey + 53} ${ex + 24} ${ey + 57} C${ex + 12} ${ey + 53} ${ex} ${ey + 43} ${ex} ${ey + 29} L${ex} ${ey + 10} Z`).fill(AC);
-  doc.roundedRect(ex + 15, ey + 27, 18, 14, 2.5).fill('#ffffff');
-  doc.path(`M${ex + 18.5} ${ey + 27} L${ex + 18.5} ${ey + 22.5} C${ex + 18.5} ${ey + 13} ${ex + 29.5} ${ey + 13} ${ex + 29.5} ${ey + 22.5} L${ex + 29.5} ${ey + 27}`).lineWidth(2.6).stroke('#ffffff');
-  doc.circle(ex + 24, ey + 33, 1.8).fill(INK);
+  { // emblema igual al de la web: escudo degradado + escudo oscuro + candado claro
+    const sc = .55, ox = W / 2 - 60 * sc, oy = by - 8;
+    doc.save().translate(ox, oy).scale(sc);
+    const g1 = doc.linearGradient(0, 5, 0, 136); g1.stop(0, '#5dff9a').stop(.55, '#1ed760').stop(1, '#0c6b33');
+    doc.path('M60 5 L109 23 V69 C109 101 89 123 60 136 C31 123 11 101 11 69 V23 Z').lineWidth(1.6).fillAndStroke(g1, '#a6ffc7');
+    const g2 = doc.linearGradient(0, 15, 0, 123); g2.stop(0, '#0f3a22').stop(1, '#06180d');
+    doc.path('M60 15 L99 29.5 V68 C99 94 83 112 60 123 C37 112 21 94 21 68 V29.5 Z').lineWidth(1.4).fillAndStroke(g2, '#1ed760');
+    const g3 = doc.linearGradient(0, 45, 0, 96); g3.stop(0, '#ffffff').stop(1, '#b9f5d0');
+    doc.path('M46 62 V52 a14 14 0 0 1 28 0 V62').lineWidth(6.5).lineCap('round').stroke('#e8fff1');
+    doc.roundedRect(37, 60, 46, 36, 5).fill(g3);
+    doc.circle(60, 75.5, 5.2).fill('#08331a'); doc.roundedRect(57.7, 77, 4.6, 11, 2.3).fill('#08331a');
+    doc.restore();
+  }
   doc.rect(92, by + 26, 150, .8).fill(INK); doc.rect(353, by + 26, 150, .8).fill(INK);
   doc.font('Times-Bold').fontSize(10.5).fillColor(INK).text('Sello de integridad', 92, by + 31, { width: 150, align: 'center' });
   doc.font('Courier').fontSize(7).fillColor('#555555').text(`${r.entry_hash.slice(0, 16)}…${r.entry_hash.slice(-8)}`, 92, by + 44, { width: 150, align: 'center' });

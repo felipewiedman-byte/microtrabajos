@@ -117,3 +117,4 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 .mb iframe{flex:1;width:100%;border:0;background:#121212}
 .embed .wrap{padding:20px}
 @media print{.top,.noprint,.foot{display:none}body{background:#fff}}
+.cseal ellipse{display:none}
