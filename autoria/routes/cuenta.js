@@ -244,6 +244,14 @@ router.post('/cuenta/api-keys/:id/revocar', wrap(async (req, res) => {
   await db.query('UPDATE api_keys SET revoked=1 WHERE id=? AND user_id=?', [req.params.id, req.session.user.id]); res.redirect('/cuenta#api');
 }));
 
+router.post('/cuenta/nombre', wrap(async (req, res) => {
+  const name = String(req.body.name || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  if (name.length < 2) return res.status(400).render('msg', { title: 'Nombre no válido', text: 'Escribe tu nombre completo o el de tu marca.', link: ['/cuenta', 'Volver'] });
+  const old = req.session.user.name;
+  await db.query('UPDATE users SET name=? WHERE id=?', [name, req.session.user.id]);
+  req.session.user.name = name; await audit(req, 'name_change', (old + ' -> ' + name).slice(0, 190));   // queda constancia del cambio
+  res.redirect('/cuenta');
+}));
 router.get('/cuenta', wrap(async (req, res) => {
   const uid = req.session.user.id;
   const [pays] = await db.query('SELECT p.*, pl.name AS plan_name FROM payments p JOIN plans pl ON pl.id=p.plan_id WHERE p.user_id=? ORDER BY p.id DESC LIMIT 20', [uid]);
