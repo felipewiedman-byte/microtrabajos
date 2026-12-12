@@ -201,7 +201,7 @@ router.post('/obras/:id/licencia', wrap(async (req, res) => {
 
 router.get('/capturar', wrap(async (req, res) => {
   const uid = req.session.user.id;
-  res.render('capturar', { error: null, plan: await planFor(uid), on: webcap.available(), title: 'Capturar página web' });
+  res.render('capturar', { error: null, plan: await planFor(uid), on: webcap.available(), title: 'Capturar página web', modal: req.query.modal === '1' });
 }));
 router.post('/capturar', wrap(async (req, res) => {
   const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid);
