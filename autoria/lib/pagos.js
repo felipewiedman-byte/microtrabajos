@@ -40,7 +40,9 @@ async function receipt(p, until) {
 async function mpCheck(mpPaymentId) {
   const S = await settings.all(); if (!S.mp_access_token) return false;
   const d = await pay.mpPayment(S, mpPaymentId); if (!d) return false;
-  const [[p]] = await db.query("SELECT * FROM payments WHERE id=? AND provider='mercadopago'", [d.external_reference]);
+  const m = /^AUT-(\d+)$/.exec(String(d.external_reference || ''));
+  if (!m) return false;   // pago de otro sitio que usa la misma cuenta de Mercado Pago: se ignora
+  const [[p]] = await db.query("SELECT * FROM payments WHERE id=? AND provider='mercadopago'", [m[1]]);
   if (!p) return false;
   if (d.status === 'approved') {
     if (d.currency_id !== 'COP' || Number(d.transaction_amount) < Number(p.amount)) return false;
@@ -72,7 +74,7 @@ async function reconcile(log = console) {
     for (const p of pend) {
       try {
         if (p.provider === 'mercadopago' && S.mp_access_token) {
-          const found = (await pay.mpSearch(S, String(p.id))).find((x) => x.status === 'approved');
+          const found = (await pay.mpSearch(S, 'AUT-' + p.id)).find((x) => x.status === 'approved');
           if (found && await mpCheck(found.id)) n++;
         } else if (p.provider === 'paypal' && p.provider_ref && S.paypal_client_id && S.paypal_secret) {
           const o = await pay.ppGetOrder(S, p.provider_ref);

@@ -9,7 +9,7 @@ async function mpPreference(s, { title, price, paymentId, baseUrl }) {
     method: 'POST', headers: { Authorization: 'Bearer ' + s.mp_access_token, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       items: [{ title, quantity: 1, unit_price: Number(price), currency_id: 'COP' }],
-      external_reference: String(paymentId),
+      external_reference: 'AUT-' + paymentId,   // prefijo propio: la cuenta de Mercado Pago puede compartirse con otros sitios
       back_urls: { success: baseUrl + '/pago/resultado', failure: baseUrl + '/pago/resultado', pending: baseUrl + '/pago/resultado' },
       ...(baseUrl.startsWith('https') ? { auto_return: 'approved', notification_url: baseUrl + '/webhooks/mercadopago' } : {}),
     }),

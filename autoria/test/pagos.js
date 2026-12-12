@@ -73,7 +73,7 @@ const days = (d) => Math.round((new Date(d) - Date.now()) / DAY);
   const mpStart = async (U, p) => { const r = await U.c.req('POST', `/pagar/${p}/mercadopago`, { _csrf: U.t }); assert.strictEqual(r.status, 302, 'inicia MP ' + p); return payRow(U.id); };
   const hook = (id, q = '') => realFetch(base + '/webhooks/mercadopago' + q, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'payment', data: { id: String(id) } }) });
   let mpid = 9000;
-  const mpPay = (row, over = {}) => { const id = ++mpid; mp.pays[id] = { status: 'approved', external_reference: String(row.id), currency_id: 'COP', transaction_amount: Number(row.amount), ...over }; return id; };
+  const mpPay = (row, over = {}) => { const id = ++mpid; mp.pays[id] = { status: 'approved', external_reference: 'AUT-' + row.id, currency_id: 'COP', transaction_amount: Number(row.amount), ...over }; return id; };
 
   // 1. Mercado Pago: el aviso activa el plan automáticamente, una sola vez
   let U = await mkUser('a'); let row = await mpStart(U, 'creador'); assert.strictEqual(row.status, 'pendiente');
@@ -106,6 +106,11 @@ const days = (d) => Math.round((new Date(d) - Date.now()) / DAY);
   assert.ok(await pagos.reconcile({ warn() {} }) >= 1); us = await plan(U.id);
   assert.strictEqual(us.plan_id, 'creador'); assert.strictEqual((await payRow(U.id)).status, 'aprobado');
   console.log('✔ MP: si el aviso se pierde, el worker activa el plan solo');
+
+  // 4b. Un pago de OTRO sitio con la misma cuenta (referencia sin prefijo o con id coincidente) no activa nada
+  U = await mkUser('o'); row = await mpStart(U, 'creador');
+  await hook(mpPay(row, { external_reference: String(row.id) })); await hook(mpPay(row, { external_reference: 'otro-' + row.id }));
+  assert.strictEqual((await plan(U.id)).plan_id, 'gratis'); console.log('✔ pagos de otros sitios en la misma cuenta se ignoran');
 
   // 5. El comprador vuelve a la web de resultado (sin aviso): también activa
   U = await mkUser('e'); row = await mpStart(U, 'creador'); id = mpPay(row);
