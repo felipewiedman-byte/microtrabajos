@@ -1,11 +1,11 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<% const pageTitle = locals.title ? locals.title + ' · ' + S.site_name : S.seo_title; const img = mediaUrl(S.seo_image); %>
+<% const pageTitle = locals.title ? locals.title + ' · ' + S.site_name : S.seo_title; const img = locals.ogImage || mediaUrl(S.seo_image); %>
 <title><%= pageTitle %></title>
 <% const ogd = locals.ogDesc || S.seo_description; %><meta name="description" content="<%= ogd %>"><meta name="keywords" content="<%= S.seo_keywords %>">
 <link rel="canonical" href="<%= canonical %>"><meta name="theme-color" content="#000000">
 <meta property="og:type" content="website"><meta property="og:site_name" content="<%= S.site_name %>"><meta property="og:title" content="<%= pageTitle %>">
 <meta property="og:description" content="<%= ogd %>"><meta property="og:url" content="<%= canonical %>">
-<% if (img) { %><meta property="og:image" content="<%= img.startsWith('http') ? img : BASE_URL + img %>"><meta name="twitter:card" content="summary_large_image"><% } %>
+<% if (img) { %><meta property="og:image" content="<%= img.startsWith('http') ? img : BASE_URL + img %>"><meta name="twitter:card" content="summary_large_image"><% if (locals.ogImage) { %><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"><% } %><% } %>
 <% const gv = (String(S.google_verification || '').match(/content=["']([^"']+)["']/) || [])[1] || String(S.google_verification || '').trim(); %><% if (gv) { %><meta name="google-site-verification" content="<%= gv %>"><% } %><% if (PATH === '/') { %><script type="application/ld+json"><%- JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Organization', name: S.site_name, url: BASE_URL, logo: BASE_URL + '/favicon.svg' }, { '@type': 'WebSite', name: S.site_name, url: BASE_URL, inLanguage: 'es', description: S.seo_description }] }).replace(/</g, '\\u003c') %></script><% } %>
 <meta name="csrf" content="<%= csrf %>">
 <% const lg = mediaUrl(S.logo); %><link rel="icon" href="<%= S.favicon ? '/favicon.ico' : '/favicon.svg' %>"><% if (S.favicon) { %><link rel="apple-touch-icon" href="/favicon.ico"><% } %>
