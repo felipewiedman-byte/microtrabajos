@@ -179,3 +179,4 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 .sheet .sl a.on,.sheet .sl a:active{background:#1f1f1f;color:var(--ac)}.sheet .sl svg{width:20px;height:20px;color:#9a9a9a}
 }
 @media(max-width:900px){.sheet .sl a{position:relative;padding-left:44px}.sheet .sl a svg{position:absolute;left:12px;top:50%;transform:translateY(-50%)}.sheet .sl button{padding-left:44px}}
+@media(max-width:900px){.sheet .shh{z-index:5;background:#0b0b0b}.sheet .sh{isolation:isolate}}
