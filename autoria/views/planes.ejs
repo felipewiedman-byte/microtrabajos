@@ -1,4 +1,4 @@
 <%- include('_head') %><div class="gplans"><div class="wrap"><div style="text-align:center;margin:30px 0 44px"><h1 style="font-size:44px;letter-spacing:-.04em">Planes simples</h1><p class="sub" style="margin:10px 0 0;font-size:19px">Pagos de 30 días, sin permanencia. Empieza gratis cuando quieras.</p></div>
-<div class="grid g4" style="align-items:start"><% plans.forEach(p => { %><%- include('_plan', { p }) %><% }) %></div>
+<div class="grid g4" ><% plans.forEach(p => { %><%- include('_plan', { p }) %><% }) %></div>
 <p class="sm" style="text-align:center;margin-top:24px;color:#cfe8d9">Precios en pesos colombianos. <%= S.legal_notice %></p></div></div>
 <div class="wrap" style="max-width:760px"><div class="tip row" style="flex-wrap:nowrap;gap:14px"><span class="ico"><%- ui.help %></span><div><b>¿No sabes cuál elegir?</b><div class="sm" style="margin-top:4px">Empieza con el plan gratuito: ya tienes certificado con fecha verificable. Mejora cuando necesites copia de respaldo, coautores o licencias.</div></div></div></div><%- include('_foot') %>
