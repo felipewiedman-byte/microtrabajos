@@ -107,6 +107,21 @@ router.get('/v/:code/evidencia', wrap(async (req, res) => {
   res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="evidencia-${r.code}.json"` }).send(JSON.stringify(j, null, 2));
 }));
 
+// Ícono de pestaña: el que sube el administrador, o el escudo de la marca por defecto
+router.get('/favicon.ico', wrap(async (req, res) => {
+  const v = res.locals.S.favicon || '';
+  if (!/^media:[0-9a-f]{32}\.(png|jpe?g|webp|gif|ico)$/.test(v)) return res.redirect('/favicon.svg');
+  try {
+    const o = await r2.getObject('site/' + v.slice(6));
+    res.set({ 'Content-Type': String(o.ContentType || 'image/png'), 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+    o.Body.pipe(res);
+  } catch { res.redirect('/favicon.svg'); }
+}));
+router.get('/favicon.svg', (req, res) => {
+  const ac = /^#[0-9a-fA-F]{6}$/.test(res.locals.S.accent) ? res.locals.S.accent : '#1db954';
+  res.type('image/svg+xml').set('Cache-Control', 'public, max-age=3600').send(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="${ac}"/><path d="M32 12l18 7v13c0 11-8 17-18 20-10-3-18-9-18-20V19z" fill="none" stroke="#08331a" stroke-width="4" stroke-linejoin="round"/><path d="M24 32l6 6 11-12" fill="none" stroke="#08331a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+});
+
 // Llave pública con la que el servicio firma cada registro y cada corte del libro
 const pubKey = wrap(async (req, res) => { const k = await signer.getKeys(); res.type('text/plain').send(k.pem); });
 router.get('/llave-publica', pubKey); router.get('/.well-known/autoria-llave-publica.pem', pubKey);
