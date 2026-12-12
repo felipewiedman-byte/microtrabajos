@@ -1,0 +1,41 @@
+// Captura de una página web como evidencia: imagen completa + huella del HTML. Requiere Playwright y Chromium (opcional).
+const dns = require('dns').promises;
+const net = require('net');
+const crypto = require('crypto');
+
+let pw = null;
+try { pw = require('playwright'); } catch { /* no instalado */ }
+const available = () => !!pw;
+
+const isPrivate = (ip) => {
+  if (net.isIPv6(ip)) return /^(::1?$|fc|fd|fe80|::ffff:(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.))/i.test(ip);
+  const [a, b] = ip.split('.').map(Number);
+  return a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || a >= 224;
+};
+async function assertPublic(urlStr) {
+  const u = new URL(urlStr);
+  if (!/^https?:$/.test(u.protocol)) throw new Error('Solo se aceptan direcciones http o https.');
+  if (process.env.ALLOW_PRIVATE_CAPTURE === '1') return u;
+  const addrs = net.isIP(u.hostname) ? [{ address: u.hostname }] : await dns.lookup(u.hostname, { all: true });
+  if (!addrs.length || addrs.some((a) => isPrivate(a.address))) throw new Error('Esa dirección no es pública.');
+  return u;
+}
+
+async function capture(urlStr) {
+  if (!pw) throw new Error('La captura de páginas no está instalada en este servidor.');
+  const u = await assertPublic(urlStr);
+  const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, userAgent: 'Mozilla/5.0 (compatible; AutoriaCaptura/1.0)' });
+    // Cada petición de la página se revisa también: nada hacia la red interna
+    await ctx.route('**/*', async (route) => {
+      try { await assertPublic(route.request().url()); route.continue(); } catch { route.abort(); }
+    });
+    const page = await ctx.newPage();
+    await page.goto(u.href, { waitUntil: 'networkidle', timeout: 30000 }).catch(async () => { if (!page.url() || page.url() === 'about:blank') throw new Error('No se pudo abrir la página.'); });
+    const html = await page.content();
+    const png = await page.screenshot({ fullPage: true, type: 'png', timeout: 20000 }).catch(() => page.screenshot({ type: 'png' }));
+    return { png, title: (await page.title()) || u.hostname, finalUrl: page.url(), htmlSha256: crypto.createHash('sha256').update(html).digest('hex'), capturedAt: new Date() };
+  } finally { await browser.close(); }
+}
+module.exports = { capture, available, assertPublic };

@@ -1,0 +1,29 @@
+// Alta de un registro en el libro encadenado (la usan la web, las versiones, la API y las capturas web)
+const db = require('./db');
+const chain = require('./chain');
+const AIV = ['ninguno', 'asistido', 'generado'];
+const clean = (s, n) => String(s || '').trim().slice(0, n);
+
+// work: { id } para una nueva versión, o { title, type, description, tags, collectionId, aiUse, aiNote } para una obra nueva
+async function createRegistration({ uid, work, file, fileHash }) {
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+    let workId = work.id;
+    if (!workId) {
+      const [w] = await conn.query('INSERT INTO works (user_id,title,type,description,tags,collection_id,ai_use,ai_note) VALUES (?,?,?,?,?,?,?,?)',
+        [uid, clean(work.title, 200), work.type, clean(work.description, 5000) || null, clean(work.tags, 255) || null, work.collectionId || null,
+          AIV.includes(work.aiUse) ? work.aiUse : 'ninguno', clean(work.aiNote, 500) || null]);
+      workId = w.insertId;
+    }
+    const [f] = await conn.query('INSERT INTO work_files (work_id,filename,mime,size_bytes,sha256,stored_as) VALUES (?,?,?,?,?,?)',
+      [workId, clean(file.filename, 255) || 'archivo', clean(file.mime, 120), Number(file.size) || 0, fileHash, file.stored || null]);
+    const [[last]] = await conn.query('SELECT entry_hash FROM registrations ORDER BY id DESC LIMIT 1 FOR UPDATE');
+    const prev = last ? last.entry_hash : chain.GENESIS; const at = new Date(); const code = chain.newCode();
+    await conn.query('INSERT INTO registrations (code,work_id,file_id,user_id,file_hash,prev_hash,entry_hash,registered_at) VALUES (?,?,?,?,?,?,?,?)',
+      [code, workId, f.insertId, uid, fileHash, prev, chain.entryHash(prev, fileHash, uid, at), at]);
+    await conn.commit();
+    return { workId, code };
+  } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
+}
+module.exports = { createRegistration, AIV };

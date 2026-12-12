@@ -5,6 +5,9 @@ const r2 = require('../lib/r2');
 const { planFor, usage } = require('../lib/plans');
 const { TYPES, LICENSES } = require('../lib/labels');
 const { wrap, need, audit } = require('../lib/util');
+const { createRegistration } = require('../lib/register');
+const { AI } = require('../lib/labels');
+const webcap = require('../lib/webcapture');
 const router = express.Router();
 router.use(need);
 
@@ -16,9 +19,9 @@ const ownWork = async (req) => (await db.query('SELECT * FROM works WHERE id=? A
 router.get('/panel', wrap(async (req, res) => {
   const uid = req.session.user.id;
   const q = clean(req.query.q, 80); const t = req.query.tipo || ''; const c = req.query.col || '';
-  let sql = `SELECT w.id, w.title, w.type, w.tags, r.code, r.registered_at, r.anchor_status, c.name AS col,
+  let sql = `SELECT w.id, w.title, w.type, w.tags, r.code, r.registered_at, r.anchor_status, c.name AS col, (SELECT COUNT(*) FROM registrations x WHERE x.work_id=w.id) AS versiones,
               EXISTS(SELECT 1 FROM work_files f WHERE f.work_id=w.id AND f.stored_as IS NOT NULL) AS has_copy
-             FROM works w LEFT JOIN registrations r ON r.work_id=w.id LEFT JOIN collections c ON c.id=w.collection_id WHERE w.user_id=?`;
+             FROM works w LEFT JOIN registrations r ON r.id=(SELECT MAX(id) FROM registrations WHERE work_id=w.id) LEFT JOIN collections c ON c.id=w.collection_id WHERE w.user_id=?`;
   const p = [uid];
   if (q) { sql += ' AND (w.title LIKE ? OR w.tags LIKE ?)'; p.push(`%${q}%`, `%${q}%`); }
   if (TYPES[t]) { sql += ' AND w.type=?'; p.push(t); }
@@ -77,36 +80,45 @@ router.post('/registrar', wrap(async (req, res) => {
     if ((await r2.hashObject(b.r2_key)) !== fileHash) { await r2.remove(b.r2_key); return back('La copia subida no coincide con la huella calculada.'); }
     stored = b.r2_key;
   }
-  const conn = await db.getConnection();
-  try {
-    await conn.beginTransaction();
-    const [w] = await conn.query('INSERT INTO works (user_id,title,type,description,tags,collection_id) VALUES (?,?,?,?,?,?)',
-      [uid, clean(b.title, 200), type, clean(b.description, 5000) || null, clean(b.tags, 255) || null, colId]);
-    const [f] = await conn.query('INSERT INTO work_files (work_id,filename,mime,size_bytes,sha256,stored_as) VALUES (?,?,?,?,?,?)',
-      [w.insertId, clean(b.filename, 255) || 'archivo', clean(b.mime, 120), Number(b.size) || 0, fileHash, stored]);
-    const [[last]] = await conn.query('SELECT entry_hash FROM registrations ORDER BY id DESC LIMIT 1 FOR UPDATE');
-    const prev = last ? last.entry_hash : chain.GENESIS; const at = new Date(); const code = chain.newCode();
-    await conn.query('INSERT INTO registrations (code,work_id,file_id,user_id,file_hash,prev_hash,entry_hash,registered_at) VALUES (?,?,?,?,?,?,?,?)',
-      [code, w.insertId, f.insertId, uid, fileHash, prev, chain.entryHash(prev, fileHash, uid, at), at]);
-    await conn.commit(); await audit(req, 'register', code); res.redirect('/obras/' + w.insertId);
-  } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
+  const { workId, code } = await createRegistration({ uid, fileHash, file: { filename: b.filename, mime: b.mime, size: b.size, stored },
+    work: { title: b.title, type, description: b.description, tags: b.tags, collectionId: colId, aiUse: b.ai_use, aiNote: b.ai_note } });
+  await audit(req, 'register', code); res.redirect('/obras/' + workId);
 }));
 
 router.get('/obras/:id', wrap(async (req, res) => {
   const w = await ownWork(req); const uid = req.session.user.id;
   if (!w) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa obra no existe.' });
-  const [[r]] = await db.query('SELECT r.*, f.filename, f.size_bytes, f.stored_as FROM registrations r JOIN work_files f ON f.id=r.file_id WHERE r.work_id=? ORDER BY r.id LIMIT 1', [w.id]);
+  const [vers] = await db.query('SELECT r.id, r.code, r.file_hash, r.registered_at, r.anchor_status, (r.ots IS NOT NULL) AS has_ots, f.filename, f.size_bytes, f.stored_as FROM registrations r JOIN work_files f ON f.id=r.file_id WHERE r.work_id=? ORDER BY r.id', [w.id]);
+  const r = vers[vers.length - 1];
   const [coauthors] = await db.query('SELECT * FROM coauthors WHERE work_id=? ORDER BY percent DESC', [w.id]);
   const [[lic]] = await db.query('SELECT * FROM licenses WHERE work_id=?', [w.id]);
-  res.render('obra', { w, r, coauthors, lic, collections: await cols(uid), plan: await planFor(uid), qrUrl: `${res.locals.BASE_URL}/v/${r.code}`, title: w.title });
+  res.render('obra', { w, r, vers, plan0: null, AI, coauthors, lic, collections: await cols(uid), plan: await planFor(uid), qrUrl: `${res.locals.BASE_URL}/v/${r.code}`, title: w.title });
+}));
+
+router.get('/obras/:id/version', wrap(async (req, res) => {
+  const w = await ownWork(req); if (!w) return res.sendStatus(404);
+  const uid = req.session.user.id;
+  res.render('version', { w, error: null, plan: await planFor(uid), use: await usage(uid), title: 'Nueva versión' });
+}));
+router.post('/obras/:id/version', wrap(async (req, res) => {
+  const w = await ownWork(req); if (!w) return res.sendStatus(404);
+  const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid); const b = req.body;
+  const back = (m) => res.status(400).render('version', { w, error: m, plan, use, title: 'Nueva versión' });
+  const fileHash = String(b.file_hash || '').toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(fileHash)) return back('Huella inválida: vuelve a elegir el archivo.');
+  if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) return back(`Llegaste al límite de ${plan.registros_mes} registros este mes. Mejora tu plan para seguir.`);
+  const [[dup]] = await db.query('SELECT code FROM registrations WHERE work_id=? AND file_hash=?', [w.id, fileHash]);
+  if (dup) return back('Ese archivo ya está registrado como versión de esta obra.');
+  const { code } = await createRegistration({ uid, work: { id: w.id }, fileHash, file: { filename: b.filename, mime: b.mime, size: b.size } });
+  await audit(req, 'version', code); res.redirect('/obras/' + w.id);
 }));
 
 router.post('/obras/:id/editar', wrap(async (req, res) => {
   const w = await ownWork(req); if (!w) return res.sendStatus(404);
   let colId = null;
   if (/^\d+$/.test(req.body.collection_id || '')) { const [[c]] = await db.query('SELECT id FROM collections WHERE id=? AND user_id=?', [req.body.collection_id, w.user_id]); colId = c ? c.id : null; }
-  await db.query('UPDATE works SET title=?, tags=?, description=?, collection_id=? WHERE id=?',
-    [clean(req.body.title, 200) || w.title, clean(req.body.tags, 255) || null, clean(req.body.description, 5000) || null, colId, w.id]);
+  await db.query('UPDATE works SET title=?, tags=?, description=?, collection_id=?, ai_use=?, ai_note=? WHERE id=?',
+    [clean(req.body.title, 200) || w.title, clean(req.body.tags, 255) || null, clean(req.body.description, 5000) || null, colId, AI[req.body.ai_use] ? req.body.ai_use : w.ai_use, clean(req.body.ai_note, 500) || null, w.id]);
   res.redirect('/obras/' + w.id);
 }));
 
@@ -137,18 +149,54 @@ router.post('/obras/:id/licencia', wrap(async (req, res) => {
   res.redirect('/obras/' + w.id);
 }));
 
+router.get('/capturar', wrap(async (req, res) => {
+  const uid = req.session.user.id;
+  res.render('capturar', { error: null, plan: await planFor(uid), on: webcap.available(), title: 'Capturar página web' });
+}));
+router.post('/capturar', wrap(async (req, res) => {
+  const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid);
+  const back = (m) => res.status(400).render('capturar', { error: m, plan, on: webcap.available(), title: 'Capturar página web' });
+  if (!webcap.available()) return back('La captura de páginas no está activada en este servidor.');
+  if (!plan.storage_mb) return back('La captura de páginas está disponible en los planes con copia de respaldo.');
+  if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) return back('Llegaste al límite de registros de este mes.');
+  let cap;
+  try { cap = await webcap.capture(clean(req.body.url, 2000)); } catch (e) { return back(e.message.length < 140 ? e.message : 'No se pudo capturar esa página.'); }
+  if (use.bytes + cap.png.length > plan.storage_mb * MB) return back('No te queda espacio de copias. Mejora tu plan.');
+  const key = r2.newKey(uid); await r2.putBuffer(key, cap.png, 'image/png');
+  const fileHash = require('../lib/chain').sha256Buf(cap.png);
+  const desc = `Captura de ${cap.finalUrl}\nFecha de captura (UTC): ${cap.capturedAt.toISOString()}\nSHA-256 del HTML: ${cap.htmlSha256}`.replace(/\\n/g, '\n');
+  const { workId, code } = await createRegistration({ uid, fileHash, file: { filename: 'captura.png', mime: 'image/png', size: cap.png.length, stored: key },
+    work: { title: clean(cap.title, 200), type: 'web', description: desc, tags: 'web,captura' } });
+  await audit(req, 'capture', code); res.redirect('/obras/' + workId);
+}));
+
 router.get('/obras/:id/archivo', wrap(async (req, res) => {
-  const [[f]] = await db.query(`SELECT f.stored_as, f.filename FROM work_files f JOIN works w ON w.id=f.work_id WHERE w.id=? AND w.user_id=? AND f.stored_as IS NOT NULL`, [req.params.id, req.session.user.id]);
+  const [[f]] = await db.query(`SELECT f.stored_as, f.filename FROM work_files f JOIN works w ON w.id=f.work_id WHERE w.id=? AND w.user_id=? AND f.stored_as IS NOT NULL ORDER BY f.id DESC LIMIT 1`, [req.params.id, req.session.user.id]);
   if (!f) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa obra no tiene copia guardada.' });
   await audit(req, 'download', req.params.id);
   res.redirect(await r2.presignGet(f.stored_as, f.filename));
+}));
+
+router.post('/cuenta/api-keys', wrap(async (req, res) => {
+  const uid = req.session.user.id;
+  if (!(await planFor(uid)).api) return res.status(403).render('msg', { title: 'Mejora tu plan', text: 'El acceso por API está disponible desde el plan Pro.' });
+  const [[n]] = await db.query('SELECT COUNT(*) n FROM api_keys WHERE user_id=? AND revoked=0', [uid]);
+  if (n.n >= 5) return res.status(400).render('msg', { title: 'Límite', text: 'Máximo 5 claves activas. Revoca una primero.' });
+  const key = 'ak_' + require('crypto').randomBytes(20).toString('hex');
+  await db.query('INSERT INTO api_keys (user_id,name,prefix,key_hash) VALUES (?,?,?,?)', [uid, clean(req.body.name, 80) || 'Mi clave', key.slice(0, 8), require('crypto').createHash('sha256').update(key).digest('hex')]);
+  req.session.newKey = key; await audit(req, 'apikey_new'); res.redirect('/cuenta#api');
+}));
+router.post('/cuenta/api-keys/:id/revocar', wrap(async (req, res) => {
+  await db.query('UPDATE api_keys SET revoked=1 WHERE id=? AND user_id=?', [req.params.id, req.session.user.id]); res.redirect('/cuenta#api');
 }));
 
 router.get('/cuenta', wrap(async (req, res) => {
   const uid = req.session.user.id;
   const [pays] = await db.query('SELECT p.*, pl.name AS plan_name FROM payments p JOIN plans pl ON pl.id=p.plan_id WHERE p.user_id=? ORDER BY p.id DESC LIMIT 20', [uid]);
   const [[u]] = await db.query('SELECT plan_until FROM users WHERE id=?', [uid]);
-  res.render('cuenta', { plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
+  const newKey = req.session.newKey; delete req.session.newKey;
+  const [keys] = await db.query('SELECT id, name, prefix, created_at, last_used FROM api_keys WHERE user_id=? AND revoked=0 ORDER BY id DESC', [uid]);
+  res.render('cuenta', { newKey, keys, plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
 }));
 
 module.exports = router;

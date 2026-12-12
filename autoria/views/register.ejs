@@ -7,7 +7,9 @@
 <div class="stepbox" data-b="2"><h2>2. Cuéntanos sobre tu obra</h2><div class="grid g2"><div><label>Título</label><input name="title" id="ttl" maxlength="200" required></div>
 <div><label>Tipo de obra</label><select name="type"><% Object.entries(TYPES).forEach(([k,t]) => { %><option value="<%= k %>"><%= t[0] %></option><% }) %></select></div>
 <div><label>Colección</label><select name="collection_id"><option value="">Sin colección</option><% collections.forEach(c => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select></div>
-<div><label>Etiquetas (separadas por coma)</label><input name="tags" maxlength="255"></div></div><label>Descripción (opcional)</label><textarea name="description" rows="3"></textarea></div>
+<div><label>Etiquetas (separadas por coma)</label><input name="tags" maxlength="255"></div></div><label>Descripción (opcional)</label><textarea name="description" rows="3"></textarea>
+<label>¿Usaste inteligencia artificial en esta obra?</label><select name="ai_use"><% Object.entries(AI).forEach(([k,v]) => { %><option value="<%= k %>"><%= v %></option><% }) %></select>
+<input name="ai_note" maxlength="500" placeholder="Si usaste IA, cuéntanos cómo (opcional)" style="margin-top:8px"></div>
 <div class="stepbox" data-b="3"><h2>3. Copia de respaldo</h2>
 <% if (plan.storage_mb) { %><div class="step-card" style="margin-top:12px"><label class="check" style="margin:0"><input type="checkbox" name="keep" id="keep"><span><b>Guardar copia cifrada de respaldo</b><br><span class="mut sm">Si pierdes el original, podrás recuperarlo. Tu plan incluye <%= fmtBytes(plan.storage_mb * 1048576) %> (usas <%= fmtBytes(use.bytes) %>).</span></span></label></div>
 <% } else { %><p class="mut" style="margin-top:12px">Tu plan guarda solo la huella; conserva tu archivo original. <a href="/planes" class="tlink">Ver planes con copia de respaldo</a>.</p><input type="checkbox" id="keep" hidden><% } %></div>

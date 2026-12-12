@@ -5,7 +5,7 @@ const db = require('../lib/db');
 const chain = require('../lib/chain');
 const r2 = require('../lib/r2');
 const { certificatePdf } = require('../lib/pdf');
-const { LICENSES } = require('../lib/labels');
+const { LICENSES, AI, anchorText } = require('../lib/labels');
 const { wrap, audit } = require('../lib/util');
 const router = express.Router();
 
@@ -40,7 +40,8 @@ router.post('/verificar', wrap(async (req, res) => {
 
 async function loadCert(code) {
   const [[r]] = await db.query(
-    `SELECT r.*, w.title, w.type, w.description, w.tags, u.name AS author, f.filename, f.size_bytes
+    `SELECT r.id, r.code, r.work_id, r.file_id, r.user_id, r.file_hash, r.prev_hash, r.entry_hash, r.registered_at, r.anchor_status, r.anchor_ref, (r.ots IS NOT NULL) AS has_ots,
+           w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, u.name AS author, f.filename, f.size_bytes
        FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
        JOIN work_files f ON f.id=r.file_id WHERE r.code=?`, [String(code).toUpperCase()]);
   if (!r) return null;
@@ -50,6 +51,7 @@ async function loadCert(code) {
   const [[prev]] = await db.query('SELECT entry_hash FROM registrations WHERE id<? ORDER BY id DESC LIMIT 1', [r.id]);
   const okSelf = r.entry_hash === chain.entryHash(r.prev_hash, r.file_hash, r.user_id, r.registered_at);
   const okLink = r.prev_hash === (prev ? prev.entry_hash : chain.GENESIS);
+  r.anchor_text = anchorText(r); r.ai_text = r.ai_use !== 'ninguno' ? AI[r.ai_use] + (r.ai_note ? ' — ' + r.ai_note : '') : null;
   return { r, coauthors, license: lic ? LICENSES[lic.kind] : null, integrity: { ok: okSelf && okLink } };
 }
 
@@ -65,6 +67,13 @@ router.get('/v/:code/pdf', wrap(async (req, res) => {
   if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
   if (req.session && req.session.user && req.session.user.id === c.r.user_id) audit(req, 'pdf', c.r.code).catch(() => {});
   await certificatePdf(res, { ...c, url: `${res.locals.BASE_URL}/v/${c.r.code}`, S: res.locals.S });
+}));
+
+// Prueba OpenTimestamps (.ots) del hash del registro: se verifica con `ots verify -d <entry_hash> archivo.ots`
+router.get('/v/:code/ots', wrap(async (req, res) => {
+  const [[r]] = await db.query('SELECT code, entry_hash, ots FROM registrations WHERE code=?', [String(req.params.code).toUpperCase()]);
+  if (!r || !r.ots) return res.status(404).render('msg', { title: 'Aún no disponible', text: 'El sello externo de este registro todavía se está generando. Vuelve en unos minutos.' });
+  res.set({ 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${r.code}.ots"` }).send(r.ots);
 }));
 
 router.get('/api/verificar/:hash', wrap(async (req, res) => {
@@ -86,11 +95,17 @@ router.get('/media/:name', wrap(async (req, res) => {
   } catch { res.sendStatus(404); }
 }));
 
+const SOL = require('../lib/soluciones');
+router.get('/para/:slug', wrap(async (req, res) => {
+  const s = SOL[req.params.slug]; if (!s) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa página no existe.' });
+  res.render('solucion', { s, SOL, slug: req.params.slug, title: 'Registro para ' + s.name.toLowerCase() });
+}));
+router.get('/api-docs', (req, res) => res.render('apidocs', { title: 'API' }));
 router.get('/terminos', (req, res) => res.render('texto', { title: 'Términos de uso', body: res.locals.S.terms_text }));
 router.get('/privacidad', (req, res) => res.render('texto', { title: 'Política de privacidad', body: res.locals.S.privacy_text }));
 router.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /panel\nSitemap: ${res.locals.BASE_URL}/sitemap.xml\n`));
 router.get('/sitemap.xml', (req, res) => {
-  const u = ['', '/planes', '/ejemplo', '/terminos', '/privacidad'].map((p) => `<url><loc>${res.locals.BASE_URL}${p}</loc></url>`).join('');
+  const u = ['', '/planes', '/ejemplo', '/api-docs', ...Object.keys(SOL).map((k) => '/para/' + k), '/terminos', '/privacidad'].map((p) => `<url><loc>${res.locals.BASE_URL}${p}</loc></url>`).join('');
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u}</urlset>`);
 });
 

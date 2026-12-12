@@ -11,9 +11,10 @@ const ICONS = {
   video: '<rect x="2" y="2" width="20" height="20" rx="1"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/>',
   guion: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
   software: '<path d="M16 18l6-6-6-6"/><path d="M8 6l-6 6 6 6"/>',
+  web: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
   otro: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
 };
-const NAMES = { musica: 'Música y audio', letra: 'Letra o poema', libro: 'Libro', texto: 'Texto', imagen: 'Imagen o ilustración', logo: 'Logo o marca', foto: 'Fotografía', diseno: 'Diseño', video: 'Video', guion: 'Guion', software: 'Software o código', otro: 'Otro' };
+const NAMES = { musica: 'Música y audio', letra: 'Letra o poema', libro: 'Libro', texto: 'Texto', imagen: 'Imagen o ilustración', logo: 'Logo o marca', foto: 'Fotografía', diseno: 'Diseño', video: 'Video', guion: 'Guion', software: 'Software o código', web: 'Página web (captura)', otro: 'Otro' };
 const TYPES = Object.fromEntries(Object.entries(NAMES).map(([k, n]) => [k, [n, svg(ICONS[k])]]));
 const ui = {
   up: svg('<path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 20h16"/>'),
@@ -36,3 +37,6 @@ const LICENSES = {
   'cc-by-nd': 'Creative Commons BY-ND (sin derivadas)', cc0: 'CC0 (dominio público)', comercial: 'Licencia comercial (con precio)',
 };
 module.exports = { TYPES, LICENSES, ui };
+
+module.exports.AI = { ninguno: 'Sin uso de IA', asistido: 'Creada con apoyo de IA', generado: 'Generada con IA' };
+module.exports.anchorText = (r) => r.anchor_status === 'anclado' ? 'Anclado en Bitcoin (OpenTimestamps)' + (r.anchor_ref ? ' · ' + r.anchor_ref.replace('Bitcoin · ', '') : '') : r.has_ots ? 'Sellado en calendarios OpenTimestamps · confirmando en Bitcoin' : 'En cola de sellado externo';

@@ -6,7 +6,8 @@
 <tr><td class="mut">Huella SHA-256</td><td class="mono"><%= r.file_hash %></td></tr>
 <tr><td class="mut">Eslabón anterior</td><td class="mono"><%= r.prev_hash %></td></tr><tr><td class="mut">Hash del registro</td><td class="mono"><%= r.entry_hash %></td></tr>
 <tr><td class="mut">Código</td><td><b><%= r.code %></b></td></tr>
-<tr><td class="mut">Sello externo</td><td><span class="chip <%= r.anchor_status === 'anclado' ? 'ok' : 'am' %>"><%= r.anchor_status === 'anclado' ? 'Anclado en cadena pública' : 'Pendiente de anclaje' %></span></td></tr>
+<tr><td class="mut">Sello externo</td><td><span class="chip <%= r.anchor_status === 'anclado' ? 'ok' : 'am' %>"><%= r.anchor_text || 'Sello externo de ejemplo' %></span><% if (r.has_ots) { %> <a class="sm noprint" style="text-decoration:underline" href="/v/<%= r.code %>/ots">Descargar prueba .ots</a><% } %></td></tr>
+<% if (r.ai_text) { %><tr><td class="mut">Uso de IA</td><td><%= r.ai_text %></td></tr><% } %>
 <% if (coauthors.length) { %><tr><td class="mut">Coautores</td><td><% coauthors.forEach(c => { %><div><%= c.name %><% if (c.role) { %> · <%= c.role %><% } %> — <b><%= Number(c.percent) %>%</b></div><% }) %></td></tr><% } %>
 <% if (license) { %><tr><td class="mut">Licencia</td><td><%= license %></td></tr><% } %></table></div>
 <div class="row between" style="margin-top:18px;align-items:flex-end"><img src="<%= qr %>" alt="QR" width="130" height="130"><div class="mut sm" style="max-width:440px"><%= S.legal_notice %></div></div>

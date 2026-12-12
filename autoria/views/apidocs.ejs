@@ -1,0 +1,11 @@
+<%- include('_head') %><div class="wrap" style="max-width:820px"><h1>API de registro</h1><p class="mut" style="margin:8px 0 22px">Registra la huella de tus archivos desde tu propio sistema. El archivo nunca viaja: tú calculas el SHA-256 y nos envías solo la huella. Disponible desde el plan Pro.</p>
+<div class="card"><h2>1. Crea una clave</h2><p class="mut sm" style="margin-top:6px">En <a class="tlink" href="/cuenta#api">Mi cuenta → Acceso por API</a>. Envíala siempre como <code>Authorization: Bearer ak_…</code>. Límite: 60 peticiones por minuto.</p></div>
+<div class="card"><h2>2. Registra una obra</h2><pre class="mono" style="color:#e6e6e6;white-space:pre-wrap;margin-top:10px">curl -X POST <%= BASE_URL %>/api/v1/registrar \
+  -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+  -d '{"title":"Mi manuscrito","type":"libro","file_hash":"&lt;sha256 de 64 caracteres&gt;","filename":"manuscrito.pdf","ai_use":"ninguno"}'
+
+# Respuesta 201
+{"code":"A1B2C3D4E5F60718","certificado":"<%= BASE_URL %>/v/…","pdf":"<%= BASE_URL %>/v/…/pdf","prueba_ots":"<%= BASE_URL %>/v/…/ots"}</pre>
+<p class="mut sm" style="margin-top:10px">Campos opcionales: <code>description</code>, <code>tags</code>, <code>mime</code>, <code>size</code>, <code>ai_use</code> (<code>ninguno</code>, <code>asistido</code>, <code>generado</code>), <code>ai_note</code>. Tipos: <%= Object.keys(TYPES).join(', ') %>.</p></div>
+<div class="card"><h2>3. Lista tus obras</h2><pre class="mono" style="color:#e6e6e6;margin-top:10px">curl -H "Authorization: Bearer $API_KEY" <%= BASE_URL %>/api/v1/obras</pre></div>
+<div class="card"><h2>Verificar (público, sin clave)</h2><pre class="mono" style="color:#e6e6e6;margin-top:10px">curl <%= BASE_URL %>/api/verificar/&lt;sha256&gt;</pre></div></div><%- include('_foot') %>

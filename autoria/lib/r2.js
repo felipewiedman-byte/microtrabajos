@@ -33,6 +33,7 @@ async function hashObject(key) {
 }
 
 const presignPutKey = (key) => getSignedUrl(client, new PutObjectCommand({ Bucket: BUCKET, Key: key }), { expiresIn: 900 });
+const putBuffer = (key, body, type) => client.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, ContentType: type }));
 const getObject = (key) => client.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
 
-module.exports = { presignPutKey, getObject, newKey, ownsKey, presignPut, presignGet, head, remove, hashObject };
+module.exports = { putBuffer, presignPutKey, getObject, newKey, ownsKey, presignPut, presignGet, head, remove, hashObject };

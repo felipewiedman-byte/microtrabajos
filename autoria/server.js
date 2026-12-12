@@ -5,7 +5,7 @@ const express = require('express');
 const session = require('express-session');
 const settings = require('./lib/settings');
 const { fmtBytes, fmtDate, fmtDateTime, money } = require('./lib/util');
-const { TYPES, LICENSES, ui } = require('./lib/labels');
+const { TYPES, LICENSES, ui, AI } = require('./lib/labels');
 const ART = require('./lib/art');
 const onAccent = (hex) => { const n = parseInt(String(hex).slice(1), 16); const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l > 0.55 ? '#000000' : '#ffffff'; };
 
@@ -34,7 +34,7 @@ app.use(async (req, res, next) => {
     const S = settings.pub(await settings.all());
     if (!req.session.csrf) req.session.csrf = crypto.randomBytes(16).toString('hex');
     Object.assign(res.locals, {
-      S, BASE_URL, TYPES, LICENSES, ui, ART, onAccent, fmtBytes, fmtDate, fmtDateTime, money, mediaUrl: settings.mediaUrl, csrf: req.session.csrf,
+      S, BASE_URL, TYPES, LICENSES, ui, AI, ART, SOL: require('./lib/soluciones'), onAccent, fmtBytes, fmtDate, fmtDateTime, money, mediaUrl: settings.mediaUrl, csrf: req.session.csrf,
       user: req.session.user || null, title: undefined, canonical: BASE_URL + req.path,
     });
     next();
@@ -42,12 +42,13 @@ app.use(async (req, res, next) => {
 });
 // CSRF para toda petición que cambia datos (los webhooks de pago se validan consultando al proveedor)
 app.use((req, res, next) => {
-  if (req.method !== 'POST' || req.path.startsWith('/webhooks/')) return next();
+  if (req.method !== 'POST' || req.path.startsWith('/webhooks/') || req.path.startsWith('/api/v1/')) return next();
   const t = req.body?._csrf || req.get('x-csrf');
   if (t && t === req.session.csrf) return next();
   res.status(403).render('msg', { title: 'Sesión caducada', text: 'Recarga la página e inténtalo de nuevo.' });
 });
 
+app.use(require('./routes/api'));
 app.use(require('./routes/public'));
 app.use(require('./routes/pagos'));
 app.use(require('./routes/cuenta'));
@@ -61,5 +62,6 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   const port = Number(process.env.PORT || 3100);
   app.listen(port, () => console.log(`Autoría escuchando en ${BASE_URL} (puerto ${port})`));
+  require('./lib/anchor').start();
 }
 module.exports = app;

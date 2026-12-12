@@ -1,0 +1,85 @@
+// Funciones nuevas: declaración de IA, versiones, API, sello .ots, páginas por rol y captura web.
+process.env.SESSION_SECRET = 'test'; process.env.R2_ACCOUNT_ID = 'a'; process.env.R2_BUCKET = 'b';
+process.env.R2_ACCESS_KEY_ID = 'k'; process.env.R2_SECRET_ACCESS_KEY = 's';
+const assert = require('assert'); const crypto = require('crypto'); const http = require('http');
+const db = require('../lib/db'); const app = require('../server');
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+function client(base) {
+  let cookie = '';
+  const req = async (method, path, body, headers = {}) => {
+    const r = await fetch(base + path, { method, redirect: 'manual', headers: { cookie, ...(body ? { 'content-type': 'application/x-www-form-urlencoded' } : {}), ...headers }, body: body ? new URLSearchParams(body).toString() : undefined });
+    const sc = r.headers.getSetCookie?.() || []; if (sc.length) cookie = sc.map((c) => c.split(';')[0]).join('; ');
+    return r;
+  };
+  const csrf = async () => (await (await req('GET', '/')).text()).match(/name="csrf" content="([0-9a-f]+)"/)[1];
+  return { req, csrf };
+}
+(async () => {
+  const server = app.listen(0); const base = 'http://127.0.0.1:' + server.address().port; const st = Date.now();
+  const u = client(base); let t = await u.csrf();
+  await u.req('POST', '/crear-cuenta', { _csrf: t, name: 'Eva', email: `n${st}@ex.co`, password: '12345678' }); t = await u.csrf();
+  const [[me]] = await db.query('SELECT id FROM users WHERE email=?', [`n${st}@ex.co`]);
+  await db.query("UPDATE users SET plan_id='pro', plan_until=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY) WHERE id=?", [me.id]);
+
+  // IA + certificado
+  const r = await u.req('POST', '/registrar', { _csrf: t, title: 'Con IA', type: 'imagen', file_hash: sha('ia' + st), filename: 'a.png', size: 5, mime: 'image/png', ai_use: 'asistido', ai_note: 'fondo generado' });
+  const workId = r.headers.get('location').split('/').pop();
+  const [[reg]] = await db.query('SELECT code FROM registrations WHERE work_id=?', [workId]);
+  const cert = await (await u.req('GET', '/v/' + reg.code)).text();
+  assert.ok(cert.includes('apoyo de IA') && cert.includes('fondo generado'), 'IA en el certificado');
+  assert.ok(cert.includes('En cola de sellado externo'), 'estado del sello');
+  console.log('✔ declaración de IA en el certificado');
+
+  // versiones
+  assert.strictEqual((await u.req('POST', `/obras/${workId}/version`, { _csrf: t, file_hash: sha('v2' + st), filename: 'b.png', size: 6, mime: 'image/png' })).status, 302);
+  assert.strictEqual((await u.req('POST', `/obras/${workId}/version`, { _csrf: t, file_hash: sha('v2' + st), filename: 'b.png', size: 6 })).status, 400, 'versión repetida');
+  const obra = await (await u.req('GET', '/obras/' + workId)).text();
+  assert.ok(obra.includes('Versión 2') && obra.includes('Versión 1'), 'historial');
+  assert.ok((await (await u.req('GET', '/panel')).text()).includes('2 versiones'));
+  console.log('✔ versiones de una obra');
+
+  // API
+  assert.strictEqual((await u.req('POST', '/cuenta/api-keys', { _csrf: t, name: 'prueba' })).status, 302);
+  const key = (await (await u.req('GET', '/cuenta')).text()).match(/ak_[0-9a-f]{40}/)[0];
+  const call = (path, o = {}) => fetch(base + path, { ...o, headers: { 'content-type': 'application/json', ...(o.headers || {}) } });
+  assert.strictEqual((await call('/api/v1/obras')).status, 401);
+  const ok = await call('/api/v1/registrar', { method: 'POST', headers: { authorization: 'Bearer ' + key }, body: JSON.stringify({ title: 'Por API', type: 'software', file_hash: sha('api' + st), filename: 'x.zip', ai_use: 'ninguno' }) });
+  assert.strictEqual(ok.status, 201); const j = await ok.json(); assert.ok(j.certificado.endsWith('/v/' + j.code));
+  assert.strictEqual((await call('/api/v1/registrar', { method: 'POST', headers: { authorization: 'Bearer ' + key }, body: JSON.stringify({ title: 'x', file_hash: 'zz' }) })).status, 400);
+  assert.strictEqual((await (await call('/api/v1/obras', { headers: { authorization: 'Bearer ' + key } })).json()).obras.length, 2);
+  await db.query("UPDATE users SET plan_id='gratis' WHERE id=?", [me.id]);
+  assert.strictEqual((await call('/api/v1/obras', { headers: { authorization: 'Bearer ' + key } })).status, 403, 'plan sin API');
+  console.log('✔ API con clave (plan Pro)');
+
+  // .ots
+  assert.strictEqual((await fetch(`${base}/v/${reg.code}/ots`)).status, 404);
+  await db.query('UPDATE registrations SET ots=? WHERE code=?', [Buffer.from('prueba'), reg.code]);
+  const o = await fetch(`${base}/v/${reg.code}/ots`); assert.strictEqual(o.status, 200); assert.strictEqual(Buffer.from(await o.arrayBuffer()).toString(), 'prueba');
+  assert.ok((await (await fetch(`${base}/v/${reg.code}`)).text()).includes('Sellado en calendarios'));
+  await db.query('UPDATE registrations SET ots=NULL WHERE code=?', [reg.code]);
+  console.log('✔ descarga de prueba .ots');
+
+  // sello externo sin red: no debe romper nada
+  await require('../lib/anchor').runOnce({ warn() {} });
+  console.log('✔ trabajo de anclaje tolera fallos de red');
+
+  // páginas
+  for (const p of ['/para/musicos', '/para/desarrolladores', '/api-docs', '/ejemplo']) assert.strictEqual((await fetch(base + p)).status, 200, p);
+  assert.strictEqual((await fetch(base + '/para/nada')).status, 404);
+  assert.ok((await (await fetch(base + '/sitemap.xml')).text()).includes('/para/fotografos'));
+  assert.strictEqual((await u.req('GET', '/capturar')).status, 200);
+  console.log('✔ páginas por rol, API docs y captura');
+
+  // captura web: rechaza red interna; con permiso de pruebas captura una página local
+  const wc = require('../lib/webcapture');
+  await assert.rejects(wc.capture('http://127.0.0.1:9/'), /pública/);
+  await assert.rejects(wc.capture('file:///etc/passwd'), /http/);
+  if (wc.available()) {
+    process.env.ALLOW_PRIVATE_CAPTURE = '1';
+    const s = http.createServer((q, w) => w.end('<title>Hola</title><h1>Hola mundo</h1>')).listen(0);
+    const cap = await wc.capture(`http://127.0.0.1:${s.address().port}/`);
+    assert.ok(cap.png.length > 500 && cap.title === 'Hola' && /^[0-9a-f]{64}$/.test(cap.htmlSha256)); s.close();
+    console.log('✔ captura web (imagen + huella del HTML)');
+  } else console.log('• captura web: Playwright no instalado, solo se probó el bloqueo');
+  server.close(); await db.end(); console.log('\nTODO OK (nuevo)');
+})().catch((e) => { console.error('✖', e); process.exit(1); });

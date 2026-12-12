@@ -1,0 +1,8 @@
+<%- include('_head') %><div class="wrap" style="max-width:760px"><h1>Capturar una página web</h1>
+<p class="mut" style="margin:8px 0 18px">Guardamos una imagen completa de la página tal como se ve hoy y la registramos con fecha. Sirve como evidencia de lo que estaba publicado (una copia de tu obra, una publicación, una oferta).</p>
+<% if (error) { %><div class="err"><%= error %></div><% } %>
+<% if (!on) { %><div class="tip"><b>Función no activada</b><div class="sm" style="margin-top:4px">El administrador debe instalar el navegador de capturas en el servidor.</div></div>
+<% } else if (!plan.storage_mb) { %><div class="tip"><b>Disponible desde el plan Creador</b><div class="sm" style="margin:4px 0 10px">La imagen se guarda como copia de respaldo cifrada en tu cuenta.</div><a class="btn s" href="/planes">Ver planes</a></div>
+<% } else { %><form class="card" method="post" action="/capturar" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Capturando… puede tardar hasta 30 segundos'"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<label style="margin-top:0">Dirección de la página</label><input name="url" type="text" placeholder="https://ejemplo.com/pagina" required><div style="margin-top:16px"><button class="btn">Capturar y registrar</button></div></form>
+<div class="tip"><b>Importante</b><div class="sm" style="margin-top:4px">La captura es una prueba privada de lo que vio nuestro servidor en ese momento. Para un proceso judicial, un perito o un tercero de confianza puede darle más peso.</div></div><% } %></div><%- include('_foot') %>

@@ -1,0 +1,9 @@
+<%- include('_head') %><div class="wrap" style="max-width:760px"><div class="mut sm" style="margin-bottom:10px"><a href="/obras/<%= w.id %>">← <%= w.title %></a></div><h1>Registrar nueva versión</h1>
+<p class="mut" style="margin:8px 0 18px">Cada versión queda como un registro nuevo con su propia fecha, enlazado a esta obra. Así documentas cómo evolucionó tu trabajo.</p>
+<% if (error) { %><div class="err"><%= error %></div><% } %>
+<form class="card" id="f" method="post" action="/obras/<%= w.id %>/version"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<input type="hidden" name="file_hash" id="fh"><input type="hidden" name="filename" id="fn"><input type="hidden" name="size" id="fs"><input type="hidden" name="mime" id="fm">
+<label class="drop" style="margin-top:0"><input type="file" id="pick"><%- ui.file %><span><b id="fname">Elige el archivo de la nueva versión</b><br><span class="mut sm" id="st">Tu archivo no se sube: solo se calcula su huella en tu navegador.</span></span></label>
+<input type="checkbox" id="keep" hidden>
+<div class="row between" style="margin-top:18px"><span class="mut sm"><% if (plan.registros_mes !== null) { %>Registros este mes: <%= use.registrosMes %> de <%= plan.registros_mes %>.<% } %></span><button class="btn" id="go" disabled>Registrar versión</button></div></form></div>
+<script src="/vendor/hash-wasm.js"></script><script src="/hash.js"></script><script>AutoriaHash.bind({pick:"pick",go:"go",st:"st",f:"f",hash:"fh",name:"fn",size:"fs",mime:"fm",keep:"keep",label:"fname"})</script><%- include('_foot') %>

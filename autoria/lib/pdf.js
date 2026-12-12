@@ -25,7 +25,8 @@ async function certificatePdf(res, { r, coauthors, license, url, S }) {
   row('Archivo', `${r.filename} · ${Number(r.size_bytes).toLocaleString('es-CO')} bytes`);
   row('Huella SHA-256', r.file_hash, true);
   row('Hash del registro', r.entry_hash, true);
-  row('Sello externo', r.anchor_status === 'anclado' ? 'Anclado en cadena pública' + (r.anchor_ref ? ' · ' + r.anchor_ref : '') : 'Pendiente de anclaje');
+  row('Sello externo', r.anchor_text || 'Pendiente');
+  if (r.ai_text) row('Uso de IA', r.ai_text);
   if (license) row('Licencia', license);
   const y = doc.y + 14;
   doc.image(qr, 56, y, { width: 110 });
