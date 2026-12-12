@@ -101,12 +101,15 @@ router.get('/para/:slug', wrap(async (req, res) => {
   const [plans] = await db.query('SELECT * FROM plans WHERE active=1 ORDER BY sort, price');
   res.render('solucion', { plans, s, SOL, slug: req.params.slug, title: 'Registro para ' + s.name.toLowerCase() });
 }));
+const PAGS = require('../lib/paginas');
+['como-funciona', 'seguridad'].forEach((k) => router.get('/' + k, (req, res) => res.render('info', { pg: PAGS[k], slug: k, title: PAGS[k].title })));
+router.get('/ayuda', wrap(async (req, res) => res.render('ayuda', { title: 'Centro de ayuda' })));
 router.get('/api-docs', (req, res) => res.render('apidocs', { title: 'API' }));
 router.get('/terminos', (req, res) => res.render('texto', { title: 'Términos de uso', body: res.locals.S.terms_text }));
 router.get('/privacidad', (req, res) => res.render('texto', { title: 'Política de privacidad', body: res.locals.S.privacy_text }));
 router.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /panel\nSitemap: ${res.locals.BASE_URL}/sitemap.xml\n`));
 router.get('/sitemap.xml', (req, res) => {
-  const u = ['', '/planes', '/ejemplo', '/api-docs', ...Object.keys(SOL).map((k) => '/para/' + k), '/terminos', '/privacidad'].map((p) => `<url><loc>${res.locals.BASE_URL}${p}</loc></url>`).join('');
+  const u = ['', '/planes', '/ejemplo', '/api-docs', '/como-funciona', '/seguridad', '/ayuda', ...Object.keys(SOL).map((k) => '/para/' + k), '/terminos', '/privacidad'].map((p) => `<url><loc>${res.locals.BASE_URL}${p}</loc></url>`).join('');
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u}</urlset>`);
 });
 

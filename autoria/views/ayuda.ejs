@@ -1,0 +1,27 @@
+<%- include('_head') %>
+<% const faq = [
+['Primeros pasos', [
+ ['¿Necesito pagar para registrar una obra?','No. El plan Gratis permite registrar un número de obras al mes con certificado PDF y verificación pública. Los planes de pago añaden copia de respaldo, coautores, licencias, más cupo y API.'],
+ ['¿Qué archivos puedo registrar?','Cualquier archivo: audio, texto, imagen, video, código, diseño. El tamaño máximo depende de tu plan y la huella se calcula por partes en tu navegador.'],
+ ['¿Cuánto tarda mi registro?','La huella y la fecha quedan en el libro al instante y puedes descargar tu certificado. El sello externo en Bitcoin puede tardar desde varias horas hasta cerca de un día en confirmarse.']]],
+['Privacidad y seguridad', [
+ ['¿Suben mi archivo a sus servidores?','No. La huella se calcula en tu navegador y solo esa huella se envía. Solo si tu plan lo incluye y tú activas la copia de respaldo, el archivo se guarda cifrado en tu cuenta.'],
+ ['¿Alguien más puede ver mis obras?','No. Tus obras son privadas. La página pública de verificación muestra el estado del registro y sus datos básicos, no el contenido del archivo.'],
+ ['¿Qué pasa si pierdo el acceso a mi cuenta?','Puedes volver a registrarte, pero los registros están ligados a la cuenta original. Escríbenos desde el correo de la cuenta para ayudarte.']]],
+['Valor legal', [
+ ['¿Esto reemplaza el registro oficial de derechos de autor?','No. Es una prueba privada de autoría y fecha. Para el registro oficial acude a la entidad de tu país (en Colombia, la Dirección Nacional de Derecho de Autor). Nuestro certificado sirve como evidencia adicional.'],
+ ['¿Tiene validez ante un juez?','Es un elemento de prueba técnica que la autoridad competente valora según cada caso. No garantiza un resultado. Para decisiones legales consulta a un abogado de propiedad intelectual.'],
+ ['¿Garantizan que mi obra es original?','No. El registro acredita que un archivo existía en una fecha y que lo registró tu cuenta; no evalúa su originalidad.']]],
+['Planes y pagos', [
+ ['¿Cómo se paga?','Con Mercado Pago o PayPal, según estén habilitados. Cada plan de pago dura 30 días desde el pago.'],
+ ['¿Qué pasa cuando vence mi plan?','Tu cuenta vuelve al plan Gratis. Tus registros y certificados siguen siendo válidos y verificables.'],
+ ['¿Puedo cambiar de plan?','Sí, en cualquier momento desde la página de planes.']]],
+['Verificación', [
+ ['¿Cómo verifica otra persona mi certificado?','Abriendo el enlace o escaneando el QR. También puede arrastrar el archivo original para comparar su huella, o comprobar el archivo .ots contra Bitcoin.'],
+ ['¿Qué significa "Anclado en Bitcoin"?','Que la huella de tu registro quedó incluida en un bloque de la cadena de Bitcoin, lo que fija su fecha de forma independiente de este servicio.']]]
+]; %>
+<div class="ob-hd" style="padding-bottom:46px"><div class="wrap"><span class="kicker" style="display:inline-block;padding:4px 10px;border-radius:3px;background:rgba(0,0,0,.35);color:#d5ffe5;font-size:12px;font-weight:600">Soporte</span><h1 style="margin-top:12px">Centro de ayuda</h1><p style="color:#d9f5e3;font-size:18px;max-width:760px;margin-top:10px;line-height:1.6">Respuestas claras, sin letra pequeña. Si no encuentras lo que buscas, escríbenos.</p></div></div>
+<div class="wrap"><div class="grid g3" style="margin-bottom:24px"><a class="card" href="/como-funciona" style="margin:0"><div class="ico" style="margin-bottom:10px"><%- ui.fp %></div><b>Cómo funciona</b><div class="mut sm" style="margin-top:4px">La huella, el libro encadenado y el sello en Bitcoin.</div></a><a class="card" href="/seguridad" style="margin:0"><div class="ico" style="margin-bottom:10px"><%- ui.lock %></div><b>Seguridad y privacidad</b><div class="mut sm" style="margin-top:4px">Qué guardamos y cómo protegemos tus datos.</div></a><a class="card" href="/api-docs" style="margin:0"><div class="ico" style="margin-bottom:10px"><%- ui.share %></div><b>API para desarrolladores</b><div class="mut sm" style="margin-top:4px">Registra desde tus propios sistemas.</div></a></div>
+<div style="max-width:860px;margin:auto"><% faq.forEach(g => { %><h2 style="margin:28px 0 12px"><%= g[0] %></h2><% g[1].forEach(q => { %><details class="faq"><summary><%= q[0] %></summary><p class="mut" style="padding:0 22px 18px"><%= q[1] %></p></details><% }) %><% }) %>
+<div class="card" style="margin-top:32px;background:#146c38"><h2 style="color:#fff">¿Sigues con dudas?</h2><p style="color:#d9f5e3">Escríbenos<% if (S.support_email) { %> a <b><%= S.support_email %></b><% } %> con tu correo de cuenta y el código del registro, si aplica.</p><% if (S.support_email) { %><a class="btn wh" style="margin-top:6px" href="mailto:<%= S.support_email %>">Escribir a soporte</a><% } %></div>
+<div class="tip" style="margin-top:20px"><b>Importante</b><div class="sm" style="margin-top:4px"><%= S.legal_notice %></div></div></div></div><%- include('_foot') %>

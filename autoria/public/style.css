@@ -146,3 +146,7 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 .sp{max-width:420px;margin-left:auto}.spr{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #2a2a2a;font-size:14px}.spr:first-of-type{border-top:0}.spr b{text-align:right}
 .mn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ac);color:#08331a;font-weight:700}
 .cta{background:linear-gradient(180deg,#1b7a41,#0f4a28);text-align:center;padding:64px 24px}.cta h2{font-size:34px;letter-spacing:-.03em;color:#fff}.cta p{color:#d5e8dc;margin:10px 0 24px;font-size:17px}.cta .btn.wh{background:#fff;color:#0f4a28;border:0}
+.inf{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:start;margin-top:-24px;position:relative}.inf nav{display:grid;gap:2px;margin-top:10px}.inf nav a{padding:8px 10px;border-radius:var(--r);color:var(--mut);font-size:14px}.inf nav a:hover{background:#2a2a2a;color:#fff}
+.inf article{display:grid;gap:16px}.inf section{margin:0;padding:28px}.inf section h2{margin-bottom:12px}.inf section p{color:#cfcfcf;line-height:1.75;margin-top:10px;font-size:16px}
+.inf ul{list-style:none;padding:0;margin-top:14px;display:grid;gap:10px}.inf li{display:flex;gap:10px;align-items:flex-start;color:#e0e0e0;line-height:1.6}.inf li svg{color:var(--ac);flex:none;margin-top:3px;width:16px;height:16px}
+@media(max-width:900px){.inf{grid-template-columns:1fr}.inf aside{display:none}}
