@@ -64,7 +64,7 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S })
   doc.roundedRect(W / 2 - 62, qy + 98, 124, 17, 3).fill(INK); doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#ffffff').text('VERIFICAR REGISTRO', 0, qy + 103, { width: W, align: 'center', characterSpacing: .6 });
   doc.font('Times-Roman').fontSize(9).fillColor('#222222').text(url.replace(/^https?:\/\//, ''), 0, qy + 120, { width: W, align: 'center' });
   // Escudo con candado (sin círculos) y bloques inferiores
-  const by = Math.min(qy + 142, 735); const ex = W / 2 - 24, ey = by - 4;
+  const by = Math.min(qy + 160, 735); const ex = W / 2 - 24, ey = by - 4;
   { // emblema igual al de la web: escudo degradado + escudo oscuro + candado claro
     const sc = .55, ox = W / 2 - 60 * sc, oy = by - 8;
     doc.save().translate(ox, oy).scale(sc);
@@ -83,7 +83,7 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S })
   doc.font('Courier').fontSize(7).fillColor('#555555').text(`${r.entry_hash.slice(0, 16)}…${r.entry_hash.slice(-8)}`, 92, by + 44, { width: 150, align: 'center' });
   doc.font('Times-Bold').fontSize(10.5).fillColor(INK).text('Fecha de emisión', 353, by + 31, { width: 150, align: 'center' });
   doc.font('Times-Roman').fontSize(10).fillColor('#222222').text(new Date(r.registered_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' }), 353, by + 44, { width: 150, align: 'center' });
-  doc.font('Times-Italic').fontSize(8.2).fillColor('#444444').text(S.legal_notice || '', 90, by + 66, { width: 370, align: 'center', lineGap: 1 });
+  doc.font('Times-Italic').fontSize(8.2).fillColor('#444444').text(S.legal_notice || '', 90, by + 80, { width: 370, align: 'center', lineGap: 1 });
   doc.end();
 }
 module.exports = { certificatePdf };
