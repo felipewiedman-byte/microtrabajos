@@ -5,12 +5,12 @@ Registro de obras con sello de tiempo, libro encadenado de hashes y certificado 
 ## Puesta en marcha
 ```bash
 cd autoria
-cp .env.example .env      # rellena DB_* y SESSION_SECRET
-mysql -e "CREATE DATABASE autoria CHARACTER SET utf8mb4; CREATE USER 'autoria'@'%' IDENTIFIED BY '...'; GRANT ALL ON autoria.* TO 'autoria'@'%';"
+DB_PASSWORD='una-clave-larga' ./scripts/crear-bd.sh   # crea la base "autoria", el usuario y las tablas
+cp .env.example .env      # pon la misma clave en DB_PASSWORD, más SESSION_SECRET y las claves de R2
 npm install
-npm run migrate           # aplica schema.sql
 npm start                 # http://localhost:3100
 ```
+Si en tu servidor no entras a MySQL con `mysql -u root`, usa `MYSQL_ADMIN="mysql -u tu_admin -p"` delante del comando.
 
 ## Almacenamiento: todo en Cloudflare R2 (nada en el disco del servidor)
 1. En Cloudflare crea un bucket **privado** (p. ej. `autoria-obras`) y un token de API de R2 con permiso de lectura/escritura sobre ese bucket. Pon `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_BUCKET` en `.env`.
