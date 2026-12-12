@@ -17,6 +17,8 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
     if (req.url === '/d.mp3') { files['/d.mp3'] = Buffer.from('audio cuatro'); }
     const f = files[req.url]; if (!f) { res.statusCode = 404; return res.end(); } hits++; res.setHeader('content-type', 'audio/mpeg'); res.end(f);
   }).listen(0); const base = 'http://127.0.0.1:' + srv.address().port;
+  // limpia restos de corridas anteriores de esta misma prueba (solo usuarios de prueba rss*@ex.co), para que no consuman el cupo de la pasada
+  await db.query("DELETE i FROM rss_items i JOIN rss_feeds f ON f.id=i.feed_id JOIN users u ON u.id=f.user_id WHERE u.email LIKE 'rss%@ex.co'"); await db.query("DELETE f FROM rss_feeds f JOIN users u ON u.id=f.user_id WHERE u.email LIKE 'rss%@ex.co'");
   const mk = async (planId) => { const email = `rss${Date.now()}${Math.random().toString(36).slice(2, 6)}@ex.co`; const [r] = await db.query("INSERT INTO users (email,name,password_hash,plan_id,plan_until) VALUES (?,?,?,?,DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY))", [email, 'Rss Test', 'x', planId]); return r.insertId; };
   await db.query("UPDATE plans SET rss=0 WHERE id IN ('gratis','creador')"); await db.query("UPDATE plans SET rss=1, registros_mes=150 WHERE id IN ('pro','estudio')");
 
