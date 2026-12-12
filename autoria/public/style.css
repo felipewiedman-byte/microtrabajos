@@ -59,7 +59,7 @@ input[type=color]{padding:3px;height:44px;width:90px;background:#121212}
 details.faq{background:#1f1f1f;border:0;border-radius:var(--r);margin-bottom:10px}details.faq summary{cursor:pointer;padding:18px 22px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
 details.faq summary::-webkit-details-marker{display:none}details.faq summary:after{content:"+";color:var(--mut)}details.faq[open] summary:after{content:"−"}details.faq p{padding:0 22px 18px;color:var(--mut)}
 .foot{padding:28px 40px;color:var(--mut);font-size:12px;border-top:1px solid var(--line);background:#000;white-space:pre-line;line-height:1.7}
-.foot a{margin-right:22px;color:#fff}.foot a:hover{text-decoration:underline}
+.foot a{margin-right:22px;color:#fff}.foot a:hover{text-decoration:underline}.fmore{color:var(--mut)}.fmore a{color:var(--ac);font-weight:600}
 /* asistente */
 .prog{display:flex;align-items:center}.prog .s{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;font-weight:600;white-space:nowrap}.prog .ln{flex:1;height:2px;background:#333;margin:0 14px;min-width:14px}.prog .ln.on{background:var(--ac)}
 .prog .s b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#2a2a2a;color:#fff;font-size:13px}.prog .on{color:#fff}.prog .on b,.prog .ok b{background:var(--ac);color:var(--acx)}.prog .ok{color:#fff}
