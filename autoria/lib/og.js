@@ -16,7 +16,7 @@ async function certImage(S, r) {
   const acc = /^#[0-9a-f]{6}$/i.test(S.accent || '') ? S.accent : '#1ed760';
   const fecha = new Date(r.registered_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const tl = wrap(r.title, 28, 3), fs = tl.length > 2 ? 50 : 60;
-  const lg = await logoBuf(S);
+  const host = String(process.env.BASE_URL || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
   let ic = await logoBuf(S, 'favicon', [84, 84]); if (!ic) ic = await logoBuf(S, 'cert_logo', [84, 84]);   // tu sello primero, y al lado el escudo
   const sx = ic ? 180 : 70;
   const nm = String(S.site_name || 'Autoría').split(/\s+[-–|]\s+/)[0].trim(); const name = esc(nm.length > 24 ? nm.slice(0, 23).trim() + '…' : nm);
@@ -34,10 +34,9 @@ ${tl.map((l, i) => `<text x="70" y="${262 + i * (fs + 12)}" font-family="${F}" f
 <text x="70" y="${262 + tl.length * (fs + 12) + 50}" font-family="${F}" font-size="32" fill="#d8d8d8">de <tspan font-weight="700" fill="#fff">${esc(wrap(r.author, 40, 1)[0])}</tspan></text>
 <rect x="0" y="548" width="1200" height="82" fill="#000" fill-opacity=".72"/><rect x="0" y="548" width="1200" height="1.5" fill="${acc}" fill-opacity=".5"/>
 <text x="70" y="598" font-family="${F}" font-size="24" fill="#aaa">Código <tspan font-family="Courier New,monospace" font-weight="700" fill="#fff">${esc(r.code)}</tspan> · Verifica este certificado</text>
-${lg ? '' : `<text x="1130" y="600" text-anchor="end" font-family="${F}" font-size="30" font-weight="700" fill="#fff">${name}</text>`}</svg>`;
+<text x="1130" y="598" text-anchor="end" font-family="${F}" font-size="24" fill="#aaa">${esc(host)}</text></svg>`;
   let img = sharp(Buffer.from(svg));
   const comp = [];
-  if (lg) { const m = await sharp(lg).metadata(); comp.push({ input: lg, left: 1130 - m.width, top: 590 - Math.round(m.height / 2) }); }
   if (ic) { const mi = await sharp(ic).metadata(); comp.push({ input: ic, left: 70 + Math.round((84 - mi.width) / 2), top: 70 + Math.round((84 - mi.height) / 2) }); }
   if (comp.length) img = img.composite(comp);
   return img.png({ compressionLevel: 9 }).toBuffer();
