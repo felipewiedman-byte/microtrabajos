@@ -31,10 +31,10 @@ async function certImage(S, r) {
 <text x="${sx + 108}" y="140" font-family="${F}" font-size="23" fill="#9a9a9a">Certificado de registro · ${esc(fecha)}</text>
 ${tl.map((l, i) => `<text x="70" y="${262 + i * (fs + 12)}" font-family="${F}" font-size="${fs}" font-weight="800" fill="#fff">${esc(l)}</text>`).join('')}
 <rect x="70" y="${262 + tl.length * (fs + 12) - 10}" width="90" height="5" rx="2.5" fill="${acc}"/>
-<text x="70" y="${262 + tl.length * (fs + 12) + 50}" font-family="${F}" font-size="32" fill="#d8d8d8">de <tspan font-weight="700" fill="#fff">${esc(wrap(r.author, 40, 1)[0])}</tspan></text>
-<rect x="0" y="548" width="1200" height="82" fill="#000" fill-opacity=".72"/><rect x="0" y="548" width="1200" height="1.5" fill="${acc}" fill-opacity=".5"/>
-<text x="70" y="604" font-family="${F}" font-size="23" fill="#aaa">Código <tspan font-family="Courier New,monospace" font-weight="700" fill="#fff">${esc(r.code)}</tspan> · Verifica este certificado</text>
-<g font-family="${F}" font-size="21" text-anchor="end"><circle cx="1138" cy="583" r="0"/><text x="1130" y="587" fill="#fff" fill-opacity=".85">${esc(main)}</text><text x="1130" y="617" fill="${acc}">${esc(host)}</text></g></svg>`;
+<text x="70" y="${262 + tl.length * (fs + 12) + 52}" font-family="${F}" font-size="36" font-weight="700" fill="#fff">${esc(wrap(r.author, 40, 1)[0])}</text>${r.author_role ? `<text x="70" y="${262 + tl.length * (fs + 12) + 90}" font-family="${F}" font-size="24" font-weight="600" fill="${acc}" letter-spacing="1">${esc(String(r.author_role).slice(0, 60).toUpperCase())}</text>` : ''}
+<rect x="0" y="574" width="1200" height="56" fill="#000" fill-opacity=".72"/><rect x="0" y="574" width="1200" height="1.5" fill="${acc}" fill-opacity=".5"/>
+<text x="70" y="610" font-family="${F}" font-size="22" fill="#aaa">Código <tspan font-family="Courier New,monospace" font-weight="700" fill="#fff">${esc(r.code)}</tspan></text>
+<text x="1130" y="610" text-anchor="end" font-family="${F}" font-size="22" fill="#fff" fill-opacity=".85">${esc(main)} <tspan fill="${acc}">·</tspan> <tspan fill="${acc}">${esc(host)}</tspan></text></svg>`;
   let img = sharp(Buffer.from(svg));
   const comp = [];
   if (ic) { const mi = await sharp(ic).metadata(); comp.push({ input: ic, left: 70 + Math.round((84 - mi.width) / 2), top: 70 + Math.round((84 - mi.height) / 2) }); }
