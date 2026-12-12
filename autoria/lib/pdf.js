@@ -106,8 +106,8 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
     d.font('Times-Bold').fontSize(11).fillColor(INK).text('Fecha de emisión', sx2, by + 41, { width: bw });
     d.font('Times-Roman').fontSize(10.5).fillColor('#222222').text(new Date(r.registered_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' }), sx2, by + 55, { width: bw });
     const ln = S.legal_notice || '';
-    d.font('Times-Italic').fontSize(8.6).fillColor('#444444').text(ln, L0, by + 84, { width: PW - 124, align: 'left', lineGap: 1 });
-    return by + 84 + d.heightOfString(ln, { width: PW - 124, lineGap: 1 });
+    d.font('Times-Italic').fontSize(8.6).fillColor('#444444').text(ln, L0, by + 98, { width: PW - 124, align: 'left', lineGap: 1 });
+    return by + 98 + d.heightOfString(ln, { width: PW - 124, lineGap: 1 });
   };
   const medida = new PDFDocument({ size: [PW, 5000], margin: 0 }); medida.page.margins.bottom = -1e6;
   const tope = 36, base = PH - (full ? 40 : 84);
