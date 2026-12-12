@@ -12,7 +12,7 @@ async function loadMedia(v) {
 const loadLogo = (S) => loadMedia(S.cert_logo || S.logo);
 
 // Certificado A4 en streaming: no se guarda ningún archivo
-async function certificatePdf(res, { r, coauthors, license, integrity, url, S }) {
+async function certificatePdf(res, { r, coauthors, license, integrity, url, S, full = true }) {
   const qr = await QRCode.toBuffer(url, { margin: 1, width: 240 });
   const logo = await loadLogo(S); const bgImg = await loadMedia(S.cert_bg);
   const doc = new PDFDocument({ size: 'A4', margin: 0, info: { Title: 'Certificado ' + r.code, Author: S.site_name } });
@@ -93,6 +93,10 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S })
   doc.font('Times-Bold').fontSize(10.5).fillColor(INK).text('Fecha de emisión', 353, by + 31, { width: 150, align: 'center' });
   doc.font('Times-Roman').fontSize(10).fillColor('#222222').text(new Date(r.registered_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' }), 353, by + 44, { width: 150, align: 'center' });
   doc.font('Times-Italic').fontSize(8.2).fillColor('#444444').text(S.legal_notice || '', 90, by + 80, { width: 370, align: 'center', lineGap: 1 });
+  if (!full) {   // plan gratuito: marca de agua y aviso (los registros hechos con plan de pago salen siempre limpios)
+    doc.save().rotate(-35, { origin: [W / 2, 421] }).font('Helvetica-Bold').fontSize(64).fillColor('#000000').fillOpacity(0.07).text('PLAN GRATUITO', 0, 385, { width: W, align: 'center' }).restore();
+    doc.font('Helvetica').fontSize(7.5).fillColor('#666666').text('Certificado del plan gratuito: sin descarga de sellos externos ni paquete de evidencia. El titular puede obtener la versión completa con un plan de pago.', 125, 750, { width: W - 250, align: 'center' });
+  }
   doc.end();
 }
 module.exports = { certificatePdf };

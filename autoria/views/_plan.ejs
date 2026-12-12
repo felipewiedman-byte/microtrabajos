@@ -10,7 +10,11 @@
 <% if (S.mp_enabled !== '1' && S.paypal_enabled !== '1') { %><span class="chip am">Pagos próximamente</span><% } %></div><% } %>
 </div><div class="feat"><% const ck = ui.check.replace('width="20" height="20"','width="16" height="16"'); %>
 <div><%- ck %><%= p.registros_mes === null ? 'Registros ilimitados' : p.registros_mes + ' registros al mes' %></div>
-<div><%- ck %>Certificado PDF con QR</div><div><%- ck %>Verificación pública</div>
+<div><%- ck %><%= p.evidencia ? 'Certificado PDF sin marca de agua' : 'Certificado PDF con marca de agua' %></div>
+<% if (p.evidencia) { %><div><%- ck %>Sellos descargables y paquete de evidencia</div><% } %>
+<div><%- ck %>Verificación pública</div>
 <div><%- ck %><%= p.storage_mb ? fmtBytes(p.storage_mb * 1048576) + ' de copias cifradas' : 'Solo huella (tú guardas el original)' %></div>
 <% if (p.max_file_mb) { %><div><%- ck %>Archivos de hasta <%= fmtBytes(p.max_file_mb * 1048576) %></div><% } %>
+<% if (p.captura_mes) { %><div><%- ck %><%= p.captura_mes %> capturas web al mes</div><% } %>
+<% if (p.lote) { %><div><%- ck %>Registro por lote</div><% } %>
 <% if (p.coautores) { %><div><%- ck %>Coautores y porcentajes</div><% } %><% if (p.licencias) { %><div><%- ck %>Licencias por obra</div><% } %><% if (p.api) { %><div><%- ck %>Acceso por API</div><% } %></div></div>

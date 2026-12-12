@@ -81,9 +81,9 @@ router.get('/planes', wrap(async (req, res) => {
 }));
 router.post('/planes/:id', wrap(async (req, res) => {
   const b = req.body; const n = (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' ? Math.max(0, Number(v)) : d);
-  await db.query(`UPDATE plans SET name=?, tagline=?, price=?, price_usd=?, registros_mes=?, storage_mb=?, max_file_mb=?, coautores=?, licencias=?, api=?, highlight=?, active=?, sort=? WHERE id=?`,
+  await db.query(`UPDATE plans SET name=?, tagline=?, price=?, price_usd=?, registros_mes=?, storage_mb=?, max_file_mb=?, coautores=?, licencias=?, api=?, evidencia=?, captura_mes=?, lote=?, highlight=?, active=?, sort=? WHERE id=?`,
     [String(b.name).slice(0, 60), String(b.tagline || '').slice(0, 200), Math.round(n(b.price)), n(b.price_usd), b.registros_mes === '' ? null : Math.round(n(b.registros_mes)),
-      Math.round(n(b.storage_mb)), Math.round(n(b.max_file_mb)), b.coautores ? 1 : 0, b.licencias ? 1 : 0, b.api ? 1 : 0, b.highlight ? 1 : 0,
+      Math.round(n(b.storage_mb)), Math.round(n(b.max_file_mb)), b.coautores ? 1 : 0, b.licencias ? 1 : 0, b.api ? 1 : 0, b.evidencia ? 1 : 0, Math.round(n(b.captura_mes)), b.lote ? 1 : 0, b.highlight ? 1 : 0,
       req.params.id === 'gratis' ? 1 : b.active ? 1 : 0, Math.round(n(b.sort)), req.params.id]);
   await audit(req, 'admin_plan', req.params.id); res.redirect('/admin/planes');
 }));

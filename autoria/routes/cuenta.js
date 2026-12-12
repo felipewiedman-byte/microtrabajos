@@ -94,10 +94,12 @@ router.post('/registrar', wrap(async (req, res) => {
 const LOTE_MAX = 50;
 router.get('/registrar-lote', wrap(async (req, res) => {
   const uid = req.session.user.id;
+  if (!(await planFor(uid)).lote) return res.status(403).render('msg', { title: 'Registro por lote', text: 'Registrar varios archivos a la vez está incluido desde el plan Pro.', link: ['/planes', 'Ver planes'] });
   res.render('lote', { collections: await cols(uid), plan: await planFor(uid), use: await usage(uid), max: LOTE_MAX, title: 'Registrar varios archivos' });
 }));
 router.post('/api/lote', wrap(async (req, res) => {
   const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid); const b = req.body || {};
+  if (!plan.lote) return res.status(403).json({ error: 'El registro por lote está incluido desde el plan Pro.' });
   if (b.declara !== true) return res.status(400).json({ error: 'Debes marcar la declaración de autoría para registrar.' });
   const items = Array.isArray(b.items) ? b.items.slice(0, LOTE_MAX) : [];
   if (!items.length) return res.status(400).json({ error: 'No hay archivos para registrar.' });
@@ -131,8 +133,8 @@ router.get('/obras/:id', wrap(async (req, res) => {
   const w = await ownWork(req); const uid = req.session.user.id;
   if (!w) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa obra no existe.' });
   const [[hh]] = await db.query("SELECT COUNT(*) n FROM work_files WHERE work_id=? AND filename='pagina.html' AND stored_as IS NOT NULL", [w.id]); w.has_html = hh.n > 0;
-  const [vers] = await db.query('SELECT r.id, r.code, r.file_hash, r.registered_at, r.anchor_status, (r.ots IS NOT NULL) AS has_ots, f.filename, f.size_bytes, f.stored_as FROM registrations r JOIN work_files f ON f.id=r.file_id WHERE r.work_id=? ORDER BY r.id', [w.id]);
-  const r = vers[vers.length - 1];
+  const [vers] = await db.query('SELECT r.id, r.code, r.file_hash, r.registered_at, r.anchor_status, r.completa, (r.ots IS NOT NULL) AS has_ots, f.filename, f.size_bytes, f.stored_as FROM registrations r JOIN work_files f ON f.id=r.file_id WHERE r.work_id=? ORDER BY r.id', [w.id]);
+  const r = vers[vers.length - 1]; const planO = await planFor(uid); r.full = !!(r.completa || planO.evidencia);
   const [coauthors] = await db.query('SELECT * FROM coauthors WHERE work_id=? ORDER BY percent DESC', [w.id]);
   const [[lic]] = await db.query('SELECT * FROM licenses WHERE work_id=?', [w.id]);
   res.render('obra', { w, r, vers, plan0: null, AI, coauthors, lic, collections: await cols(uid), plan: await planFor(uid), qrUrl: `${res.locals.BASE_URL}/v/${r.code}`, title: w.title });
@@ -169,7 +171,7 @@ router.post('/obras/:id/editar', wrap(async (req, res) => {
 router.post('/obras/:id/coautores', wrap(async (req, res) => {
   const w = await ownWork(req); if (!w) return res.sendStatus(404);
   const plan = await planFor(req.session.user.id);
-  if (!plan.coautores) return res.status(403).render('msg', { title: 'Mejora tu plan', text: 'Los coautores están disponibles desde el plan Creador.' });
+  if (!plan.coautores) return res.status(403).render('msg', { title: 'Mejora tu plan', text: 'Los coautores están incluidos desde el plan Pro.' });
   const pct = Number(req.body.percent); const name = clean(req.body.name, 120);
   const [[s]] = await db.query('SELECT COALESCE(SUM(percent),0) t FROM coauthors WHERE work_id=?', [w.id]);
   if (name && pct > 0 && Number(s.t) + pct <= 100)
@@ -185,7 +187,7 @@ router.post('/obras/:id/coautores/:cid/borrar', wrap(async (req, res) => {
 router.post('/obras/:id/licencia', wrap(async (req, res) => {
   const w = await ownWork(req); if (!w) return res.sendStatus(404);
   const plan = await planFor(req.session.user.id);
-  if (!plan.licencias) return res.status(403).render('msg', { title: 'Mejora tu plan', text: 'Las licencias están disponibles desde el plan Creador.' });
+  if (!plan.licencias) return res.status(403).render('msg', { title: 'Mejora tu plan', text: 'Las licencias están incluidas desde el plan Pro.' });
   if (!LICENSES[req.body.kind]) return res.sendStatus(400);
   const cents = req.body.kind === 'comercial' ? Math.round(Number(req.body.price || 0) * 100) : null;
   await db.query('INSERT INTO licenses (work_id,kind,price_cents,currency,terms) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE kind=VALUES(kind), price_cents=VALUES(price_cents), currency=VALUES(currency), terms=VALUES(terms)',
@@ -201,7 +203,9 @@ router.post('/capturar', wrap(async (req, res) => {
   const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid);
   const back = (m) => res.status(400).render('capturar', { error: m, plan, on: webcap.available(), title: 'Capturar página web' });
   if (!webcap.available()) return back('La captura de páginas no está activada en este servidor.');
-  if (!plan.storage_mb) return back('La captura de páginas está disponible en los planes con copia de respaldo.');
+  if (!plan.storage_mb || !plan.captura_mes) return back('La captura de páginas está incluida en los planes de pago.');
+  const [[cm]] = await db.query("SELECT COUNT(*) n FROM audit_log WHERE user_id=? AND action='capture' AND created_at >= DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01')", [uid]);
+  if (cm.n >= plan.captura_mes) return back(`Usaste las ${plan.captura_mes} capturas de este mes. Se renuevan el día 1, o mejora tu plan.`);
   if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) return back('Llegaste al límite de registros de este mes.');
   let cap;
   try { cap = await webcap.capture(clean(req.body.url, 2000)); } catch (e) { return back(e.message.length < 140 ? e.message : 'No se pudo capturar esa página.'); }
@@ -229,7 +233,7 @@ router.get('/obras/:id/archivo', wrap(async (req, res) => {
 
 router.post('/cuenta/api-keys', wrap(async (req, res) => {
   const uid = req.session.user.id;
-  if (!(await planFor(uid)).api) return res.status(403).render('msg', { title: 'Mejora tu plan', text: 'El acceso por API está disponible desde el plan Pro.' });
+  if (!(await planFor(uid)).api) return res.status(403).render('msg', { title: 'Mejora tu plan', text: 'El acceso por API está incluido en el plan Estudio.' });
   const [[n]] = await db.query('SELECT COUNT(*) n FROM api_keys WHERE user_id=? AND revoked=0', [uid]);
   if (n.n >= 5) return res.status(400).render('msg', { title: 'Límite', text: 'Máximo 5 claves activas. Revoca una primero.' });
   const key = 'ak_' + require('crypto').randomBytes(20).toString('hex');

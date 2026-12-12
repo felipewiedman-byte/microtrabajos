@@ -8,6 +8,7 @@ const { certificatePdf } = require('../lib/pdf');
 const { LICENSES, AI, anchorText } = require('../lib/labels');
 const { wrap, audit, rate, setUser, DECL_VER } = require('../lib/util');
 const signer = require('../lib/sign');
+const { planFor } = require('../lib/plans');
 const mail = require('../lib/mail');
 const router = express.Router();
 
@@ -42,7 +43,7 @@ router.post('/verificar', rate('ver', 60), wrap(async (req, res) => {
 
 async function loadCert(code) {
   const [[r]] = await db.query(
-    `SELECT r.id, r.code, r.work_id, r.file_id, r.user_id, r.file_hash, r.prev_hash, r.entry_hash, r.registered_at, r.anchor_status, r.anchor_ref, (r.ots IS NOT NULL) AS has_ots, (r.tsr IS NOT NULL) AS has_tsr, r.tsa_name, r.tsa_time, r.decl_ver, r.sig, r.sig_kid, r.registered_at AS _t,
+    `SELECT r.id, r.code, r.work_id, r.file_id, r.user_id, r.file_hash, r.prev_hash, r.entry_hash, r.registered_at, r.anchor_status, r.anchor_ref, (r.ots IS NOT NULL) AS has_ots, (r.tsr IS NOT NULL) AS has_tsr, r.tsa_name, r.tsa_time, r.decl_ver, r.sig, r.sig_kid, r.completa, r.registered_at AS _t,
            w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, u.name AS author, f.filename, f.size_bytes
        FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
        JOIN work_files f ON f.id=r.file_id WHERE r.code=?`, [String(code).toUpperCase()]);
@@ -53,6 +54,7 @@ async function loadCert(code) {
   const [[prev]] = await db.query('SELECT entry_hash FROM registrations WHERE id<? ORDER BY id DESC LIMIT 1', [r.id]);
   const okSelf = r.entry_hash === chain.entryHash(r.prev_hash, r.file_hash, r.user_id, r.registered_at);
   const okLink = r.prev_hash === (prev ? prev.entry_hash : chain.GENESIS);
+  r.full = !!(r.completa || (await planFor(r.user_id)).evidencia);   // evidencia completa: del registro o del plan vigente del titular
   r.anchor_text = anchorText(r); r.ai_text = r.ai_use !== 'ninguno' ? AI[r.ai_use] + (r.ai_note ? ' — ' + r.ai_note : '') : null;
   return { r, coauthors, license: lic ? LICENSES[lic.kind] : null, integrity: { ok: okSelf && okLink } };
 }
@@ -80,11 +82,17 @@ router.get('/v/:code/pdf', rate('pdf', 20), wrap(async (req, res) => {
   const c = await loadCert(req.params.code);
   if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
   if (req.session && req.session.user && Number(req.session.user.id) === Number(c.r.user_id)) audit(req, 'pdf', c.r.code).catch(() => {});
-  await certificatePdf(res, { ...c, url: `${res.locals.BASE_URL}/v/${c.r.code}`, S: res.locals.S });
+  await certificatePdf(res, { ...c, full: c.r.full, url: `${res.locals.BASE_URL}/v/${c.r.code}`, S: res.locals.S });
 }));
 
 // Prueba OpenTimestamps (.ots) del hash del registro: se verifica con `ots verify -d <entry_hash> archivo.ots`
+const needFull = async (code, res) => {
+  const [[x]] = await db.query('SELECT user_id, completa FROM registrations WHERE code=?', [String(code).toUpperCase()]);
+  if (x && !x.completa && !(await planFor(x.user_id)).evidencia) { res.status(403).render('msg', { title: 'Descarga no disponible', text: 'Este registro se hizo con el plan gratuito: la descarga de sellos externos y el paquete de evidencia son del titular con un plan de pago.' }); return false; }
+  return true;
+};
 router.get('/v/:code/ots', wrap(async (req, res) => {
+  if (!(await needFull(req.params.code, res))) return;
   const [[r]] = await db.query('SELECT code, entry_hash, ots FROM registrations WHERE code=?', [String(req.params.code).toUpperCase()]);
   if (!r || !r.ots) return res.status(404).render('msg', { title: 'Aún no disponible', text: 'El sello externo de este registro todavía se está generando. Vuelve en unos minutos.' });
   res.set({ 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${r.code}.ots"` }).send(r.ots);
@@ -92,6 +100,7 @@ router.get('/v/:code/ots', wrap(async (req, res) => {
 
 // Sello de tiempo RFC 3161 (.tsr): se verifica con `openssl ts -verify -digest <entry_hash> -in archivo.tsr -CAfile <cadena de la TSA>`
 router.get('/v/:code/tsr', wrap(async (req, res) => {
+  if (!(await needFull(req.params.code, res))) return;
   const [[r]] = await db.query('SELECT code, tsr FROM registrations WHERE code=?', [String(req.params.code).toUpperCase()]);
   if (!r || !r.tsr) return res.status(404).render('msg', { title: 'Aún no disponible', text: 'El sello de tiempo de este registro todavía se está generando. Vuelve en unos minutos.' });
   res.set({ 'Content-Type': 'application/timestamp-reply', 'Content-Disposition': `attachment; filename="${r.code}.tsr"` }).send(r.tsr);
@@ -102,6 +111,7 @@ router.get('/v/:code/evidencia', wrap(async (req, res) => {
   const c = await loadCert(req.params.code);
   if (!c || !req.session.user || Number(req.session.user.id) !== Number(c.r.user_id)) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe ese registro en tu cuenta.' });
   const r = c.r; const base = res.locals.BASE_URL;
+  if (!r.full) return res.status(403).render('msg', { title: 'Paquete de evidencia', text: 'El paquete de evidencia (con sellos descargables y guía de verificación) está incluido en los planes de pago. Mejora tu plan para descargarlo; lo ya registrado queda disponible al instante.', link: ['/planes', 'Ver planes'] });
   const [[x]] = await db.query('SELECT decl_ip, decl_ua FROM registrations WHERE id=?', [r.id]);
   const [log] = await db.query("SELECT action, detail, ip, created_at FROM audit_log WHERE user_id=? AND detail=? ORDER BY id", [r.user_id, r.code]);
   const j = {

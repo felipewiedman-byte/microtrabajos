@@ -1,11 +1,13 @@
 // Alta de un registro en el libro encadenado (la usan la web, las versiones, la API y las capturas web)
 const db = require('./db');
 const chain = require('./chain');
+const { planFor } = require('./plans');
 const AIV = ['ninguno', 'asistido', 'generado'];
 const clean = (s, n) => String(s || '').trim().slice(0, n);
 
 // work: { id } para una nueva versión, o { title, type, description, tags, collectionId, aiUse, aiNote } para una obra nueva
 async function createRegistration({ uid, work, file, fileHash, ctx = {} }) {
+  const completa = (await planFor(uid)).evidencia ? 1 : 0;   // se recuerda en cada registro: no se degrada si el plan vence
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
@@ -20,8 +22,8 @@ async function createRegistration({ uid, work, file, fileHash, ctx = {} }) {
       [workId, clean(file.filename, 255) || 'archivo', clean(file.mime, 120), Number(file.size) || 0, fileHash, file.stored || null]);
     const [[last]] = await conn.query('SELECT entry_hash FROM registrations ORDER BY id DESC LIMIT 1 FOR UPDATE');
     const prev = last ? last.entry_hash : chain.GENESIS; const at = new Date(); const code = chain.newCode();
-    await conn.query('INSERT INTO registrations (code,work_id,file_id,user_id,file_hash,prev_hash,entry_hash,registered_at,decl_ver,decl_ip,decl_ua) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-      [code, workId, f.insertId, uid, fileHash, prev, chain.entryHash(prev, fileHash, uid, at), at, ctx.declVer || null, clean(ctx.ip, 45) || null, clean(ctx.ua, 255) || null]);
+    await conn.query('INSERT INTO registrations (code,work_id,file_id,user_id,file_hash,prev_hash,entry_hash,registered_at,decl_ver,decl_ip,decl_ua,completa) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+      [code, workId, f.insertId, uid, fileHash, prev, chain.entryHash(prev, fileHash, uid, at), at, ctx.declVer || null, clean(ctx.ip, 45) || null, clean(ctx.ua, 255) || null, completa]);
     await conn.commit();
     require('./sign').signPending(1, code).catch(() => {});
     return { workId, code };

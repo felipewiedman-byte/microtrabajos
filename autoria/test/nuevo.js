@@ -19,7 +19,7 @@ function client(base) {
   const u = client(base); let t = await u.csrf();
   await u.req('POST', '/crear-cuenta', { _csrf: t, name: 'Eva', email: `n${st}@ex.co`, password: '12345678', acepto: '1' }); t = await u.csrf();
   const [[me]] = await db.query('SELECT id FROM users WHERE email=?', [`n${st}@ex.co`]);
-  await db.query("UPDATE users SET plan_id='pro', plan_until=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY) WHERE id=?", [me.id]);
+  await db.query("UPDATE users SET plan_id='estudio', plan_until=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY) WHERE id=?", [me.id]);
 
   // IA + certificado
   const r = await u.req('POST', '/registrar', { _csrf: t, title: 'Con IA', type: 'imagen', file_hash: sha('ia' + st), filename: 'a.png', size: 5, mime: 'image/png', declara: '1', ai_use: 'asistido', ai_note: 'fondo generado' });
