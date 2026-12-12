@@ -250,7 +250,7 @@ router.post('/cuenta/nombre', wrap(async (req, res) => {
   const old = req.session.user.name;
   await db.query('UPDATE users SET name=? WHERE id=?', [name, req.session.user.id]);
   req.session.user.name = name; await audit(req, 'name_change', (old + ' -> ' + name).slice(0, 190));   // queda constancia del cambio
-  res.redirect('/cuenta');
+  req.session.flash = 'Nombre guardado: ' + name; res.redirect('/cuenta');
 }));
 router.get('/cuenta', wrap(async (req, res) => {
   const uid = req.session.user.id;
@@ -258,7 +258,8 @@ router.get('/cuenta', wrap(async (req, res) => {
   const [[u]] = await db.query('SELECT plan_until FROM users WHERE id=?', [uid]);
   const newKey = req.session.newKey; delete req.session.newKey;
   const [keys] = await db.query('SELECT id, name, prefix, created_at, last_used FROM api_keys WHERE user_id=? AND revoked=0 ORDER BY id DESC', [uid]);
-  res.render('cuenta', { newKey, keys, plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
+  const flash = req.session.flash; delete req.session.flash;
+  res.render('cuenta', { flash, newKey, keys, plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
 }));
 
 module.exports = router;
