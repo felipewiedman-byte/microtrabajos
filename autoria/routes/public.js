@@ -98,7 +98,8 @@ router.get('/media/:name', wrap(async (req, res) => {
 const SOL = require('../lib/soluciones');
 router.get('/para/:slug', wrap(async (req, res) => {
   const s = SOL[req.params.slug]; if (!s) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa página no existe.' });
-  res.render('solucion', { s, SOL, slug: req.params.slug, title: 'Registro para ' + s.name.toLowerCase() });
+  const [plans] = await db.query('SELECT * FROM plans WHERE active=1 ORDER BY sort, price');
+  res.render('solucion', { plans, s, SOL, slug: req.params.slug, title: 'Registro para ' + s.name.toLowerCase() });
 }));
 router.get('/api-docs', (req, res) => res.render('apidocs', { title: 'API' }));
 router.get('/terminos', (req, res) => res.render('texto', { title: 'Términos de uso', body: res.locals.S.terms_text }));

@@ -143,3 +143,6 @@ details.faq summary::-webkit-details-marker{display:none}details.faq summary:aft
 .licg{background:#146c38;color:#fff}.licg h2{color:#fff}.licg .mut,.licg p{color:#d9f5e3}.licg .chip{background:#08331a;color:#fff}.licg a{color:#fff;text-decoration:underline}
 .licg input,.licg select,.licg textarea{background:#0b4524;color:#fff;border-color:transparent}.licg .btn.g{background:#08331a}
 .btn.g.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;background:#fff;color:#1f1f1f}.btn.g.gbtn:hover{background:#eee}
+.sp{max-width:420px;margin-left:auto}.spr{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #2a2a2a;font-size:14px}.spr:first-of-type{border-top:0}.spr b{text-align:right}
+.mn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ac);color:#08331a;font-weight:700}
+.cta{background:linear-gradient(180deg,#1b7a41,#0f4a28);text-align:center;padding:64px 24px}.cta h2{font-size:34px;letter-spacing:-.03em;color:#fff}.cta p{color:#d5e8dc;margin:10px 0 24px;font-size:17px}.cta .btn.wh{background:#fff;color:#0f4a28;border:0}
