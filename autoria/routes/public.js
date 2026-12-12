@@ -213,7 +213,7 @@ const legal = (k, field, ph) => router.get('/' + (k === 'terminos' ? 'terminos' 
 });
 legal('terminos', 'terms_text'); legal('privacidad', 'privacy_text');
 router.get('/robots.txt', (req, res) => res.type('text/plain').send(
-  `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /panel\nDisallow: /cuenta\nDisallow: /obras/\nDisallow: /registrar\nDisallow: /capturar\nDisallow: /pagar/\nDisallow: /pago/\nDisallow: /api/\nDisallow: /auth/\nDisallow: /webhooks/\nDisallow: /media/\n\nSitemap: ${res.locals.BASE_URL}/sitemap.xml\n`));
+  `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /panel\nDisallow: /cuenta\nDisallow: /obras/\nDisallow: /registrar\nDisallow: /capturar\nDisallow: /pagar/\nDisallow: /pago/\nDisallow: /api/\nDisallow: /auth/\nDisallow: /webhooks/\n\nSitemap: ${res.locals.BASE_URL}/sitemap.xml\n`));
 // Páginas públicas que sí deben aparecer en Google (los certificados individuales /v/... no: son de cada autor)
 const lastmod = () => { const fs = require('fs'), path = require('path'); let m = 0;
   for (const d of ['../views', '../lib']) { const dir = path.join(__dirname, d); for (const f of fs.readdirSync(dir)) { try { const t = fs.statSync(path.join(dir, f)).mtimeMs; if (t > m) m = t; } catch { /* ignorar */ } } }
