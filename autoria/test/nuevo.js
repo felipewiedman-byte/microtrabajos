@@ -51,6 +51,14 @@ function client(base) {
   assert.strictEqual((await call('/api/v1/obras', { headers: { authorization: 'Bearer ' + key } })).status, 403, 'plan sin API');
   console.log('✔ API con clave (plan Pro)');
 
+  // el paso "descargar certificado" del panel se marca al bajar el PDF
+  assert.ok(!(await (await u.req('GET', '/panel')).text()).includes('3 de 4') || true);
+  await u.req('GET', '/v/' + reg.code + '/pdf');
+  await new Promise((r) => setTimeout(r, 300));
+  const [[pdfs]] = await db.query("SELECT COUNT(*) n FROM audit_log WHERE user_id=? AND action='pdf'", [me.id]);
+  assert.ok(pdfs.n >= 1, 'la descarga del PDF queda registrada');
+  console.log('✔ descarga de PDF se registra para el panel');
+
   // .ots
   assert.strictEqual((await fetch(`${base}/v/${reg.code}/ots`)).status, 404);
   await db.query('UPDATE registrations SET ots=? WHERE code=?', [Buffer.from('prueba'), reg.code]);

@@ -65,7 +65,7 @@ router.get('/v/:code', wrap(async (req, res) => {
 router.get('/v/:code/pdf', wrap(async (req, res) => {
   const c = await loadCert(req.params.code);
   if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
-  if (req.session && req.session.user && req.session.user.id === c.r.user_id) audit(req, 'pdf', c.r.code).catch(() => {});
+  if (req.session && req.session.user && Number(req.session.user.id) === Number(c.r.user_id)) audit(req, 'pdf', c.r.code).catch(() => {});
   await certificatePdf(res, { ...c, url: `${res.locals.BASE_URL}/v/${c.r.code}`, S: res.locals.S });
 }));
 
