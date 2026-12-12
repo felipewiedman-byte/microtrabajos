@@ -1,0 +1,1 @@
+{ "name": "request", "version": "2.88.2", "private": true, "description": "Marcador vacío: evita instalar 'request' (descontinuado, con avisos de seguridad sin parche). opentimestamps usa vendor/request-promise.", "main": "index.js" }

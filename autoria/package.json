@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "migrate": "node scripts/migrate.js",
-    "test": "node test/chain.js && node test/e2e.js && node test/nuevo.js && node test/pagos.js"
+    "test": "node test/chain.js && node test/e2e.js && node test/nuevo.js && node test/pagos.js && node test/ots.js"
   },
   "engines": {
     "node": ">=22.13"
@@ -30,6 +30,14 @@
     "nodemailer": "^10.6.6",
     "opentimestamps": "^0.4.9",
     "pdfkit": "^0.21.0",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "request": "file:vendor/request",
+    "request-promise": "file:vendor/request-promise"
+  },
+  "overrides": {
+    "request-promise": "$request-promise",
+    "request": "$request",
+    "bn.js": "^4.12.3",
+    "elliptic": "^6.6.1"
   }
 }

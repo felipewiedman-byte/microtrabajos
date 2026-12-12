@@ -1,0 +1,1 @@
+{ "name": "request-promise", "version": "4.2.2", "private": true, "description": "Reemplazo mínimo de request-promise sobre fetch (el paquete original depende de 'request', descontinuado y con avisos de seguridad sin parche)", "main": "index.js" }
