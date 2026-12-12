@@ -5,7 +5,7 @@ const db = require('../lib/db');
 const { planFor, usage } = require('../lib/plans');
 const { createRegistration } = require('../lib/register');
 const { TYPES } = require('../lib/labels');
-const { wrap } = require('../lib/util');
+const { wrap, evCtx } = require('../lib/util');
 const router = express.Router();
 
 const hits = new Map(); // límite simple: 60 peticiones por minuto y clave
@@ -31,9 +31,10 @@ router.post('/api/v1/registrar', wrap(async (req, res) => {
   const b = req.body || {}; const hash = String(b.file_hash || '').toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(hash)) return res.status(400).json({ error: 'file_hash debe ser un SHA-256 en hexadecimal (64 caracteres)' });
   if (!String(b.title || '').trim()) return res.status(400).json({ error: 'Falta title' });
+  if (b.declara !== true) return res.status(400).json({ error: 'Falta "declara": true. Debes declarar que eres el autor o cuentas con autorización para registrar la obra.' });
   const use = await usage(req.apiUser);
   if (req.apiPlan.registros_mes !== null && use.registrosMes >= req.apiPlan.registros_mes) return res.status(402).json({ error: 'Límite mensual de registros alcanzado' });
-  const { code, workId } = await createRegistration({ uid: req.apiUser, fileHash: hash, ctx: { ip: req.ip, ua: req.get('user-agent') },
+  const { code, workId } = await createRegistration({ uid: req.apiUser, fileHash: hash, ctx: evCtx(req, true),
     file: { filename: b.filename, mime: b.mime, size: b.size },
     work: { title: b.title, type: TYPES[b.type] ? b.type : 'otro', description: b.description, tags: b.tags, aiUse: b.ai_use, aiNote: b.ai_note } });
   const base = res.locals.BASE_URL;

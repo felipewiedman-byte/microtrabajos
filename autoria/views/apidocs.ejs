@@ -1,11 +1,111 @@
-<%- include('_head') %><div class="wrap" style="max-width:820px"><h1>API de registro</h1><p class="mut" style="margin:8px 0 22px">Registra la huella de tus archivos desde tu propio sistema. El archivo nunca viaja: tú calculas el SHA-256 y nos envías solo la huella. Disponible desde el plan Pro.</p>
-<div class="card"><h2>1. Crea una clave</h2><p class="mut sm" style="margin-top:6px">En <a class="tlink" href="/cuenta#api">Mi cuenta → Acceso por API</a>. Envíala siempre como <code>Authorization: Bearer ak_…</code>. Límite: 60 peticiones por minuto.</p></div>
-<div class="card"><h2>2. Registra una obra</h2><pre class="mono" style="color:#e6e6e6;white-space:pre-wrap;margin-top:10px">curl -X POST <%= BASE_URL %>/api/v1/registrar \
-  -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
-  -d '{"title":"Mi manuscrito","type":"libro","file_hash":"&lt;sha256 de 64 caracteres&gt;","filename":"manuscrito.pdf","ai_use":"ninguno"}'
+<%- include('_head') %><div class="wrap" style="max-width:860px">
+<h1>API de registro</h1>
+<p class="mut" style="margin:8px 0 22px">Registra la huella de tus archivos desde tu propio sistema: una tienda, un editor, un script de respaldo. <b>El archivo nunca viaja</b>: tú calculas el SHA-256 y nos envías solo la huella. Disponible desde el plan Pro.</p>
 
-# Respuesta 201
-{"code":"A1B2C3D4E5F60718","certificado":"<%= BASE_URL %>/v/…","pdf":"<%= BASE_URL %>/v/…/pdf","prueba_ots":"<%= BASE_URL %>/v/…/ots"}</pre>
-<p class="mut sm" style="margin-top:10px">Campos opcionales: <code>description</code>, <code>tags</code>, <code>mime</code>, <code>size</code>, <code>ai_use</code> (<code>ninguno</code>, <code>asistido</code>, <code>generado</code>), <code>ai_note</code>. Tipos: <%= Object.keys(TYPES).join(', ') %>.</p></div>
-<div class="card"><h2>3. Lista tus obras</h2><pre class="mono" style="color:#e6e6e6;margin-top:10px">curl -H "Authorization: Bearer $API_KEY" <%= BASE_URL %>/api/v1/obras</pre></div>
-<div class="card"><h2>Verificar (público, sin clave)</h2><pre class="mono" style="color:#e6e6e6;margin-top:10px">curl <%= BASE_URL %>/api/verificar/&lt;sha256&gt;</pre></div></div><%- include('_foot') %>
+<div class="card"><h2>Antes de empezar</h2>
+<ul class="sm" style="margin:10px 0 0 18px;line-height:1.9">
+<li><b>Dirección base:</b> <code><%= BASE_URL %>/api/v1</code></li>
+<li><b>Autenticación:</b> clave de API en la cabecera <code>Authorization: Bearer ak_…</code>. Créala en <a class="tlink" href="/cuenta#api">Mi cuenta → Acceso por API</a>. Se muestra una sola vez; guárdala en una variable de entorno, nunca en el código ni en el navegador.</li>
+<li><b>Formato:</b> JSON en ambos sentidos (<code>Content-Type: application/json</code>).</li>
+<li><b>Límites:</b> 60 peticiones por minuto por clave, y los registros mensuales de tu plan.</li>
+<li><b>Responsabilidad:</b> cada registro exige <code>"declara": true</code>: con eso declaras ser el autor o contar con autorización para registrar la obra, igual que la casilla de la web. Quedan guardados la versión de la declaración, la IP y el agente de usuario de la petición.</li>
+</ul></div>
+
+<div class="card"><h2>1. Calcula la huella</h2>
+<p class="mut sm" style="margin-top:6px">Es el SHA-256 del archivo, en hexadecimal minúscula (64 caracteres). El mismo archivo siempre da la misma huella; cambiar un solo byte la cambia por completo.</p>
+<div class="tabs" data-g="h"><a class="on" data-t="curl" href="#">Terminal</a><a data-t="node" href="#">Node.js</a><a data-t="py" href="#">Python</a></div>
+<pre class="mono code" data-g="h" data-t="curl" style="color:#e6e6e6;white-space:pre-wrap">sha256sum manuscrito.pdf        # Linux
+shasum -a 256 manuscrito.pdf    # macOS
+Get-FileHash manuscrito.pdf     # Windows (PowerShell)</pre>
+<pre class="mono code" data-g="h" data-t="node" style="color:#e6e6e6;white-space:pre-wrap;display:none">import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+
+export const sha256 = (ruta) => new Promise((ok, fallo) => {
+  const h = createHash('sha256');
+  createReadStream(ruta).on('data', (d) => h.update(d)).on('end', () => ok(h.digest('hex'))).on('error', fallo);
+});</pre>
+<pre class="mono code" data-g="h" data-t="py" style="color:#e6e6e6;white-space:pre-wrap;display:none">import hashlib
+
+def sha256(ruta):
+    h = hashlib.sha256()
+    with open(ruta, "rb") as f:
+        for bloque in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloque)
+    return h.hexdigest()</pre></div>
+
+<div class="card"><h2>2. Registra la obra</h2>
+<p class="mut sm" style="margin-top:6px"><code>POST /api/v1/registrar</code></p>
+<div class="tabs" data-g="r"><a class="on" data-t="curl" href="#">curl</a><a data-t="node" href="#">Node.js</a><a data-t="py" href="#">Python</a></div>
+<pre class="mono code" data-g="r" data-t="curl" style="color:#e6e6e6;white-space:pre-wrap">curl -X POST <%= BASE_URL %>/api/v1/registrar \
+  -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+  -d '{"title":"Mi manuscrito","type":"libro","file_hash":"&lt;sha256 de 64 caracteres&gt;","filename":"manuscrito.pdf","ai_use":"ninguno","declara":true}'</pre>
+<pre class="mono code" data-g="r" data-t="node" style="color:#e6e6e6;white-space:pre-wrap;display:none">const r = await fetch('<%= BASE_URL %>/api/v1/registrar', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${process.env.API_KEY}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ title: 'Mi manuscrito', type: 'libro', file_hash: await sha256('manuscrito.pdf'), filename: 'manuscrito.pdf', ai_use: 'ninguno', declara: true }),
+});
+const datos = await r.json();
+if (!r.ok) throw new Error(datos.error);
+console.log(datos.certificado);</pre>
+<pre class="mono code" data-g="r" data-t="py" style="color:#e6e6e6;white-space:pre-wrap;display:none">import os, requests
+
+r = requests.post("<%= BASE_URL %>/api/v1/registrar",
+    headers={"Authorization": "Bearer " + os.environ["API_KEY"]},
+    json={"title": "Mi manuscrito", "type": "libro", "file_hash": sha256("manuscrito.pdf"),
+          "filename": "manuscrito.pdf", "ai_use": "ninguno", "declara": True})
+datos = r.json()
+r.raise_for_status()
+print(datos["certificado"])</pre>
+<h3 style="margin:18px 0 6px;font-size:15px">Campos</h3>
+<table class="ut" style="width:100%;font-size:13px"><tr><td><code>title</code></td><td>Obligatorio. Nombre de la obra.</td></tr>
+<tr><td><code>file_hash</code></td><td>Obligatorio. SHA-256 en hexadecimal (64 caracteres).</td></tr>
+<tr><td><code>declara</code></td><td>Obligatorio, debe ser <code>true</code>. Declaración de autoría o autorización.</td></tr>
+<tr><td><code>type</code></td><td>Tipo de obra: <%= Object.keys(TYPES).join(', ') %>. Si no coincide, se usa <code>otro</code>.</td></tr>
+<tr><td><code>filename</code>, <code>mime</code>, <code>size</code></td><td>Opcionales. Datos del archivo, para que aparezcan en el certificado.</td></tr>
+<tr><td><code>description</code>, <code>tags</code></td><td>Opcionales. Descripción y etiquetas.</td></tr>
+<tr><td><code>ai_use</code></td><td><code>ninguno</code>, <code>asistido</code> o <code>generado</code>: declara si se usó inteligencia artificial. <code>ai_note</code> permite explicarlo.</td></tr></table>
+<h3 style="margin:18px 0 6px;font-size:15px">Respuesta <code>201</code></h3>
+<pre class="mono code" style="color:#e6e6e6;white-space:pre-wrap">{
+  "code": "A1B2C3D4E5F60718",
+  "work_id": 42,
+  "file_hash": "9f86d081…",
+  "certificado": "<%= BASE_URL %>/v/A1B2C3D4E5F60718",
+  "pdf": "<%= BASE_URL %>/v/A1B2C3D4E5F60718/pdf",
+  "prueba_ots": "<%= BASE_URL %>/v/A1B2C3D4E5F60718/ots"
+}</pre>
+<p class="mut sm" style="margin-top:10px">El registro entra al libro encadenado al instante. El sello de tiempo de una autoridad externa (RFC 3161), la firma digital del servicio y el anclaje en Bitcoin se completan solos en los minutos y horas siguientes: abre <code>certificado</code> más tarde para verlos.</p></div>
+
+<div class="card"><h2>3. Lista tus obras</h2>
+<p class="mut sm" style="margin-top:6px"><code>GET /api/v1/obras</code> devuelve tus últimas 200 obras con su último registro.</p>
+<pre class="mono code" style="color:#e6e6e6;white-space:pre-wrap;margin-top:10px">curl -H "Authorization: Bearer $API_KEY" <%= BASE_URL %>/api/v1/obras
+
+{"obras":[{"id":42,"title":"Mi manuscrito","type":"libro","code":"A1B2C3D4E5F60718",
+  "file_hash":"9f86d081…","registered_at":"2026-12-12T09:24:16.000Z","anchor_status":"pendiente"}]}</pre>
+<p class="mut sm" style="margin-top:10px"><code>anchor_status</code> es <code>pendiente</code> mientras Bitcoin confirma el anclaje, y <code>anclado</code> cuando ya quedó.</p></div>
+
+<div class="card"><h2>Verificar una huella (público, sin clave)</h2>
+<p class="mut sm" style="margin-top:6px">Cualquiera puede comprobar si una huella está registrada y desde cuándo. Sirve para que un tercero valide un archivo sin crear cuenta.</p>
+<pre class="mono code" style="color:#e6e6e6;white-space:pre-wrap;margin-top:10px">curl <%= BASE_URL %>/api/verificar/&lt;sha256&gt;
+
+{"hash":"9f86d081…","registrado":true,"registros":[{"code":"A1B2C3D4E5F60718","registered_at":"2026-12-12T09:24:16.000Z","anchor_status":"anclado"}]}</pre></div>
+
+<div class="card"><h2>Errores</h2>
+<p class="mut sm" style="margin-top:6px">Siempre un JSON con el mensaje: <code>{"error":"…"}</code>.</p>
+<table class="ut" style="width:100%;font-size:13px;margin-top:8px">
+<tr><td><code>400</code></td><td>Falta <code>title</code>, falta <code>"declara": true</code>, o <code>file_hash</code> no es un SHA-256 de 64 caracteres.</td></tr>
+<tr><td><code>401</code></td><td>Falta la clave, es inválida o está revocada.</td></tr>
+<tr><td><code>402</code></td><td>Alcanzaste el límite mensual de registros de tu plan.</td></tr>
+<tr><td><code>403</code></td><td>Tu plan no incluye API, o la cuenta está desactivada.</td></tr>
+<tr><td><code>404</code></td><td>Ruta no encontrada.</td></tr>
+<tr><td><code>429</code></td><td>Más de 60 peticiones en un minuto. Espera y reintenta.</td></tr></table></div>
+
+<div class="card"><h2>Buenas prácticas</h2>
+<ul class="sm" style="margin:8px 0 0 18px;line-height:1.9">
+<li>Guarda el <code>code</code> junto a tu archivo: es lo que identifica el registro.</li>
+<li>Conserva el archivo original sin cambios. Para probar tu registro hay que demostrar que su huella coincide.</li>
+<li>Si la clave se filtra, revócala en Mi cuenta y crea otra.</li>
+<li>Para probar sin costo, registra primero un archivo de prueba.</li></ul>
+<p class="mut sm" style="margin-top:12px">¿No tienes plan Pro? <a class="tlink" href="/planes">Mira los planes</a>.</p></div>
+</div>
+<script>document.querySelectorAll('.tabs[data-g]').forEach(function(t){t.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;e.preventDefault();var g=t.dataset.g;t.querySelectorAll('a').forEach(function(x){x.classList.toggle('on',x===a)});document.querySelectorAll('pre[data-g="'+g+'"]').forEach(function(p){p.style.display=p.dataset.t===a.dataset.t?'':'none'})})})</script>
+<%- include('_foot') %>
