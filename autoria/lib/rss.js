@@ -8,7 +8,7 @@ const { createRegistration } = require('./register');
 const { DECL_VER } = require('./util');
 const MAX_MB = Number(process.env.RSS_MAX_MB || 250);          // tope por archivo
 const PER_TICK = Number(process.env.RSS_PER_TICK || 6);        // archivos por pasada (cuida CPU y ancho de banda)
-const FEEDS_MAX = 5, ITEMS_MAX = 300;
+const FEEDS_MAX = 5, ITEMS_MAX = Number(process.env.RSS_ITEMS_MAX || 5000);   // archivos que se leen por feed
 const sha1 = (s) => crypto.createHash('sha1').update(String(s)).digest('hex');
 const txt = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
 const tag = (x, n) => { const m = x.match(new RegExp('<' + n + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + n + '>', 'i')); return m ? m[1] : ''; };
@@ -29,7 +29,7 @@ function parseFeed(xml) {
   return { title, items };
 }
 async function readFeed(url) {
-  const r = await net.fetchText(url, 3e6);
+  const r = await net.fetchText(url, 30e6);
   if (!/<(rss|feed)\b/i.test(r.text)) throw new Error('Esa dirección no es un feed RSS.');
   return parseFeed(r.text);
 }
