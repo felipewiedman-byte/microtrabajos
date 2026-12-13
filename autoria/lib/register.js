@@ -32,6 +32,8 @@ async function createRegistration({ uid, work, file, fileHash, ctx = {} }) {
       [code, workId, f.insertId, uid, fileHash, prev, chain.entryHash(prev, fileHash, uid, at), at, ctx.declVer || null, clean(ctx.ip, 45) || null, clean(ctx.ua, 255) || null, completa]);
     await conn.commit();
     require('./sign').signPending(1, code).catch(() => {});
+    // Huella acústica en segundo plano (solo si hay audio en el servidor: copia en la nube o archivo temporal del RSS)
+    if (file.stored || file.tmp) db.query('SELECT id FROM registrations WHERE code=?', [code]).then(([[rg]]) => rg && require('./acoustic').analyze({ registrationId: rg.id, workId, userId: uid, mime: file.mime, filename: file.filename, key: file.stored, file: file.tmp })).catch(() => {}).finally(() => { if (file.tmp) require('fs').unlink(file.tmp, () => {}); });
     return { workId, code };
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
 }

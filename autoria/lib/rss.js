@@ -67,8 +67,15 @@ async function addFeed(userId, { url, type, role, ctx }) {
 }
 // Descarga un archivo del feed calculando su huella al vuelo (no se guarda nada en disco)
 async function hashMedia(url) {
-  const h = crypto.createHash('sha256'); const r = await net.fetchStream(url, { maxBytes: MAX_MB * 1048576, timeoutMs: 10 * 60e3, onData: (c) => h.update(c) });
-  return { hash: h.digest('hex'), size: r.bytes, mime: r.type };
+  const h = crypto.createHash('sha256');
+  // Si fpcalc está instalado, el mismo archivo se deja un momento en disco para sacarle la huella acústica; luego se borra
+  const tmp = (await require('./acoustic').available()) ? require('path').join(require('os').tmpdir(), 'rss-' + crypto.randomBytes(8).toString('hex')) : null;
+  const w = tmp ? require('fs').createWriteStream(tmp) : null;
+  try {
+    const r = await net.fetchStream(url, { maxBytes: MAX_MB * 1048576, timeoutMs: 10 * 60e3, onData: (c) => { h.update(c); if (w) w.write(c); } });
+    if (w) await new Promise((ok) => w.end(ok));
+    return { hash: h.digest('hex'), size: r.bytes, mime: r.type, tmp };
+  } catch (e) { if (w) w.destroy(); if (tmp) require('fs').unlink(tmp, () => {}); throw e; }
 }
 const fileName = (it, mime) => { let n = ''; try { n = decodeURIComponent(new URL(it.media_url).pathname.split('/').pop() || ''); } catch { /* sin nombre */ } if (!/\.[a-z0-9]{2,4}$/i.test(n)) n = (it.title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 80) || 'obra') + (/mpeg|mp3/.test(mime) ? '.mp3' : /mp4|m4a|aac/.test(mime) ? '.m4a' : /ogg/.test(mime) ? '.ogg' : /wav/.test(mime) ? '.wav' : ''); return n.slice(0, 255); };
 
@@ -76,16 +83,18 @@ const fileName = (it, mime) => { let n = ''; try { n = decodeURIComponent(new UR
 async function processItem(feed, it, plan) {
   const [[u]] = await db.query("SELECT COUNT(*) n FROM registrations WHERE user_id=? AND registered_at >= DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01')", [feed.user_id]);
   if (plan.registros_mes !== null && u.n >= plan.registros_mes) return 'cupo';
+  let f;
   try {
-    const f = await hashMedia(it.media_url);
+    f = await hashMedia(it.media_url);
     const [[dup]] = await db.query('SELECT 1 x FROM registrations WHERE user_id=? AND file_hash=? LIMIT 1', [feed.user_id, f.hash]);
-    if (dup) { await db.query("UPDATE rss_items SET status='omitido', detail='Ese archivo ya estaba registrado' WHERE id=?", [it.id]); return 'omitido'; }
+    if (dup) { if (f.tmp) require('fs').unlink(f.tmp, () => {}); await db.query("UPDATE rss_items SET status='omitido', detail='Ese archivo ya estaba registrado' WHERE id=?", [it.id]); return 'omitido'; }
     const { workId } = await createRegistration({ uid: feed.user_id, fileHash: f.hash, ctx: { ip: feed.decl_ip, ua: 'importacion-rss', declVer: feed.decl_ver },
-      file: { filename: fileName(it, f.mime), mime: f.mime, size: f.size, stored: null },
+      file: { filename: fileName(it, f.mime), mime: f.mime, size: f.size, stored: null, tmp: f.tmp },
       work: { title: it.title, type: feed.work_type, description: it.descr, authorRole: feed.author_role } });
     await db.query("UPDATE rss_items SET status='registrado', work_id=?, detail=NULL WHERE id=?", [workId, it.id]);
     return 'ok';
   } catch (e) {
+    if (f && f.tmp) require('fs').unlink(f.tmp, () => {});   // sin registro no queda nada en disco
     const tries = it.tries + 1;
     await db.query('UPDATE rss_items SET tries=?, status=?, detail=? WHERE id=?', [tries, tries >= 3 ? 'error' : 'pendiente', String(e.message).slice(0, 190), it.id]);
     return 'error';

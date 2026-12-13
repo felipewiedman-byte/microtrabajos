@@ -42,7 +42,7 @@ router.get('/panel', wrap(async (req, res) => {
     db.query('SELECT email_verified_at FROM users WHERE id=?', [uid]),
     planFor(uid), usage(uid), cols(uid)]);
   const steps = [['Crear tu cuenta', true, null], ['Registrar tu primera obra', tot.n > 0, '/registrar'], ['Descargar tu certificado PDF', pd.n > 0, lastReg ? '/v/' + lastReg.code + '/pdf' : null], ['Elegir un plan con copia de respaldo', plan.storage_mb > 0, '/planes']];
-  res.render('panel', { pg, paginas, filtradas: fc.n, por: POR, unverified: !!(uv && !uv.email_verified_at), steps, works, q, tipo: t, col: c, collections, plan, use, total: tot.n, none: none.n, title: 'Mis obras' });
+  res.render('panel', { coincPend: (await db.query("SELECT COUNT(*) n FROM audio_matches WHERE other_user_id=? AND owner_status='pendiente'", [uid]))[0][0].n, pg, paginas, filtradas: fc.n, por: POR, unverified: !!(uv && !uv.email_verified_at), steps, works, q, tipo: t, col: c, collections, plan, use, total: tot.n, none: none.n, title: 'Mis obras' });
 }));
 
 router.post('/colecciones', wrap(async (req, res) => {
@@ -137,6 +137,16 @@ router.post('/api/lote', wrap(async (req, res) => {
   res.json({ results });
 }));
 
+// ---------- Coincidencias de audio (el titular anterior decide si lo pueden contactar) ----------
+router.get('/coincidencias', wrap(async (req, res) => {
+  const lista = await require('../lib/coincidencias').forOwner(req.session.user.id);
+  const flash = req.session.flash; delete req.session.flash;
+  res.render('coincidencias', { lista, flash, title: 'Coincidencias de audio' });
+}));
+router.post('/coincidencias/:id/:accion(permitir|ignorar)', wrap(async (req, res) => {
+  await require('../lib/coincidencias').decide(Number(req.params.id), req.session.user.id, req.params.accion === 'permitir' ? 'permitido' : 'ignorado');
+  req.session.flash = req.params.accion === 'permitir' ? 'Listo. Le avisamos a la otra persona que puede contactarte.' : 'Listo. No compartiremos tus datos.'; res.redirect('/coincidencias');
+}));
 router.get('/obras/:id', wrap(async (req, res) => {
   const w = await ownWork(req); const uid = req.session.user.id;
   if (!w) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa obra no existe.' });
@@ -145,7 +155,7 @@ router.get('/obras/:id', wrap(async (req, res) => {
   const r = vers[vers.length - 1]; const planO = await planFor(uid); r.full = !!(r.completa || planO.evidencia);
   const [coauthors] = await db.query('SELECT * FROM coauthors WHERE work_id=? ORDER BY percent DESC', [w.id]);
   const [[lic]] = await db.query('SELECT * FROM licenses WHERE work_id=?', [w.id]);
-  res.render('obra', { w, r, vers, plan0: null, AI, coauthors, lic, collections: await cols(uid), plan: await planFor(uid), qrUrl: `${res.locals.BASE_URL}/v/${r.code}`, title: w.title });
+  res.render('obra', { coinc: await require('../lib/coincidencias').forWork(w.id, uid), w, r, vers, plan0: null, AI, coauthors, lic, collections: await cols(uid), plan: await planFor(uid), qrUrl: `${res.locals.BASE_URL}/v/${r.code}`, title: w.title });
 }));
 
 router.get('/obras/:id/version', wrap(async (req, res) => {

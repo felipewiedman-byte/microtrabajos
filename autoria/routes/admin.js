@@ -75,6 +75,13 @@ router.post('/usuarios/:id', wrap(async (req, res) => {
   await audit(req, 'admin_user', id); res.redirect('/admin/usuarios');
 }));
 
+router.get('/coincidencias', wrap(async (req, res) => {
+  const [rows] = await db.query(`SELECT m.id, m.similarity, m.seconds, m.owner_status, m.created_at, w.title nueva, u.email nueva_email, ow.title anterior, ou.email anterior_email, r.code nueva_code, r2.code anterior_code
+    FROM audio_matches m LEFT JOIN works w ON w.id=m.work_id LEFT JOIN works ow ON ow.id=m.other_work_id JOIN users u ON u.id=m.user_id JOIN users ou ON ou.id=m.other_user_id
+    LEFT JOIN audio_fp f ON f.id=m.fp_id LEFT JOIN registrations r ON r.id=f.registration_id LEFT JOIN audio_fp f2 ON f2.id=m.other_fp_id LEFT JOIN registrations r2 ON r2.id=f2.registration_id
+    ORDER BY m.id DESC LIMIT 300`);
+  res.render('admin/coincidencias', { rows, adm: 'coincidencias', title: 'Coincidencias de audio' });
+}));
 router.get('/planes', wrap(async (req, res) => {
   const [plans] = await db.query('SELECT * FROM plans ORDER BY sort');
   res.render('admin/planes', { plans, adm: 'planes', title: 'Planes y precios' });
