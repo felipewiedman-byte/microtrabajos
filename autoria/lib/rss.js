@@ -33,12 +33,14 @@ async function readFeed(url) {
   if (!/<(rss|feed)\b/i.test(r.text)) throw new Error('Esa dirección no es un feed RSS.');
   return parseFeed(r.text);
 }
-// Guarda los elementos nuevos como pendientes
+// Guarda los elementos nuevos como pendientes. En lotes de 200 por consulta: un feed de miles de canciones no hace miles de viajes a la base
 async function queueItems(feedId, items) {
   let nuevos = 0;
-  for (const it of items) {
-    const [r] = await db.query('INSERT IGNORE INTO rss_items (feed_id,guid_hash,title,media_url,descr) VALUES (?,?,?,?,?)', [feedId, sha1(it.guid), it.title, it.media.slice(0, 900), it.desc || null]);
+  for (let i = 0; i < items.length; i += 200) {
+    const lote = items.slice(i, i + 200);
+    const [r] = await db.query('INSERT IGNORE INTO rss_items (feed_id,guid_hash,title,media_url,descr) VALUES ?', [lote.map((it) => [feedId, sha1(it.guid), it.title, it.media.slice(0, 900), it.desc || null])]);
     nuevos += r.affectedRows;
+    await new Promise((ok) => setImmediate(ok));   // cede el turno: el sitio sigue respondiendo mientras se procesa
   }
   return nuevos;
 }
@@ -90,6 +92,14 @@ async function tick() {
     if (left <= 0) break;
     const plan = await planFor(feed.user_id);
     if (!plan.rss) { await db.query("UPDATE rss_feeds SET last_check=UTC_TIMESTAMP(), last_status='Tu plan actual no incluye RSS' WHERE id=?", [feed.id]); continue; }
+    // Con el cupo del mes lleno no se descarga ni se lee el feed otra vez: no hay nada que registrar hasta el día 1
+    if (plan.registros_mes !== null) {
+      const [[cu]] = await db.query("SELECT COUNT(*) n FROM registrations WHERE user_id=? AND registered_at >= DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01')", [feed.user_id]);
+      if (cu.n >= plan.registros_mes) {
+        const [[pq]] = await db.query("SELECT COUNT(*) n FROM rss_items WHERE feed_id=? AND status='pendiente'", [feed.id]);
+        await db.query('UPDATE rss_feeds SET last_check=UTC_TIMESTAMP(), last_status=? WHERE id=?', [`Pausado: llegaste al límite mensual de registros (${pq.n} pendientes)`, feed.id]); continue;
+      }
+    }
     try { const f = await readFeed(feed.url); await queueItems(feed.id, f.items); } catch (e) { await db.query('UPDATE rss_feeds SET last_check=UTC_TIMESTAMP(), last_status=? WHERE id=?', ['No se pudo leer: ' + String(e.message).slice(0, 150), feed.id]); continue; }
     let ok = 0, cupo = false;
     const [pend] = await db.query("SELECT * FROM rss_items WHERE feed_id=? AND status='pendiente' ORDER BY id LIMIT ?", [feed.id, left]);
