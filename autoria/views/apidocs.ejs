@@ -73,7 +73,7 @@ print(datos["certificado"])</pre>
   "pdf": "<%= BASE_URL %>/v/A1B2C3D4E5F60718/pdf",
   "prueba_ots": "<%= BASE_URL %>/v/A1B2C3D4E5F60718/ots"
 }</pre>
-<p class="mut sm" style="margin-top:10px">El registro entra al libro encadenado al instante. El sello de tiempo de una autoridad externa (RFC 3161), la firma digital del servicio y el anclaje en Bitcoin se completan solos en los minutos y horas siguientes: abre <code>certificado</code> más tarde para verlos.</p></div>
+<p class="mut sm" style="margin-top:10px">El registro entra al libro encadenado al instante. El sello de tiempo de una autoridad externa (RFC 3161), la firma digital del servicio y la confirmación en Bitcoin se completan solos en los minutos y horas siguientes: abre <code>certificado</code> más tarde para verlos.</p></div>
 
 <div class="card"><h2>3. Lista tus obras</h2>
 <p class="mut sm" style="margin-top:6px"><code>GET /api/v1/obras</code> devuelve tus últimas 200 obras con su último registro.</p>
@@ -81,7 +81,7 @@ print(datos["certificado"])</pre>
 
 {"obras":[{"id":42,"title":"Mi manuscrito","type":"libro","code":"A1B2C3D4E5F60718",
   "file_hash":"9f86d081…","registered_at":"2026-12-12T09:24:16.000Z","anchor_status":"pendiente"}]}</pre>
-<p class="mut sm" style="margin-top:10px"><code>anchor_status</code> es <code>pendiente</code> mientras Bitcoin confirma el anclaje, y <code>anclado</code> cuando ya quedó.</p></div>
+<p class="mut sm" style="margin-top:10px"><code>anchor_status</code> es <code>pendiente</code> mientras Bitcoin lo confirma, y <code>anclado</code> cuando ya quedó.</p></div>
 
 <div class="card"><h2>Verificar una huella (público, sin clave)</h2>
 <p class="mut sm" style="margin-top:6px">Cualquiera puede comprobar si una huella está registrada y desde cuándo. Sirve para que un tercero valide un archivo sin crear cuenta.</p>

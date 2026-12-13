@@ -53,4 +53,4 @@ const LICENSES = {
 module.exports = { TYPES, LICENSES, ui };
 
 module.exports.AI = { ninguno: 'Sin uso de IA', asistido: 'Creada con apoyo de IA', generado: 'Generada con IA' };
-module.exports.anchorText = (r) => r.anchor_status === 'anclado' ? 'Anclado en Bitcoin (OpenTimestamps)' + (r.anchor_ref ? ' · ' + r.anchor_ref.replace('Bitcoin · ', '') : '') : r.has_ots ? 'Sellado en calendarios OpenTimestamps · confirmando en Bitcoin' : 'En cola de sellado externo';
+module.exports.anchorText = (r) => r.anchor_status === 'anclado' ? 'Registrado en Bitcoin (OpenTimestamps)' + (r.anchor_ref ? ' · ' + r.anchor_ref.replace('Bitcoin · ', '') : '') : r.has_ots ? 'Sellado en calendarios OpenTimestamps · confirmando en Bitcoin' : 'En cola de sellado externo';
