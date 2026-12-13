@@ -13,7 +13,7 @@ function client(base) { let cookie = ''; const req = async (m, p, b, h = {}) => 
   const A = await mk('adm', 'gratis'), N = await mk('nor', 'gratis');
   await db.query('UPDATE users SET is_admin=1 WHERE id=?', [A.u.id]); dropUserState(A.u.id);
   const mes = '2031-03';
-  await db.query("DELETE FROM finanzas_mes WHERE mes=?", [mes]);
+  await db.query("DELETE FROM finanzas_mes WHERE mes=?", [mes]); await db.query("DELETE FROM payments WHERE paid_at>='2031-03-01' AND paid_at<'2031-04-01'");
   await db.query("INSERT INTO payments (user_id,plan_id,provider,provider_ref,status,amount,currency,paid_at) VALUES (?,?,?,?,?,?,?,?),(?,?,?,?,?,?,?,?),(?,?,?,?,?,?,?,?)", [
     N.u.id, 'creador', 'mercadopago', 'fin1' + Date.now(), 'aprobado', 100000, 'COP', mes + '-10 12:00:00',
     N.u.id, 'pro', 'paypal', 'fin2' + Date.now(), 'aprobado', 10, 'USD', mes + '-11 12:00:00',
