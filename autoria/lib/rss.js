@@ -6,6 +6,9 @@ const net = require('./safenet');
 const { planFor } = require('./plans');
 const { createRegistration } = require('./register');
 const { DECL_VER } = require('./util');
+const settings = require('./settings');
+const mail = require('./mail');
+const AVISO_MIN = Number(process.env.RSS_AVISO_MIN || 20);   // importaciones de al menos tantos archivos avisan por correo al terminar
 const MAX_MB = Number(process.env.RSS_MAX_MB || 250);          // tope por archivo
 const PER_TICK = Number(process.env.RSS_PER_TICK || 6);        // archivos por pasada (cuida CPU y ancho de banda)
 const FEEDS_MAX = 5, ITEMS_MAX = Number(process.env.RSS_ITEMS_MAX || 5000);   // archivos que se leen por feed
@@ -88,6 +91,19 @@ async function processItem(feed, it, plan) {
     return 'error';
   }
 }
+// Importaciones grandes: al empezar con muchos pendientes se marca el feed; cuando llega a cero se avisa una sola vez por correo
+async function avisoFinal(feed, pendientes, cupo) {
+  if (pendientes >= AVISO_MIN && !feed.avisar) { await db.query('UPDATE rss_feeds SET avisar=1 WHERE id=?', [feed.id]); return; }
+  if (pendientes > 0 || cupo || !feed.avisar) return;
+  const [[x]] = await db.query("SELECT u.email, u.name, (SELECT COUNT(*) FROM rss_items i WHERE i.feed_id=?  AND i.status='registrado') ok, (SELECT COUNT(*) FROM rss_items i WHERE i.feed_id=? AND i.status='error') err FROM users u WHERE u.id=?", [feed.id, feed.id, feed.user_id]);
+  await db.query('UPDATE rss_feeds SET avisar=0 WHERE id=?', [feed.id]);   // se desmarca aunque el correo no salga: no se reintenta
+  if (!x) return;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const base = (process.env.BASE_URL || '').replace(/\/$/, '');
+  await mail.send(settings.pub(await settings.all()), x.email, 'Terminamos de registrar tu catálogo', 'Importación terminada',
+    `<p>Hola ${esc(String(x.name).split(' ')[0])}, terminamos de registrar los archivos de tu feed${feed.title ? ' <b>' + esc(feed.title) + '</b>' : ''}: <b>${x.ok}</b> obras registradas${x.err ? ` y ${x.err} con error (puedes volver a agregarlas)` : ''}.</p><p>Desde ahora, cada archivo nuevo que publiques ahí se registrará solo.</p>`,
+    ['Ver mis obras', base + '/panel']).catch(() => false);
+}
 // Una pasada: refresca los feeds que toca y procesa pendientes (máximo PER_TICK archivos en total)
 async function tick() {
   let left = PER_TICK;
@@ -110,6 +126,7 @@ async function tick() {
     const [pend] = await db.query("SELECT * FROM rss_items WHERE feed_id=? AND status='pendiente' ORDER BY id LIMIT ?", [feed.id, left]);
     for (const it of pend) { const r = await processItem(feed, it, plan); if (r === 'cupo') { cupo = true; break; } left--; if (r === 'ok') ok++; }
     const [[p]] = await db.query("SELECT COUNT(*) n FROM rss_items WHERE feed_id=? AND status='pendiente'", [feed.id]);
+    await avisoFinal(feed, p.n, cupo);
     await db.query('UPDATE rss_feeds SET last_check=UTC_TIMESTAMP(), last_status=? WHERE id=?', [cupo ? `Pausado: llegaste al límite mensual de registros (${p.n} pendientes)` : p.n ? `${ok} registrados, ${p.n} pendientes` : ok ? `${ok} registrados` : 'Al día', feed.id]);
   }
 }
