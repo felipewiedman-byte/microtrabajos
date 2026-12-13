@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const db = require('./db');
 
-const SECRET = new Set(['mp_access_token', 'mp_webhook_secret', 'paypal_secret', 'google_client_secret', 'sign_key', 'smtp_pass']);
+const SECRET = new Set(['mp_access_token', 'mp_test_access_token', 'mp_webhook_secret', 'paypal_secret', 'google_client_secret', 'sign_key', 'smtp_pass']);
 const DEFAULTS = {
   site_name: 'Autoría', tagline: 'Obras · Archivos · Evidencias digitales', accent: '#1db954', logo: '', favicon: '', cert_logo: '', cert_bg: '', support_email: '', legal_name: '', legal_id: '', legal_address: '',
   hero_title: 'Tu obra tiene dueño. Ahora también tiene prueba.',
@@ -14,7 +14,7 @@ const DEFAULTS = {
   seo_title: 'Autoría · Registra tu obra y demuestra tu autoría', seo_description: 'Registra música, letras, libros, logos y diseños con sello de fecha verificable y certificado en PDF.',
   google_verification: '',
   seo_keywords: 'registro de obras, derechos de autor, prueba de autoría, sello de fecha', seo_image: '',
-  mp_enabled: '0', mp_public_key: '', mp_access_token: '', mp_webhook_secret: '',
+  mp_enabled: '0', mp_mode: 'real', mp_test_public_key: '', mp_test_access_token: '', mp_public_key: '', mp_access_token: '', mp_webhook_secret: '',
   smtp_host: '', smtp_port: '587', smtp_user: '', smtp_pass: '', mail_from: '',
   google_enabled: '0', google_client_id: '', google_client_secret: '',
   sign_key: '', sign_pub: '',
@@ -42,6 +42,12 @@ async function all() {
   for (const r of rows) o[r.k] = r.is_secret ? dec(r.v) : (r.v ?? '');
   cache = o; at = Date.now(); return o;
 }
+// Ajustes para cobrar: en modo "prueba" Mercado Pago usa las claves de prueba (las reales quedan guardadas intactas).
+// Solo lo usan los pagos; la pantalla de Ajustes sigue leyendo los valores sin mezclar, para no pisar las claves reales al guardar.
+async function forPay() {
+  const S = await all(); if (S.mp_mode !== 'prueba') return S;
+  return { ...S, mp_access_token: S.mp_test_access_token, mp_public_key: S.mp_test_public_key };
+}
 async function set(k, v) {
   if (!(k in DEFAULTS)) return;
   const sec = SECRET.has(k) ? 1 : 0;
@@ -52,4 +58,4 @@ async function set(k, v) {
 const pub = (s) => Object.fromEntries(Object.entries(s).filter(([k]) => !/^(mp_|paypal_|sign_|smtp_)/.test(k) || k.endsWith('_enabled')));
 const mediaUrl = (v) => (!v ? '' : v.startsWith('media:') ? '/media/' + v.slice(6) : v);
 
-module.exports = { all, set, pub, mediaUrl, DEFAULTS, SECRET };
+module.exports = { forPay, all, set, pub, mediaUrl, DEFAULTS, SECRET };

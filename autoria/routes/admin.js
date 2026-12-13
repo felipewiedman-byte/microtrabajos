@@ -18,7 +18,7 @@ const FIELDS = {
   textos: [['hero_title', 'Título de la portada', 'text'], ['hero_subtitle', 'Subtítulo de la portada', 'textarea'], ['hero_cta', 'Texto del botón principal', 'text'],
     ['footer_text', 'Pie de página', 'textarea'], ['legal_notice', 'Aviso legal del certificado', 'textarea'], ['terms_text', 'Términos de uso', 'textarea'], ['privacy_text', 'Política de privacidad', 'textarea']],
   seo: [['seo_title', 'Título SEO (≈60 caracteres)', 'text'], ['seo_description', 'Descripción SEO (≈155 caracteres)', 'textarea'], ['seo_keywords', 'Palabras clave (separadas por coma)', 'text'], ['seo_image', 'Imagen al compartir (1200×630)', 'image'], ['google_verification', 'Google Search Console: pega aquí la etiqueta completa o solo el código de verificación', 'text']],
-  pagos: [['mp_enabled', 'Activar Mercado Pago', 'bool'], ['mp_public_key', 'Mercado Pago · Public Key', 'text'], ['mp_access_token', 'Mercado Pago · Access Token', 'secret'], ['mp_webhook_secret', 'Mercado Pago · Clave secreta de Webhooks (opcional)', 'secret'],
+  pagos: [['mp_enabled', 'Activar Mercado Pago', 'bool'], ['mp_mode', 'Mercado Pago · Modo', 'mpmode'], ['mp_public_key', 'Mercado Pago · Public Key (real)', 'text'], ['mp_access_token', 'Mercado Pago · Access Token (real)', 'secret'], ['mp_test_public_key', 'Mercado Pago · Public Key de prueba', 'text'], ['mp_test_access_token', 'Mercado Pago · Access Token de prueba', 'secret'], ['mp_webhook_secret', 'Mercado Pago · Clave secreta de Webhooks (opcional)', 'secret'],
     ['paypal_enabled', 'Activar PayPal', 'bool'], ['paypal_mode', 'PayPal · Modo', 'mode'], ['paypal_client_id', 'PayPal · Client ID', 'text'], ['paypal_secret', 'PayPal · Secret', 'secret']],
   correo: [['smtp_host', 'Servidor SMTP', 'text', 'Brevo: smtp-relay.brevo.com'], ['smtp_port', 'Puerto', 'text', '587'], ['smtp_user', 'Usuario (login SMTP)', 'text', 'El "Login" que muestra Brevo, no la clave'], ['smtp_pass', 'Clave SMTP', 'secret'], ['mail_from', 'Remitente', 'text', 'Ejemplo: Autoría <no-responder@wiedmanrecords.com>']],
   google: [['google_enabled', 'Activar acceso con Google', 'bool'], ['google_client_id', 'Google · ID de cliente', 'text'], ['google_client_secret', 'Google · Secreto de cliente', 'secret']],
@@ -115,6 +115,7 @@ router.post('/ajustes/:sec', wrap(async (req, res) => {
     else if (type === 'secret') { if (!v) continue; v = String(v).trim(); }
     else if (v === undefined) continue;
     else if (type === 'color') v = /^#[0-9a-fA-F]{6}$/.test(v) ? v : '#4f46e5';
+    else if (type === 'mpmode') v = v === 'prueba' ? 'prueba' : 'real';
     else if (type === 'mode') v = v === 'live' ? 'live' : 'sandbox';
     else if (type === 'image') v = /^(media:[0-9a-f]{32}\.(png|jpe?g|webp|gif|ico)|https?:\/\/\S+|)$/.test(String(v).trim()) ? String(v).trim() : '';
     else v = String(v).slice(0, k.endsWith('_text') ? 20000 : 600);

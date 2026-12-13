@@ -50,7 +50,7 @@ function mpSignature(secret, req) {
 
 // Mercado Pago: nunca se confía en lo que llega del navegador ni en el cuerpo del aviso; se consulta el pago
 async function mpCheck(mpPaymentId) {
-  const S = await settings.all(); if (!S.mp_access_token) return false;
+  const S = await settings.forPay(); if (!S.mp_access_token) return false;
   const d = await pay.mpPayment(S, mpPaymentId); if (!d) return false;
   const m = /^AUT-(\d+)$/.exec(String(d.external_reference || ''));
   if (!m) return false;   // pago de otro sitio que usa la misma cuenta de Mercado Pago: se ignora
@@ -81,7 +81,7 @@ let busy = false;
 async function reconcile(log = console) {
   if (busy) return 0; busy = true; let n = 0;
   try {
-    const S = await settings.all();
+    const S = await settings.forPay();
     const [pend] = await db.query("SELECT * FROM payments WHERE status='pendiente' AND created_at < (UTC_TIMESTAMP() - INTERVAL 2 MINUTE) AND created_at > (UTC_TIMESTAMP() - INTERVAL 3 DAY) ORDER BY id LIMIT 50");
     for (const p of pend) {
       try {

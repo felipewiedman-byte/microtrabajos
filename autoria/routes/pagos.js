@@ -15,7 +15,7 @@ const loadPlan = async (id) => (await db.query('SELECT * FROM plans WHERE id=? A
 const fail = (res, m) => res.status(400).render('msg', { title: 'No se pudo iniciar el pago', text: m });
 
 router.post('/pagar/:plan/mercadopago', need, wrap(async (req, res) => {
-  const S = await settings.all(); const plan = await loadPlan(req.params.plan);
+  const S = await settings.forPay(); const plan = await loadPlan(req.params.plan);
   if (!plan || S.mp_enabled !== '1' || !S.mp_access_token) return fail(res, 'Mercado Pago no está disponible por ahora.');
   const cb = await canBuy(req.session.user.id, plan);
   if (!cb.ok) return fail(res, `Tu plan ${cb.plan.name} sigue vigente hasta el ${fmtDate(cb.until)}. Podrás elegir este plan cuando termine, o mejorar a uno superior cuando quieras.`);
@@ -27,7 +27,7 @@ router.post('/pagar/:plan/mercadopago', need, wrap(async (req, res) => {
 }));
 
 router.post('/pagar/:plan/paypal', need, wrap(async (req, res) => {
-  const S = await settings.all(); const plan = await loadPlan(req.params.plan);
+  const S = await settings.forPay(); const plan = await loadPlan(req.params.plan);
   if (!plan || S.paypal_enabled !== '1' || !S.paypal_client_id || !S.paypal_secret || !(Number(plan.price_usd) > 0)) return fail(res, 'PayPal no está disponible para este plan.');
   const cb = await canBuy(req.session.user.id, plan);
   if (!cb.ok) return fail(res, `Tu plan ${cb.plan.name} sigue vigente hasta el ${fmtDate(cb.until)}. Podrás elegir este plan cuando termine, o mejorar a uno superior cuando quieras.`);
@@ -41,7 +41,7 @@ router.post('/pagar/:plan/paypal', need, wrap(async (req, res) => {
 
 // PayPal vuelve aquí con ?token=ORDER_ID: se captura y, si COMPLETED, se activa el plan
 router.get('/pago/paypal/ok', need, wrap(async (req, res) => {
-  const S = await settings.all(); const order = String(req.query.token || '');
+  const S = await settings.forPay(); const order = String(req.query.token || '');
   const [[p]] = await db.query("SELECT * FROM payments WHERE provider='paypal' AND provider_ref=? AND user_id=?", [order, req.session.user.id]);
   if (!p) { req.session.pago = 'error'; return res.redirect('/pago/resultado?p=1'); }
   let estado = 'pendiente';
