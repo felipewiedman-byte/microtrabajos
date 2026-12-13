@@ -163,7 +163,7 @@ router.get('/obras/:id', wrap(async (req, res) => {
   const r = vers[vers.length - 1]; const planO = await planFor(uid); r.full = !!(r.completa || planO.evidencia);
   const [coauthors] = await db.query('SELECT * FROM coauthors WHERE work_id=? ORDER BY percent DESC', [w.id]);
   const [[lic]] = await db.query('SELECT * FROM licenses WHERE work_id=?', [w.id]);
-  res.render('obra', { coinc: await require('../lib/coincidencias').forWork(w.id, uid), w, r, vers, plan0: null, AI, coauthors, lic, collections: await cols(uid), plan: await planFor(uid), qrUrl: `${res.locals.BASE_URL}/v/${r.code}`, title: w.title });
+  res.render('obra', { bit: await require('../lib/bitacora').state(w), flash: (() => { const f = req.session.flash; delete req.session.flash; return f; })(), coinc: await require('../lib/coincidencias').forWork(w.id, uid), w, r, vers, plan0: null, AI, coauthors, lic, collections: await cols(uid), plan: await planFor(uid), qrUrl: `${res.locals.BASE_URL}/v/${r.code}`, title: w.title });
 }));
 
 router.get('/obras/:id/version', wrap(async (req, res) => {
@@ -185,6 +185,24 @@ router.post('/obras/:id/version', wrap(async (req, res) => {
   await audit(req, 'version', code); res.redirect('/obras/' + w.id);
 }));
 
+// ---------- Bitácora de creación ----------
+router.post('/obras/:id/bitacora', wrap(async (req, res) => {
+  const w = await ownWork(req); if (!w) return res.sendStatus(404);
+  try { await require('../lib/bitacora').add(w.id, req.session.user.id, req.body); req.session.flash = 'Entrada añadida a la bitácora.'; } catch (e) { req.session.flash = e.message; }
+  res.redirect('/obras/' + w.id + '#bitacora');
+}));
+router.post('/obras/:id/bitacora/sellar', wrap(async (req, res) => {
+  const w = await ownWork(req); if (!w) return res.sendStatus(404);
+  const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid);
+  if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) { req.session.flash = `Llegaste al límite de ${plan.registros_mes} registros este mes: sellar la bitácora usa uno.`; return res.redirect('/obras/' + w.id + '#bitacora'); }
+  try { const code = await require('../lib/bitacora').seal(w, uid, evCtx(req, false)); await audit(req, 'bitacora_sello', code); req.session.flash = 'Bitácora sellada: quedó registrada con fecha en el libro.'; } catch (e) { req.session.flash = e.message; }
+  res.redirect('/obras/' + w.id + '#bitacora');
+}));
+router.get('/obras/:id/bitacora.txt', wrap(async (req, res) => {
+  const w = await ownWork(req); if (!w) return res.sendStatus(404);
+  const t = await require('../lib/bitacora').sealedText(w); if (!t) return res.status(404).render('msg', { title: 'Sin bitácora sellada', text: 'Todavía no has sellado ninguna entrada de la bitácora.' });
+  res.set('Content-Disposition', `attachment; filename="bitacora-obra-${w.id}.txt"`).type('text/plain; charset=utf-8').send(t);
+}));
 router.post('/obras/:id/editar', wrap(async (req, res) => {
   const w = await ownWork(req); if (!w) return res.sendStatus(404);
   let colId = null;
