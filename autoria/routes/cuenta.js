@@ -43,12 +43,28 @@ router.get('/panel', wrap(async (req, res) => {
     db.query('SELECT email_verified_at FROM users WHERE id=?', [uid]),
     planFor(uid), usage(uid), cols(uid)]);
   const steps = [['Crear tu cuenta', true, null], ['Registrar tu primera obra', tot.n > 0, '/registrar'], ['Descargar tu certificado PDF', pd.n > 0, lastReg ? '/v/' + lastReg.code + '/pdf' : null], ['Elegir un plan con copia de respaldo', plan.storage_mb > 0, '/planes']];
-  res.render('panel', { coincPend: (await db.query("SELECT COUNT(*) n FROM audio_matches WHERE other_user_id=? AND owner_status='pendiente'", [uid]))[0][0].n, pg, paginas, filtradas: fc.n, por: POR, unverified: !!(uv && !uv.email_verified_at), steps, works, q, tipo: t, col: c, collections, plan, use, total: tot.n, none: none.n, title: 'Mis obras' });
+  const flash = req.session.flash; delete req.session.flash;
+  res.render('panel', { flash, coincPend: (await db.query("SELECT COUNT(*) n FROM audio_matches WHERE other_user_id=? AND owner_status='pendiente'", [uid]))[0][0].n, pg, paginas, filtradas: fc.n, por: POR, unverified: !!(uv && !uv.email_verified_at), steps, works, q, tipo: t, col: c, collections, plan, use, total: tot.n, none: none.n, title: 'Mis obras' });
 }));
 
 router.post('/colecciones', wrap(async (req, res) => {
   const name = clean(req.body.name, 80);
-  if (name) await db.query('INSERT INTO collections (user_id,name) VALUES (?,?)', [req.session.user.id, name]);
+  if (!name) req.session.flash = 'Escribe un nombre para la colección.';
+  else {
+    const [[dup]] = await db.query('SELECT id FROM collections WHERE user_id=? AND name=?', [req.session.user.id, name]);
+    if (dup) req.session.flash = 'Ya tienes una colección llamada "' + name + '".';
+    else { await db.query('INSERT INTO collections (user_id,name) VALUES (?,?)', [req.session.user.id, name]); req.session.flash = 'Colección "' + name + '" creada. Ahora puedes mover obras a ella marcándolas en la lista.'; }
+  }
+  res.redirect('/panel');
+}));
+router.post('/colecciones/mover', wrap(async (req, res) => {
+  const uid = req.session.user.id;
+  let ids = [].concat(req.body.ids || []).join(',').split(',').filter(x => /^\d+$/.test(x)).slice(0, 500);
+  if (!ids.length) { req.session.flash = 'Marca al menos una obra.'; return res.redirect('/panel'); }
+  let colId = null;
+  if (/^\d+$/.test(req.body.collection_id || '')) { const [[c]] = await db.query('SELECT id FROM collections WHERE id=? AND user_id=?', [req.body.collection_id, uid]); if (!c) { req.session.flash = 'Colección no válida.'; return res.redirect('/panel'); } colId = c.id; }
+  const [r] = await db.query('UPDATE works SET collection_id=? WHERE user_id=? AND id IN (' + ids.map(() => '?').join(',') + ')', [colId, uid, ...ids]);
+  req.session.flash = r.affectedRows + (r.affectedRows === 1 ? ' obra movida.' : ' obras movidas.');
   res.redirect('/panel');
 }));
 router.post('/colecciones/:id/borrar', wrap(async (req, res) => {

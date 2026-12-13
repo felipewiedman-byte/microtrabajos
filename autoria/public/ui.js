@@ -23,3 +23,9 @@ document.addEventListener('change', function (e) {
     .then(function (x) { if (x.ok) location.reload(); else show(x.j.error || 'No se pudo subir la foto.'); })
     .catch(function () { show('No se pudo subir la foto. Revisa tu conexión.'); });
 });
+document.addEventListener('change', function (e) {
+  var t = e.target;
+  if (t && t.getAttribute && t.getAttribute('data-selall')) {
+    document.querySelectorAll('input[data-sel="' + t.getAttribute('data-selall') + '"]').forEach(function (c) { c.checked = t.checked; });
+  }
+});
