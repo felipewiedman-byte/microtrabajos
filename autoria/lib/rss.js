@@ -17,7 +17,7 @@ const txt = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').
 const tag = (x, n) => { const m = x.match(new RegExp('<' + n + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + n + '>', 'i')); return m ? m[1] : ''; };
 
 // Lee un feed: { title, items: [{ guid, title, desc, media }] }. Solo cuentan los elementos con archivo adjunto (enclosure).
-function parseFeed(xml) {
+function parseFeed(xml, max = ITEMS_MAX) {
   const head = xml.split(/<item[\s>]/i)[0]; const title = txt(tag(head, 'title')).slice(0, 200);
   const items = [];
   for (const m of xml.matchAll(/<item[\s>][\s\S]*?<\/item>/gi)) {
@@ -27,14 +27,35 @@ function parseFeed(xml) {
     if (type && !/^(audio|video)\//i.test(type)) continue;
     const media = txt(url).replace(/&amp;/g, '&');
     items.push({ guid: txt(tag(it, 'guid')) || media, title: txt(tag(it, 'title')).slice(0, 300) || 'Sin título', desc: txt(tag(it, 'description') || tag(it, 'itunes:summary')).slice(0, 2000), media });
-    if (items.length >= ITEMS_MAX) break;
+    if (items.length >= max) break;
   }
   return { title, items };
 }
+// Enlace a la página siguiente (<atom:link rel="next">). SoundCloud entrega 500 elementos por página y el resto se pide con ese enlace
+function nextLink(xml, actual) {
+  const head = xml.split(/<item[\s>]/i)[0];
+  for (const m of head.matchAll(/<(?:atom:)?link\b[^>]*>/gi)) {
+    if (!/\brel\s*=\s*["']next["']/i.test(m[0])) continue;
+    const h = (m[0].match(/\bhref\s*=\s*["']([^"']+)["']/i) || [])[1]; if (!h) continue;
+    try { const u = new URL(txt(h).replace(/&amp;/g, '&'), actual); if (/^https?:$/.test(u.protocol) && u.host === new URL(actual).host) return u.href; } catch { /* enlace inválido */ }
+  }
+  return null;
+}
+// Lee el feed completo siguiendo las páginas (rel="next") hasta ITEMS_MAX archivos. Mismo servidor, sin repetir páginas, máximo 50 páginas
 async function readFeed(url) {
-  const r = await net.fetchText(url, 30e6);
-  if (!/<(rss|feed)\b/i.test(r.text)) throw new Error('Esa dirección no es un feed RSS.');
-  return parseFeed(r.text);
+  let title = ''; const items = []; const vistos = new Set(); const paginas = new Set();
+  for (let u = url, n = 0; u && n < 50 && items.length < ITEMS_MAX && !paginas.has(u); n++) {
+    paginas.add(u);
+    const r = await net.fetchText(u, 30e6);
+    if (!/<(rss|feed)\b/i.test(r.text)) { if (n === 0) throw new Error('Esa dirección no es un feed RSS.'); break; }
+    let pag;
+    try { pag = parseFeed(r.text, ITEMS_MAX - items.length); } catch (e) { if (n === 0) throw e; break; }
+    if (n === 0) title = pag.title;
+    let nuevos = 0; for (const it of pag.items) if (!vistos.has(it.guid)) { vistos.add(it.guid); items.push(it); nuevos++; }
+    if (!nuevos) break;   // una página sin elementos nuevos corta el recorrido
+    u = nextLink(r.text, u);
+  }
+  return { title, items };
 }
 // Guarda los elementos nuevos como pendientes. En lotes de 200 por consulta: un feed de miles de canciones no hace miles de viajes a la base
 async function queueItems(feedId, items, cap = null) {
@@ -147,4 +168,4 @@ function start() {
   if (process.env.RSS_SYNC === 'off') return;
   setTimeout(run, 90e3); setInterval(run, 10 * 60e3).unref();
 }
-module.exports = { parseFeed, readFeed, addFeed, tick, run, start, FEEDS_MAX, MAX_MB };
+module.exports = { parseFeed, nextLink, readFeed, addFeed, tick, run, start, FEEDS_MAX, MAX_MB };
