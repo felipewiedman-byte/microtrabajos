@@ -29,6 +29,8 @@ const userState = async (id) => {
   const [[v]] = await db.query('SELECT disabled, is_admin FROM users WHERE id=?', [id]);
   if (states.size > 5000) states.clear(); states.set(id, { t: Date.now(), v: v || null }); return v || null;
 };
+// Cierra todas las sesiones abiertas de una cuenta (p. ej. al cambiar su contraseña)
+const killSessions = (id) => db.query('DELETE FROM sessions WHERE data LIKE ?', [`%"user":{"id":${Number(id)},%`]);
 const dropUserState = (id) => states.delete(Number(id));
 const sameToken = (a, b) => { a = Buffer.from(String(a || '')); b = Buffer.from(String(b || '')); return a.length > 0 && a.length === b.length && require('crypto').timingSafeEqual(a, b); };
 const DECL_VER = '2026-12';
@@ -37,4 +39,4 @@ const fmtBytes = (n) => { n = Number(n) || 0; const u = ['B', 'KB', 'MB', 'GB', 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
 const fmtDateTime = (d) => (d ? new Date(d).toISOString().replace('T', ' ').slice(0, 19) + ' UTC' : '');
 const money = (n, cur = 'COP') => (Number(n) === 0 ? '$0' : '$' + Number(n).toLocaleString('es-CO') + (cur === 'COP' ? '' : ' ' + cur));
-module.exports = { setUser, userState, dropUserState, sameToken, rate, DECL_VER, evCtx, wrap, need, adminOnly, audit, fmtBytes, fmtDate, fmtDateTime, money };
+module.exports = { killSessions, setUser, userState, dropUserState, sameToken, rate, DECL_VER, evCtx, wrap, need, adminOnly, audit, fmtBytes, fmtDate, fmtDateTime, money };

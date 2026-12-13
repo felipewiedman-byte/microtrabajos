@@ -6,7 +6,7 @@ const settings = require('../lib/settings');
 const chain = require('../lib/chain');
 const r2 = require('../lib/r2');
 const { activatePlan } = require('../lib/plans');
-const { wrap, need, adminOnly, audit, dropUserState } = require('../lib/util');
+const { wrap, need, adminOnly, audit, dropUserState, killSessions } = require('../lib/util');
 const router = express.Router();
 router.use(need, adminOnly);
 
@@ -71,7 +71,7 @@ router.post('/usuarios/:id', wrap(async (req, res) => {
   const days = Math.max(0, Math.min(3650, Number(b.days) || 0));
   if (days) { await db.query("UPDATE users SET plan_id=?, plan_until=NULL WHERE id=?", [plan.id, id]); if (plan.id !== 'gratis') await activatePlan(id, plan.id, days); }
   await db.query('UPDATE users SET is_admin=?, disabled=? WHERE id=?', [self ? 1 : b.is_admin ? 1 : 0, self ? 0 : b.disabled ? 1 : 0, id]);
-  if (b.new_password && String(b.new_password).length >= 8) await db.query('UPDATE users SET password_hash=? WHERE id=?', [await bcrypt.hash(b.new_password, 11), id]);
+  if (b.new_password && String(b.new_password).length >= 8) await db.query('UPDATE users SET password_hash=? WHERE id=?', [await bcrypt.hash(b.new_password, 11), id]); await killSessions(id);
   dropUserState(id); await audit(req, 'admin_user', id); res.redirect('/admin/usuarios');
 }));
 

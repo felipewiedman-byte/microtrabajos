@@ -6,7 +6,7 @@ const chain = require('../lib/chain');
 const r2 = require('../lib/r2');
 const { certificatePdf } = require('../lib/pdf');
 const { LICENSES, AI, anchorText } = require('../lib/labels');
-const { wrap, audit, rate, setUser, DECL_VER } = require('../lib/util');
+const { wrap, audit, rate, setUser, killSessions, DECL_VER } = require('../lib/util');
 const signer = require('../lib/sign');
 const { planFor } = require('../lib/plans');
 const mail = require('../lib/mail');
@@ -337,7 +337,7 @@ router.post('/restablecer', wrap(async (req, res) => {
   const uid = await mail.useToken(req.body.t, 'reset');
   if (!uid) return res.status(400).render('msg', { title: 'Enlace no válido', text: 'Este enlace ya se usó o venció. Pide uno nuevo.', link: ['/recuperar', 'Pedir otro enlace'] });
   await db.query('UPDATE users SET password_hash=?, email_verified_at=COALESCE(email_verified_at, UTC_TIMESTAMP()) WHERE id=?', [await bcrypt.hash(pw, 11), uid]);
-  req.session.user = null;
+  req.session.user = null; await killSessions(uid);   // cualquier sesión abierta (por ejemplo una robada) deja de valer
   res.render('msg', { title: 'Contraseña actualizada', text: 'Ya puedes entrar con tu nueva contraseña.', link: ['/entrar', 'Entrar'] });
 }));
 router.post('/salir', (req, res) => req.session.destroy(() => res.redirect('/')));

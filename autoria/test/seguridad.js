@@ -48,6 +48,11 @@ function client(base) {
   }
   assert.strictEqual((await db.query('SELECT title FROM works WHERE id=?', [workId]))[0][0].title, 'Privada', 'la obra no se modificó');
   const anon = client(base); assert.strictEqual((await anon.req('GET', '/obras/' + workId)).status, 302, 'sin sesión se redirige');
+  // 4c. restablecer la contraseña cierra las sesiones abiertas de esa cuenta
+  const { killSessions } = require('../lib/util');
+  assert.strictEqual((await a.req('GET', '/panel')).status, 200, 'sesión abierta antes');
+  await killSessions(me.id); assert.strictEqual((await a.req('GET', '/panel')).status, 302, 'sesión cerrada tras cambio de contraseña');
+  const [[otra]] = await db.query('SELECT id FROM users WHERE email=?', [em2]); assert.strictEqual((await o.req('GET', '/panel')).status, 200, 'otra cuenta no se ve afectada'); void otra;
   // 5. el webhook de pagos tiene límite por IP
   rate.reset(); let ult = 0; for (let i = 0; i < 125; i++) ult = (await realFetch(base + '/webhooks/mercadopago', { method: 'POST' })).status;
   assert.strictEqual(ult, 429, 'webhook limitado'); rate.reset();
