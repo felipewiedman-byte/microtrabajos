@@ -40,6 +40,7 @@ Alcance: solo `microtrabajos/autoria`. No se tocaron `wiedmanrecords` ni `stream
 - CSP: `style-src` conserva `'unsafe-inline'` (el diseño usa estilos en línea); `img-src`/`connect-src` admiten cualquier HTTPS (R2 y vistas previas). Lo valioso (scripts) sí está restringido.
 - Un robot con User-Agent no reconocido sigue creando sesión (se limpian cada hora).
 - 4 vulnerabilidades de `npm audit` (2 bajas, 2 moderadas), todas dentro de `opentimestamps` (`elliptic`/`bitcore-lib` y `request`). Revisadas: el código propio no usa `request`; `opentimestamps` solo lo usa para hablar con calendarios de URL fija (el SSRF requiere controlar la URL), y `elliptic` ya está fijado a ^6.6.1. La única corrección que ofrece npm degrada `opentimestamps` a 0.0.0 y rompe el sellado: no aplicada. No usar `npm audit fix --force`.
+- Firma `x-signature` de Mercado Pago: en producción (pago de prueba, 12-dic) los avisos reales llegaron con firma que NO coincidió con la clave guardada. Causa sin determinar (clave del modo equivocado o fórmula); el log ahora trae datos de diagnóstico sin la clave. Los pagos no se ven afectados.
 - Mejoras de consumo solo por análisis de código (no medidas): no se midieron CPU/RAM/costos reales; no se inventan cifras.
 
 ## Pruebas

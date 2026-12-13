@@ -54,7 +54,11 @@ router.post('/webhooks/mercadopago', rate('mpwh', 120), wrap(async (req, res) =>
   const id = req.body?.data?.id || req.query['data.id'] || (req.query.topic === 'payment' ? req.query.id : null);
   // Firma: solo informativa. Un aviso mal firmado se anota en el log, pero igual se consulta a Mercado Pago (no se pierde ningún pago legítimo)
   const firma = mpSignature((await settings.all()).mp_webhook_secret, req);
-  if (firma === false) console.warn('webhook mercadopago: firma x-signature no coincide (id ' + String(id).slice(0, 20) + ')');
+  if (firma === false) {
+    const h = String(req.get('x-signature') || ''); const ts = /ts=(\d+)/.exec(h); const v1 = /v1=([0-9a-f]+)/.exec(h);
+    // Datos para diagnosticar (nunca la clave): qué trae el aviso y de qué tipo es
+    console.warn('webhook mercadopago: firma x-signature no coincide (id ' + String(id).slice(0, 20) + ') ' + JSON.stringify({ tipo: req.query.type || req.query.topic || req.body?.type || null, ts: !!ts, v1len: v1 ? v1[1].length : 0, requestId: !!req.get('x-request-id'), idEnQuery: !!req.query['data.id'], idEnCuerpo: !!req.body?.data?.id, claveLen: String((await settings.all()).mp_webhook_secret || '').length, modo: (await settings.all()).mp_mode }));
+  }
   if (id && /^\d+$/.test(String(id))) {
     try { await mpCheck(id); } catch (e) { console.error('mp webhook', e.message); return res.sendStatus(500); }
   }

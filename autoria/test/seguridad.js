@@ -60,6 +60,13 @@ function client(base) {
   assert.strictEqual(mpSignature('clave', mk('clave', '123', 'r1', '1700000000', 'ab'.repeat(32))), false, 'firma alterada');
   assert.strictEqual(mpSignature('otra', mk('clave', '123', 'r1', '1700000000')), false, 'clave distinta');
   assert.strictEqual(mpSignature('', mk('clave', '123', 'r1', '1700000000')), null, 'sin clave configurada no se valida');
+  // 4e. un aviso con firma mala se registra en el log (con datos de diagnóstico, sin la clave) y aun así se responde bien
+  await require('../lib/settings').set('mp_webhook_secret', 'clave-de-prueba-123');
+  const logs = []; const ow = console.warn; console.warn = (...a) => { logs.push(a.join(' ')); };
+  const rw = await realFetch(base + '/webhooks/mercadopago?data.id=999&type=payment', { method: 'POST', headers: { 'x-signature': 'ts=1700000000,v1=' + 'ab'.repeat(32), 'x-request-id': 'r' } });
+  console.warn = ow; assert.strictEqual(rw.status, 200, 'aviso con mala firma igual se atiende');
+  assert.ok(logs.some((l) => l.includes('no coincide') && l.includes('"v1len":64') && l.includes('"claveLen":19')), 'log de diagnóstico'); assert.ok(!logs.join(' ').includes('clave-de-prueba-123'), 'el log no muestra la clave');
+  await require('../lib/settings').set('mp_webhook_secret', '');
   // 5. el webhook de pagos tiene límite por IP
   rate.reset(); let ult = 0; for (let i = 0; i < 125; i++) ult = (await realFetch(base + '/webhooks/mercadopago', { method: 'POST' })).status;
   assert.strictEqual(ult, 429, 'webhook limitado'); rate.reset();
