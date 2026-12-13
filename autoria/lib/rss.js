@@ -34,11 +34,12 @@ async function readFeed(url) {
   return parseFeed(r.text);
 }
 // Guarda los elementos nuevos como pendientes. En lotes de 200 por consulta: un feed de miles de canciones no hace miles de viajes a la base
-async function queueItems(feedId, items) {
+async function queueItems(feedId, items, cap = null) {
   let nuevos = 0;
   for (let i = 0; i < items.length; i += 200) {
     const lote = items.slice(i, i + 200);
-    const [r] = await db.query('INSERT IGNORE INTO rss_items (feed_id,guid_hash,title,media_url,descr) VALUES ?', [lote.map((it) => [feedId, sha1(it.guid), it.title, it.media.slice(0, 900), it.desc || null])]);
+    // cap: solo las primeras `cap` (las más recientes del feed) quedan pendientes; el resto se guarda como omitido para que no se reintente
+    const [r] = await db.query('INSERT IGNORE INTO rss_items (feed_id,guid_hash,title,media_url,descr,status,detail) VALUES ?', [lote.map((it, k) => { const fuera = cap !== null && i + k >= cap; return [feedId, sha1(it.guid), it.title, it.media.slice(0, 900), it.desc || null, fuera ? 'omitido' : 'pendiente', fuera ? 'Catálogo anterior: fuera del límite de tu plan' : null]; })]);
     nuevos += r.affectedRows;
     await new Promise((ok) => setImmediate(ok));   // cede el turno: el sitio sigue respondiendo mientras se procesa
   }
@@ -49,14 +50,17 @@ async function addFeed(userId, { url, type, role, ctx }) {
   if (!plan.rss) throw new Error('El registro desde RSS está incluido desde el plan Pro.');
   if (!net.validUrl(url)) throw new Error('Escribe una dirección http o https válida.');
   const [[c]] = await db.query('SELECT COUNT(*) n FROM rss_feeds WHERE user_id=?', [userId]);
-  if (c.n >= FEEDS_MAX) throw new Error(`Puedes tener hasta ${FEEDS_MAX} feeds.`);
   const [[dup]] = await db.query('SELECT id FROM rss_feeds WHERE user_id=? AND url=?', [userId, url]); if (dup) throw new Error('Ya agregaste ese feed.');
+  const [[adm]] = await db.query('SELECT is_admin FROM users WHERE id=?', [userId]); const libre = !!adm?.is_admin;   // el administrador no tiene topes
+  const maxFeeds = libre ? FEEDS_MAX : (plan.rss_feeds || 1);
+  if (c.n >= maxFeeds) throw new Error(`Tu plan permite ${maxFeeds} ${maxFeeds === 1 ? 'feed' : 'feeds'}. Quita uno o cambia de plan.`);
   let feed; try { feed = await readFeed(url); } catch (e) { throw new Error('No pudimos leer el feed: ' + e.message); }
   if (!feed.items.length) throw new Error('El feed no tiene archivos de audio o video adjuntos.');
   const [r] = await db.query('INSERT INTO rss_feeds (user_id,url,title,work_type,author_role,decl_ver,decl_ip,last_status) VALUES (?,?,?,?,?,?,?,?)',
     [userId, url.slice(0, 600), feed.title || null, type, String(role || '').slice(0, 80) || null, DECL_VER, String(ctx.ip || '').slice(0, 45), 'En cola: se empieza a registrar en unos minutos']);
-  const n = await queueItems(r.insertId, feed.items);
-  return { id: r.insertId, found: feed.items.length, queued: n, title: feed.title };
+  const cap = libre || plan.rss_catalogo === null || plan.rss_catalogo === undefined ? null : plan.rss_catalogo;
+  const n = await queueItems(r.insertId, feed.items, cap);
+  return { id: r.insertId, found: feed.items.length, queued: cap === null ? n : Math.min(n, cap), title: feed.title, cap };
 }
 // Descarga un archivo del feed calculando su huella al vuelo (no se guarda nada en disco)
 async function hashMedia(url) {

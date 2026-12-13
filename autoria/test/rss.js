@@ -20,7 +20,7 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
   // limpia restos de corridas anteriores de esta misma prueba (solo usuarios de prueba rss*@ex.co), para que no consuman el cupo de la pasada
   await db.query("DELETE i FROM rss_items i JOIN rss_feeds f ON f.id=i.feed_id JOIN users u ON u.id=f.user_id WHERE u.email LIKE 'rss%@ex.co'"); await db.query("DELETE f FROM rss_feeds f JOIN users u ON u.id=f.user_id WHERE u.email LIKE 'rss%@ex.co'");
   const mk = async (planId) => { const email = `rss${Date.now()}${Math.random().toString(36).slice(2, 6)}@ex.co`; const [r] = await db.query("INSERT INTO users (email,name,password_hash,plan_id,plan_until) VALUES (?,?,?,?,DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY))", [email, 'Rss Test', 'x', planId]); return r.insertId; };
-  await db.query("UPDATE plans SET rss=0 WHERE id IN ('gratis','creador')"); await db.query("UPDATE plans SET rss=1, registros_mes=150 WHERE id IN ('pro','estudio')");
+  await db.query("UPDATE plans SET rss=0 WHERE id IN ('gratis','creador')"); await db.query("UPDATE plans SET rss=1, registros_mes=150, rss_feeds=5, rss_catalogo=NULL WHERE id IN ('pro','estudio')");
 
   // 1) La red interna se bloquea (sin el permiso de pruebas)
   delete process.env.RSS_ALLOW_PRIVATE;
@@ -90,6 +90,22 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
   const big = await net.fetchStream(base + '/redir', { onData: () => {} }); assert.strictEqual(big.bytes, files['/a.mp3'].length, 'sigue redirecciones');
   await assert.rejects(net.fetchStream(base + '/b.mp3', { maxBytes: 100, onData: () => {} }), /demasiado grande/);
   console.log('✔ redirecciones y tope de tamaño');
+
+  // 9) Límites por plan: 1 feed en Pro y catálogo de 2 canciones (las más recientes); lo viejo queda omitido y no se reencola al releer
+  await db.query("UPDATE plans SET rss_feeds=1, rss_catalogo=2 WHERE id='pro'");
+  const lim = await mk('pro');
+  const lf = await rss.addFeed(lim, { url: base + '/feed.xml', type: 'musica', ctx: { ip: '1.1.1.1' } });
+  assert.strictEqual(lf.cap, 2);
+  const [[cnt]] = await db.query("SELECT SUM(status='pendiente') pe, SUM(status='omitido') om FROM rss_items WHERE feed_id=?", [lf.id]);
+  assert.strictEqual(Number(cnt.pe), 2, 'solo 2 pendientes'); assert.strictEqual(Number(cnt.om), lf.found - 2, 'el resto omitido');
+  await assert.rejects(rss.addFeed(lim, { url: base + '/feed.xml?otro=1', type: 'musica', ctx: { ip: '1.1.1.1' } }), /permite 1 feed/);
+  const f2 = await rss.readFeed(base + '/feed.xml'); await db.query("UPDATE rss_feeds SET last_refresh=NULL WHERE id=?", [lf.id]);
+  const nuevos = await (async () => { const [r] = await db.query("SELECT COUNT(*) n FROM rss_items WHERE feed_id=?", [lf.id]); return r[0].n; })();
+  assert.strictEqual(nuevos, lf.found, 'no se reencolan filas'); assert.ok(f2.items.length === lf.found);
+  const [[admRow]] = await db.query("SELECT 1"); const admin = await mk('pro'); await db.query('UPDATE users SET is_admin=1 WHERE id=?', [admin]);
+  const ad = await rss.addFeed(admin, { url: base + '/feed.xml', type: 'musica', ctx: { ip: '1.1.1.1' } }); assert.strictEqual(ad.cap, null, 'admin sin tope de catálogo');
+  await db.query("UPDATE plans SET rss_feeds=5, rss_catalogo=NULL WHERE id='pro'");
+  console.log('✔ límites por plan: feeds, catálogo reciente y administrador sin tope');
 
   srv.close(); console.log('\nTODO OK (rss)'); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

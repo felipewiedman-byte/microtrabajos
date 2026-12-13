@@ -270,7 +270,7 @@ const feedsPage = async (req, res, extra = {}) => {
   const [feeds] = await db.query('SELECT f.*, (SELECT COUNT(*) FROM rss_items i WHERE i.feed_id=f.id AND i.status=\'registrado\') ok, (SELECT COUNT(*) FROM rss_items i WHERE i.feed_id=f.id AND i.status=\'pendiente\') pend, (SELECT COUNT(*) FROM rss_items i WHERE i.feed_id=f.id AND i.status=\'error\') err FROM rss_feeds f WHERE f.user_id=? ORDER BY f.id DESC', [uid]);
   const [[me]] = await db.query('SELECT author_role FROM users WHERE id=?', [uid]);
   const flash = req.session.flash; delete req.session.flash;
-  res.status(extra.error ? 400 : 200).render('feeds', { flash, plan, feeds, myRole: me.author_role || '', error: null, ok: null, max: rss.FEEDS_MAX, maxMb: rss.MAX_MB, title: 'Registro desde RSS', ...extra });
+  res.status(extra.error ? 400 : 200).render('feeds', { flash, plan, feeds, myRole: me.author_role || '', error: null, ok: null, max: (req.session.user.is_admin ? rss.FEEDS_MAX : plan.rss_feeds || 1), maxMb: rss.MAX_MB, title: 'Registro desde RSS', ...extra });
 };
 router.get('/feeds', wrap((req, res) => feedsPage(req, res)));
 router.post('/feeds', wrap(async (req, res) => {
@@ -279,7 +279,7 @@ router.post('/feeds', wrap(async (req, res) => {
   try {
     const r = await rss.addFeed(req.session.user.id, { url: clean(b.url, 600), type: TYPES[b.type] ? b.type : 'musica', role: b.author_role, ctx: evCtx(req, true) });
     await audit(req, 'rss_add', String(r.id)); rss.run().catch(() => {});
-    req.session.flash = `Feed agregado${r.title ? ': ' + r.title : ''}. Encontramos ${r.found} archivos; se van registrando poco a poco.`; res.redirect('/feeds');
+    req.session.flash = `Feed agregado${r.title ? ': ' + r.title : ''}. Encontramos ${r.found} archivos; ` + (r.cap !== null && r.found > r.cap ? `tu plan importa los ${r.cap} más recientes y todo lo nuevo que publiques desde hoy. ` : '') + 'se van registrando poco a poco.'; res.redirect('/feeds');
   } catch (e) { feedsPage(req, res, { error: e.message }); }
 }));
 router.post('/feeds/:id/borrar', wrap(async (req, res) => {
