@@ -12,9 +12,10 @@ const ICONS = {
   guion: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
   software: '<path d="M16 18l6-6-6-6"/><path d="M8 6l-6 6 6 6"/>',
   web: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+  evidencia: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.2A8 8 0 1 1 21 12z"/><path d="M8 11h8M8 14h5"/>',
   otro: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
 };
-const NAMES = { musica: 'Música y audio', letra: 'Letra o poema', libro: 'Libro', texto: 'Texto', imagen: 'Imagen o ilustración', logo: 'Logo o marca', foto: 'Fotografía', diseno: 'Diseño', video: 'Video', guion: 'Guion', software: 'Software o código', web: 'Página web (captura)', otro: 'Otro' };
+const NAMES = { musica: 'Música y audio', letra: 'Letra o poema', libro: 'Libro', texto: 'Texto', imagen: 'Imagen o ilustración', logo: 'Logo o marca', foto: 'Fotografía', diseno: 'Diseño', video: 'Video', guion: 'Guion', software: 'Software o código', web: 'Página web (captura)', evidencia: 'Evidencia digital', otro: 'Otro' };
 const TYPES = Object.fromEntries(Object.entries(NAMES).map(([k, n]) => [k, [n, svg(ICONS[k])]]));
 const ui = {
   home: svg('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),

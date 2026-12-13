@@ -70,4 +70,15 @@ module.exports = {
       { id: 'usos', h: 'Cuándo usarla', list: P('Cuando encuentras tu obra publicada por otra persona.', 'Para guardar una oferta, promoción o condiciones publicadas en un sitio.', 'Para dejar constancia de tu propia publicación en una fecha concreta.') },
     ],
   },
+  'guardar-evidencia-de-una-conversacion': {
+    title: 'Cómo guardar evidencia de una conversación (chat o correo)', kicker: 'Guía · Evidencia digital', mins: 5,
+    desc: 'Cómo conservar y registrar con fecha una conversación de WhatsApp, un correo o un chat con IA para tener una prueba de lo que se dijo y cuándo.',
+    lead: 'Los mensajes se borran, los correos se pierden y las capturas se cuestionan. Guardar la evidencia bien y a tiempo marca la diferencia.',
+    sections: [
+      { id: 'porque', h: 'Por qué una captura suelta no basta', p: P('Una imagen guardada en el celular no tiene una fecha que alguien más pueda comprobar y es fácil decir que fue editada. Un registro con fecha permite demostrar que ese archivo exacto existía en ese momento.') },
+      { id: 'exportar', h: 'Guarda el original', list: P('WhatsApp: abre el chat, elige Exportar chat y guarda el archivo (con o sin archivos adjuntos).', 'Correo: guarda el mensaje completo como archivo (.eml o .pdf) y no solo una captura.', 'Chats con IA: usa la opción de exportar o descargar la conversación; si no existe, guarda capturas completas con la fecha visible.', 'No edites el archivo: cualquier cambio produce otra huella.') },
+      { id: 'registrar', h: 'Regístralo con fecha', p: P('En Autoría elige el tipo Evidencia digital (chat, correo, captura) y sube el archivo: se calcula su huella en tu navegador y no sale de tu dispositivo. En la descripción anota quiénes participaron, en qué plataforma y cuándo ocurrió.') },
+      { id: 'limites', h: 'Qué prueba y qué no', p: P('Prueba que ese archivo existía en esa fecha y fue registrado por tu cuenta. No prueba por sí solo que el contenido sea cierto ni que los mensajes no se hayan manipulado antes de exportarlos. Para un proceso legal, un perito puede darle más peso. Consulta a un abogado.') },
+    ],
+  },
 };

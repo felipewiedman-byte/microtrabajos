@@ -1,14 +1,14 @@
 <%- include('_head') %><div class="wrap" style="max-width:1020px"><div class="row between"><h1>Registrar una obra</h1><% if (plan.lote) { %><a class="btn g s" href="/registrar-lote">Registrar varios archivos a la vez</a><% } %></div>
 <div class="prog" style="margin:22px 0"><% ['Archivo','Datos','Respaldo','Listo'].forEach((s, i) => { %><% if (i) { %><div class="ln" data-ln="<%= i %>"></div><% } %><div class="s" data-s="<%= i + 1 %>"><b><%= i + 1 %></b><span><%= s %></span></div><% }) %></div>
 <% if (error) { %><div class="err"><%= error %></div><% } %>
-<div class="grid" style="grid-template-columns:1.5fr 1fr;align-items:start"><form class="card" id="f" method="post" action="/registrar"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<div class="grid side" style="grid-template-columns:1.5fr 1fr;align-items:start"><form class="card" id="f" method="post" action="/registrar"><input type="hidden" name="_csrf" value="<%= csrf %>">
 <input type="hidden" name="file_hash" id="fh"><input type="hidden" name="filename" id="fn"><input type="hidden" name="size" id="fs"><input type="hidden" name="mime" id="fm">
 <div class="stepbox on" data-b="1"><h2>1. Elige el archivo de tu obra</h2><label class="drop"><input type="file" id="pick"><%- ui.file %><span><b id="fname">Elige el archivo de tu obra</b><br><span class="mut sm" id="st">Tu archivo no se sube: solo se calcula su huella en tu navegador.</span></span></label></div>
 <div class="stepbox" data-b="2"><h2>2. Cuéntanos sobre tu obra</h2><div class="grid g2"><div><label>Título</label><input name="title" id="ttl" maxlength="200" required></div>
 <div><label>Tipo de obra</label><select name="type"><% Object.entries(TYPES).forEach(([k,t]) => { %><option value="<%= k %>"><%= t[0] %></option><% }) %></select></div>
 <div><label>Tu rol en esta obra</label><input name="author_role" list="roles" maxlength="80" value="<%= me.author_role || '' %>" placeholder="Ej.: Cantautor, Compositor, Letrista"><%- include('_roles') %></div>
 <div><label>Colección</label><select name="collection_id"><option value="">Sin colección</option><% collections.forEach(c => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select></div>
-<div><label>Etiquetas (separadas por coma)</label><input name="tags" maxlength="255"></div></div><label>Descripción (opcional)</label><textarea name="description" rows="3"></textarea>
+<div><label>Etiquetas (separadas por coma)</label><input name="tags" maxlength="255"></div></div><div class="tip" id="evtip" style="display:none;margin:14px 0 0"><b>Cómo registrar una conversación o un hecho digital</b><div class="sm" style="margin-top:6px;line-height:1.6">Registra el <b>archivo original</b> (la exportación del chat, el correo guardado o la captura de pantalla). La huella prueba ese archivo exacto en esta fecha; si lo editas, ya es otro archivo. En la descripción anota <b>quiénes participaron, en qué plataforma y cuándo ocurrió</b>. Para páginas web usa mejor <a class="tlink" href="/capturar">Capturar web</a>.</div></div><label>Descripción (opcional)</label><textarea name="description" rows="3"></textarea>
 <details class="ed" style="margin:14px 0 4px"><summary class="tlink" style="cursor:pointer;list-style:none;display:inline-block">Datos de derechos (opcional): disquera, distribuidor, BMI/ASCAP/SAYCO, ISRC</summary>
 <p class="mut sm" style="margin:8px 0">Si tu obra ya está en una disquera, un distribuidor o una sociedad de gestión, anótalo: aparece en el certificado como dato declarado por ti, y ayuda a identificar la obra si surge una disputa.</p>
 <div class="grid g2"><div><label>Disquera o sello</label><input name="rights_label" maxlength="120" value="<%= me.rights_label || '' %>"></div>
@@ -30,7 +30,7 @@
 <div style="display:grid;gap:12px"><div class="card" style="margin:0"><div class="ico" style="margin-bottom:10px"><%- ui.fp %></div><b>¿Qué es la huella?</b><p class="mut sm" style="margin-top:4px">Un código único calculado a partir de tu archivo. Si cambia un solo byte, la huella cambia.</p></div>
 <div class="card" style="margin:0"><div class="ico" style="margin-bottom:10px"><%- ui.lock %></div><b>Tu archivo es privado</b><p class="mut sm" style="margin-top:4px">No se sube a ningún lado, salvo que elijas la copia de respaldo.</p></div>
 <div class="tip"><b>Consejo</b><div class="sm" style="margin-top:4px">Registra la versión final. Si haces cambios importantes, registra la nueva versión también.</div></div></div></div></div>
-<script src="/vendor/hash-wasm.js"></script><script src="/acoustic.js"></script><script src="/hash.js"></script>
+<script>(function(){var t=document.querySelector('select[name=type]'),b=document.getElementById('evtip');if(t&&b){var u=function(){b.style.display=t.value==='evidencia'?'block':'none'};t.addEventListener('change',u);u()}})()</script><script src="/vendor/hash-wasm.js"></script><script src="/acoustic.js"></script><script src="/hash.js"></script>
 <script>
 var cur=1,$=function(i){return document.getElementById(i)},ready=false;
 function show(n){cur=n;document.querySelectorAll('.stepbox').forEach(function(b){b.classList.toggle('on',+b.dataset.b===n)});
