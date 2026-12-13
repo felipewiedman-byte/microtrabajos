@@ -19,6 +19,7 @@ Alcance: solo `microtrabajos/autoria`. No se tocaron `wiedmanrecords` ni `stream
 | CSP | Sin política de seguridad de contenido | `Content-Security-Policy` con nonce por respuesta (`script-src 'self' 'nonce-…' 'wasm-unsafe-eval'`, `object-src 'none'`, `frame-ancestors 'self'`); 6 manejadores en línea movidos a `public/ui.js`; `CSP=off` en `.env` la desactiva | test/seguridad.js (7) + recorrido en navegador (90 cargas, 0 violaciones) |
 | Bots | Cada visita de un robot creaba una fila de sesión | Robots reconocidos por User-Agent no reciben sesión ni cookie | test/seguridad.js (7) |
 | Cobros | Probar Mercado Pago obligaba a cambiar claves en el panel de Mercado Pago y volver a pegarlas | Selector Real/Prueba en Admin → Ajustes → Cobros con claves de prueba aparte (cifradas); las reales no se tocan; en modo prueba sin claves de prueba nunca se usa la clave real | test/modo_mp.js (con Mercado Pago simulado; no probado con las credenciales de prueba reales) |
+| Admin · Registros | Filas altísimas: fecha, huella y sellos partidos en varias líneas | Tabla compacta (una línea por fila), títulos a 2 líneas, columnas secundarias ocultas en móvil | capturas PC/móvil revisadas; sin prueba automática (solo estilo) |
 | Aviso | Con `NODE_ENV=production` sin `SESSION_SECRET` se avisa en el log | Aviso | revisión de código |
 
 ## Verificado sin cambios necesarios

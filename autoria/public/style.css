@@ -284,3 +284,8 @@ details.ed summary::-webkit-details-marker{display:none}
 @media(max-width:900px){.sv{grid-template-columns:1fr}.sv .c{padding:22px}}
 .cp .cico{width:44px;height:44px;border-radius:6px;background:var(--okbg);color:var(--ac);display:grid;place-items:center;margin-bottom:14px}
 .cp .cq{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#222;border-radius:6px;padding:10px 14px;margin:0 0 16px;font-size:13px;color:var(--mut)}.cp .cq b{color:var(--ac);font-weight:700}
+
+/* Admin · Registros: fecha, huella y sellos en una sola línea; la obra toma el espacio sobrante */
+.rg td,.rg th{padding:10px 12px}.rg .nw{white-space:nowrap}.rg .em{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rg td .chip{padding:2px 7px;font-size:11px;margin-right:3px}.rg td:nth-child(3){width:100%}.rg td:nth-child(3) b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:900px){.rg th:nth-child(4),.rg td:nth-child(4),.rg th:nth-child(5),.rg td:nth-child(5){display:none}.rg td,.rg th{padding:10px 8px}}
+@media(max-width:640px){.rg th:nth-child(2),.rg td:nth-child(2){display:none}.rg td:nth-child(3){width:auto}.rg td .chip{padding:2px 5px;font-size:10px;margin-right:2px}.rg .btn.s{padding:7px 10px}}
