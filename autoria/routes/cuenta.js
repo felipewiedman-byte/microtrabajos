@@ -144,6 +144,13 @@ router.get('/coincidencias', wrap(async (req, res) => {
   const flash = req.session.flash; delete req.session.flash;
   res.render('coincidencias', { lista, flash, title: 'Coincidencias de audio' });
 }));
+router.post('/coincidencias/:id/declarar', wrap(async (req, res) => {
+  const [[m]] = await db.query('SELECT work_id FROM audio_matches WHERE id=? AND user_id=?', [Number(req.params.id), req.session.user.id]);
+  if (!m) return res.sendStatus(404);
+  const ok = await require('../lib/coincidencias').declare(Number(req.params.id), req.session.user.id, req.body.tipo, req.body.nota);
+  if (ok) await audit(req, 'coincidencia_declara', String(req.params.id));
+  req.session.flash = ok ? 'Listo: quedó registrada tu declaración.' : 'No se pudo guardar la declaración.'; res.redirect('/obras/' + m.work_id);
+}));
 router.post('/coincidencias/:id/:accion(permitir|ignorar)', wrap(async (req, res) => {
   await require('../lib/coincidencias').decide(Number(req.params.id), req.session.user.id, req.params.accion === 'permitir' ? 'permitido' : 'ignorado');
   req.session.flash = req.params.accion === 'permitir' ? 'Listo. Le avisamos a la otra persona que puede contactarte.' : 'Listo. No compartiremos tus datos.'; res.redirect('/coincidencias');

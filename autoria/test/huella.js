@@ -34,5 +34,13 @@ function wav(seed, file) {
   await co.decide(mt.id, U1, 'permitido'); assert.ok((await co.forWork(mt.work_id, mt.user_id))[0].contacto.email, 'tras permitir, sí');
   assert.ok(sent.some((x) => /permitió/.test(x[1])), 'se avisa a quien registró después'); mail.send = envio;
   console.log('✔ contacto solo con permiso del titular anterior');
+  // Declaración de quien registró después: solo él puede hacerla, una sola vez, y el titular la ve sin datos del otro
+  assert.strictEqual(await co.declare(mt.id, U1, 'autorizada', 'x'), false, 'solo quien registró después puede declarar');
+  assert.strictEqual(await co.declare(mt.id, mt.user_id, 'invalida', ''), false, 'tipo inválido');
+  assert.strictEqual(await co.declare(mt.id, mt.user_id, 'autorizada', 'remix autorizado'), true);
+  assert.strictEqual(await co.declare(mt.id, mt.user_id, 'propia', ''), false, 'no se cambia después');
+  assert.strictEqual((await co.forWork(mt.work_id, mt.user_id))[0].declared, 'autorizada');
+  const vo = (await co.forOwner(U1)).find((x) => x.id === mt.id); assert.strictEqual(vo.declared, 'autorizada'); assert.ok(!('email' in vo));
+  console.log('✔ declaración de versión autorizada / obra propia');
   fs.rmSync(d, { recursive: true, force: true }); console.log('\nTODO OK (huella)'); process.exit(0);
 })().catch((e) => { console.error('✖', e); process.exit(1); });
