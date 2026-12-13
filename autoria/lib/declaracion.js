@@ -9,7 +9,7 @@ const { DECL_VER } = require('./util');
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 const clean = (s, n) => String(s || '').replace(/\r\n?/g, '\n').trim().slice(0, n);
 const FILE = (workId) => `declaracion-obra-${workId}.txt`;
-const AUX = /^(bitacora|declaracion)-obra-\d+\.txt$/;   // archivos de apoyo: no son "la obra"
+const AUX = /^(bitacora|declaracion|divulgacion)-obra-\d+(-\d+)?\.txt$/;   // archivos de apoyo: no son "la obra"
 
 // Texto canónico: mismo resultado siempre para los mismos datos
 function text({ work, user, role, coauthors, first, terceros, at }) {

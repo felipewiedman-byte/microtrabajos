@@ -39,6 +39,8 @@
 <span class="row" style="gap:6px;flex-wrap:nowrap"><a class="btn g s" data-cert href="/v/<%= v.code %>">Certificado</a><a class="btn g s" href="/v/<%= v.code %>/pdf">PDF</a></span></div><% }) %></div></div>
 <%- include("_bitacora") %>
 <%- include("_declaracion") %>
+<%- include("_proceso") %>
+<%- include("_divulgacion") %>
 <div class="card"><h2>Prueba de registro</h2><div class="tw"><table style="margin-top:6px">
 <tr><td class="mut" width="170">Archivo</td><td><%= r.filename %> · <%= fmtBytes(r.size_bytes) %></td></tr>
 <tr><td class="mut">Huella SHA-256</td><td class="mono"><%= r.file_hash %></td></tr><tr><td class="mut">Código público</td><td><b><%= r.code %></b></td></tr>

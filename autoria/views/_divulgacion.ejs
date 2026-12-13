@@ -1,0 +1,10 @@
+<div class="card" id="divulgacion"><h2>Registro de divulgación</h2>
+<p class="mut" style="margin:8px 0 14px;line-height:1.55">Deja constancia, con fecha cierta, de dónde y cuándo diste a conocer la obra. Sirve para probar anterioridad. Para guardar lo que mostraba esa página, usa además <a href="/capturar" style="color:var(--lk)">Capturar web</a>.</p>
+<% if (locals.flashDiv) { %><div class="tip" style="margin-bottom:12px" role="status"><%= flashDiv %></div><% } %>
+<% if ((locals.divs || []).length) { %><div style="display:grid;gap:8px;margin-bottom:14px"><% divs.slice(0, 10).forEach(d => { %><div class="step-card row between" style="flex-wrap:nowrap"><span><b><%= d.platform %></b><%= d.published_on ? ' · ' + fmtDate(d.published_on) : '' %><br><span class="mut sm"><%= d.url || 'sin enlace' %><%= d.note ? ' · ' + d.note : '' %></span></span><a class="btn g s" data-cert href="/v/<%= d.code %>">Certificado</a></div><% }) %></div><% } %>
+<form method="post" action="/obras/<%= w.id %>/divulgacion"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<div class="grid g2"><div><label style="margin-top:0">Plataforma o medio</label><input name="platform" list="plats" maxlength="80" required placeholder="Ej.: SoundCloud, Spotify, mi sitio"><datalist id="plats"><option value="SoundCloud"><option value="Spotify"><option value="YouTube"><option value="Instagram"><option value="TikTok"><option value="Bandcamp"><option value="Sitio web propio"></datalist></div>
+<div><label style="margin-top:0">Fecha de publicación</label><input name="fecha" type="date"></div></div>
+<label>Enlace (opcional)</label><input name="url" type="url" maxlength="500" placeholder="https://…"><label>Nota (opcional)</label><input name="nota" maxlength="500">
+<button class="btn" style="margin-top:10px">Sellar divulgación</button></form>
+<div class="mut sm" style="margin-top:14px;line-height:1.55">Qué es y qué no: es una declaración tuya, con la fecha en que la haces; no verificamos que la publicación exista. Cada sello usa un registro de tu cuota mensual.</div></div>

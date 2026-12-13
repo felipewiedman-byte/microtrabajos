@@ -1,0 +1,5 @@
+<div class="card" id="proceso"><h2>Evidencia de proceso</h2>
+<p class="mut" style="margin:8px 0 14px;line-height:1.55">Bocetos, stems, sesiones del programa y versiones anteriores, cada uno con su fecha. Es lo que más ayuda a demostrar cómo creaste la obra. Tus archivos no se suben: solo se calcula su huella en tu navegador.</p>
+<% if (locals.flashProc) { %><div class="tip" style="margin-bottom:12px" role="status"><%= flashProc %></div><% } %>
+<% if ((locals.proc || []).length) { %><div style="display:grid;gap:8px;margin-bottom:14px"><% proc.slice(0, 10).forEach(p => { %><div class="step-card row between" style="flex-wrap:nowrap"><span><span class="chip"><%= PKINDS[p.kind] || p.kind %></span> <b><%= p.filename %></b><br><span class="mut sm"><%= fmtDateTime(p.registered_at) %><%= p.note ? ' · ' + p.note : '' %></span></span><a class="btn g s" data-cert href="/v/<%= p.code %>">Certificado</a></div><% }) %></div><% if (proc.length > 10) { %><p class="mut sm">Se muestran los 10 más recientes de <%= proc.length %>.</p><% } %><% } %>
+<a class="btn" href="/obras/<%= w.id %>/proceso">Registrar archivo de proceso</a></div>

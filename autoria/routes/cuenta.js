@@ -175,11 +175,11 @@ router.get('/obras/:id', wrap(async (req, res) => {
   const w = await ownWork(req); const uid = req.session.user.id;
   if (!w) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa obra no existe.' });
   const [[hh]] = await db.query("SELECT COUNT(*) n FROM work_files WHERE work_id=? AND filename='pagina.html' AND stored_as IS NOT NULL", [w.id]); w.has_html = hh.n > 0;
-  const [vers] = await db.query('SELECT r.id, r.code, r.file_hash, r.registered_at, r.anchor_status, r.completa, (r.ots IS NOT NULL) AS has_ots, f.filename, f.size_bytes, f.stored_as FROM registrations r JOIN work_files f ON f.id=r.file_id WHERE r.work_id=? ORDER BY r.id', [w.id]);
-  const r = vers.slice().reverse().find((v) => !require('../lib/declaracion').AUX.test(v.filename)) || vers[vers.length - 1]; const planO = await planFor(uid); r.full = !!(r.completa || planO.evidencia);
+  const [vers] = await db.query('SELECT r.id, r.code, r.file_hash, r.registered_at, r.anchor_status, r.completa, (r.ots IS NOT NULL) AS has_ots, f.filename, f.size_bytes, f.stored_as, wp.kind AS proc_kind FROM registrations r JOIN work_files f ON f.id=r.file_id LEFT JOIN work_process wp ON wp.registration_id=r.id WHERE r.work_id=? ORDER BY r.id', [w.id]);
+  const r = vers.slice().reverse().find((v) => !v.proc_kind && !require('../lib/declaracion').AUX.test(v.filename)) || vers[vers.length - 1]; const planO = await planFor(uid); r.full = !!(r.completa || planO.evidencia);
   const [coauthors] = await db.query('SELECT * FROM coauthors WHERE work_id=? ORDER BY percent DESC', [w.id]);
   const [[lic]] = await db.query('SELECT * FROM licenses WHERE work_id=?', [w.id]);
-  res.render('obra', { bit: await require('../lib/bitacora').state(w), decl: await require('../lib/declaracion').all(w.id), flashDecl: (() => { const f = req.session.flashDecl; delete req.session.flashDecl; return f; })(), flash: (() => { const f = req.session.flash; delete req.session.flash; return f; })(), coinc: await require('../lib/coincidencias').forWork(w.id, uid), w, r, vers, plan0: null, AI, coauthors, lic, collections: await cols(uid), plan: await planFor(uid), qrUrl: `${res.locals.BASE_URL}/v/${r.code}`, title: w.title });
+  res.render('obra', { bit: await require('../lib/bitacora').state(w), decl: await require('../lib/declaracion').all(w.id), proc: await require('../lib/proceso').list(w.id), PKINDS: require('../lib/proceso').KINDS, divs: await require('../lib/divulgacion').list(w.id), flashDecl: (() => { const f = req.session.flashDecl; delete req.session.flashDecl; return f; })(), flashProc: (() => { const f = req.session.flashProc; delete req.session.flashProc; return f; })(), flashDiv: (() => { const f = req.session.flashDiv; delete req.session.flashDiv; return f; })(), flash: (() => { const f = req.session.flash; delete req.session.flash; return f; })(), coinc: await require('../lib/coincidencias').forWork(w.id, uid), w, r, vers, plan0: null, AI, coauthors, lic, collections: await cols(uid), plan: await planFor(uid), qrUrl: `${res.locals.BASE_URL}/v/${r.code}`, title: w.title });
 }));
 
 router.get('/obras/:id/version', wrap(async (req, res) => {
@@ -232,6 +232,30 @@ router.get('/obras/:id/declaracion.txt', wrap(async (req, res) => {
   const w = await ownWork(req); if (!w) return res.sendStatus(404);
   const d = await require('../lib/declaracion').latest(w.id); if (!d) return res.status(404).render('msg', { title: 'Sin declaración', text: 'Todavía no has sellado una declaración de autoría para esta obra.' });
   res.set('Content-Disposition', `attachment; filename="declaracion-obra-${w.id}.txt"`).type('text/plain; charset=utf-8').send(d.body);
+}));
+// ---------- Evidencia de proceso (bocetos, stems, sesiones) ----------
+router.get('/obras/:id/proceso', wrap(async (req, res) => {
+  const w = await ownWork(req); if (!w) return res.sendStatus(404);
+  const uid = req.session.user.id;
+  res.render('proceso', { w, error: null, KINDS: require('../lib/proceso').KINDS, plan: await planFor(uid), use: await usage(uid), title: 'Evidencia de proceso' });
+}));
+router.post('/obras/:id/proceso', wrap(async (req, res) => {
+  const w = await ownWork(req); if (!w) return res.sendStatus(404);
+  const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid); const b = req.body;
+  const back = (m) => res.status(400).render('proceso', { w, error: m, KINDS: require('../lib/proceso').KINDS, plan, use, title: 'Evidencia de proceso' });
+  if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) return back(`Llegaste al límite de ${plan.registros_mes} registros este mes. Mejora tu plan para seguir.`);
+  if (b.declara !== '1') return back('Debes marcar la declaración de autoría para registrar.');
+  try { const code = await require('../lib/proceso').add(w, uid, evCtx(req, true), { fileHash: String(b.file_hash || '').toLowerCase(), filename: b.filename, mime: b.mime, size: b.size, kind: b.kind, note: b.note }); await audit(req, 'proceso', code); }
+  catch (e) { return back(e.message); }
+  req.session.flashProc = 'Archivo de proceso registrado con fecha en el libro.'; res.redirect('/obras/' + w.id + '#proceso');
+}));
+// ---------- Registro de divulgación ----------
+router.post('/obras/:id/divulgacion', wrap(async (req, res) => {
+  const w = await ownWork(req); if (!w) return res.sendStatus(404);
+  const back = (m) => { req.session.flashDiv = m; res.redirect('/obras/' + w.id + '#divulgacion'); };
+  const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid);
+  if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) return back(`Llegaste al límite de ${plan.registros_mes} registros este mes: sellar la divulgación usa uno.`);
+  try { const code = await require('../lib/divulgacion').seal(w, uid, evCtx(req, true), req.body); await audit(req, 'divulgacion', code); back('Divulgación sellada: quedó registrada con fecha en el libro.'); } catch (e) { back(e.message); }
 }));
 router.post('/obras/:id/editar', wrap(async (req, res) => {
   const w = await ownWork(req); if (!w) return res.sendStatus(404);
