@@ -55,7 +55,7 @@ router.get('/usuarios', wrap(async (req, res) => {
   if (f === 'bloq') where.push('u.disabled=1');
   if (f === 'pago') where.push("u.plan_id<>'gratis' AND u.plan_until > UTC_TIMESTAMP()");
   const [users] = await db.query(
-    `SELECT u.id,u.name,u.email,u.created_at,u.plan_id,u.plan_until,u.is_admin,u.disabled,
+    `SELECT u.id,u.name,u.email,u.created_at,u.plan_id,u.plan_until,u.is_admin,u.disabled,u.avatar_v,
             (SELECT COUNT(*) FROM works w WHERE w.user_id=u.id) obras FROM users u
       ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY u.id DESC LIMIT 200`, args);
   const [[c]] = await db.query("SELECT COUNT(*) todos, SUM(is_admin=1) admin, SUM(disabled=1) bloq, SUM(plan_id<>'gratis' AND plan_until > UTC_TIMESTAMP()) pago FROM users");

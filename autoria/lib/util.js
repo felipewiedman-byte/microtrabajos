@@ -26,7 +26,7 @@ const setUser = (req, u) => new Promise((ok, fail) => req.session.regenerate((e)
 const states = new Map();
 const userState = async (id) => {
   const c = states.get(id); if (c && Date.now() - c.t < 30e3) return c.v;
-  const [[v]] = await db.query('SELECT disabled, is_admin FROM users WHERE id=?', [id]);
+  const [[v]] = await db.query('SELECT disabled, is_admin, avatar_v FROM users WHERE id=?', [id]);
   if (states.size > 5000) states.clear(); states.set(id, { t: Date.now(), v: v || null }); return v || null;
 };
 // Cierra todas las sesiones abiertas de una cuenta (p. ej. al cambiar su contraseña)

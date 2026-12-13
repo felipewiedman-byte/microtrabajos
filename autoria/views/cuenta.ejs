@@ -13,7 +13,7 @@ const limMes = plan.registros_mes, limBytes = plan.storage_mb ? plan.storage_mb 
 <% if (locals.flash) { %><div class="tip" style="margin-bottom:14px" role="status"><%= flash %></div><% } %>
 
 <% if (sec === 'resumen') { %>
-<div class="card acc-hd"><span class="acc-av"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span>
+<div class="card acc-hd"><span class="acc-av"><% if (user.avatar_v) { %><img src="/cuenta/foto/<%= user.id %>?v=<%= user.avatar_v %>" alt=""><% } else { %><%= (user.name || '?').trim().charAt(0).toUpperCase() %><% } %></span>
 <div class="acc-id"><h1><%= user.name %></h1><div class="mut"><%= myRole || 'Sin rol definido' %> · <%= user.email %></div>
 <div class="row" style="gap:8px;margin-top:8px"><span class="chip ok">Plan <%= plan.name %></span><% if (verificado) { %><span class="chip ok">Correo verificado</span><% } else { %><span class="chip am">Correo sin verificar</span><% } %><span class="chip">Miembro desde <%= fmtDate(miembro) %></span></div></div>
 <a class="btn g s" href="/cuenta?s=datos">Editar datos</a></div>
@@ -32,6 +32,10 @@ const limMes = plan.registros_mes, limBytes = plan.storage_mb ? plan.storage_mb 
 <% } else if (sec === 'datos') { %>
 <div class="pg-h"><div style="flex:1"><h1>Datos personales</h1><div class="mut">Así apareces como autor en tus certificados.</div></div></div>
 <div class="card"><p style="margin-bottom:6px"><span class="mut sm">Correo de la cuenta</span><br><b><%= user.email %></b> <% if (verificado) { %><span class="chip ok">verificado</span><% } else { %><span class="chip am">sin verificar</span><% } %></p></div>
+<div class="card acc-foto"><span class="acc-av"><% if (user.avatar_v) { %><img src="/cuenta/foto/<%= user.id %>?v=<%= user.avatar_v %>" alt=""><% } else { %><%= (user.name || '?').trim().charAt(0).toUpperCase() %><% } %></span>
+<div style="flex:1;min-width:200px"><b>Foto de perfil</b><div class="mut sm">JPG, PNG o WebP de hasta 3 MB. Solo la ves tú; no aparece en tus certificados.</div><div class="err" id="fotoErr" style="display:none;margin-top:8px"></div></div>
+<div class="row" style="gap:8px"><label class="btn s" for="fotoIn" style="margin:0;cursor:pointer"><%= user.avatar_v ? 'Cambiar foto' : 'Subir foto' %></label><input type="file" id="fotoIn" accept="image/jpeg,image/png,image/webp" hidden data-foto>
+<% if (user.avatar_v) { %><form method="post" action="/cuenta/foto/quitar" style="margin:0"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn g s">Quitar</button></form><% } %></div></div>
 <div class="card"><form method="post" action="/cuenta/nombre"><input type="hidden" name="_csrf" value="<%= csrf %>"><label for="nm" style="margin-top:0">Nombre del autor o de tu marca</label><input id="nm" name="name" value="<%= user.name %>" maxlength="100" required>
 <label for="rl">Tu rol (qué eres)</label><input id="rl" name="author_role" list="roles" maxlength="80" value="<%= myRole %>" placeholder="Ej.: Cantautor, Compositor, Letrista"><%- include('_roles') %>
 <div class="grid g2" style="margin-top:4px"><div><label>Disquera o sello</label><input name="rights_label" maxlength="120" value="<%= myRights.rights_label || '' %>"></div>

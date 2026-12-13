@@ -4,7 +4,7 @@ const chain = require('../lib/chain');
 const r2 = require('../lib/r2');
 const { planFor, usage } = require('../lib/plans');
 const { TYPES, LICENSES } = require('../lib/labels');
-const { wrap, need, audit, evCtx } = require('../lib/util');
+const { wrap, need, audit, evCtx, dropUserState } = require('../lib/util');
 const { createRegistration } = require('../lib/register');
 const rightsLib = require('../lib/rights');
 const { AI } = require('../lib/labels');
@@ -300,6 +300,39 @@ router.post('/cuenta/nombre', wrap(async (req, res) => {
   await db.query('UPDATE users SET name=?, author_role=?, rights_label=?, rights_distributor=?, rights_society=?, rights_society_id=? WHERE id=?', [name, role || null, pr.rights_label, pr.rights_distributor, pr.rights_society, pr.rights_society_id, req.session.user.id]);
   req.session.user.name = name; if (old !== name) await audit(req, 'name_change', (old + ' -> ' + name).slice(0, 190));   // queda constancia del cambio
   req.session.flash = 'Datos guardados: ' + name + (role ? ' · ' + role : ''); res.redirect('/cuenta?s=datos');
+}));
+// ---------- Foto de perfil (privada: solo la ve la propia persona y el admin) ----------
+const AVATAR_KEY = (id) => 'avatars/' + Number(id) + '.webp';
+router.post('/cuenta/foto', require('express').raw({ type: () => true, limit: '3mb' }), wrap(async (req, res) => {
+  const uid = req.session.user.id;
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Elige una imagen (JPG, PNG o WebP de hasta 3 MB).' });
+  let out;
+  try {
+    const img = require('sharp')(req.body, { limitInputPixels: 40e6 });
+    const meta = await img.metadata();
+    if (!['jpeg', 'png', 'webp'].includes(meta.format)) throw new Error('formato');
+    out = await img.rotate().resize(256, 256, { fit: 'cover' }).webp({ quality: 82 }).toBuffer();
+  } catch { return res.status(400).json({ error: 'Esa imagen no es válida. Usa JPG, PNG o WebP.' }); }
+  await r2.putBuffer(AVATAR_KEY(uid), out, 'image/webp');
+  await db.query('UPDATE users SET avatar_v=COALESCE(avatar_v,0)+1 WHERE id=?', [uid]);
+  const [[u]] = await db.query('SELECT avatar_v FROM users WHERE id=?', [uid]);
+  req.session.user.avatar_v = u.avatar_v; dropUserState(uid); await audit(req, 'avatar_set');
+  res.json({ ok: true, v: u.avatar_v });
+}));
+router.post('/cuenta/foto/quitar', wrap(async (req, res) => {
+  const uid = req.session.user.id;
+  await r2.remove(AVATAR_KEY(uid)); await db.query('UPDATE users SET avatar_v=NULL WHERE id=?', [uid]);
+  req.session.user.avatar_v = null; dropUserState(uid); await audit(req, 'avatar_del');
+  req.session.flash = 'Foto de perfil eliminada.'; res.redirect('/cuenta?s=datos');
+}));
+router.get('/cuenta/foto/:id', wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!(id > 0) || (id !== req.session.user.id && !req.session.user.is_admin)) return res.sendStatus(404);
+  try {
+    const o = await r2.getObject(AVATAR_KEY(id));
+    res.set({ 'Content-Type': 'image/webp', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+    o.Body.pipe(res);
+  } catch { res.sendStatus(404); }
 }));
 // ---------- Registro automático desde RSS ----------
 const feedsPage = async (req, res, extra = {}) => {

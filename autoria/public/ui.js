@@ -11,3 +11,15 @@ document.addEventListener('submit', function (e) {
   var f = e.target; var msg = f.getAttribute && f.getAttribute('data-busy'); if (!msg) return;
   var b = f.querySelector('button'); if (b) { b.disabled = true; b.textContent = msg; }
 });
+
+// Foto de perfil: se envía la imagen tal cual y el servidor la recorta y reduce
+document.addEventListener('change', function (e) {
+  var i = e.target; if (!i.hasAttribute || !i.hasAttribute('data-foto') || !i.files || !i.files[0]) return;
+  var f = i.files[0]; var err = document.getElementById('fotoErr'); var show = function (m) { if (err) { err.textContent = m; err.style.display = 'block'; } };
+  if (f.size > 3 * 1048576) { show('La imagen pesa más de 3 MB.'); return; }
+  var m = document.querySelector('meta[name=csrf]');
+  fetch('/cuenta/foto', { method: 'POST', headers: { 'x-csrf': m ? m.content : '', 'content-type': f.type || 'application/octet-stream' }, body: f })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (x) { if (x.ok) location.reload(); else show(x.j.error || 'No se pudo subir la foto.'); })
+    .catch(function () { show('No se pudo subir la foto. Revisa tu conexión.'); });
+});

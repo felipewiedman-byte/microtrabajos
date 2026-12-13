@@ -58,7 +58,7 @@ app.use(async (req, res, next) => {
     if (req.session.user) {
       const st = await userState(req.session.user.id);
       if (!st || st.disabled) req.session.user = null;
-      else if (!!st.is_admin !== !!req.session.user.is_admin) req.session.user = { ...req.session.user, is_admin: !!st.is_admin };
+      else if (!!st.is_admin !== !!req.session.user.is_admin || (st.avatar_v || null) !== (req.session.user.avatar_v || null)) req.session.user = { ...req.session.user, is_admin: !!st.is_admin, avatar_v: st.avatar_v || null };
     }
     const S = settings.pub(await settings.all());
     // Robots y rastreadores no necesitan sesión: no se guarda una fila por cada visita suya (los formularios no los usan)
