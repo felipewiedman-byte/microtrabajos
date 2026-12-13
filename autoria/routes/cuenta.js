@@ -110,7 +110,7 @@ router.post('/registrar', wrap(async (req, res) => {
     stored = b.r2_key;
   }
   const { workId, code } = await createRegistration({ uid, fileHash, ctx: evCtx(req, true), file: { filename: b.filename, mime: b.mime, size: b.size, stored, afp: acoustic.parseClientFp(b.afp) },
-    work: { title: b.title, type, description: b.description, tags: b.tags, collectionId: colId, aiUse: b.ai_use, aiNote: b.ai_note, authorRole: b.author_role, rights: rg.v } });
+    work: { title: b.title, type, description: b.description, tags: b.tags, collectionId: colId, aiUse: b.ai_use, aiNote: b.ai_note, authorRole: b.author_role, authorName: b.author_name, rights: rg.v } });
   await audit(req, 'register', code); res.redirect('/obras/' + workId);
 }));
 
@@ -373,16 +373,61 @@ router.post('/feeds/:id/borrar', wrap(async (req, res) => {
   if (f) { await db.query('DELETE FROM rss_items WHERE feed_id=?', [f.id]); await db.query('DELETE FROM rss_feeds WHERE id=?', [f.id]); await audit(req, 'rss_del', String(f.id)); }
   res.redirect('/feeds');
 }));
+// ---------- Marca del sello (solo planes con esa función): nombre y logo que salen en los certificados nuevos ----------
+const BRAND_KEY = (id) => 'brands/' + Number(id) + '.png';
+const necesitaMarca = async (req, res) => { const pl = await planFor(req.session.user.id); if (!pl.marca) { res.status(403).json({ error: 'Tu plan no incluye la marca del sello.' }); return null; } return pl; };
+router.post('/cuenta/marca', require('express').raw({ type: () => true, limit: '2mb' }), wrap(async (req, res) => {
+  const uid = req.session.user.id; if (!(await necesitaMarca(req, res))) return;
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Elige una imagen (JPG, PNG o WebP de hasta 2 MB).' });
+  let out;
+  try {
+    const img = require('sharp')(req.body, { limitInputPixels: 40e6 }); const meta = await img.metadata();
+    if (!['jpeg', 'png', 'webp'].includes(meta.format)) throw new Error('formato');
+    out = await img.rotate().resize(600, 240, { fit: 'inside', withoutEnlargement: true }).png({ compressionLevel: 9 }).toBuffer();
+  } catch { return res.status(400).json({ error: 'Esa imagen no es válida. Usa JPG, PNG o WebP.' }); }
+  await r2.putBuffer(BRAND_KEY(uid), out, 'image/png');
+  await db.query('UPDATE users SET brand_v=COALESCE(brand_v,0)+1 WHERE id=?', [uid]); await audit(req, 'marca_logo');
+  res.json({ ok: true });
+}));
+router.post('/cuenta/marca/nombre', wrap(async (req, res) => {
+  const uid = req.session.user.id; const pl = await planFor(uid);
+  if (!pl.marca) { req.session.flash = 'Tu plan no incluye la marca del sello.'; return res.redirect('/cuenta?s=datos'); }
+  const name = clean(req.body.brand_name, 120) || null;
+  await db.query('UPDATE users SET brand_name=? WHERE id=?', [name, uid]); await audit(req, 'marca_nombre');
+  req.session.flash = name ? 'Marca guardada. Saldrá en los certificados que registres desde ahora.' : 'Marca quitada.'; res.redirect('/cuenta?s=datos');
+}));
+router.post('/cuenta/marca/quitar', wrap(async (req, res) => {
+  const uid = req.session.user.id;
+  await r2.remove(BRAND_KEY(uid)); await db.query('UPDATE users SET brand_v=NULL WHERE id=?', [uid]); await audit(req, 'marca_logo_del');
+  req.session.flash = 'Logo del sello eliminado.'; res.redirect('/cuenta?s=datos');
+}));
+router.get('/cuenta/marca/logo', wrap(async (req, res) => {
+  try { const o = await r2.getObject(BRAND_KEY(req.session.user.id)); res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=60', 'X-Content-Type-Options': 'nosniff' }); o.Body.pipe(res); } catch { res.status(404).end(); }
+}));
+
+// ---------- Reporte exportable del catálogo (CSV) ----------
+const csvCell = (v) => { let t = v === null || v === undefined ? '' : String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };   // evita que Excel ejecute fórmulas
+router.get('/panel/reporte.csv', wrap(async (req, res) => {
+  const uid = req.session.user.id; const pl = await planFor(uid);
+  if (!pl.reporte) return res.status(403).render('msg', { title: 'Reporte', text: 'Tu plan no incluye el reporte exportable. Está en los planes Pro y Estudio.' });
+  const [rows] = await db.query(`SELECT r.code, w.title, w.type, COALESCE(NULLIF(w.author_name,''), u.name) AS autor, w.author_name IS NOT NULL AND w.author_name<>'' AS a_nombre_de, c.name AS coleccion, r.registered_at, r.anchor_status, r.file_hash, w.isrc, w.iswc, w.upc
+      FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id LEFT JOIN collections c ON c.id=w.collection_id WHERE r.user_id=? ORDER BY r.id DESC LIMIT 50000`, [uid]);
+  const base = res.locals.BASE_URL || ''; const head = ['Código', 'Obra', 'Tipo', 'Autor / Titular', 'Registrado a nombre de otra persona', 'Colección', 'Fecha de registro (UTC)', 'Estado', 'Huella SHA-256', 'ISRC', 'ISWC', 'UPC', 'Enlace de verificación'];
+  const lines = [head.map(csvCell).join(',')].concat(rows.map((r) => [r.code, r.title, (TYPES[r.type] || TYPES.otro)[0], r.autor, r.a_nombre_de ? 'Sí' : 'No', r.coleccion, new Date(r.registered_at).toISOString().replace('T', ' ').slice(0, 19), r.anchor_status === 'anclado' ? 'Registrado' : 'En proceso', r.file_hash, r.isrc, r.iswc, r.upc, base + '/v/' + r.code].map(csvCell).join(',')));
+  await audit(req, 'reporte_csv');
+  res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="catalogo-autoria.csv"', 'Cache-Control': 'private, no-store' }); res.send('\ufeff' + lines.join('\r\n') + '\r\n');
+}));
+
 router.get('/cuenta', wrap(async (req, res) => {
   const uid = req.session.user.id; const sec = ['resumen', 'datos', 'plan', 'pagos', 'api'].includes(req.query.s) ? req.query.s : 'resumen';
   const [pays] = await db.query('SELECT p.*, pl.name AS plan_name FROM payments p JOIN plans pl ON pl.id=p.plan_id WHERE p.user_id=? ORDER BY p.id DESC LIMIT 20', [uid]);
-  const [[u]] = await db.query('SELECT plan_until, author_role, rights_label, rights_distributor, rights_society, rights_society_id, created_at, email_verified_at FROM users WHERE id=?', [uid]);
+  const [[u]] = await db.query('SELECT brand_name, brand_v, plan_until, author_role, rights_label, rights_distributor, rights_society, rights_society_id, created_at, email_verified_at FROM users WHERE id=?', [uid]);
   const newKey = req.session.newKey; delete req.session.newKey;
   const [keys] = await db.query('SELECT id, name, prefix, created_at, last_used FROM api_keys WHERE user_id=? AND revoked=0 ORDER BY id DESC', [uid]);
   const flash = req.session.flash; delete req.session.flash;
   const [[tot]] = await db.query("SELECT (SELECT COUNT(*) FROM works WHERE user_id=?) obras, (SELECT COUNT(*) FROM registrations WHERE user_id=?) registros, (SELECT COUNT(*) FROM registrations WHERE user_id=? AND anchor_status='anclado') confirmados", [uid, uid, uid]);
   const [ultimas] = sec === 'resumen' ? await db.query('SELECT w.id, w.title, w.type, r.registered_at, r.anchor_status FROM works w LEFT JOIN registrations r ON r.id=(SELECT MAX(id) FROM registrations WHERE work_id=w.id) WHERE w.user_id=? ORDER BY w.id DESC LIMIT 5', [uid]) : [[]];
-  res.render('cuenta', { flash, sec, tot, ultimas, miembro: u.created_at, verificado: !!u.email_verified_at, myRole: u.author_role || '', myRights: u, newKey, keys, plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
+  res.render('cuenta', { flash, sec, tot, ultimas, miembro: u.created_at, verificado: !!u.email_verified_at, myRole: u.author_role || '', myRights: u, brand: { name: u.brand_name || '', v: u.brand_v || 0 }, newKey, keys, plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
 }));
 
 

@@ -8,13 +8,14 @@
 <div class="ci">
 <div class="chd"><div class="chl">
 <div class="clg"><% if (lg) { %><img src="<%= lg %>" alt="<%= S.site_name %>"><% } else { %><i><%- ui.shield.replace('width="20" height="20"','width="26" height="26"') %></i><b><%= S.site_name %></b><% } %></div>
-<div class="csb">REGISTRO DE OBRAS</div>
+<% if (r.brand) { %><div class="cbrand" style="display:flex;align-items:center;gap:10px;margin:6px 0 2px"><% if (r.brand_v) { %><img src="/v/<%= r.code %>/marca" alt="" style="max-height:34px;max-width:140px"><% } %><b style="font-size:14px"><%= r.brand %></b></div><% } %><div class="csb">REGISTRO DE OBRAS</div>
 <h1 class="ctt">Certificado de Registro</h1><div class="ch2">DE AUTORÍA</div></div>
 <div class="cqb"><div class="cqr"><img src="<%= qr %>" alt="QR"></div><div class="cpill">VERIFICAR REGISTRO</div><div class="ccd"><%= r.code %></div><div class="curl"><%= BASE_URL.replace(/^https?:\/\//, '') %>/v/<%= r.code %></div></div></div>
 <p class="cst">Se certifica que la obra descrita a continuación fue registrada en nuestro libro encadenado, con constancia de su autoría, de su fecha y de la integridad de su contenido.</p>
 <div class="cg">
 <div class="cf w"><span>Obra registrada</span><div class="cbig"><%= r.title %></div></div>
 <div class="cf"><span>Autor / Titular</span><div><%= r.author %><% if (r.author_role) { %> · <%= r.author_role %><% } %></div></div>
+<% if (r.issuer) { %><div class="cf"><span>Registrado por</span><div><%= r.issuer %><%= r.brand ? ' · ' + r.brand : '' %></div></div><% } %>
 <div class="cf"><span>Tipo de obra</span><div><%= (TYPES[r.type] || TYPES.otro)[0] %></div></div>
 <% R.grouped(r).forEach(x => { %><div class="cf w"><span><%= x[0] %></span><div><%= x[1] %></div></div><% }) %>
 <% if (coauthors.length) { %><div class="cf w"><span>Coautores</span><div><% coauthors.forEach((c, i) => { %><%= i ? '  ·  ' : '' %><%= c.name %><% if (c.role) { %> (<%= c.role %>)<% } %> — <b><%= Number(c.percent) %>%</b><% }) %></div></div><% } %>

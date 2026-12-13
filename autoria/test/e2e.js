@@ -40,12 +40,13 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
   t = await u.csrf();
   console.log('✔ cuenta + CSRF');
 
-  // plan gratis: 2 registros/mes y el 3.º se rechaza; sin coautores
+  // plan gratis: N registros/mes (el que tenga configurado el plan) y el siguiente se rechaza; sin coautores
+  const [[pg]] = await db.query("SELECT registros_mes FROM plans WHERE id='gratis'"); const LIM = pg.registros_mes;
   const [[me]] = await db.query('SELECT id FROM users WHERE email=?', [email]);
   let workId;
-  for (let i = 1; i <= 3; i++) {
+  for (let i = 1; i <= LIM + 1; i++) {
     const r = await u.req('POST', '/registrar', { _csrf: t, title: 'Obra ' + i, type: 'musica', file_hash: sha('obra' + stamp + i), filename: 'a.wav', size: 10, mime: 'audio/wav', tags: 'x', declara: '1' });
-    if (i <= 2) { assert.strictEqual(r.status, 302, 'registro ' + i); if (i === 1) workId = r.headers.get('location').split('/').pop(); }
+    if (i <= LIM) { assert.strictEqual(r.status, 302, 'registro ' + i); if (i === 1) workId = r.headers.get('location').split('/').pop(); }
     else assert.strictEqual(r.status, 400, 'límite del plan gratis');
   }
   console.log('✔ registros y límite mensual del plan gratis');

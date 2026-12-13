@@ -35,7 +35,7 @@ router.post('/verificar', rate('ver', 60), wrap(async (req, res) => {
   const hash = (req.body.hash || '').trim().toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(hash)) return res.render('verificacion', { title: 'Verificación', result: { error: 'Elige un archivo o pega un hash SHA-256 válido.' } });
   const [rows] = await db.query(
-    `SELECT r.code, r.registered_at, r.anchor_status, w.title, w.type, u.name AS author
+    `SELECT r.code, r.registered_at, r.anchor_status, w.title, w.type, COALESCE(NULLIF(w.author_name,''), u.name) AS author
        FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
       WHERE r.file_hash=? ORDER BY r.id`, [hash]);
   res.render('verificacion', { title: 'Verificación', result: { hash, rows } });
@@ -44,7 +44,7 @@ router.post('/verificar', rate('ver', 60), wrap(async (req, res) => {
 async function loadCert(code) {
   const [[r]] = await db.query(
     `SELECT r.id, r.code, r.work_id, r.file_id, r.user_id, r.file_hash, r.prev_hash, r.entry_hash, r.registered_at, r.anchor_status, r.anchor_ref, (r.ots IS NOT NULL) AS has_ots, (r.tsr IS NOT NULL) AS has_tsr, r.tsa_name, r.tsa_time, r.decl_ver, r.sig, r.sig_kid, r.completa, r.registered_at AS _t,
-           w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, w.author_role, w.rights_label, w.rights_distributor, w.rights_society, w.rights_society_id, w.isrc, w.iswc, w.upc, u.name AS author, f.filename, f.size_bytes
+           w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, w.author_role, w.rights_label, w.rights_distributor, w.rights_society, w.rights_society_id, w.isrc, w.iswc, w.upc, COALESCE(NULLIF(w.author_name,''), u.name) AS author, IF(w.author_name IS NOT NULL AND w.author_name<>'', u.name, NULL) AS issuer, w.brand_name AS brand, u.brand_v AS brand_v, f.filename, f.size_bytes
        FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
        JOIN work_files f ON f.id=r.file_id WHERE r.code=?`, [String(code).toUpperCase()]);
   if (!r) return null;
@@ -59,6 +59,13 @@ async function loadCert(code) {
   return { r, coauthors, license: lic ? LICENSES[lic.kind] : null, integrity: { ok: okSelf && okLink } };
 }
 
+// Logo del sello que emitió el registro (público, como el certificado): solo si la obra se registró con marca
+router.get('/v/:code/marca', wrap(async (req, res) => {
+  const [[x]] = await db.query("SELECT r.user_id, w.brand_name, u.brand_v FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id WHERE r.code=?", [String(req.params.code).toUpperCase()]);
+  if (!x || !x.brand_name || !x.brand_v) return res.status(404).end();
+  try { const o = await r2.getObject('brands/' + Number(x.user_id) + '.png'); res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' }); o.Body.pipe(res); }
+  catch { res.status(404).end(); }
+}));
 router.get('/v/:code', wrap(async (req, res) => {
   const c = await loadCert(req.params.code);
   if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
@@ -69,7 +76,7 @@ router.get('/v/:code', wrap(async (req, res) => {
 
 // Imagen de vista previa para redes (Open Graph)
 router.get('/v/:code/og.png', rate('pdf', 60), wrap(async (req, res) => {
-  const [[r]] = await db.query('SELECT r.code, r.registered_at, w.title, w.type, COALESCE(NULLIF(w.author_role, ""), NULLIF(u.author_role, "")) AS author_role, u.name AS author FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id WHERE r.code=?', [String(req.params.code).toUpperCase()]);
+  const [[r]] = await db.query('SELECT r.code, r.registered_at, w.title, w.type, COALESCE(NULLIF(w.author_role, ""), NULLIF(u.author_role, "")) AS author_role, COALESCE(NULLIF(w.author_name, ""), u.name) AS author FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id WHERE r.code=?', [String(req.params.code).toUpperCase()]);
   if (!r) return res.sendStatus(404);
   try { const buf = await require('../lib/og').certImage(res.locals.S, r); res.set('Cache-Control', 'public, max-age=86400').type('image/png').send(buf); }
   catch (e) { console.warn('og falló:', e.message); res.redirect(302, '/v/' + r.code + '/insignia.svg'); }

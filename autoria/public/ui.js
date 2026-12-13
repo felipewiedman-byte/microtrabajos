@@ -29,3 +29,15 @@ document.addEventListener('change', function (e) {
     document.querySelectorAll('input[data-sel="' + t.getAttribute('data-selall') + '"]').forEach(function (c) { c.checked = t.checked; });
   }
 });
+
+// Logo del sello (planes con marca): se envía tal cual y el servidor lo reduce
+document.addEventListener('change', function (e) {
+  var i = e.target; if (!i.hasAttribute || !i.hasAttribute('data-marca') || !i.files || !i.files[0]) return;
+  var f = i.files[0]; var err = document.getElementById('marcaErr'); var show = function (m) { if (err) { err.textContent = m; err.style.display = 'block'; } };
+  if (f.size > 2 * 1048576) { show('La imagen pesa más de 2 MB.'); return; }
+  var m = document.querySelector('meta[name=csrf]');
+  fetch('/cuenta/marca', { method: 'POST', headers: { 'x-csrf': m ? m.content : '', 'content-type': f.type || 'application/octet-stream' }, body: f })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (x) { if (x.ok) location.reload(); else show(x.j.error || 'No se pudo subir el logo.'); })
+    .catch(function () { show('No se pudo subir el logo. Revisa tu conexión.'); });
+});

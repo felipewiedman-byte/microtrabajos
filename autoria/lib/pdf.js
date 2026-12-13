@@ -16,7 +16,7 @@ const loadLogo = (S) => loadMedia(S.cert_logo || S.logo);
 const PAPEL = { carta: [612, 792], oficio: [612, 936], a4: [595, 842] };
 async function certificatePdf(res, { r, coauthors, license, integrity, url, S, full = true, papel = 'carta' }) {
   const qr = await QRCode.toBuffer(url, { margin: 1, width: 240 });
-  const logo = await loadLogo(S); const bgImg = await loadMedia(S.cert_bg);
+  const logo = await loadLogo(S); let brandLogo = null; if (r.brand) { try { const o = await r2.getObject('brands/' + Number(r.user_id) + '.png'); const ch = []; for await (const c of o.Body) ch.push(c); brandLogo = Buffer.concat(ch); } catch { brandLogo = null; } } const bgImg = await loadMedia(S.cert_bg);
   const [PW, PH] = PAPEL[papel] || PAPEL.carta;
   const doc = new PDFDocument({ size: [PW, PH], margin: 0, info: { Title: 'Certificado ' + r.code, Author: S.site_name } });
   doc.page.margins.bottom = -1e6;   // nunca saltar de hoja por sí solo
@@ -53,6 +53,10 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
     // Logo o nombre (alineado a la izquierda, como todo lo demás)
     const LX = 62; let y = 44;
     if (logo) { try { d.image(logo, LX, y, { fit: [200, 56], align: 'left', valign: 'center' }); y += 66; } catch { y = textLogo(); } } else y = textLogo();
+    if (r.brand) { // marca del sello que emite el registro: a la derecha del logo de la plataforma, sin tocar el resto del diseño
+      let bx = LX + 215; try { if (brandLogo) d.image(brandLogo, bx, 44, { fit: [150, 40], align: 'left', valign: 'center' }); } catch {}
+      d.font('Helvetica-Bold').fontSize(8).fillColor(INK).text(String(r.brand), bx, brandLogo ? 86 : 58, { width: 170, lineBreak: false, ellipsis: true });
+    }
     function textLogo() { d.font('Times-Bold').fontSize(24).fillColor(INK).text(S.site_name, LX, 50, { width: 340 }); return 88; }
     d.font('Helvetica-Bold').fontSize(8).fillColor(INK).text('REGISTRO DE OBRAS', LX, y, { width: 340, characterSpacing: 3.4 });
     d.font('Times-Bold').fontSize(26).fillColor(INK).text('CERTIFICADO DE REGISTRO', LX, y + 16, { width: 380, characterSpacing: .4 });
@@ -74,6 +78,7 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
     const utc = (t) => new Date(t).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
     full1('Obra registrada', r.title, 'big');
     pair(['Autor / Titular', r.author + (r.author_role ? ' · ' + r.author_role : '')], ['Tipo de obra', (TYPES[r.type] || TYPES.otro)[0]]);
+    if (r.issuer) full1('Registrado por', r.issuer + (r.brand ? ' · ' + r.brand : ''));
     const gr = require('./rights').grouped(r);
     for (let i = 0; i < gr.length; i += 1) full1(gr[i][0], gr[i][1]);
     if (coauthors.length) full1('Coautores', coauthors.map((c) => `${c.name}${c.role ? ' (' + c.role + ')' : ''} — ${Number(c.percent)}%`).join('   ·   '));
