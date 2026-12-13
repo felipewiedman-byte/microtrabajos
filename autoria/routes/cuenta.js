@@ -28,8 +28,13 @@ router.get('/panel', wrap(async (req, res) => {
   if (q) { sql += ' AND (w.title LIKE ? OR w.tags LIKE ?)'; p.push(`%${q}%`, `%${q}%`); }
   if (TYPES[t]) { sql += ' AND w.type=?'; p.push(t); }
   if (/^\d+$/.test(c)) { sql += ' AND w.collection_id=?'; p.push(c); } else if (c === 'none') sql += ' AND w.collection_id IS NULL';
+  // Páginas de 25 obras: con catálogos grandes (por ejemplo desde RSS) la lista no crece sin fin
+  const POR = 25; const pag = Math.max(1, parseInt(req.query.pag, 10) || 1);
+  const where = sql.slice(sql.indexOf(' WHERE w.user_id=?'));
+  const [[fc]] = await db.query('SELECT COUNT(*) n FROM works w' + where, p);
+  const paginas = Math.max(1, Math.ceil(fc.n / POR)); const pg = Math.min(pag, paginas);
   const [[works], [[tot]], [[none]], [[pd]], [[lastReg]], [[uv]], plan, use, collections] = await Promise.all([
-    db.query(sql + ' ORDER BY w.id DESC LIMIT 300', p),
+    db.query(sql + ' ORDER BY w.id DESC LIMIT ? OFFSET ?', [...p, POR, (pg - 1) * POR]),
     db.query('SELECT COUNT(*) n FROM works WHERE user_id=?', [uid]),
     db.query('SELECT COUNT(*) n FROM works WHERE user_id=? AND collection_id IS NULL', [uid]),
     db.query("SELECT COUNT(*) n FROM audit_log WHERE user_id=? AND action='pdf'", [uid]),
@@ -37,7 +42,7 @@ router.get('/panel', wrap(async (req, res) => {
     db.query('SELECT email_verified_at FROM users WHERE id=?', [uid]),
     planFor(uid), usage(uid), cols(uid)]);
   const steps = [['Crear tu cuenta', true, null], ['Registrar tu primera obra', tot.n > 0, '/registrar'], ['Descargar tu certificado PDF', pd.n > 0, lastReg ? '/v/' + lastReg.code + '/pdf' : null], ['Elegir un plan con copia de respaldo', plan.storage_mb > 0, '/planes']];
-  res.render('panel', { unverified: !!(uv && !uv.email_verified_at), steps, works, q, tipo: t, col: c, collections, plan, use, total: tot.n, none: none.n, title: 'Mis obras' });
+  res.render('panel', { pg, paginas, filtradas: fc.n, por: POR, unverified: !!(uv && !uv.email_verified_at), steps, works, q, tipo: t, col: c, collections, plan, use, total: tot.n, none: none.n, title: 'Mis obras' });
 }));
 
 router.post('/colecciones', wrap(async (req, res) => {
