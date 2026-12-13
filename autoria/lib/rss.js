@@ -87,7 +87,8 @@ async function processItem(feed, it, plan) {
 // Una pasada: refresca los feeds que toca y procesa pendientes (máximo PER_TICK archivos en total)
 async function tick() {
   let left = PER_TICK;
-  const [feeds] = await db.query('SELECT * FROM rss_feeds WHERE active=1 AND (last_check IS NULL OR last_check < UTC_TIMESTAMP() - INTERVAL 25 MINUTE) ORDER BY last_check IS NULL DESC, last_check LIMIT 20');
+  // Se atiende un feed si toca releerlo (cada 25 min) o si tiene archivos pendientes (en cada pasada): así un catálogo grande avanza sin esperar
+  const [feeds] = await db.query("SELECT f.*, (f.last_refresh IS NULL OR f.last_refresh < UTC_TIMESTAMP() - INTERVAL 25 MINUTE) AS toca FROM rss_feeds f WHERE f.active=1 AND (f.last_refresh IS NULL OR f.last_refresh < UTC_TIMESTAMP() - INTERVAL 25 MINUTE OR EXISTS (SELECT 1 FROM rss_items i WHERE i.feed_id=f.id AND i.status='pendiente')) ORDER BY f.last_check IS NULL DESC, f.last_check LIMIT 20");
   for (const feed of feeds) {
     if (left <= 0) break;
     const plan = await planFor(feed.user_id);
@@ -100,7 +101,7 @@ async function tick() {
         await db.query('UPDATE rss_feeds SET last_check=UTC_TIMESTAMP(), last_status=? WHERE id=?', [`Pausado: llegaste al límite mensual de registros (${pq.n} pendientes)`, feed.id]); continue;
       }
     }
-    try { const f = await readFeed(feed.url); await queueItems(feed.id, f.items); } catch (e) { await db.query('UPDATE rss_feeds SET last_check=UTC_TIMESTAMP(), last_status=? WHERE id=?', ['No se pudo leer: ' + String(e.message).slice(0, 150), feed.id]); continue; }
+    /* releer el XML solo cada 25 min */ if (feed.toca) try { const f = await readFeed(feed.url); await queueItems(feed.id, f.items); await db.query('UPDATE rss_feeds SET last_refresh=UTC_TIMESTAMP() WHERE id=?', [feed.id]); } catch (e) { await db.query('UPDATE rss_feeds SET last_check=UTC_TIMESTAMP(), last_refresh=UTC_TIMESTAMP(), last_status=? WHERE id=?', ['No se pudo leer: ' + String(e.message).slice(0, 150), feed.id]); continue; }
     let ok = 0, cupo = false;
     const [pend] = await db.query("SELECT * FROM rss_items WHERE feed_id=? AND status='pendiente' ORDER BY id LIMIT ?", [feed.id, left]);
     for (const it of pend) { const r = await processItem(feed, it, plan); if (r === 'cupo') { cupo = true; break; } left--; if (r === 'ok') ok++; }

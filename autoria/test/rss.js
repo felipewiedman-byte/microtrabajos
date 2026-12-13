@@ -50,20 +50,20 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
   console.log('✔ plan Pro: 3 archivos descargados, huellas reales, declaración guardada');
 
   // 4) Segunda pasada: no duplica ni vuelve a descargar
-  await db.query('UPDATE rss_feeds SET last_check=NULL'); const h0 = hits; await rss.tick();
+  await db.query('UPDATE rss_feeds SET last_check=NULL, last_refresh=NULL'); const h0 = hits; await rss.tick();
   assert.strictEqual(hits, h0, 'no vuelve a descargar lo ya registrado');
   const [[n]] = await db.query('SELECT COUNT(*) n FROM registrations WHERE user_id=?', [uid]); assert.strictEqual(n.n, 3);
   console.log('✔ segunda pasada: sin duplicados ni descargas repetidas');
 
   // 5) Un archivo nuevo en el feed se registra solo
-  extra = true; files['/d.mp3'] = Buffer.from('audio cuatro'); await db.query('UPDATE rss_feeds SET last_check=NULL'); await rss.tick();
+  extra = true; files['/d.mp3'] = Buffer.from('audio cuatro'); await db.query('UPDATE rss_feeds SET last_check=NULL, last_refresh=NULL'); await rss.tick();
   const [[n2]] = await db.query('SELECT COUNT(*) n FROM registrations WHERE user_id=?', [uid]); assert.strictEqual(n2.n, 4);
   console.log('✔ episodio nuevo: registrado automáticamente');
 
   // 6) El cupo mensual se respeta y lo pendiente queda esperando
   const uid2 = await mk('pro');
   await db.query("UPDATE plans SET registros_mes=2 WHERE id='pro'");
-  await rss.addFeed(uid2, { url: base + '/feed.xml', type: 'musica', ctx: { ip: '2.2.2.2' } }); await db.query('UPDATE rss_feeds SET last_check=NULL WHERE user_id=?', [uid2]); await rss.tick();
+  await rss.addFeed(uid2, { url: base + '/feed.xml', type: 'musica', ctx: { ip: '2.2.2.2' } }); await db.query('UPDATE rss_feeds SET last_check=NULL, last_refresh=NULL WHERE user_id=?', [uid2]); await rss.tick();
   const [[n3]] = await db.query('SELECT COUNT(*) n FROM registrations WHERE user_id=?', [uid2]); assert.strictEqual(n3.n, 2, 'solo 2 por el cupo');
   const [[pd]] = await db.query("SELECT COUNT(*) n FROM rss_items i JOIN rss_feeds f ON f.id=i.feed_id WHERE f.user_id=? AND i.status='pendiente'", [uid2]); assert.ok(pd.n >= 1, 'el resto queda pendiente');
   const [[st]] = await db.query('SELECT last_status FROM rss_feeds WHERE user_id=?', [uid2]); assert.ok(/límite mensual/.test(st.last_status), st.last_status);
@@ -72,9 +72,19 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
   // 7) Si el usuario baja de plan, el feed se pausa y no registra
   const uid3 = await mk('pro'); await rss.addFeed(uid3, { url: base + '/feed.xml', type: 'musica', ctx: { ip: '3.3.3.3' } });
-  await db.query("UPDATE users SET plan_id='creador' WHERE id=?", [uid3]); await db.query('UPDATE rss_feeds SET last_check=NULL WHERE user_id=?', [uid3]); await rss.tick();
+  await db.query("UPDATE users SET plan_id='creador' WHERE id=?", [uid3]); await db.query('UPDATE rss_feeds SET last_check=NULL, last_refresh=NULL WHERE user_id=?', [uid3]); await rss.tick();
   const [[n4]] = await db.query('SELECT COUNT(*) n FROM registrations WHERE user_id=?', [uid3]); assert.strictEqual(n4.n, 0);
   console.log('✔ plan sin RSS: el feed se pausa');
+
+  // 7b) Un catálogo grande no espera 25 min entre pasadas: si quedan pendientes, la siguiente pasada sigue aunque el feed se haya leído hace poco
+  const uid4 = await mk('pro'); await rss.addFeed(uid4, { url: base + '/feed.xml', type: 'musica', ctx: { ip: '4.4.4.4' } });
+  await db.query('UPDATE rss_feeds SET last_check=NULL, last_refresh=NULL WHERE user_id=?', [uid4]); await rss.tick();
+  const [[fd]] = await db.query('SELECT id, last_refresh FROM rss_feeds WHERE user_id=?', [uid4]); assert.ok(fd.last_refresh, 'se anotó la lectura del feed');
+  files['/e.mp3'] = Buffer.from('audio cinco ' + 'z'.repeat(900));
+  await db.query("INSERT INTO rss_items (feed_id,guid_hash,title,media_url) VALUES (?,?,?,?)", [fd.id, 'f'.repeat(40), 'Pendiente extra', base + '/e.mp3']);
+  const [[a0]] = await db.query('SELECT COUNT(*) n FROM registrations WHERE user_id=?', [uid4]); await rss.tick();
+  const [[a1]] = await db.query('SELECT COUNT(*) n FROM registrations WHERE user_id=?', [uid4]); assert.strictEqual(a1.n, a0.n + 1, 'siguió con el pendiente sin esperar 25 min');
+  console.log('✔ con pendientes, el feed avanza en cada pasada');
 
   // 8) Tope de tamaño y redirecciones
   const big = await net.fetchStream(base + '/redir', { onData: () => {} }); assert.strictEqual(big.bytes, files['/a.mp3'].length, 'sigue redirecciones');
