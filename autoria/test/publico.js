@@ -30,6 +30,7 @@ function client(base) { let cookie = ''; const req = async (m, p, b, h = {}) => 
   const r = await A.c.req('POST', '/obras/' + w1.id + '/publico', { _csrf: A.t, publico: '1' }); assert.ok([302, 303].includes(r.status));
   assert.strictEqual((await last(A)).is_public, 1);
   const rob = await robots('/v/' + w1.code); assert.ok(!rob || !/noindex/.test(rob), 'pública: Google puede indexarla');
+  const cert = await (await fetch(base + '/v/' + w1.code)).text(); assert.ok(cert.includes('<title>' + w1.title + ' | '), 'título de Google: obra | autor'); assert.ok(cert.includes('Registro de autoría con huella digital'), 'descripción para Google');
   assert.ok(/noindex/.test(await robots('/v/' + w1.code + '/og.png')), 'los archivos auxiliares siguen sin indexarse');
   const sm = await sitemap(); assert.ok(sm.includes('/v/' + w1.code), 'pública: entra al sitemap'); assert.ok(sm.includes('/autor/' + A.u.id + '-'), 'el autor entra al sitemap');
   // Página del autor: redirige a la dirección canónica y lista solo lo público

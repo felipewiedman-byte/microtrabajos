@@ -71,7 +71,10 @@ router.get('/v/:code', wrap(async (req, res) => {
   if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
   if (!c.r.is_public) res.setHeader('X-Robots-Tag', 'noindex, nofollow');   // privado: solo con el enlace; público: lo puede indexar Google
   const qr = await QRCode.toDataURL(`${res.locals.BASE_URL}/v/${c.r.code}`, { margin: 1, width: 180 });
-  res.render('certificate', { ...c, qr, embed: req.query.embed === '1', title: 'Certificado ' + c.r.code, ogImage: `/v/${c.r.code}/og.png`, ogDesc: `Obra registrada: «${c.r.title}», de ${c.r.author}. Fecha de registro: ${new Date(c.r.registered_at).toISOString().slice(0, 10)}. Verifica este certificado.` });
+  res.render('certificate', { ...c, qr, embed: req.query.embed === '1', title: c.r.is_public ? `${c.r.title} | ${c.r.author}` : 'Certificado ' + c.r.code, ogImage: `/v/${c.r.code}/og.png`,
+    ogDesc: c.r.is_public
+      ? `${c.r.author} registró «${c.r.title}» en ${res.locals.S.site_name}${c.r.description ? ': ' + String(c.r.description).replace(/\s+/g, ' ').slice(0, 110) : ''}. Registro de autoría con huella digital SHA-256 y sello de tiempo, verificable. Fecha: ${new Date(c.r.registered_at).toISOString().slice(0, 10)}.`.slice(0, 300)
+      : `Obra registrada: «${c.r.title}», de ${c.r.author}. Fecha de registro: ${new Date(c.r.registered_at).toISOString().slice(0, 10)}. Verifica este certificado.` });
 }));
 
 
