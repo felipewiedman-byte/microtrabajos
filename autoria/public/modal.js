@@ -29,6 +29,13 @@
   }
   ao.addEventListener('click', function (e) { if (e.target === ao || e.target.closest('.ao .x')) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  // Enviar el formulario de captura desde el popup: si hay error se muestra dentro del popup; si sale bien, se va al registro
+  box.addEventListener('submit', function (e) {
+    var f = e.target; if (!f.matches || !f.matches('form[action="/capturar"]')) return; e.preventDefault();
+    fetch('/capturar?modal=1', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(f)).toString() })
+      .then(function (r) { if (r.redirected) { location.href = r.url; throw 0; } return r.text(); })
+      .then(function (h) { box.innerHTML = h; }).catch(function (x) { if (x !== 0) location.href = '/capturar'; });
+  });
   document.addEventListener('click', function (e) {
     var a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     var h = a.getAttribute('href'); if (h !== '/entrar' && h !== '/crear-cuenta' && h !== '/capturar') return;

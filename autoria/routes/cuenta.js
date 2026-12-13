@@ -211,10 +211,11 @@ router.get('/capturar', wrap(async (req, res) => {
 }));
 router.post('/capturar', wrap(async (req, res) => {
   const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid);
-  const back = (m) => res.status(400).render('capturar', { error: m, plan, on: webcap.available(), usadas: 0, title: 'Capturar página web' });
+  const [[cm]] = await db.query("SELECT COUNT(*) n FROM audit_log WHERE user_id=? AND action='capture' AND created_at >= DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01')", [uid]);
+  // desde el popup (?modal=1) el error se muestra dentro del mismo popup, no en una página aparte
+  const back = (m) => res.status(400).render('capturar', { error: m, plan, on: webcap.available(), usadas: cm.n, title: 'Capturar página web', modal: req.query.modal === '1' });
   if (!webcap.available()) return back('La captura de páginas no está activada en este servidor.');
   if (!plan.storage_mb || !plan.captura_mes) return back('La captura de páginas está incluida en los planes de pago.');
-  const [[cm]] = await db.query("SELECT COUNT(*) n FROM audit_log WHERE user_id=? AND action='capture' AND created_at >= DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-01')", [uid]);
   if (cm.n >= plan.captura_mes) return back(`Usaste las ${plan.captura_mes} capturas de este mes. Se renuevan el día 1, o mejora tu plan.`);
   if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) return back('Llegaste al límite de registros de este mes.');
   let cap;
