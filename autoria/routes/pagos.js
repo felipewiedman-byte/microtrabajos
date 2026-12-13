@@ -3,7 +3,7 @@ const db = require('../lib/db');
 const settings = require('../lib/settings');
 const pay = require('../lib/pay');
 const { canBuy } = require('../lib/plans');
-const { approve, mpCheck, ppFinish } = require('../lib/pagos');
+const { approve, mpCheck, ppFinish, mpSignature } = require('../lib/pagos');
 const { wrap, need, audit, fmtDate, rate } = require('../lib/util');
 const router = express.Router();
 
@@ -52,6 +52,9 @@ router.get('/pago/paypal/ok', need, wrap(async (req, res) => {
 // Mercado Pago avisa aquí; se responde 200 solo si se pudo procesar (si falla, Mercado Pago reintenta)
 router.post('/webhooks/mercadopago', rate('mpwh', 120), wrap(async (req, res) => {
   const id = req.body?.data?.id || req.query['data.id'] || (req.query.topic === 'payment' ? req.query.id : null);
+  // Firma: solo informativa. Un aviso mal firmado se anota en el log, pero igual se consulta a Mercado Pago (no se pierde ningún pago legítimo)
+  const firma = mpSignature((await settings.all()).mp_webhook_secret, req);
+  if (firma === false) console.warn('webhook mercadopago: firma x-signature no coincide (id ' + String(id).slice(0, 20) + ')');
   if (id && /^\d+$/.test(String(id))) {
     try { await mpCheck(id); } catch (e) { console.error('mp webhook', e.message); return res.sendStatus(500); }
   }

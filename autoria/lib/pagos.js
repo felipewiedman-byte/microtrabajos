@@ -36,6 +36,18 @@ async function receipt(p, until) {
     ['Ir a mi cuenta', baseUrl() + '/cuenta'], { facts: [['Plan', x.plan], ['Valor pagado', amt], ['Activo hasta', fmtDate(until)]] });
 }
 
+// Firma del aviso de Mercado Pago (x-signature): HMAC-SHA256 de "id:<data.id>;request-id:<x-request-id>;ts:<ts>;" con la clave secreta de Webhooks.
+// Devuelve true/false, o null si no hay clave configurada o el aviso no trae firma.
+function mpSignature(secret, req) {
+  const h = req.get('x-signature'); if (!secret || !h) return null;
+  const parts = Object.fromEntries(h.split(',').map((x) => x.trim().split('=')).filter((x) => x.length === 2));
+  const id = String(req.query['data.id'] || req.body?.data?.id || '').toLowerCase();
+  const manifest = `id:${id};request-id:${req.get('x-request-id') || ''};ts:${parts.ts};`;
+  const mine = require('crypto').createHmac('sha256', secret).update(manifest).digest('hex');
+  const a = Buffer.from(mine); const b = Buffer.from(String(parts.v1 || ''));
+  return a.length === b.length && require('crypto').timingSafeEqual(a, b);
+}
+
 // Mercado Pago: nunca se confía en lo que llega del navegador ni en el cuerpo del aviso; se consulta el pago
 async function mpCheck(mpPaymentId) {
   const S = await settings.all(); if (!S.mp_access_token) return false;
@@ -107,4 +119,4 @@ function start() {
   if (process.env.PAGOS_SYNC === 'off') return;
   setTimeout(() => reconcile(), 30e3); setInterval(() => reconcile(), 5 * 60e3).unref();
 }
-module.exports = { approve, mpCheck, ppFinish, reconcile, start };
+module.exports = { mpSignature, approve, mpCheck, ppFinish, reconcile, start };

@@ -53,6 +53,13 @@ function client(base) {
   assert.strictEqual((await a.req('GET', '/panel')).status, 200, 'sesión abierta antes');
   await killSessions(me.id); assert.strictEqual((await a.req('GET', '/panel')).status, 302, 'sesión cerrada tras cambio de contraseña');
   const [[otra]] = await db.query('SELECT id FROM users WHERE email=?', [em2]); assert.strictEqual((await o.req('GET', '/panel')).status, 200, 'otra cuenta no se ve afectada'); void otra;
+  // 4d. firma del webhook de Mercado Pago: válida, alterada y sin clave configurada
+  const { mpSignature } = require('../lib/pagos'); const cr = require('crypto');
+  const mk = (secret, id, rid, ts, v1) => ({ get: (n) => ({ 'x-signature': `ts=${ts},v1=${v1 ?? cr.createHmac('sha256', secret).update(`id:${id};request-id:${rid};ts:${ts};`).digest('hex')}`, 'x-request-id': rid })[n.toLowerCase()], query: { 'data.id': id } });
+  assert.strictEqual(mpSignature('clave', mk('clave', '123', 'r1', '1700000000')), true, 'firma válida');
+  assert.strictEqual(mpSignature('clave', mk('clave', '123', 'r1', '1700000000', 'ab'.repeat(32))), false, 'firma alterada');
+  assert.strictEqual(mpSignature('otra', mk('clave', '123', 'r1', '1700000000')), false, 'clave distinta');
+  assert.strictEqual(mpSignature('', mk('clave', '123', 'r1', '1700000000')), null, 'sin clave configurada no se valida');
   // 5. el webhook de pagos tiene límite por IP
   rate.reset(); let ult = 0; for (let i = 0; i < 125; i++) ult = (await realFetch(base + '/webhooks/mercadopago', { method: 'POST' })).status;
   assert.strictEqual(ult, 429, 'webhook limitado'); rate.reset();

@@ -14,7 +14,8 @@ Alcance: solo `microtrabajos/autoria`. No se tocaron `wiedmanrecords` ni `stream
 | Estabilidad | Sin manejo global de errores asíncronos | `unhandledRejection` se registra; `uncaughtException` registra y reinicia (pm2) | revisión de código |
 | Memoria | El mapa de intentos de login guardaba una entrada vacía por cada IP | Se elimina al vaciarse | revisión de código |
 | Rendimiento | La auditoría del libro cargaba todos los registros en memoria | Verificación por tandas de 5.000 (`verifyChain(rows, from)`) | test/e2e.js, test/chain.js |
-| Sesiones | Cambiar la contraseña no cerraba otras sesiones abiertas | `killSessions` al restablecer la contraseña y al cambiarla el admin | test/seguridad.js (4c: prueba la función; la ruta de restablecer solo por revisión de código) |
+| Sesiones | Cambiar la contraseña no cerraba otras sesiones abiertas | `killSessions` al restablecer la contraseña y al cambiarla el admin | test/seguridad.js (4c, 4d: firma del webhook y cierre de sesiones; 4c prueba la función; la ruta de restablecer solo por revisión de código) |
+| Webhook MP | Faltaba verificar la firma `x-signature` | Campo opcional "Clave secreta de Webhooks" en Ajustes (cifrado); firma inválida solo se anota en el log, igual se consulta a Mercado Pago | test/seguridad.js (4d, firmas simuladas; no probado con un aviso real firmado) |
 | Aviso | Con `NODE_ENV=production` sin `SESSION_SECRET` se avisa en el log | Aviso | revisión de código |
 
 ## Verificado sin cambios necesarios
@@ -33,7 +34,6 @@ Alcance: solo `microtrabajos/autoria`. No se tocaron `wiedmanrecords` ni `stream
 
 ## Recomendaciones pendientes (no aplicadas a propósito)
 - Cabecera `Content-Security-Policy`: hay scripts inline en varias vistas; exige trabajo y pruebas visuales aparte.
-- Validar la firma `x-signature` del webhook de Mercado Pago: hoy es seguro porque se consulta al proveedor, la firma sería una capa extra.
 - Cada visitante nuevo crea una fila de sesión (también bots); se limpian cada hora.
 - 4 vulnerabilidades de `npm audit` (2 bajas, 2 moderadas), todas dentro de `opentimestamps` (`elliptic`/`bitcore-lib` y `request`). Revisadas: el código propio no usa `request`; `opentimestamps` solo lo usa para hablar con calendarios de URL fija (el SSRF requiere controlar la URL), y `elliptic` ya está fijado a ^6.6.1. La única corrección que ofrece npm degrada `opentimestamps` a 0.0.0 y rompe el sellado: no aplicada. No usar `npm audit fix --force`.
 - Mejoras de consumo solo por análisis de código (no medidas): no se midieron CPU/RAM/costos reales; no se inventan cifras.
