@@ -8,10 +8,13 @@ function isPrivate(ip) {
   const p = ip.split('.').map(Number);
   return p[0] === 10 || p[0] === 127 || p[0] === 0 || (p[0] === 169 && p[1] === 254) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 192 && p[1] === 168) || (p[0] === 100 && p[1] >= 64 && p[1] <= 127) || p[0] >= 224;
 }
-const lookup = (host, opts, cb) => dns.lookup(host, { ...opts, all: false }, (err, addr, fam) => {
+// Node 20+ pide las direcciones con { all: true } (autoSelectFamily) y espera una lista; con all:false espera una sola. Se respetan ambos modos.
+// Si CUALQUIERA de las direcciones es interna, se rechaza el destino.
+const lookup = (host, opts, cb) => dns.lookup(host, opts, (err, addr, fam) => {
   if (err) return cb(err);
-  if (!ALLOW_PRIVATE() && isPrivate(addr)) return cb(new Error('Dirección no permitida'));
-  cb(null, addr, fam);
+  const list = Array.isArray(addr) ? addr : [{ address: addr, family: fam }];
+  if (!ALLOW_PRIVATE() && list.some((a) => isPrivate(a.address))) return cb(new Error('Dirección no permitida'));
+  Array.isArray(addr) ? cb(null, addr) : cb(null, addr, fam);
 });
 function validUrl(u) {
   let x; try { x = new URL(u); } catch { return null; }
