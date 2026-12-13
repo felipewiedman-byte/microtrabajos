@@ -1,4 +1,4 @@
-# Generado: 2026-12-13T06:52:09Z
+# Generado: 2026-12-13T07:25:04Z
 # sha256  tamaño  ruta
 3f92b115fe188a80993e5c961c66ec492d21551755cb7259bc4a88492048bc5f  396  .env.example
 1d1e0e64dd7d274f2bff103d50536f8d98d5705fc1bc51ebd7447dd06827864e  18  .gitignore
@@ -57,6 +57,7 @@ dc0dcc751526158dbb85378f64d1d5acda593a9b0d5faaa0ede7acf66c2716a4  286  migration
 39876eaba5e819e8815c89b0b1913d299121738c6488dd96dfb914203bd76efa  246  migrations/023_tipo_evidencia.sql
 86923d34cfbc4074388cf52c8a4afca4b6f3c1ca0db8fac7821b8112fdc61f62  223  migrations/024_aviso_anclaje.sql
 789a9c487092d9cd8c6be052ba598de771957324ef2527e312c20d8ffc6f84ee  149  migrations/025_foto_perfil.sql
+4fec04d47b03ab684bacbcca6bece276b2992255bd4d61a099aadb3280d979fe  388  migrations/026_creador_mejorado.sql
 27290ec9d4a8d3627118f341fb19dc59c843deac3bb8c7edc0f0788e9df62c0f  106822  package-lock.json
 80e0e6b78aa451f42a565a09d1d6d9407f1244688ca89adda3e78f76bee7193e  1484  package.json
 6e471e1295cbb173837de83b79f01b74586fce3ed4ac9cb0b027f4501f907315  1257  public/acoustic.js
