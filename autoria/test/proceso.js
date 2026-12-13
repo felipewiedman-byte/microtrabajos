@@ -44,6 +44,20 @@ const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
   assert.ok(pag.includes(`/v/${w.code}/pdf`), 'el certificado principal sigue siendo el de la obra');
   assert.ok(pag.includes(h0.slice(0, 20)), 'la prueba de registro muestra la huella de la obra, no la del proceso'); 
 
+  // --- Certificado: muestra la evidencia vinculada (solo fechas y cantidades) y cabe en una hoja ---
+  const html0 = await (await fetch(base + `/v/${w.code}`)).text();
+  assert.ok(html0.includes('Evidencia vinculada'));
+  assert.ok(html0.includes('1 archivo de proceso sellado') && html0.includes('1 registro de divulgación'), 'cuenta proceso y divulgación');
+  assert.ok(!html0.includes('soundcloud.com/x/y') && !html0.includes('pistas separadas') && !html0.includes('stems.zip'), 'no filtra enlaces, notas ni nombres de proceso');
+  assert.ok(!html0.includes('Antigüedad de la obra'), 'una sola versión: sin fila de antigüedad');
+  assert.ok(html0.includes('Cómo verificar'), 'texto de verificación');
+  await A.c.req('POST', `/obras/${w.id}/version`, { _csrf: await A.c.csrf(), file_hash: sha('v2'), filename: 'cancion-v2.mp3', mime: 'audio/mpeg', size: '12', declara: '1' });
+  const [[v2]] = await db.query("SELECT r.code FROM registrations r JOIN work_files f ON f.id=r.file_id WHERE r.work_id=? AND f.filename='cancion-v2.mp3'", [w.id]);
+  const html2 = await (await fetch(base + `/v/${v2.code}`)).text();
+  assert.ok(html2.includes('Antigüedad de la obra') && html2.includes(w.code) && html2.includes('2 versiones registradas'), 'la versión nueva muestra el primer registro');
+  for (const q of ['', '?tam=oficio', '?tam=a4']) { const pdf = Buffer.from(await (await fetch(base + `/v/${v2.code}/pdf${q}`)).arrayBuffer()); assert.ok(pdf.slice(0, 5).toString() === '%PDF-'); assert.strictEqual((pdf.toString('latin1').match(/\/Type \/Page\b(?!s)/g) || []).length, 1, 'PDF de una sola hoja ' + q); }
+  console.log('✔ certificado: evidencia vinculada, antigüedad, verificación y PDF de una hoja');
+
   // --- ZIP ---
   const f = leer(Buffer.from(await (await A.c.req('GET', `/v/${w.code}/evidencia.zip`)).arrayBuffer()));
   assert.strictEqual(JSON.parse(f['proceso.json'])[0].sha256, h1); assert.ok(f['divulgaciones.txt'].toString().includes('lanzamiento'));

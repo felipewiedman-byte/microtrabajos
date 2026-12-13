@@ -56,7 +56,28 @@ async function loadCert(code) {
   const okLink = r.prev_hash === (prev ? prev.entry_hash : chain.GENESIS);
   r.full = !!(r.completa || (await planFor(r.user_id)).evidencia);   // evidencia completa: del registro o del plan vigente del titular
   r.anchor_text = anchorText(r); r.ai_text = r.ai_use !== 'ninguno' ? AI[r.ai_use] + (r.ai_note ? ' — ' + r.ai_note : '') : null;
-  return { r, coauthors, license: lic ? LICENSES[lic.kind] : null, integrity: { ok: okSelf && okLink } };
+  return { r, coauthors, license: lic ? LICENSES[lic.kind] : null, integrity: { ok: okSelf && okLink }, proof: await proofRows(r) };
+}
+// Evidencia vinculada a la obra, para mostrarla en el certificado (web y PDF). Solo fechas y cantidades: el certificado es público,
+// así que no salen plataformas, enlaces, notas ni nombres de archivos de proceso.
+const utcMin = (t) => new Date(t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+async function proofRows(r) {
+  const rows = [];
+  const AUX = "f.filename NOT REGEXP '^(bitacora|declaracion|divulgacion)-obra-[0-9]+(-[0-9]+)?\\\\.txt$' AND r.id NOT IN (SELECT registration_id FROM work_process)";
+  const [[v]] = await db.query(`SELECT COUNT(*) n, MIN(r.id) first_id FROM registrations r JOIN work_files f ON f.id=r.file_id WHERE r.work_id=? AND ${AUX}`, [r.work_id]);
+  if (v.n > 0) {
+    const [[f1]] = await db.query('SELECT code, registered_at FROM registrations WHERE id=?', [v.first_id]);
+    if (f1 && (f1.code !== r.code || v.n > 1)) rows.push(['Antigüedad de la obra', `Primer registro: ${utcMin(f1.registered_at)} (${f1.code}) · ${v.n} ${v.n === 1 ? 'versión registrada' : 'versiones registradas'}`]);
+  }
+  const bits = [];
+  const [[d]] = await db.query('SELECT COUNT(*) n, MAX(x.signed_at) at FROM author_declarations x WHERE x.work_id=?', [r.work_id]);
+  if (d.n) bits.push(`declaración de autoría sellada (${utcMin(d.at)})`);
+  const [[p]] = await db.query('SELECT COUNT(*) n, MIN(g.registered_at) at FROM work_process w JOIN registrations g ON g.id=w.registration_id WHERE w.work_id=?', [r.work_id]);
+  if (p.n) bits.push(`${p.n} ${p.n === 1 ? 'archivo de proceso sellado' : 'archivos de proceso sellados'} (el más antiguo: ${utcMin(p.at)})`);
+  const [[dv]] = await db.query('SELECT COUNT(*) n, MIN(g.registered_at) at FROM work_disclosures w JOIN registrations g ON g.id=w.registration_id WHERE w.work_id=?', [r.work_id]);
+  if (dv.n) bits.push(`${dv.n} ${dv.n === 1 ? 'registro de divulgación' : 'registros de divulgación'} (el primero: ${utcMin(dv.at)})`);
+  if (bits.length) { const t = bits.join(' · '); rows.push(['Evidencia vinculada', t[0].toUpperCase() + t.slice(1) + '. Declarados por el titular; cada uno tiene su propio sello.']); }
+  return rows;
 }
 
 // Logo del sello que emitió el registro (público, como el certificado): solo si la obra se registró con marca

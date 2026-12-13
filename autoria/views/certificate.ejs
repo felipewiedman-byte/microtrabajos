@@ -27,6 +27,7 @@
 <div class="cf"><span>Sello de tiempo</span><div><% if (r.has_tsr) { %>RFC 3161 (<%= r.tsa_name %>) · <%= fmtDateTime(r.tsa_time) %><% if (r.full) { %><br><a class="csm noprint" href="/v/<%= r.code %>/tsr">Descargar sello (.tsr)</a><% } %><% } else { %>En proceso<% } %></div></div>
 <% if (r.sig) { %><div class="cf w"><span>Firma digital</span><div>Firmada por el servicio (Ed25519) · llave <%= r.sig_kid.slice(0, 8) %> <a class="csm noprint" href="/verificacion-tecnica">Cómo verificarla</a></div></div><% } %>
 <% if (r.decl_ver) { %><div class="cf w"><span>Declaración</span><div>El titular declaró ser autor o contar con autorización al registrar.</div></div><% } %>
+<% (locals.proof || []).forEach(x => { %><div class="cf w"><span><%= x[0] %></span><div><%= x[1] %></div></div><% }) %>
 <% if (r.ai_text) { %><div class="cf w"><span>Uso de IA</span><div><%= r.ai_text %></div></div><% } %>
 <div class="cf"><span>Licencia</span><div><%= license || 'Todos los derechos reservados' %></div></div>
 <div class="cf"><span>Integridad</span><div><b class="<%= integrity.ok ? 'cok' : 'cbad' %>"><%= integrity.ok ? 'Registro íntegro' : 'Registro alterado' %></b></div></div>
@@ -35,7 +36,7 @@
 <div class="cr3"><div class="csg"><i></i><b>Sello de integridad</b><span class="chs2"><%= r.entry_hash.slice(0, 16) %>…<%= r.entry_hash.slice(-8) %></span></div>
 <div class="csg"><i></i><b>Fecha de emisión</b><%= fmtDate(r.registered_at) %></div>
 <div class="cseal"><%- ART.emblem %></div></div>
-<p class="cft"><%= S.legal_notice %></p></div></div>
+<p class="cft"><%= S.legal_notice %></p><% if (!locals.sample) { %><p class="cft">Cómo verificar: con la huella SHA-256 del archivo y las pruebas .ots (Bitcoin) y .tsr (RFC 3161) se comprueba la fecha sin depender de este sitio. <a href="/verificacion-tecnica">Guía de verificación</a>.</p><% } %></div></div>
 <div class="row noprint" style="margin-top:18px"><% if (!locals.sample) { %><a class="btn" href="/v/<%= r.code %>/pdf">Descargar PDF</a><% } else { %><a class="btn" href="/crear-cuenta">Crear mi primer registro</a><% } %><button class="btn g" data-print>Imprimir</button><% if (!locals.sample) { %><a class="btn g s" href="/v/<%= r.code %>/pdf?tam=oficio" title="PDF en tamaño oficio">PDF oficio</a><a class="btn g s" href="/v/<%= r.code %>/pdf?tam=a4" title="PDF en tamaño A4">PDF A4</a><% } %></div></div>
 <script nonce="<%= nonce %>">(function(){var c=document.querySelector(".cert");if(!c)return;
 // Al imprimir, el certificado se ajusta solo para que quepa en UNA hoja carta (también sirve en oficio y A4)

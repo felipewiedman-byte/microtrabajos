@@ -14,7 +14,7 @@ const loadLogo = (S) => loadMedia(S.cert_logo || S.logo);
 // Certificado A4 en streaming: no se guarda ningún archivo
 // Tamaños de papel: carta (por defecto, el de Colombia), oficio y A4. El contenido se ajusta solo para que quepa siempre en UNA hoja.
 const PAPEL = { carta: [612, 792], oficio: [612, 936], a4: [595, 842] };
-async function certificatePdf(res, { r, coauthors, license, integrity, url, S, full = true, papel = 'carta' }) {
+async function certificatePdf(res, { r, coauthors, license, integrity, proof = [], url, S, full = true, papel = 'carta' }) {
   const qr = await QRCode.toBuffer(url, { margin: 1, width: 240 });
   const logo = await loadLogo(S); let brandLogo = null; if (r.brand) { try { const o = await r2.getObject('brands/' + Number(r.user_id) + '.png'); const ch = []; for await (const c of o.Body) ch.push(c); brandLogo = Buffer.concat(ch); } catch { brandLogo = null; } } const bgImg = await loadMedia(S.cert_bg);
   const [PW, PH] = PAPEL[papel] || PAPEL.carta;
@@ -88,6 +88,7 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
     pair(['Sello externo', r.anchor_text || 'Pendiente'], ['Sello de tiempo', r.has_tsr ? `RFC 3161 (${r.tsa_name}) · ${utc(r.tsa_time)}` : 'En proceso']);
     if (r.sig) full1('Firma digital', `Firmada por el servicio (Ed25519) · llave ${r.sig_kid.slice(0, 8)}`);
     if (r.decl_ver) full1('Declaración', 'El titular declaró ser autor o contar con autorización al registrar.');
+    for (const [k, v] of proof) full1(k, v);
     if (r.ai_text) full1('Uso de IA', r.ai_text);
     pair(['Licencia', license || 'Todos los derechos reservados'], ['Integridad', integrity && integrity.ok ? 'Registro íntegro' : 'Registro alterado', 'bold']);
     // Sellos (izquierda) y escudo en la esquina inferior derecha
@@ -110,7 +111,7 @@ async function certificatePdf(res, { r, coauthors, license, integrity, url, S, f
     d.font('Courier').fontSize(7.4).fillColor('#555555').text(`${r.entry_hash.slice(0, 16)}…${r.entry_hash.slice(-8)}`, sx1, by + 55, { width: bw });
     d.font('Times-Bold').fontSize(11).fillColor(INK).text('Fecha de emisión', sx2, by + 41, { width: bw });
     d.font('Times-Roman').fontSize(10.5).fillColor('#222222').text(new Date(r.registered_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' }), sx2, by + 55, { width: bw });
-    const ln = S.legal_notice || '';
+    const ln = (S.legal_notice || '') + `${S.legal_notice ? '\n' : ''}Cómo verificar: abre ${url.replace(/^https?:\/\//, '')} o la guía ${url.replace(/^https?:\/\//, '').replace(/\/v\/.*$/, '')}/verificacion-tecnica. Con la huella SHA-256 del archivo y las pruebas .ots (Bitcoin) y .tsr (RFC 3161) se comprueba la fecha sin depender de este sitio.`;
     d.font('Times-Italic').fontSize(8.6).fillColor('#444444').text(ln, L0, by + 98, { width: PW - 124, align: 'left', lineGap: 1 });
     return by + 98 + d.heightOfString(ln, { width: PW - 124, lineGap: 1 });
   };
