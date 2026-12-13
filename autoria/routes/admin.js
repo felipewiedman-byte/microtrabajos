@@ -118,7 +118,7 @@ router.post('/ajustes/:sec', wrap(async (req, res) => {
     else if (type === 'mpmode') v = v === 'prueba' ? 'prueba' : 'real';
     else if (type === 'mode') v = v === 'live' ? 'live' : 'sandbox';
     else if (type === 'image') v = /^(media:[0-9a-f]{32}\.(png|jpe?g|webp|gif|ico)|https?:\/\/\S+|)$/.test(String(v).trim()) ? String(v).trim() : '';
-    else v = String(v).slice(0, k.endsWith('_text') ? 20000 : 600);
+    else v = String(v).slice(0, k.endsWith('_text') ? 20000 : k === 'legal_notice' ? 3000 : 600);   // el aviso legal del certificado es largo: con 600 se cortaba a media frase
     await settings.set(k, v);
   }
   await audit(req, 'admin_settings', req.params.sec); res.redirect(`/admin/ajustes/${req.params.sec}?ok=1`);

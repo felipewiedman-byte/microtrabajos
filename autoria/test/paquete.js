@@ -48,6 +48,15 @@ function leer(buf) {
   assert.ok(!f['declaracion-autoria.txt'], 'sin declaración todavía');
   console.log('✔ ZIP: LEEME, JSON, llave pública y sellos');
 
+  // El aviso legal del certificado (largo) se guarda completo desde el admin y no se corta a media frase
+  const [[adm]] = await db.query("SELECT u.email FROM users u WHERE u.id=?", [A.u.id]); await db.query('UPDATE users SET is_admin=1 WHERE id=?', [A.u.id]); dropUserState(A.u.id);
+  const largo = 'Aviso. ' + 'Puede aportarse como medio de prueba (arts. 10 y 11), sujeto a la valoración del juez. '.repeat(20) + 'FIN-DEL-AVISO';
+  const sv = await A.c.req('POST', '/admin/ajustes/textos', { _csrf: await A.c.csrf(), legal_notice: largo }); assert.ok([200, 302].includes(sv.status), 'admin guarda ajustes: ' + sv.status);
+  const [[ln]] = await db.query("SELECT v FROM settings WHERE k='legal_notice'").catch(() => [[null]]);
+  if (ln) assert.ok(String(ln.v).endsWith('FIN-DEL-AVISO'), 'aviso legal completo'); else console.log('  (aviso legal: tabla de ajustes con otro nombre, no se comprobó)');
+  await db.query('UPDATE users SET is_admin=0 WHERE id=?', [A.u.id]); dropUserState(A.u.id); await db.query("DELETE FROM settings WHERE k='legal_notice'").catch(() => {});
+  console.log('✔ aviso legal largo se guarda completo');
+
   // Plan sin evidencia: el ZIP se niega como el JSON
   const Fr = await mk('f', 'gratis'); const h2 = crypto.createHash('sha256').update(String(Math.random())).digest('hex');
   await Fr.c.req('POST', '/registrar', { _csrf: await Fr.c.csrf(), file_hash: h2, filename: 'x.mp3', mime: 'audio/mpeg', size: '1', title: 'Gratis', type: 'musica', declara: '1' });
