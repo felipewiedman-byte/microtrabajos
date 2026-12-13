@@ -44,7 +44,7 @@ router.post('/verificar', rate('ver', 60), wrap(async (req, res) => {
 async function loadCert(code) {
   const [[r]] = await db.query(
     `SELECT r.id, r.code, r.work_id, r.file_id, r.user_id, r.file_hash, r.prev_hash, r.entry_hash, r.registered_at, r.anchor_status, r.anchor_ref, (r.ots IS NOT NULL) AS has_ots, (r.tsr IS NOT NULL) AS has_tsr, r.tsa_name, r.tsa_time, r.decl_ver, r.sig, r.sig_kid, r.completa, r.registered_at AS _t,
-           w.is_public, w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, w.author_role, w.rights_label, w.rights_distributor, w.rights_society, w.rights_society_id, w.isrc, w.iswc, w.upc, COALESCE(NULLIF(w.author_name,''), u.name) AS author, IF(w.author_name IS NOT NULL AND w.author_name<>'', u.name, NULL) AS issuer, w.brand_name AS brand, u.brand_v AS brand_v, f.filename, f.size_bytes
+           w.is_public, w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, w.author_role, w.rights_label, w.rights_distributor, w.rights_society, w.rights_society_id, w.isrc, w.iswc, w.upc, u.email_verified_at AS ev_at, u.created_at AS acct_at, COALESCE(NULLIF(w.author_name,''), u.name) AS author, IF(w.author_name IS NOT NULL AND w.author_name<>'', u.name, NULL) AS issuer, w.brand_name AS brand, u.brand_v AS brand_v, f.filename, f.size_bytes
        FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
        JOIN work_files f ON f.id=r.file_id WHERE r.code=?`, [String(code).toUpperCase()]);
   if (!r) return null;
@@ -69,6 +69,7 @@ async function proofRows(r) {
     const [[f1]] = await db.query('SELECT code, registered_at FROM registrations WHERE id=?', [v.first_id]);
     if (f1 && (f1.code !== r.code || v.n > 1)) rows.push(['Antigüedad de la obra', `Primer registro: ${utcMin(f1.registered_at)} (${f1.code}) · ${v.n} ${v.n === 1 ? 'versión registrada' : 'versiones registradas'}`]);
   }
+  if (r.ev_at) rows.push(['Cuenta que registró', `Correo verificado el ${utcMin(r.ev_at).slice(0, 10)} · cuenta creada el ${utcMin(r.acct_at).slice(0, 10)}`]);
   const bits = [];
   const [[d]] = await db.query('SELECT COUNT(*) n, MAX(x.signed_at) at FROM author_declarations x WHERE x.work_id=?', [r.work_id]);
   if (d.n) bits.push(`declaración de autoría sellada (${utcMin(d.at)})`);
