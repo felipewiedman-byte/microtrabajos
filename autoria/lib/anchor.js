@@ -46,19 +46,34 @@ async function runOnce(log = console) {
     for (const r of open) {
       const u = await upgrade(r.ots);
       if (u.height) {
-        await db.query("UPDATE registrations SET ots=?, anchor_status='anclado', anchor_ref=? WHERE id=?", [u.buf, 'Bitcoin · bloque ' + u.height, r.id]);
-        try {
-          const [[n]] = await db.query('SELECT u.email, w.title, g.code, g.anchor_ref FROM registrations g JOIN works w ON w.id=g.work_id JOIN users u ON u.id=g.user_id WHERE g.id=?', [r.id]);
-          if (n) await mail.notifyAnchored(settings.pub(await settings.all()), (process.env.BASE_URL || '').replace(/\/$/, ''), n);
-        } catch (e) { log.warn('aviso de anclaje:', e.message); }
+        await db.query("UPDATE registrations SET ots=?, anchor_status='anclado', anchor_ref=?, anchor_mail=0 WHERE id=?", [u.buf, 'Bitcoin · bloque ' + u.height, r.id]);
       }
       else if (u.changed) await db.query('UPDATE registrations SET ots=? WHERE id=?', [u.buf, r.id]);
       await db.query('UPDATE registrations SET anchor_at=UTC_TIMESTAMP() WHERE id=? AND anchor_status=\'pendiente\'', [r.id]);
     }
   } catch (e) { log.warn('anclaje:', e.message); } finally { running = false; }
+  await avisos().catch((e) => log.warn('aviso de anclaje:', e.message));
+}
+// Avisos de anclaje agrupados por usuario: hasta 3 obras -> un correo por obra; más -> un solo resumen.
+// Se espera a que no le queden obras pendientes (o 6 h) para que una importación grande genere UN correo y no varios.
+const AVISO_INDIVIDUAL = 3;
+async function avisos(log = console) {
+  const [users] = await db.query(`SELECT g.user_id, MIN(g.anchor_at) viejo,
+      (SELECT COUNT(*) FROM registrations p WHERE p.user_id=g.user_id AND p.anchor_status='pendiente' AND p.ots IS NOT NULL) pend
+    FROM registrations g WHERE g.anchor_mail=0 GROUP BY g.user_id LIMIT 50`);
+  for (const u of users) {
+    const espera = u.pend > 0 && new Date(u.viejo) > new Date(Date.now() - 6 * 3600e3);
+    if (espera) continue;
+    const [rows] = await db.query('SELECT g.id, g.code, g.anchor_ref, w.title, us.email FROM registrations g JOIN works w ON w.id=g.work_id JOIN users us ON us.id=g.user_id WHERE g.user_id=? AND g.anchor_mail=0 ORDER BY g.id', [u.user_id]);
+    if (!rows.length) continue;
+    await db.query('UPDATE registrations SET anchor_mail=1 WHERE id IN (?)', [rows.map((r) => r.id)]);   // se marca antes de enviar: un fallo de correo no se reintenta en bucle
+    const S = settings.pub(await settings.all()); const base = (process.env.BASE_URL || '').replace(/\/$/, '');
+    if (rows.length <= AVISO_INDIVIDUAL) { for (const r of rows) await mail.notifyAnchored(S, base, r).catch((e) => log.warn('aviso de anclaje:', e.message)); }
+    else await mail.notifyAnchoredResumen(S, base, { email: rows[0].email, n: rows.length, titles: rows.slice(0, 5).map((r) => r.title) }).catch((e) => log.warn('aviso de anclaje:', e.message));
+  }
 }
 function start() {
   if (process.env.ANCHOR === 'off') return;
   setTimeout(runOnce, 15e3); setInterval(runOnce, 5 * 60e3).unref();
 }
-module.exports = { stamp, upgrade, runOnce, start };
+module.exports = { stamp, upgrade, runOnce, start, avisos };

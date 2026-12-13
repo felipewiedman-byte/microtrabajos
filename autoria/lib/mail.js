@@ -91,4 +91,8 @@ async function sendReset(S, base, user) {
 async function notifyAnchored(S, base, row) {
   return send(S, row.email, 'Tu registro quedó anclado en Bitcoin', 'Tu registro quedó anclado', `<p>Tu obra ya quedó anclada en la red Bitcoin. Esa es la prueba externa más fuerte de la fecha de tu registro: nadie puede cambiarla después.</p><p>Ya puedes descargar el certificado y el archivo de prueba <b>.ots</b> desde la página de tu obra.</p>`, ['Ver mi certificado', `${base}/v/${row.code}`], { base, facts: [['Obra', row.title], ['Código de registro', row.code], ['Red', row.anchor_ref || 'Bitcoin']] });
 }
-module.exports = { layout, loadLogo, lastError: () => lastError, refresh, enabled, send, newToken, useToken, sendVerify, sendReset, notifyAnchored };
+async function notifyAnchoredResumen(S, base, x) {
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  return send(S, x.email, `${x.n} de tus registros quedaron anclados en Bitcoin`, 'Tus registros quedaron anclados', `<p><b>${x.n}</b> de tus obras ya quedaron confirmadas en la red Bitcoin. Esa es la prueba externa más fuerte de la fecha de cada registro: nadie puede cambiarla después.</p><p>Por ejemplo: ${x.titles.map((t) => '<b>' + esc(t) + '</b>').join(', ')}${x.n > x.titles.length ? ' y otras' : ''}.</p><p>Puedes descargar el certificado y el archivo de prueba <b>.ots</b> de cada una desde su página.</p>`, ['Ver mis obras', base + '/panel'], { base });
+}
+module.exports = { layout, loadLogo, lastError: () => lastError, refresh, enabled, send, newToken, useToken, sendVerify, sendReset, notifyAnchored, notifyAnchoredResumen };
