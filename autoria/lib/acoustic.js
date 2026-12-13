@@ -43,9 +43,10 @@ function similarity(a, b, off) {
 }
 
 // Guarda la huella del registro y busca coincidencias con OTROS usuarios. Devuelve las coincidencias creadas.
-async function store({ registrationId, workId, userId, file }) {
-  const { seconds, fp } = await fpcalc(file); if (fp.length < MIN_FRAMES) return [];   // muy corto o casi silencio
-  const [r] = await db.query('INSERT INTO audio_fp (registration_id,work_id,user_id,seconds,fp) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE seconds=VALUES(seconds)', [registrationId, workId, userId, seconds, toBuf(fp)]);
+async function store({ file, ...rest }) { const { seconds, fp } = await fpcalc(file); return storeFp({ ...rest, seconds, fp }); }
+async function storeFp({ registrationId, workId, userId, seconds, fp }) {
+  if (fp.length < MIN_FRAMES) return [];   // muy corto o casi silencio
+  const [r] = await db.query('INSERT INTO audio_fp (registration_id,work_id,user_id,seconds,fp) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE seconds=VALUES(seconds)', [registrationId, workId, userId, seconds || Math.round(fp.length / FRAMES_S), toBuf(fp)]);
   const fpId = r.insertId; if (!fpId) return [];
   const keys = keysOf(fp);
   for (let i = 0; i < keys.length; i += 500) await db.query('INSERT INTO audio_fp_keys (fp_id,k,pos) VALUES ?', [keys.slice(i, i + 500).map(([k, p]) => [fpId, k, p])]);
@@ -79,12 +80,19 @@ async function fromR2(key, info) {
 // Corre en segundo plano: un fallo aquí nunca debe romper el registro
 async function analyze(info) {
   try {
-    if (!isAudio(info.mime, info.filename)) return [];
-    const made = info.file ? await store(info) : await fromR2(info.key, info);
+    if (!isAudio(info.mime, info.filename) && !info.fp) return [];
+    // Con copia en la nube o archivo del RSS el servidor calcula la huella (más confiable); si no, se usa la que calculó el navegador
+    const made = info.file ? await store(info) : info.key ? await fromR2(info.key, info) : info.fp ? await storeFp(info) : [];
     if (made.length) await require('./coincidencias').notify(made).catch((e) => console.error('coincidencias', e.message));
     return made;
   } catch (e) { console.error('huella acústica:', e.message); return []; }
 }
 let disp = null;
+// Huella enviada por el navegador (base64 de enteros de 32 bits): se valida el tamaño y nada más. No bloquea nada, así que no se exige confianza total
+function parseClientFp(b64) {
+  if (typeof b64 !== 'string' || !b64 || b64.length > 12000) return null;
+  const b = Buffer.from(b64, 'base64'); if (b.length % 4 || b.length < MIN_FRAMES * 4 || b.length > 1100 * 4) return null;
+  return Uint32Array.from({ length: b.length / 4 }, (_, i) => b.readUInt32LE(i * 4));
+}
 const available = () => (disp ||= new Promise((ok) => { const p = spawn(FPCALC, ['-version']); p.on('error', () => ok(false)); p.on('close', (c) => ok(c === 0)); }));
-module.exports = { analyze, store, fpcalc, keysOf, similarity, isAudio, available, MIN_SIM };
+module.exports = { analyze, store, storeFp, parseClientFp, fpcalc, keysOf, similarity, isAudio, available, MIN_SIM };

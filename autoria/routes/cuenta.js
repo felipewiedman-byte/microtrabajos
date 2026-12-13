@@ -10,6 +10,7 @@ const rightsLib = require('../lib/rights');
 const { AI } = require('../lib/labels');
 const webcap = require('../lib/webcapture');
 const rss = require('../lib/rss');
+const acoustic = require('../lib/acoustic');
 const router = express.Router();
 router.use(need);
 
@@ -92,7 +93,7 @@ router.post('/registrar', wrap(async (req, res) => {
     if ((await r2.hashObject(b.r2_key)) !== fileHash) { await r2.remove(b.r2_key); return back('La copia subida no coincide con la huella calculada.'); }
     stored = b.r2_key;
   }
-  const { workId, code } = await createRegistration({ uid, fileHash, ctx: evCtx(req, true), file: { filename: b.filename, mime: b.mime, size: b.size, stored },
+  const { workId, code } = await createRegistration({ uid, fileHash, ctx: evCtx(req, true), file: { filename: b.filename, mime: b.mime, size: b.size, stored, afp: acoustic.parseClientFp(b.afp) },
     work: { title: b.title, type, description: b.description, tags: b.tags, collectionId: colId, aiUse: b.ai_use, aiNote: b.ai_note, authorRole: b.author_role, rights: rg.v } });
   await audit(req, 'register', code); res.redirect('/obras/' + workId);
 }));
@@ -126,7 +127,7 @@ router.post('/api/lote', wrap(async (req, res) => {
         const [[dup]] = await db.query('SELECT code FROM registrations WHERE user_id=? AND file_hash=? LIMIT 1', [uid, hash]);
         if (dup) r.error = 'Ya lo habías registrado (' + dup.code + ').';
         else {
-          const { code } = await createRegistration({ uid, fileHash: hash, ctx: evCtx(req, true), file: { filename: it.filename, mime: it.mime, size: it.size, stored: null },
+          const { code } = await createRegistration({ uid, fileHash: hash, ctx: evCtx(req, true), file: { filename: it.filename, mime: it.mime, size: it.size, stored: null, afp: acoustic.parseClientFp(it.afp) },
             work: { title, type: TYPES[it.type] && it.type !== 'web' ? it.type : 'otro', description: '', tags: b.tags, collectionId: colId, aiUse: b.ai_use, aiNote: b.ai_note } });
           r.code = code; left--; seen.add(hash); await audit(req, 'register', code);
         }
@@ -173,7 +174,7 @@ router.post('/obras/:id/version', wrap(async (req, res) => {
   if (b.declara !== '1') return back('Debes marcar la declaración de autoría para registrar.');
   const [[dup]] = await db.query('SELECT code FROM registrations WHERE work_id=? AND file_hash=?', [w.id, fileHash]);
   if (dup) return back('Ese archivo ya está registrado como versión de esta obra.');
-  const { code } = await createRegistration({ uid, work: { id: w.id }, fileHash, ctx: evCtx(req, true), file: { filename: b.filename, mime: b.mime, size: b.size } });
+  const { code } = await createRegistration({ uid, work: { id: w.id }, fileHash, ctx: evCtx(req, true), file: { filename: b.filename, mime: b.mime, size: b.size , afp: acoustic.parseClientFp(b.afp)} });
   await audit(req, 'version', code); res.redirect('/obras/' + w.id);
 }));
 

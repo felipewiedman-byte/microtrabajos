@@ -19,6 +19,9 @@ const AutoriaHash = (() => {
       $(c.pick).addEventListener('change', async (e) => {
         const file = e.target.files[0]; $(c.go).disabled = true; if (!file) return;
         $(c.hash).value = await sha256File(file, pct(st));
+        // Huella acústica en el navegador (solo audio/video): detecta coincidencias con otras obras sin subir el archivo
+        let a = document.getElementById('afp'); if (!a) { a = document.createElement('input'); a.type = 'hidden'; a.name = 'afp'; a.id = 'afp'; f.appendChild(a); } a.value = '';
+        if (typeof AutoriaAcoustic !== 'undefined' && AutoriaAcoustic.isAudio(file)) { st.textContent = 'Analizando el audio…'; a.value = (await AutoriaAcoustic.fp(file)) || ''; }
         if (c.label) $(c.label).textContent = file.name; $(c.name).value = file.name; $(c.size).value = file.size; $(c.mime).value = file.type;
         st.textContent = 'Huella lista: ' + $(c.hash).value.slice(0, 16) + '… (el archivo no se sube)';
         $(c.go).disabled = false; c.onReady && c.onReady(file);

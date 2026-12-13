@@ -1,0 +1,3 @@
+Chromaprint (AcoustID) compilado a WebAssembly, con el envoltorio de @unimusic/chromaprint (MIT).
+Chromaprint: https://github.com/acoustid/chromaprint (LGPL-2.1). Código fuente disponible en ese enlace.
+wrap.js es propio: calcula la huella en el navegador; el audio no se envía a ningún servidor.

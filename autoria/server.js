@@ -17,6 +17,7 @@ app.set('views', path.join(__dirname, 'views'));
 if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
 app.use(require('compression')());   // HTML/CSS/JS/JSON comprimidos: menos ancho de banda
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use('/api/lote', express.json({ limit: '6mb' }));   // el lote incluye la huella acústica de hasta 50 archivos
 app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public'), { etag: true, setHeaders: (res, f) => {
   res.setHeader('Cache-Control', /\.(css|js)$/.test(f) ? 'public, max-age=300, must-revalidate' : 'public, max-age=604800');

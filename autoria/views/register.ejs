@@ -30,7 +30,7 @@
 <div style="display:grid;gap:12px"><div class="card" style="margin:0"><div class="ico" style="margin-bottom:10px"><%- ui.fp %></div><b>¿Qué es la huella?</b><p class="mut sm" style="margin-top:4px">Un código único calculado a partir de tu archivo. Si cambia un solo byte, la huella cambia.</p></div>
 <div class="card" style="margin:0"><div class="ico" style="margin-bottom:10px"><%- ui.lock %></div><b>Tu archivo es privado</b><p class="mut sm" style="margin-top:4px">No se sube a ningún lado, salvo que elijas la copia de respaldo.</p></div>
 <div class="tip"><b>Consejo</b><div class="sm" style="margin-top:4px">Registra la versión final. Si haces cambios importantes, registra la nueva versión también.</div></div></div></div></div>
-<script src="/vendor/hash-wasm.js"></script><script src="/hash.js"></script>
+<script src="/vendor/hash-wasm.js"></script><script src="/acoustic.js"></script><script src="/hash.js"></script>
 <script>
 var cur=1,$=function(i){return document.getElementById(i)},ready=false;
 function show(n){cur=n;document.querySelectorAll('.stepbox').forEach(function(b){b.classList.toggle('on',+b.dataset.b===n)});
