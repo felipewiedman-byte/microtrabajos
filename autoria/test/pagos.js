@@ -102,6 +102,8 @@ const days = (d) => Math.round((new Date(d) - Date.now()) / DAY);
   U = await mkUser('d'); row = await mpStart(U, 'creador'); id = mpPay(row);
   mp.down = true; assert.strictEqual((await hook(id)).status, 500); mp.down = false;
   assert.strictEqual((await plan(U.id)).plan_id, 'gratis');
+  // La BD de pruebas acumula pendientes de corridas anteriores y reconcile mira solo los 50 más viejos: se descartan para no depender de eso
+  await db.query("UPDATE payments SET status='rechazado' WHERE status='pendiente' AND id<>?", [row.id]);
   await db.query('UPDATE payments SET created_at = created_at - INTERVAL 10 MINUTE WHERE id=?', [row.id]);
   assert.ok(await pagos.reconcile({ warn() {} }) >= 1); us = await plan(U.id);
   assert.strictEqual(us.plan_id, 'creador'); assert.strictEqual((await payRow(U.id)).status, 'aprobado');
