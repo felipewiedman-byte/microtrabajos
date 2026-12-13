@@ -199,6 +199,12 @@ router.get('/para/:slug', wrap(async (req, res) => {
 }));
 const PAGS = require('../lib/paginas');
 ['como-funciona', 'seguridad'].forEach((k) => router.get('/' + k, (req, res) => res.render('info', { pg: PAGS[k], slug: k, title: PAGS[k].title })));
+const GUIAS = require('../lib/guias');
+router.get('/recursos', (req, res) => res.render('recursos', { GUIAS, title: 'Recursos y guías', ogDesc: 'Guías prácticas para creadores: cómo probar la autoría, qué pruebas guardar y cómo registrar tus obras antes de publicarlas.' }));
+router.get('/recursos/:slug', (req, res) => {
+  const g = GUIAS[req.params.slug]; if (!g) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa guía no existe.' });
+  res.render('info', { pg: g, slug: req.params.slug, title: g.title, ogDesc: g.desc, mas: Object.entries(GUIAS).filter(([k]) => k !== req.params.slug).slice(0, 4).map(([k, v]) => [k, v.title]) });
+});
 router.get('/ayuda', wrap(async (req, res) => res.render('ayuda', { title: 'Centro de ayuda' })));
 router.get('/api-docs', (req, res) => res.render('apidocs', { title: 'API' }));
 const legal = (k, field, ph) => router.get('/' + (k === 'terminos' ? 'terminos' : 'privacidad'), (req, res) => {
@@ -222,7 +228,7 @@ router.get('/sitemap.xml', (req, res) => {
   const lm = lastmod();
   const pages = [['/', 1.0, 'weekly'], ['/planes', 0.9, 'weekly'], ['/como-funciona', 0.8, 'monthly'], ['/ejemplo', 0.7, 'monthly'], ['/seguridad', 0.7, 'monthly'],
     ...Object.keys(SOL).map((k) => ['/para/' + k, 0.8, 'monthly']), ['/verificacion-tecnica', 0.6, 'monthly'], ['/libro', 0.5, 'daily'],
-    ['/ayuda', 0.6, 'monthly'], ['/api-docs', 0.5, 'monthly'], ['/terminos', 0.3, 'yearly'], ['/privacidad', 0.3, 'yearly'], ['/crear-cuenta', 0.6, 'monthly']];
+    ['/ayuda', 0.6, 'monthly'], ['/recursos', 0.7, 'weekly'], ...Object.keys(GUIAS).map((k) => ['/recursos/' + k, 0.7, 'monthly']), ['/api-docs', 0.5, 'monthly'], ['/terminos', 0.3, 'yearly'], ['/privacidad', 0.3, 'yearly'], ['/crear-cuenta', 0.6, 'monthly']];
   const u = pages.map(([p, pr, cf]) => `<url><loc>${res.locals.BASE_URL}${p}</loc><lastmod>${lm}</lastmod><changefreq>${cf}</changefreq><priority>${pr.toFixed(1)}</priority></url>`).join('');
   res.set('Cache-Control', 'public, max-age=3600').type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u}</urlset>`);
 });

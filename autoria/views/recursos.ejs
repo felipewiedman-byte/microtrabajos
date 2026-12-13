@@ -1,0 +1,6 @@
+<%- include('_head') %>
+<div class="ob-hd" style="padding-bottom:46px"><div class="wrap"><span class="kicker" style="display:inline-block;padding:4px 10px;border-radius:3px;background:rgba(0,0,0,.35);color:#d5ffe5;font-size:12px;font-weight:600">Recursos</span><h1 style="margin-top:12px">Guías para creadores</h1><p style="color:#d9f5e3;font-size:18px;max-width:760px;margin-top:10px;line-height:1.6">Aprende a proteger tu obra, qué pruebas guardar y cómo usar el registro con fecha. Explicaciones claras, sin tecnicismos.</p></div></div>
+<div class="wrap" style="margin-top:28px;margin-bottom:40px"><div class="grid g2">
+<% Object.entries(GUIAS).forEach(([k, g]) => { %><a class="card" href="/recursos/<%= k %>" style="display:block;text-decoration:none"><span class="chip"><%= g.kicker.replace(/^Guía · /, '') %></span><h2 style="margin:12px 0 8px;font-size:19px;line-height:1.3"><%= g.title %></h2><p class="mut" style="line-height:1.55;margin:0 0 12px"><%= g.desc %></p><span class="sm" style="color:var(--ac)">Leer guía · <%= g.mins %> min</span></a><% }) %>
+</div>
+<div class="tip" style="margin-top:20px"><b>Importante</b><div class="sm" style="margin-top:4px"><%= S.legal_notice %></div></div></div><%- include('_foot') %>
