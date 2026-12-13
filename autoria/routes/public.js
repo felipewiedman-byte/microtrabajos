@@ -247,7 +247,7 @@ router.post('/entrar', wrap(async (req, res) => {
     attempts.set(req.ip, [...(attempts.get(req.ip) || []), Date.now()]);
     return res.status(401).render('login', { error: u?.disabled ? 'Cuenta desactivada.' : 'Correo o contraseña incorrectos.', mode: 'login' });
   }
-  setUser(req, { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin });
+  await setUser(req, { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin });
   await audit(req, 'login'); res.redirect(u.is_admin && req.query.admin ? '/admin' : '/panel');
 }));
 
@@ -259,7 +259,7 @@ router.post('/crear-cuenta', rate('signup', 10), wrap(async (req, res) => {
   try {
     const [r] = await db.query('INSERT INTO users (email,name,password_hash,terms_ver,terms_at,terms_ip) VALUES (?,?,?,?,UTC_TIMESTAMP(),?)',
       [email.toLowerCase().trim(), name.trim().slice(0, 120), await bcrypt.hash(password, 11), DECL_VER, req.ip]);
-    setUser(req, { id: r.insertId, name: name.trim(), email: email.toLowerCase().trim(), is_admin: false });
+    await setUser(req, { id: r.insertId, name: name.trim(), email: email.toLowerCase().trim(), is_admin: false });
     await audit(req, 'signup');
     mail.sendVerify(res.locals.S, res.locals.BASE_URL, { id: r.insertId, name: name.trim(), email: email.toLowerCase().trim() }).catch(() => {});
     res.redirect('/panel');
@@ -298,7 +298,7 @@ router.get('/auth/google/callback', wrap(async (req, res) => {
     await db.query('UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=?', [r.insertId]);
     u = { id: r.insertId, name: info.name || email.split('@')[0], email, is_admin: 0 }; await audit(req, 'signup');
   }
-  setUser(req, { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin });
+  await setUser(req, { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin });
   await audit(req, 'login_google'); res.redirect('/panel');
 }));
 

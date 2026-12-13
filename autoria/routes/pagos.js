@@ -4,7 +4,7 @@ const settings = require('../lib/settings');
 const pay = require('../lib/pay');
 const { canBuy } = require('../lib/plans');
 const { approve, mpCheck, ppFinish } = require('../lib/pagos');
-const { wrap, need, audit, fmtDate } = require('../lib/util');
+const { wrap, need, audit, fmtDate, rate } = require('../lib/util');
 const router = express.Router();
 
 async function newPayment(req, provider, plan, amount, currency) {
@@ -50,7 +50,7 @@ router.get('/pago/paypal/ok', need, wrap(async (req, res) => {
 }));
 
 // Mercado Pago avisa aquí; se responde 200 solo si se pudo procesar (si falla, Mercado Pago reintenta)
-router.post('/webhooks/mercadopago', wrap(async (req, res) => {
+router.post('/webhooks/mercadopago', rate('mpwh', 120), wrap(async (req, res) => {
   const id = req.body?.data?.id || req.query['data.id'] || (req.query.topic === 'payment' ? req.query.id : null);
   if (id && /^\d+$/.test(String(id))) {
     try { await mpCheck(id); } catch (e) { console.error('mp webhook', e.message); return res.sendStatus(500); }

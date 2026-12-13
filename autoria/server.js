@@ -7,6 +7,11 @@ const settings = require('./lib/settings');
 const { fmtBytes, fmtDate, fmtDateTime, money } = require('./lib/util');
 const { TYPES, LICENSES, ui, AI } = require('./lib/labels');
 const ART = require('./lib/art');
+const { userState, sameToken } = require('./lib/util');
+// Un error no capturado se registra en vez de pasar desapercibido (pm2 reinicia si el proceso muere)
+process.on('unhandledRejection', (e) => console.error('unhandledRejection:', e));
+process.on('uncaughtException', (e) => { console.error('uncaughtException:', e); setTimeout(() => process.exit(1), 100).unref(); });
+if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) console.warn('AVISO: falta SESSION_SECRET en .env; se usa un valor de desarrollo');
 const onAccent = (hex) => { const n = parseInt(String(hex).slice(1), 16); const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l > 0.55 ? '#000000' : '#ffffff'; };
 
 const app = express();
@@ -30,6 +35,7 @@ app.use(session({
 }));
 app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN'); res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   next();
 });
 
@@ -38,6 +44,12 @@ app.use(async (req, res, next) => {
   try {
     // Áreas privadas y certificados individuales: que los buscadores no los guarden (aunque alguien comparta el enlace)
     if (/^\/(v|admin|panel|cuenta|obras|registrar|registrar-lote|capturar|pagar|pago|entrar|salir|recuperar|restablecer|media|libro\.json|api)(\/|$)/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    // Cuenta bloqueada o cambio de rol: se aplica enseguida a las sesiones abiertas
+    if (req.session.user) {
+      const st = await userState(req.session.user.id);
+      if (!st || st.disabled) req.session.user = null;
+      else if (!!st.is_admin !== !!req.session.user.is_admin) req.session.user = { ...req.session.user, is_admin: !!st.is_admin };
+    }
     const S = settings.pub(await settings.all());
     if (!req.session.csrf) { req.session.csrf = crypto.randomBytes(16).toString('hex'); req.session.cookie.maxAge = 864e5; }   // visitantes sin cuenta (y bots): sesión de 1 día; con login, 30 días
     Object.assign(res.locals, { PATH: req.path,
@@ -51,7 +63,7 @@ app.use(async (req, res, next) => {
 app.use((req, res, next) => {
   if (req.method !== 'POST' || req.path.startsWith('/webhooks/') || req.path.startsWith('/api/v1/')) return next();
   const t = req.body?._csrf || req.get('x-csrf');
-  if (t && t === req.session.csrf) return next();
+  if (sameToken(t, req.session.csrf)) return next();
   res.status(403).render('msg', { title: 'Sesión caducada', text: 'Recarga la página e inténtalo de nuevo.' });
 });
 
