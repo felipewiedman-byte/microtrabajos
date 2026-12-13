@@ -235,7 +235,7 @@ router.get('/sitemap.xml', (req, res) => {
 
 // ---------- Cuenta ----------
 const attempts = new Map();
-const limited = (ip) => { const now = Date.now(); const a = (attempts.get(ip) || []).filter((t) => now - t < 60000); attempts.set(ip, a); return a.length >= 8; };
+const limited = (ip) => { const now = Date.now(); const a = (attempts.get(ip) || []).filter((t) => now - t < 60000); if (a.length) attempts.set(ip, a); else attempts.delete(ip); return a.length >= 8; };   // sin entradas vacías: el mapa no crece con cada IP que pasa
 
 router.get('/entrar', (req, res) => res.render('login', { error: null, mode: 'login', title: 'Entrar', modal: req.query.modal === '1' }));
 router.get('/crear-cuenta', (req, res) => res.render('login', { error: null, mode: 'signup', title: 'Crear cuenta', modal: req.query.modal === '1' }));

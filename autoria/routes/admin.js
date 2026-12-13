@@ -149,8 +149,15 @@ router.get('/registros', wrap(async (req, res) => {
   res.render('admin/registros', { ...(await regsData(q)), q, audit: null, adm: 'registros', title: 'Registros' });
 }));
 router.post('/registros/auditar', wrap(async (req, res) => {
-  const [all] = await db.query('SELECT id,file_hash,user_id,prev_hash,entry_hash,registered_at FROM registrations ORDER BY id');
-  res.render('admin/registros', { ...(await regsData('')), q: '', audit: { ...chain.verifyChain(all), total: all.length }, adm: 'registros', title: 'Registros' });
+  // Por tandas de 5.000: la auditoría no carga todo el libro en memoria
+  let after = 0; let prev = chain.GENESIS; let total = 0; let res0 = { ok: true };
+  for (;;) {
+    const [rows] = await db.query('SELECT id,file_hash,user_id,prev_hash,entry_hash,registered_at FROM registrations WHERE id>? ORDER BY id LIMIT 5000', [after]);
+    if (!rows.length) break;
+    res0 = chain.verifyChain(rows, prev); total += rows.length; if (!res0.ok) break;
+    prev = res0.last; after = rows[rows.length - 1].id;
+  }
+  res.render('admin/registros', { ...(await regsData('')), q: '', audit: { ok: res0.ok, brokenAt: res0.brokenAt, total }, adm: 'registros', title: 'Registros' });
 }));
 
 module.exports = router;
