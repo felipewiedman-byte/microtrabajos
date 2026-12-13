@@ -1,0 +1,11 @@
+<div class="card" id="declaracion"><h2>Declaración de autoría</h2>
+<p class="mut" style="margin:8px 0 14px;line-height:1.55">Deja por escrito, con fecha cierta, que eres el autor de esta obra, quiénes participaron y qué material de terceros usaste. Al sellarla, el texto queda registrado en el libro con sus sellos y puedes descargarlo. Si cambian los coautores o los datos, puedes sellar otra declaración.</p>
+<% if (locals.flashDecl) { %><div class="tip" style="margin-bottom:12px" role="status"><%= flashDecl %></div><% } %>
+<% if ((locals.decl || []).length) { %><div class="row between" style="margin-bottom:12px"><span class="sm"><b><%= decl.length %></b> <%= decl.length === 1 ? 'declaración sellada' : 'declaraciones selladas' %> · última: <%= fmtDateTime(decl[0].signed_at) %></span>
+<span class="row" style="gap:8px"><a class="btn g s" href="/obras/<%= w.id %>/declaracion.txt">Descargar .txt</a><a class="btn g s" data-cert href="/v/<%= decl[0].code %>">Ver certificado</a></span></div><% } %>
+<form method="post" action="/obras/<%= w.id %>/declaracion"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<label style="margin-top:0">Material de terceros, muestras (samples) o colaboraciones <span class="mut">(opcional)</span></label>
+<textarea name="terceros" rows="2" maxlength="1000" placeholder="Ej.: sample de «X» con licencia; voz invitada de Y. Déjalo vacío si no hay."></textarea>
+<label class="row" style="gap:8px;margin-top:12px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" name="confirmo" value="1" required style="width:auto;margin-top:4px"><span class="sm">Declaro, bajo mi responsabilidad, que soy autor de esta obra y que los datos de coautores y de uso de IA que tengo registrados son ciertos.</span></label>
+<button class="btn" style="margin-top:10px">Sellar declaración</button></form>
+<div class="mut sm" style="margin-top:14px;line-height:1.55">Qué es y qué no: es una declaración tuya, con la fecha en que la haces. No verificamos que sea cierta ni reemplaza el registro oficial ante la Dirección Nacional de Derecho de Autor. Cada sello usa un registro de tu cuota mensual.</div></div>

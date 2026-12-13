@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "migrate": "node scripts/migrate.js",
-    "test": "node test/chain.js && node test/e2e.js && node test/nuevo.js && node test/pagos.js && node test/planes.js && node test/ots.js && node test/rss.js && node test/rss_paginas.js && node test/huella.js && node test/huella_web.js && node test/bitacora.js && node test/seguridad.js && node test/modo_mp.js && node test/avisos.js && node test/foto.js && node test/colecciones.js && node test/estudio.js && node test/finanzas.js && node test/publico.js"
+    "test": "node test/chain.js && node test/e2e.js && node test/nuevo.js && node test/pagos.js && node test/planes.js && node test/ots.js && node test/rss.js && node test/rss_paginas.js && node test/huella.js && node test/huella_web.js && node test/bitacora.js && node test/seguridad.js && node test/modo_mp.js && node test/avisos.js && node test/foto.js && node test/colecciones.js && node test/estudio.js && node test/finanzas.js && node test/publico.js && node test/paquete.js"
   },
   "engines": {
     "node": ">=22.13"

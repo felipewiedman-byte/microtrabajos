@@ -176,10 +176,10 @@ router.get('/obras/:id', wrap(async (req, res) => {
   if (!w) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa obra no existe.' });
   const [[hh]] = await db.query("SELECT COUNT(*) n FROM work_files WHERE work_id=? AND filename='pagina.html' AND stored_as IS NOT NULL", [w.id]); w.has_html = hh.n > 0;
   const [vers] = await db.query('SELECT r.id, r.code, r.file_hash, r.registered_at, r.anchor_status, r.completa, (r.ots IS NOT NULL) AS has_ots, f.filename, f.size_bytes, f.stored_as FROM registrations r JOIN work_files f ON f.id=r.file_id WHERE r.work_id=? ORDER BY r.id', [w.id]);
-  const r = vers[vers.length - 1]; const planO = await planFor(uid); r.full = !!(r.completa || planO.evidencia);
+  const r = vers.slice().reverse().find((v) => !require('../lib/declaracion').AUX.test(v.filename)) || vers[vers.length - 1]; const planO = await planFor(uid); r.full = !!(r.completa || planO.evidencia);
   const [coauthors] = await db.query('SELECT * FROM coauthors WHERE work_id=? ORDER BY percent DESC', [w.id]);
   const [[lic]] = await db.query('SELECT * FROM licenses WHERE work_id=?', [w.id]);
-  res.render('obra', { bit: await require('../lib/bitacora').state(w), flash: (() => { const f = req.session.flash; delete req.session.flash; return f; })(), coinc: await require('../lib/coincidencias').forWork(w.id, uid), w, r, vers, plan0: null, AI, coauthors, lic, collections: await cols(uid), plan: await planFor(uid), qrUrl: `${res.locals.BASE_URL}/v/${r.code}`, title: w.title });
+  res.render('obra', { bit: await require('../lib/bitacora').state(w), decl: await require('../lib/declaracion').all(w.id), flashDecl: (() => { const f = req.session.flashDecl; delete req.session.flashDecl; return f; })(), flash: (() => { const f = req.session.flash; delete req.session.flash; return f; })(), coinc: await require('../lib/coincidencias').forWork(w.id, uid), w, r, vers, plan0: null, AI, coauthors, lic, collections: await cols(uid), plan: await planFor(uid), qrUrl: `${res.locals.BASE_URL}/v/${r.code}`, title: w.title });
 }));
 
 router.get('/obras/:id/version', wrap(async (req, res) => {
@@ -218,6 +218,20 @@ router.get('/obras/:id/bitacora.txt', wrap(async (req, res) => {
   const w = await ownWork(req); if (!w) return res.sendStatus(404);
   const t = await require('../lib/bitacora').sealedText(w); if (!t) return res.status(404).render('msg', { title: 'Sin bitácora sellada', text: 'Todavía no has sellado ninguna entrada de la bitácora.' });
   res.set('Content-Disposition', `attachment; filename="bitacora-obra-${w.id}.txt"`).type('text/plain; charset=utf-8').send(t);
+}));
+// ---------- Declaración de autoría sellada ----------
+router.post('/obras/:id/declaracion', wrap(async (req, res) => {
+  const w = await ownWork(req); if (!w) return res.sendStatus(404);
+  const back = (m) => { req.session.flashDecl = m; res.redirect('/obras/' + w.id + '#declaracion'); };
+  if (req.body.confirmo !== '1') return back('Marca la casilla para confirmar la declaración.');
+  const uid = req.session.user.id; const plan = await planFor(uid); const use = await usage(uid);
+  if (plan.registros_mes !== null && use.registrosMes >= plan.registros_mes) return back(`Llegaste al límite de ${plan.registros_mes} registros este mes: sellar la declaración usa uno.`);
+  try { const code = await require('../lib/declaracion').seal(w, uid, evCtx(req, true), { terceros: req.body.terceros }); await audit(req, 'declaracion', code); back('Declaración sellada: quedó registrada con fecha en el libro.'); } catch (e) { back(e.message); }
+}));
+router.get('/obras/:id/declaracion.txt', wrap(async (req, res) => {
+  const w = await ownWork(req); if (!w) return res.sendStatus(404);
+  const d = await require('../lib/declaracion').latest(w.id); if (!d) return res.status(404).render('msg', { title: 'Sin declaración', text: 'Todavía no has sellado una declaración de autoría para esta obra.' });
+  res.set('Content-Disposition', `attachment; filename="declaracion-obra-${w.id}.txt"`).type('text/plain; charset=utf-8').send(d.body);
 }));
 router.post('/obras/:id/editar', wrap(async (req, res) => {
   const w = await ownWork(req); if (!w) return res.sendStatus(404);

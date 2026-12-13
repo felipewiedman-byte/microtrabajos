@@ -126,11 +126,12 @@ router.get('/v/:code/tsr', wrap(async (req, res) => {
 }));
 
 // Paquete de evidencia (solo el titular): datos del registro, declaración y cómo verificar cada sello
-router.get('/v/:code/evidencia', wrap(async (req, res) => {
+// Arma el contenido del paquete (lo usan el JSON y el ZIP) o responde con el error y devuelve null
+async function paqueteEvidencia(req, res) {
   const c = await loadCert(req.params.code);
-  if (!c || !req.session.user || Number(req.session.user.id) !== Number(c.r.user_id)) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe ese registro en tu cuenta.' });
+  if (!c || !req.session.user || Number(req.session.user.id) !== Number(c.r.user_id)) { res.status(404).render('msg', { title: 'No encontrado', text: 'No existe ese registro en tu cuenta.' }); return null; }
   const r = c.r; const base = res.locals.BASE_URL;
-  if (!r.full) return res.status(403).render('msg', { title: 'Paquete de evidencia', text: 'El paquete de evidencia (con sellos descargables y guía de verificación) está incluido en los planes de pago. Mejora tu plan para descargarlo; lo ya registrado queda disponible al instante.', link: ['/planes', 'Ver planes'] });
+  if (!r.full) { res.status(403).render('msg', { title: 'Paquete de evidencia', text: 'El paquete de evidencia (con sellos descargables y guía de verificación) está incluido en los planes de pago. Mejora tu plan para descargarlo; lo ya registrado queda disponible al instante.', link: ['/planes', 'Ver planes'] }); return null; }
   const [[x]] = await db.query('SELECT decl_ip, decl_ua FROM registrations WHERE id=?', [r.id]);
   const [log] = await db.query("SELECT action, detail, ip, created_at FROM audit_log WHERE user_id=? AND detail=? ORDER BY id", [r.user_id, r.code]);
   const j = {
@@ -146,8 +147,19 @@ router.get('/v/:code/evidencia', wrap(async (req, res) => {
     eventos: log.map((e) => ({ accion: e.action, ip: e.ip, fecha_utc: new Date(e.created_at).toISOString() })),
     aviso: 'Constancia técnica de existencia y registro. No reemplaza el registro oficial ante la Dirección Nacional de Derecho de Autor.',
   };
-  audit(req, 'evidencia', r.code).catch(() => {});
-  res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="evidencia-${r.code}.json"` }).send(JSON.stringify(j, null, 2));
+  return { c, j };
+}
+router.get('/v/:code/evidencia', wrap(async (req, res) => {
+  const p = await paqueteEvidencia(req, res); if (!p) return;
+  audit(req, 'evidencia', p.c.r.code).catch(() => {});
+  res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="evidencia-${p.c.r.code}.json"` }).send(JSON.stringify(p.j, null, 2));
+}));
+// Mismo paquete en un ZIP con todo lo necesario para verificar sin depender de este sitio: sellos, llave pública, declaración y bitácora selladas, y una guía
+router.get('/v/:code/evidencia.zip', rate('pdf', 20), wrap(async (req, res) => {
+  const p = await paqueteEvidencia(req, res); if (!p) return;
+  const r = p.c.r; const buf = await require('../lib/paquete').zip({ r, j: p.j, base: res.locals.BASE_URL, S: res.locals.S });
+  audit(req, 'evidencia_zip', r.code).catch(() => {});
+  res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="evidencia-${r.code}.zip"`, 'Cache-Control': 'no-store' }).send(buf);
 }));
 
 // Ícono de pestaña: el que sube el administrador, o el escudo de la marca por defecto
