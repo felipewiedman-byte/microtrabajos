@@ -297,29 +297,22 @@ details.ed summary::-webkit-details-marker{display:none}
 h1{font-size:26px}h2{font-size:16px}h3{font-size:15px}
 .card{padding:18px;margin-bottom:14px}
 .wrap{padding-top:26px;padding-bottom:30px}
+.stat{padding:14px 16px}.stat .big{font-size:24px;margin-top:2px}.sts .card,.g4.sg .stat{padding:14px 16px}
 .mut{font-size:14px}
 .ob-hd{padding:20px 0 6px}.ob-hd h1{font-size:28px}.ob-ic{width:48px;height:48px}.ob-ic svg{width:24px;height:24px}
 .ob-hd .btn{padding:6px 13px;font-size:13px}.ob-hd .row{gap:8px}
 .hero h1{font-size:44px}.sec{padding-top:56px;padding-bottom:56px}.sec h2.big{font-size:30px}
-input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],select,textarea,input:not([type]){padding:8px 11px;font-size:14px}
-label{margin:10px 0 4px;font-size:12px}
-.kvs{display:grid;grid-template-columns:repeat(4,auto);background:#1a1a1a;border-radius:6px;margin:20px 0 14px;overflow:hidden}
-.kvs>div{padding:10px 16px;border-left:1px solid #262626;min-width:0}.kvs>div:first-child{border-left:0}
-.kvs span{display:block;font-size:12px;color:var(--mut)}.kvs b{display:block;font-size:14px;font-weight:600;color:#fff;margin-top:2px}
-.g4.sg{gap:0;background:#1a1a1a;border-radius:6px;overflow:hidden}
-.g4.sg .stat,.g4.sg .stat.hi{background:transparent;border-radius:0;margin:0!important;border-left:1px solid #262626;padding:10px 16px;min-height:0}.g4.sg .stat:first-child{border-left:0}
-.g4.sg .stat .mut,.g4.sg .stat.hi .mut{color:var(--mut);font-size:12px}.g4.sg .stat .big{font-size:18px;font-weight:600;color:#fff;margin-top:2px}.g4.sg .stat .bar{background:#2c2c2c}.g4.sg .stat .bar i{background:var(--ac)}.g4.sg .stat a{color:var(--lk)}
+.sts .card,.stat{min-height:0}
 @media(max-width:900px){
- .btn,button.btn{padding:9px 14px;border-radius:6px;font-size:14px}.btn.s{padding:6px 11px}.card{border-radius:6px;padding:12px}.card h2{font-size:15px}
+ .sts.g4,.sts.g5,.g4.sg{grid-template-columns:1fr 1fr}.g4.sg .stat,.sts .stat{padding:12px}.g4.sg .big{font-size:20px}
+ .btn,button.btn{padding:9px 14px;border-radius:6px;font-size:14px}.btn.s{padding:6px 11px}.card{border-radius:6px;padding:14px}
  h1{font-size:22px}.pg-h>div{flex-basis:100%}.pg-h>.btn{flex:none;width:100%;padding:8px 12px}
  .wrap{padding-top:18px;padding-bottom:22px}
  .hero{padding:22px 16px 28px!important}.hero h1{font-size:27px!important}.hero .lead{font-size:15px}
  .sec{padding:34px 16px}.sec h2.big{font-size:22px}
  .ob-hd{padding:14px 0 6px}.ob-hd h1{font-size:22px!important}
+ .stat .big{font-size:20px}.stat{padding:12px}.g4.sg,.sts.g4,.sts.g5{gap:10px}
  .acts .btn{width:auto}.acts{flex-direction:row;flex-wrap:wrap}
- body{font-size:14px}.mut{font-size:13px}.sm{font-size:12px}.grid{gap:10px}
- .kvs{grid-template-columns:1fr 1fr}.kvs>div{padding:9px 12px}.kvs>div:nth-child(3){border-left:0}.kvs>div:nth-child(n+3){border-top:1px solid #262626}.kvs span{font-size:11px}.kvs b{font-size:13px}
- .g4.sg{grid-template-columns:1fr 1fr}.g4.sg .stat{padding:9px 12px}.g4.sg .stat:nth-child(odd){border-left:0}.g4.sg .stat:nth-child(n+3){border-top:1px solid #262626}.g4.sg .stat .big{font-size:15px}
  .tw td:first-child,.tw th:first-child{white-space:nowrap}
 }
 @media(max-width:640px){.ptb th:nth-child(3),.ptb td:nth-child(3){display:none}.ptb td,.ptb th{padding:8px 6px}}
