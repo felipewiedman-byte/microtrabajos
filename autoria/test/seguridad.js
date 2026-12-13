@@ -37,6 +37,17 @@ function client(base) {
   await db.query('UPDATE users SET disabled=1 WHERE id=?', [me.id]); dropUserState(me.id);
   assert.strictEqual((await c.req('GET', '/panel')).status, 302, 'bloqueado sale a /entrar');
   await db.query('UPDATE users SET disabled=0 WHERE id=?', [me.id]); dropUserState(me.id);
+  // 4b. IDOR: otra cuenta no puede ver ni tocar la obra de alguien más
+  const { createRegistration } = require('../lib/register');
+  const { workId, code } = await createRegistration({ uid: me.id, work: { title: 'Privada', type: 'otro' }, file: { filename: 'a.txt', mime: 'text/plain', size: 1 }, fileHash: 'a'.repeat(64) });
+  const em2 = `o${Date.now()}@ex.co`; const o = client(base); let ot = await o.csrf();
+  await o.req('POST', '/crear-cuenta', { _csrf: ot, name: 'Otra', email: em2, password: '12345678', acepto: '1' }); ot = await o.csrf();
+  for (const [m, u] of [['GET', ''], ['GET', '/archivo'], ['GET', '/bitacora.txt'], ['GET', '/version'], ['POST', '/editar'], ['POST', '/bitacora'], ['POST', '/bitacora/sellar'], ['POST', '/coautores'], ['POST', '/licencia'], ['POST', '/version']]) {
+    const r = await o.req(m, '/obras/' + workId + u, m === 'POST' ? { _csrf: ot, title: 'x', texto: 'x' } : undefined);
+    assert.ok([403, 404].includes(r.status), `IDOR ${m} /obras/${workId}${u} → ${r.status}`);
+  }
+  assert.strictEqual((await db.query('SELECT title FROM works WHERE id=?', [workId]))[0][0].title, 'Privada', 'la obra no se modificó');
+  const anon = client(base); assert.strictEqual((await anon.req('GET', '/obras/' + workId)).status, 302, 'sin sesión se redirige');
   // 5. el webhook de pagos tiene límite por IP
   rate.reset(); let ult = 0; for (let i = 0; i < 125; i++) ult = (await realFetch(base + '/webhooks/mercadopago', { method: 'POST' })).status;
   assert.strictEqual(ult, 429, 'webhook limitado'); rate.reset();
