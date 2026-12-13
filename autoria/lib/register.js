@@ -16,14 +16,14 @@ async function createRegistration({ uid, work, file, fileHash, ctx = {} }) {
     if (!workId) {
       let role = clean(work.authorRole, 80);
       if (!role) { const [[u]] = await conn.query('SELECT author_role FROM users WHERE id=?', [uid]); role = u && u.author_role || ''; }   // sin rol en la obra: el de su perfil
-      const [[pu]] = await conn.query('SELECT rights_label, rights_distributor, rights_society, rights_society_id, brand_name FROM users WHERE id=?', [uid]);
+      const [[pu]] = await conn.query('SELECT rights_label, rights_distributor, rights_society, rights_society_id, brand_name, pub_default FROM users WHERE id=?', [uid]);
       const authorName = plan0.terceros ? clean(work.authorName, 200) || null : null;   // registrar a nombre de otra persona (solo planes con esa función)
       const brandName = plan0.marca && pu && pu.brand_name ? pu.brand_name : null;       // marca del sello: queda fija en la obra al registrarla
       const rg = rightsLib.parse(work.rights || {}).v;
       for (const [k] of rightsLib.TEXT) if (!rg[k] && pu) rg[k] = pu[k] || null;   // lo que no se indica en la obra se toma del perfil
-      const [w] = await conn.query('INSERT INTO works (user_id,title,type,description,tags,collection_id,ai_use,ai_note,author_role,rights_label,rights_distributor,rights_society,rights_society_id,isrc,iswc,upc,author_name,brand_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      const [w] = await conn.query('INSERT INTO works (user_id,title,type,description,tags,collection_id,ai_use,ai_note,author_role,rights_label,rights_distributor,rights_society,rights_society_id,isrc,iswc,upc,author_name,brand_name,is_public) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         [uid, clean(work.title, 200), work.type, clean(work.description, 5000) || null, clean(work.tags, 255) || null, work.collectionId || null,
-          AIV.includes(work.aiUse) ? work.aiUse : 'ninguno', clean(work.aiNote, 500) || null, role || null, rg.rights_label, rg.rights_distributor, rg.rights_society, rg.rights_society_id, rg.isrc, rg.iswc, rg.upc, authorName, brandName]);
+          AIV.includes(work.aiUse) ? work.aiUse : 'ninguno', clean(work.aiNote, 500) || null, role || null, rg.rights_label, rg.rights_distributor, rg.rights_society, rg.rights_society_id, rg.isrc, rg.iswc, rg.upc, authorName, brandName, pu && pu.pub_default ? 1 : 0]);
       workId = w.insertId;
     }
     const [f] = await conn.query('INSERT INTO work_files (work_id,filename,mime,size_bytes,sha256,stored_as) VALUES (?,?,?,?,?,?)',

@@ -22,7 +22,7 @@ const ownWork = async (req) => (await db.query('SELECT * FROM works WHERE id=? A
 router.get('/panel', wrap(async (req, res) => {
   const uid = req.session.user.id;
   const q = clean(req.query.q, 80); const t = req.query.tipo || ''; const c = req.query.col || '';
-  let sql = `SELECT w.id, w.title, w.type, w.tags, r.code, r.registered_at, r.anchor_status, c.name AS col, (SELECT COUNT(*) FROM registrations x WHERE x.work_id=w.id) AS versiones,
+  let sql = `SELECT w.id, w.title, w.type, w.tags, w.is_public, r.code, r.registered_at, r.anchor_status, c.name AS col, (SELECT COUNT(*) FROM registrations x WHERE x.work_id=w.id) AS versiones,
               EXISTS(SELECT 1 FROM work_files f WHERE f.work_id=w.id AND f.stored_as IS NOT NULL) AS has_copy
              FROM works w LEFT JOIN registrations r ON r.id=(SELECT MAX(id) FROM registrations WHERE work_id=w.id) LEFT JOIN collections c ON c.id=w.collection_id WHERE w.user_id=?`;
   const p = [uid];
@@ -407,6 +407,25 @@ router.get('/cuenta/marca/logo', wrap(async (req, res) => {
 
 // ---------- Reporte exportable del catálogo (CSV) ----------
 const csvCell = (v) => { let t = v === null || v === undefined ? '' : String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };   // evita que Excel ejecute fórmulas
+// Visibilidad en Google: cada obra decide si su certificado se puede encontrar en buscadores
+router.post('/obras/:id/publico', wrap(async (req, res) => {
+  const w = await ownWork(req); if (!w) return res.status(404).render('msg', { title: 'No encontrado', text: 'Esa obra no existe.' });
+  const v = req.body.publico === '1' ? 1 : 0;
+  await db.query('UPDATE works SET is_public=? WHERE id=?', [v, w.id]); await audit(req, v ? 'obra_publica' : 'obra_privada', w.id);
+  req.session.flash = v ? 'Listo: el certificado de «' + w.title + '» ya puede aparecer en Google.' : 'Listo: «' + w.title + '» volvió a ser privada (solo con el enlace).';
+  res.redirect(/^\/panel/.test(String(req.body.volver || '')) ? req.body.volver : '/obras/' + w.id);
+}));
+router.post('/cuenta/publico', wrap(async (req, res) => {
+  const uid = req.session.user.id; const v = req.body.nuevas === '1' ? 1 : 0;
+  await db.query('UPDATE users SET pub_default=? WHERE id=?', [v, uid]); await audit(req, 'pub_default', v);
+  req.session.flash = v ? 'Tus registros nuevos serán públicos.' : 'Tus registros nuevos serán privados.'; res.redirect('/cuenta?s=datos');
+}));
+router.post('/cuenta/publico/todas', wrap(async (req, res) => {
+  const uid = req.session.user.id; const v = req.body.todas === '1' ? 1 : 0;
+  const [r] = await db.query('UPDATE works SET is_public=? WHERE user_id=?', [v, uid]); await audit(req, v ? 'obras_publicas_todas' : 'obras_privadas_todas', r.affectedRows);
+  req.session.flash = (v ? 'Hiciste públicas ' : 'Hiciste privadas ') + r.affectedRows + ' obras.'; res.redirect('/cuenta?s=datos');
+}));
+
 router.get('/panel/reporte.csv', wrap(async (req, res) => {
   const uid = req.session.user.id; const pl = await planFor(uid);
   if (!pl.reporte) return res.status(403).render('msg', { title: 'Reporte', text: 'Tu plan no incluye el reporte exportable. Está en los planes Pro y Estudio.' });
@@ -421,13 +440,14 @@ router.get('/panel/reporte.csv', wrap(async (req, res) => {
 router.get('/cuenta', wrap(async (req, res) => {
   const uid = req.session.user.id; const sec = ['resumen', 'datos', 'plan', 'pagos', 'api'].includes(req.query.s) ? req.query.s : 'resumen';
   const [pays] = await db.query('SELECT p.*, pl.name AS plan_name FROM payments p JOIN plans pl ON pl.id=p.plan_id WHERE p.user_id=? ORDER BY p.id DESC LIMIT 20', [uid]);
-  const [[u]] = await db.query('SELECT brand_name, brand_v, plan_until, author_role, rights_label, rights_distributor, rights_society, rights_society_id, created_at, email_verified_at FROM users WHERE id=?', [uid]);
+  const [[u]] = await db.query('SELECT pub_default, brand_name, brand_v, plan_until, author_role, rights_label, rights_distributor, rights_society, rights_society_id, created_at, email_verified_at FROM users WHERE id=?', [uid]);
   const newKey = req.session.newKey; delete req.session.newKey;
   const [keys] = await db.query('SELECT id, name, prefix, created_at, last_used FROM api_keys WHERE user_id=? AND revoked=0 ORDER BY id DESC', [uid]);
   const flash = req.session.flash; delete req.session.flash;
   const [[tot]] = await db.query("SELECT (SELECT COUNT(*) FROM works WHERE user_id=?) obras, (SELECT COUNT(*) FROM registrations WHERE user_id=?) registros, (SELECT COUNT(*) FROM registrations WHERE user_id=? AND anchor_status='anclado') confirmados", [uid, uid, uid]);
   const [ultimas] = sec === 'resumen' ? await db.query('SELECT w.id, w.title, w.type, r.registered_at, r.anchor_status FROM works w LEFT JOIN registrations r ON r.id=(SELECT MAX(id) FROM registrations WHERE work_id=w.id) WHERE w.user_id=? ORDER BY w.id DESC LIMIT 5', [uid]) : [[]];
-  res.render('cuenta', { flash, sec, tot, ultimas, miembro: u.created_at, verificado: !!u.email_verified_at, myRole: u.author_role || '', myRights: u, brand: { name: u.brand_name || '', v: u.brand_v || 0 }, newKey, keys, plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
+  const [[pubn]] = await db.query('SELECT COUNT(*) n, COALESCE(SUM(is_public),0) p FROM works WHERE user_id=?', [uid]);
+  res.render('cuenta', { pubn, pubDefault: !!u.pub_default, flash, sec, tot, ultimas, miembro: u.created_at, verificado: !!u.email_verified_at, myRole: u.author_role || '', myRights: u, brand: { name: u.brand_name || '', v: u.brand_v || 0 }, newKey, keys, plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
 }));
 
 

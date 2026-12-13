@@ -53,7 +53,7 @@ app.use((req, res, next) => {
 app.use(async (req, res, next) => {
   try {
     // Áreas privadas y certificados individuales: que los buscadores no los guarden (aunque alguien comparta el enlace)
-    if (/^\/(v|admin|panel|cuenta|obras|registrar|registrar-lote|capturar|pagar|pago|entrar|salir|recuperar|restablecer|media|libro\.json|api)(\/|$)/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    if (/^\/v\/[^/]+\/./.test(req.path) || /^\/(admin|panel|cuenta|obras|registrar|registrar-lote|capturar|pagar|pago|entrar|salir|recuperar|restablecer|media|libro\.json|api)(\/|$)/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     // Cuenta bloqueada o cambio de rol: se aplica enseguida a las sesiones abiertas
     if (req.session.user) {
       const st = await userState(req.session.user.id);

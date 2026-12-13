@@ -44,7 +44,7 @@ router.post('/verificar', rate('ver', 60), wrap(async (req, res) => {
 async function loadCert(code) {
   const [[r]] = await db.query(
     `SELECT r.id, r.code, r.work_id, r.file_id, r.user_id, r.file_hash, r.prev_hash, r.entry_hash, r.registered_at, r.anchor_status, r.anchor_ref, (r.ots IS NOT NULL) AS has_ots, (r.tsr IS NOT NULL) AS has_tsr, r.tsa_name, r.tsa_time, r.decl_ver, r.sig, r.sig_kid, r.completa, r.registered_at AS _t,
-           w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, w.author_role, w.rights_label, w.rights_distributor, w.rights_society, w.rights_society_id, w.isrc, w.iswc, w.upc, COALESCE(NULLIF(w.author_name,''), u.name) AS author, IF(w.author_name IS NOT NULL AND w.author_name<>'', u.name, NULL) AS issuer, w.brand_name AS brand, u.brand_v AS brand_v, f.filename, f.size_bytes
+           w.is_public, w.title, w.type, w.description, w.tags, w.ai_use, w.ai_note, w.author_role, w.rights_label, w.rights_distributor, w.rights_society, w.rights_society_id, w.isrc, w.iswc, w.upc, COALESCE(NULLIF(w.author_name,''), u.name) AS author, IF(w.author_name IS NOT NULL AND w.author_name<>'', u.name, NULL) AS issuer, w.brand_name AS brand, u.brand_v AS brand_v, f.filename, f.size_bytes
        FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id
        JOIN work_files f ON f.id=r.file_id WHERE r.code=?`, [String(code).toUpperCase()]);
   if (!r) return null;
@@ -69,6 +69,7 @@ router.get('/v/:code/marca', wrap(async (req, res) => {
 router.get('/v/:code', wrap(async (req, res) => {
   const c = await loadCert(req.params.code);
   if (!c) return res.status(404).render('msg', { title: 'No encontrado', text: 'No existe un certificado con ese código.' });
+  if (!c.r.is_public) res.setHeader('X-Robots-Tag', 'noindex, nofollow');   // privado: solo con el enlace; público: lo puede indexar Google
   const qr = await QRCode.toDataURL(`${res.locals.BASE_URL}/v/${c.r.code}`, { margin: 1, width: 180 });
   res.render('certificate', { ...c, qr, embed: req.query.embed === '1', title: 'Certificado ' + c.r.code, ogImage: `/v/${c.r.code}/og.png`, ogDesc: `Obra registrada: «${c.r.title}», de ${c.r.author}. Fecha de registro: ${new Date(c.r.registered_at).toISOString().slice(0, 10)}. Verifica este certificado.` });
 }));
@@ -231,14 +232,35 @@ router.get('/robots.txt', (req, res) => res.type('text/plain').send(
 const lastmod = () => { const fs = require('fs'), path = require('path'); let m = 0;
   for (const d of ['../views', '../lib']) { const dir = path.join(__dirname, d); for (const f of fs.readdirSync(dir)) { try { const t = fs.statSync(path.join(dir, f)).mtimeMs; if (t > m) m = t; } catch { /* ignorar */ } } }
   return new Date(m || Date.now()).toISOString().slice(0, 10); };
-router.get('/sitemap.xml', (req, res) => {
+// Página pública de un autor o sello: solo lista las obras que su dueño marcó como públicas
+const slugOf = (t) => String(t || 'autor').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'autor';
+router.get('/autor/:key', wrap(async (req, res) => {
+  const id = parseInt(req.params.key, 10);
+  const [[u]] = Number.isInteger(id) && id > 0 ? await db.query('SELECT id, name, brand_name, brand_v FROM users WHERE id=? AND disabled=0', [id]) : [[null]];
+  const [[c]] = u ? await db.query('SELECT COUNT(*) n FROM works WHERE user_id=? AND is_public=1', [id]) : [[{ n: 0 }]];
+  if (!u || !c.n) { res.setHeader('X-Robots-Tag', 'noindex'); return res.status(404).render('msg', { title: 'No encontrado', text: 'Este autor no tiene obras públicas.' }); }
+  const nombre = u.brand_name || u.name; const canon = `${id}-${slugOf(nombre)}`;
+  if (req.params.key !== canon) return res.redirect(301, '/autor/' + canon);
+  const POR = 50; const paginas = Math.max(1, Math.ceil(c.n / POR)); const pg = Math.min(Math.max(1, parseInt(req.query.p, 10) || 1), paginas);
+  const [obras] = await db.query(`SELECT r.code, r.registered_at, r.anchor_status, w.title, w.type FROM works w JOIN registrations r ON r.id=(SELECT MIN(id) FROM registrations WHERE work_id=w.id)
+      WHERE w.user_id=? AND w.is_public=1 ORDER BY w.id DESC LIMIT ${POR} OFFSET ${(pg - 1) * POR}`, [id]);
+  res.render('autor', { nombre, obras, total: c.n, pg, paginas, canon, title: `Obras registradas por ${nombre}`, ogDesc: `${c.n} obras con registro de autoría y sello de tiempo verificable, de ${nombre}.` });
+}));
+
+router.get('/sitemap.xml', wrap(async (req, res) => {
   const lm = lastmod();
   const pages = [['/', 1.0, 'weekly'], ['/planes', 0.9, 'weekly'], ['/como-funciona', 0.8, 'monthly'], ['/ejemplo', 0.7, 'monthly'], ['/seguridad', 0.7, 'monthly'],
     ...Object.keys(SOL).map((k) => ['/para/' + k, 0.8, 'monthly']), ['/verificacion-tecnica', 0.6, 'monthly'], ['/libro', 0.5, 'daily'],
     ['/ayuda', 0.6, 'monthly'], ['/recursos', 0.7, 'weekly'], ...Object.keys(GUIAS).map((k) => ['/recursos/' + k, 0.7, 'monthly']), ['/api-docs', 0.5, 'monthly'], ['/terminos', 0.3, 'yearly'], ['/privacidad', 0.3, 'yearly'], ['/crear-cuenta', 0.6, 'monthly']];
-  const u = pages.map(([p, pr, cf]) => `<url><loc>${res.locals.BASE_URL}${p}</loc><lastmod>${lm}</lastmod><changefreq>${cf}</changefreq><priority>${pr.toFixed(1)}</priority></url>`).join('');
+  // Obras que sus dueños hicieron públicas (y la página de cada autor): hasta 5.000 certificados, los más recientes primero
+  const [pubs] = await db.query('SELECT r.code, r.registered_at FROM works w JOIN registrations r ON r.id=(SELECT MIN(id) FROM registrations WHERE work_id=w.id) WHERE w.is_public=1 ORDER BY w.id DESC LIMIT 5000');
+  const [auts] = await db.query('SELECT u.id, COALESCE(u.brand_name, u.name) n FROM users u WHERE u.disabled=0 AND EXISTS (SELECT 1 FROM works w WHERE w.user_id=u.id AND w.is_public=1) LIMIT 2000');
+  const day = (d) => new Date(d).toISOString().slice(0, 10);
+  const u = pages.map(([p, pr, cf]) => `<url><loc>${res.locals.BASE_URL}${p}</loc><lastmod>${lm}</lastmod><changefreq>${cf}</changefreq><priority>${pr.toFixed(1)}</priority></url>`).join('')
+    + auts.map((a) => `<url><loc>${res.locals.BASE_URL}/autor/${a.id}-${slugOf(a.n)}</loc><lastmod>${lm}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>`).join('')
+    + pubs.map((x) => `<url><loc>${res.locals.BASE_URL}/v/${x.code}</loc><lastmod>${day(x.registered_at)}</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>`).join('');
   res.set('Cache-Control', 'public, max-age=3600').type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u}</urlset>`);
-});
+}));
 
 // ---------- Cuenta ----------
 const attempts = new Map();

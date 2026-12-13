@@ -12,6 +12,9 @@
 <div class="card stat hi"><div class="mut sm">Copia de respaldo</div><div class="big"><%= r.stored_as ? fmtBytes(r.size_bytes) : 'No' %></div></div>
 <div class="card stat"><div class="mut sm">Coautores</div><div class="big"><%= coauthors.length %></div></div>
 <div class="card stat hi"><div class="mut sm">Licencia</div><div class="big" style="font-size:18px;margin-top:10px"><%= lic ? LICENSES[lic.kind] : 'Todos los derechos reservados' %></div></div></div>
+<div class="card" id="publica"><h2>Visibilidad en Google</h2>
+<p class="mut sm" style="margin:6px 0 12px"><%= w.is_public ? 'Pública: el certificado de esta obra (título, titular, fecha y sellos, nunca el archivo) puede aparecer en Google.' : 'Privada: solo la ven quienes tengan el enlace y Google no la guarda.' %></p>
+<form method="post" action="/obras/<%= w.id %>/publico" style="margin:0"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="publico" value="<%= w.is_public ? 0 : 1 %>"><button class="btn <%= w.is_public ? 'g' : '' %> s"><%= w.is_public ? 'Hacerla privada' : 'Hacerla pública' %></button></form></div>
 <div class="card" id="compartir"><h2>Compartir y mostrar tu registro</h2>
 <p class="mut sm" style="margin:6px 0 14px">Cualquiera con el enlace puede ver el certificado y comprobar la fecha. Pon la insignia en tu sitio, tu tienda o tu perfil para mostrar que tu obra está registrada.</p>
 <label style="margin-top:0">Enlace público del certificado</label>

@@ -1,0 +1,6 @@
+<%- include('_head') %><div class="wrap" style="max-width:860px"><h1>Obras registradas por <%= nombre %></h1>
+<p class="mut" style="margin:8px 0 18px"><%= total %> <%= total === 1 ? 'obra con registro' : 'obras con registro' %> de autoría y sello de tiempo. Cada certificado se puede verificar por separado.</p>
+<div class="card tbl"><div class="tw"><table><tr><th>Obra</th><th>Tipo</th><th>Fecha de registro</th><th></th></tr>
+<% obras.forEach(o => { %><tr><td><b><%= o.title %></b></td><td class="sm"><%= (TYPES[o.type] || TYPES.otro)[0] %></td><td class="sm nw"><%= fmtDate(o.registered_at) %></td><td style="text-align:right"><a class="btn g s" href="/v/<%= o.code %>">Ver certificado</a></td></tr><% }) %></table></div></div>
+<% if (paginas > 1) { %><div class="fl" style="margin-top:12px;justify-content:center"><% if (pg > 1) { %><a href="?p=<%= pg - 1 %>">&larr; Anterior</a><% } %><a class="on" href="?p=<%= pg %>">Página <%= pg %> de <%= paginas %></a><% if (pg < paginas) { %><a href="?p=<%= pg + 1 %>">Siguiente &rarr;</a><% } %></div><% } %>
+<p class="mut sm" style="margin-top:18px">Registro privado de obras: prueba autoría y fecha, pero no sustituye el registro oficial de derechos de autor.</p></div><%- include('_foot') %>
