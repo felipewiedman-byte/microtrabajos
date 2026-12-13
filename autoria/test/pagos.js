@@ -186,5 +186,12 @@ const days = (d) => Math.round((new Date(d) - Date.now()) / DAY);
   assert.strictEqual((await realFetch(base + '/pagar/creador/mercadopago', { method: 'POST', redirect: 'manual' })).status, 403, 'sin CSRF no se puede');
   U = await mkUser('n'); assert.strictEqual((await U.c.req('POST', '/pagar/gratis/mercadopago', { _csrf: U.t })).status, 400, 'plan gratis no se paga');
   console.log('✔ rutas de pago protegidas');
+  // Pendientes abandonados: a los 3 días pasan a vencido; los recientes siguen pendientes
+  U = await mkUser('v'); const viejo = await mpStart(U, 'creador'); const nuevo = await mpStart(U, 'creador');
+  await db.query('UPDATE payments SET created_at = created_at - INTERVAL 4 DAY WHERE id=?', [viejo.id]);
+  await pagos.reconcile({ warn() {} });
+  assert.strictEqual((await db.query('SELECT status FROM payments WHERE id=?', [viejo.id]))[0][0].status, 'vencido');
+  assert.strictEqual((await db.query('SELECT status FROM payments WHERE id=?', [nuevo.id]))[0][0].status, 'pendiente');
+  console.log('✔ pagos abandonados pasan a vencido');
   server.close(); await db.end(); console.log('\nTODO OK (pagos)');
 })().catch((e) => { console.error('✖', e); process.exit(1); });

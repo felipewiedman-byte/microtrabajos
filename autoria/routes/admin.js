@@ -124,9 +124,9 @@ router.post('/api/subida', wrap(async (req, res) => {
 }));
 
 router.get('/pagos', wrap(async (req, res) => {
-  const f = ['aprobado', 'pendiente', 'rechazado'].includes(req.query.f) ? req.query.f : 'todos';
+  const f = ['aprobado', 'pendiente', 'rechazado', 'vencido'].includes(req.query.f) ? req.query.f : 'todos';
   const [pays] = await db.query(`SELECT p.*, u.email, pl.name plan_name FROM payments p JOIN users u ON u.id=p.user_id JOIN plans pl ON pl.id=p.plan_id ${f !== 'todos' ? 'WHERE p.status=?' : ''} ORDER BY p.id DESC LIMIT 200`, f !== 'todos' ? [f] : []);
-  const [[c]] = await db.query("SELECT COUNT(*) todos, SUM(status='aprobado') aprobado, SUM(status='pendiente') pendiente, SUM(status='rechazado') rechazado, COALESCE(SUM(CASE WHEN status='aprobado' AND currency='COP' THEN amount END),0) total_cop, COALESCE(SUM(CASE WHEN status='aprobado' AND currency='USD' THEN amount END),0) total_usd FROM payments");
+  const [[c]] = await db.query("SELECT COUNT(*) todos, SUM(status='aprobado') aprobado, SUM(status='pendiente') pendiente, SUM(status='rechazado') rechazado, SUM(status='vencido') vencido, COALESCE(SUM(CASE WHEN status='aprobado' AND currency='COP' THEN amount END),0) total_cop, COALESCE(SUM(CASE WHEN status='aprobado' AND currency='USD' THEN amount END),0) total_usd FROM payments");
   res.render('admin/pagos', { pays, f, counts: c, adm: 'pagos', title: 'Pagos' });
 }));
 

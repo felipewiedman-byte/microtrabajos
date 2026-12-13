@@ -82,6 +82,8 @@ async function reconcile(log = console) {
         }
       } catch (e) { log.warn('pago pendiente', p.id, e.message); }
     }
+    // Un checkout abandonado no se queda pendiente para siempre: pasados 3 días (lo que alcanza a revisar la recuperación) se marca vencido
+    await db.query("UPDATE payments SET status='vencido' WHERE status='pendiente' AND created_at < (UTC_TIMESTAMP() - INTERVAL 3 DAY)");
     await renewalNotices(S, log);
   } catch (e) { log.warn('recuperación de pagos:', e.message); } finally { busy = false; }
   return n;
