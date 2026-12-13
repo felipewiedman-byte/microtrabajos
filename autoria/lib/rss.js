@@ -132,7 +132,9 @@ async function tick() {
     }
     /* releer el XML solo cada 25 min */ if (feed.toca) try { const f = await readFeed(feed.url); await queueItems(feed.id, f.items); await db.query('UPDATE rss_feeds SET last_refresh=UTC_TIMESTAMP() WHERE id=?', [feed.id]); } catch (e) { await db.query('UPDATE rss_feeds SET last_check=UTC_TIMESTAMP(), last_refresh=UTC_TIMESTAMP(), last_status=? WHERE id=?', ['No se pudo leer: ' + String(e.message).slice(0, 150), feed.id]); continue; }
     let ok = 0, cupo = false;
-    const [pend] = await db.query("SELECT * FROM rss_items WHERE feed_id=? AND status='pendiente' ORDER BY id LIMIT ?", [feed.id, left]);
+    // Reparto justo: cada feed con trabajo pendiente recibe su parte de la pasada (mínimo 3 archivos), así un catálogo grande no deja esperando a los demás
+    const parte = Math.max(3, Math.ceil(PER_TICK / Math.max(1, feeds.length)));
+    const [pend] = await db.query("SELECT * FROM rss_items WHERE feed_id=? AND status='pendiente' ORDER BY id LIMIT ?", [feed.id, Math.min(left, parte)]);
     for (const it of pend) { const r = await processItem(feed, it, plan); if (r === 'cupo') { cupo = true; break; } left--; if (r === 'ok') ok++; }
     const [[p]] = await db.query("SELECT COUNT(*) n FROM rss_items WHERE feed_id=? AND status='pendiente'", [feed.id]);
     await avisoFinal(feed, p.n, cupo);

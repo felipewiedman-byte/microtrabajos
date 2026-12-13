@@ -1,0 +1,33 @@
+<%- include('_head') %><div class="ah"><div><h1>Ingresos y costos</h1><p class="mut">Estimado del mes con los pagos aprobados. Anota abajo lo real que te descontaron para ver tu ganancia verdadera.</p></div>
+<div class="fl" style="margin:0"><a href="?m=<%= prev %>">&larr; <%= prev %></a><a class="on" href="?m=<%= mes %>"><%= mes %></a><a href="?m=<%= next %>"><%= next %> &rarr;</a></div></div>
+<% if (ok) { %><div class="card" style="margin-bottom:12px">Guardado.</div><% } %>
+<div class="grid g4 sts">
+<div class="card stat hi"><div class="mut">Ingresos del mes</div><div class="big"><%= money(Math.round(ingresos)) %></div><div class="mut sm"><%= rows %> pago(s): <%= nMp %> Mercado Pago, <%= nPp %> PayPal</div></div>
+<div class="card stat"><div class="mut">Costos del mes</div><div class="big"><%= money(Math.round(gastos)) %></div><div class="mut sm">comisiones, R2, servidor, otros</div></div>
+<div class="card stat hi"><div class="mut">Ganancia estimada</div><div class="big"><%= money(Math.round(utilidad)) %></div><div class="mut sm"><%= ingresos > 0 ? Math.round(utilidad / ingresos * 100) + '% de lo que entra' : 'sin ingresos aún' %></div></div>
+<div class="card stat"><div class="mut">Para reinvertir (<%= S.fin_reinvertir %>%)</div><div class="big"><%= money(Math.round(reinv)) %></div><div class="mut sm">infraestructura y mejoras</div></div></div>
+<div class="grid g2">
+<div class="card tbl"><h3>Detalle</h3><div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid #262626"><span style="min-width:0">Ingresos (pagos aprobados)</span><span style="white-space:nowrap"><b><%= money(Math.round(ingresos)) %></b></span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid #262626"><span style="min-width:0">Comisión de cobro <span class="mut sm"><%= nt.comision_real_cop !== null && nt.comision_real_cop !== undefined ? '(real que anotaste)' : '(estimada)' %></span></span><span style="white-space:nowrap">- <%= money(Math.round(comision)) %></span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid #262626"><span style="min-width:0">Almacenamiento R2 <span class="mut sm">(<%= gb.toFixed(2) %> GB guardados, 10 GB gratis)</span></span><span style="white-space:nowrap">- <%= money(Math.round(r2Cop)) %></span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid #262626"><span style="min-width:0">Servidor (US$<%= S.fin_servidor_usd %>/mes)</span><span style="white-space:nowrap">- <%= money(Math.round(servidor)) %></span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid #262626"><span style="min-width:0">Otros gastos que anotaste</span><span style="white-space:nowrap">- <%= money(Math.round(Number(nt.otros_gastos_cop || 0))) %></span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid #262626"><span style="min-width:0"><b>Ganancia estimada</b></span><span style="white-space:nowrap"><b><%= money(Math.round(utilidad)) %></b></span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid #262626"><span style="min-width:0">Retención que te descontó Mercado Pago <span class="mut sm">(es un anticipo de impuestos, no un gasto)</span></span><span style="white-space:nowrap"><%= money(Math.round(retencion)) %></span></div></div></div>
+<div class="card tbl"><h3>Por plan</h3><% if (!Object.keys(porPlan).length) { %><p class="mut" style="padding:8px">Sin pagos aprobados este mes.</p><% } else { %><div class="tw"><table><tr><th>Plan</th><th>Pagos</th><th>Ingresos</th><th>Comisión est.</th></tr>
+<% Object.keys(porPlan).forEach(k => { const v = porPlan[k]; %><tr><td><%= k %></td><td><%= v.n %></td><td><%= money(Math.round(v.cop)) %></td><td><%= money(Math.round(v.com)) %></td></tr><% }) %></table></div><% } %></div></div>
+<form class="card" method="post" action="/admin/finanzas/mes" style="margin-top:12px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="mes" value="<%= mes %>">
+<h3>Lo real de <%= mes %></h3><div class="grid g2">
+<label>Retención descontada por Mercado Pago (COP)<input name="retencion_cop" inputmode="decimal" value="<%= Number(nt.retencion_cop || 0) %>"></label>
+<label>Comisión real cobrada (COP) <span class="mut sm">déjalo vacío para usar la estimada</span><input name="comision_real_cop" inputmode="decimal" value="<%= nt.comision_real_cop === null || nt.comision_real_cop === undefined ? '' : Number(nt.comision_real_cop) %>"></label>
+<label>Otros gastos (COP)<input name="otros_gastos_cop" inputmode="decimal" value="<%= Number(nt.otros_gastos_cop || 0) %>"></label>
+<label>Nota<input name="nota" maxlength="500" value="<%= nt.nota %>"></label></div><button class="btn">Guardar mes</button></form>
+<form class="card" method="post" action="/admin/finanzas/config" style="margin-top:12px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="mes" value="<%= mes %>">
+<h3>Tarifas usadas en el cálculo</h3><div class="grid g4">
+<label>Servidor (US$/mes)<input name="fin_servidor_usd" value="<%= S.fin_servidor_usd %>"></label><label>Dólar (COP)<input name="fin_trm" value="<%= S.fin_trm %>"></label>
+<label>Mercado Pago %<input name="fin_mp_pct" value="<%= S.fin_mp_pct %>"></label><label>Mercado Pago fijo (COP)<input name="fin_mp_fijo" value="<%= S.fin_mp_fijo %>"></label>
+<label>PayPal %<input name="fin_pp_pct" value="<%= S.fin_pp_pct %>"></label><label>PayPal fijo (US$)<input name="fin_pp_fijo_usd" value="<%= S.fin_pp_fijo_usd %>"></label>
+<label>Conversión PayPal %<input name="fin_pp_conv" value="<%= S.fin_pp_conv %>"></label><label>Reinvertir %<input name="fin_reinvertir" value="<%= S.fin_reinvertir %>"></label></div>
+<p class="mut sm">Mercado Pago: (porcentaje × monto + fijo) + 19% de IVA sobre esa comisión. Son valores públicos; compáralos con lo que ves en tu cuenta.</p><button class="btn">Guardar tarifas</button></form>
+<%- include('_foot') %>

@@ -79,7 +79,7 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
   // 7b) Un catálogo grande no espera 25 min entre pasadas: si quedan pendientes, la siguiente pasada sigue aunque el feed se haya leído hace poco
   const uid4 = await mk('pro'); await rss.addFeed(uid4, { url: base + '/feed.xml', type: 'musica', ctx: { ip: '4.4.4.4' } });
-  await db.query('UPDATE rss_feeds SET last_check=NULL, last_refresh=NULL WHERE user_id=?', [uid4]); await rss.tick();
+  await db.query('UPDATE rss_feeds SET last_check=NULL, last_refresh=NULL WHERE user_id=?', [uid4]); await rss.tick(); await rss.tick(); // con el reparto justo, cada pasada procesa su parte
   const [[fd]] = await db.query('SELECT id, last_refresh FROM rss_feeds WHERE user_id=?', [uid4]); assert.ok(fd.last_refresh, 'se anotó la lectura del feed');
   files['/e.mp3'] = Buffer.from('audio cinco ' + 'z'.repeat(900));
   await db.query("INSERT INTO rss_items (feed_id,guid_hash,title,media_url) VALUES (?,?,?,?)", [fd.id, 'f'.repeat(40), 'Pendiente extra', base + '/e.mp3']);
@@ -115,8 +115,9 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
   await db.query('UPDATE rss_feeds SET active=1 WHERE id=?', [fe.id]);
   await reiniciar(); await rss.tick();                       // procesa PER_TICK archivos; con 3-4 totales puede quedar listo o con 1 pendiente
   for (let i = 0; i < 5; i++) { await reiniciar(); await rss.tick(); }
-  assert.strictEqual(correos.length, 1, 'un solo correo al terminar'); assert.match(correos[0][1], /Terminamos/);
-  await reiniciar(); await rss.tick(); assert.strictEqual(correos.length, 1, 'no repite el aviso');
+  const [[u5]] = await db.query('SELECT email FROM users WHERE id=?', [uid5]); const mios = () => correos.filter((c) => c[0] === u5.email);
+  assert.strictEqual(mios().length, 1, 'un solo correo al terminar'); assert.match(mios()[0][1], /Terminamos/);
+  await reiniciar(); await rss.tick(); assert.strictEqual(mios().length, 1, 'no repite el aviso');
   mailLib.send = envio;
   console.log('✔ aviso por correo al terminar una importación grande');
 

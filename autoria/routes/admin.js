@@ -131,6 +131,45 @@ router.post('/api/subida', wrap(async (req, res) => {
   res.json({ name: 'media:' + name, url: await r2.presignPut('site/' + name) });
 }));
 
+// ---- Ingresos y costos (estimado mensual + notas reales) ----
+const n0 = (v, d = 0) => { const x = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(x) && x >= 0 && x < 1e12 ? x : d; };
+const okMes = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m || '');
+router.get('/finanzas', wrap(async (req, res) => {
+  const S = await settings.all(); const now = new Date();
+  const mes = okMes(req.query.m) ? req.query.m : now.toISOString().slice(0, 7);
+  const [y, mo] = mes.split('-').map(Number); const ini = `${mes}-01 00:00:00`; const fin = new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 19).replace('T', ' ');
+  const prev = new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7), next = new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 7);
+  const trm = n0(S.fin_trm, 4000) || 4000, mpPct = n0(S.fin_mp_pct, 3.29) / 100, mpFijo = n0(S.fin_mp_fijo, 800);
+  const ppPct = n0(S.fin_pp_pct, 5.4) / 100, ppFijo = n0(S.fin_pp_fijo_usd, 0.3), ppConv = n0(S.fin_pp_conv, 4) / 100;
+  const [rows] = await db.query("SELECT p.provider, p.currency, p.amount, p.plan_id, pl.name plan_name FROM payments p JOIN plans pl ON pl.id=p.plan_id WHERE p.status='aprobado' AND COALESCE(p.paid_at,p.created_at)>=? AND COALESCE(p.paid_at,p.created_at)<?", [ini, fin]);
+  let ingresos = 0, comEst = 0, nMp = 0, nPp = 0; const porPlan = {};
+  for (const r of rows) {
+    const a = Number(r.amount); let cop, com;
+    if (r.currency === 'USD') { cop = a * trm; com = ((ppPct * a + ppFijo) * 1) * trm + cop * ppConv; nPp++; }
+    else { cop = a; com = (mpPct * a + mpFijo) * 1.19; nMp++; }
+    ingresos += cop; comEst += com; const k = r.plan_name; (porPlan[k] = porPlan[k] || { n: 0, cop: 0, com: 0 }); porPlan[k].n++; porPlan[k].cop += cop; porPlan[k].com += com;
+  }
+  const [[nt]] = await db.query('SELECT * FROM finanzas_mes WHERE mes=?', [mes]).then(([r]) => [[r[0] || { retencion_cop: 0, comision_real_cop: null, otros_gastos_cop: 0, nota: '' }]]);
+  const [[sp]] = await db.query('SELECT COALESCE(SUM(size_bytes),0) b FROM work_files WHERE stored_as IS NOT NULL');
+  const gb = Number(sp.b) / 1073741824; const r2Cop = Math.max(0, gb - 10) * 0.015 * trm;
+  const servidor = n0(S.fin_servidor_usd, 25) * trm;
+  const comision = nt.comision_real_cop !== null && nt.comision_real_cop !== undefined ? Number(nt.comision_real_cop) : comEst;
+  const gastos = comision + r2Cop + servidor + Number(nt.otros_gastos_cop || 0);
+  const utilidad = ingresos - gastos; const reinv = Math.max(0, utilidad) * n0(S.fin_reinvertir, 40) / 100;
+  res.render('admin/finanzas', { mes, prev, next, S, nt, rows: rows.length, nMp, nPp, ingresos, comEst, comision, r2Cop, gb, servidor, gastos, utilidad, reinv, retencion: Number(nt.retencion_cop || 0), porPlan, adm: 'finanzas', title: 'Ingresos y costos', ok: req.query.ok });
+}));
+router.post('/finanzas/config', wrap(async (req, res) => {
+  const b = req.body; const keys = ['fin_servidor_usd', 'fin_trm', 'fin_mp_pct', 'fin_mp_fijo', 'fin_pp_pct', 'fin_pp_fijo_usd', 'fin_pp_conv', 'fin_reinvertir'];
+  for (const k of keys) { if (b[k] !== undefined) await settings.set(k, String(n0(b[k], Number(settings.DEFAULTS[k])))); }
+  await audit(req, 'finanzas_config', {}); res.redirect('/admin/finanzas?ok=1' + (okMes(b.mes) ? '&m=' + b.mes : ''));
+}));
+router.post('/finanzas/mes', wrap(async (req, res) => {
+  const b = req.body; if (!okMes(b.mes)) return res.status(400).send('Mes no válido');
+  const real = String(b.comision_real_cop || '').trim() === '' ? null : n0(b.comision_real_cop);
+  await db.query('INSERT INTO finanzas_mes (mes,retencion_cop,comision_real_cop,otros_gastos_cop,nota) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE retencion_cop=VALUES(retencion_cop), comision_real_cop=VALUES(comision_real_cop), otros_gastos_cop=VALUES(otros_gastos_cop), nota=VALUES(nota)', [b.mes, n0(b.retencion_cop), real, n0(b.otros_gastos_cop), String(b.nota || '').slice(0, 500)]);
+  await audit(req, 'finanzas_mes', { mes: b.mes }); res.redirect('/admin/finanzas?ok=1&m=' + b.mes);
+}));
+
 router.get('/pagos', wrap(async (req, res) => {
   const f = ['aprobado', 'pendiente', 'rechazado', 'vencido'].includes(req.query.f) ? req.query.f : 'todos';
   const [pays] = await db.query(`SELECT p.*, u.email, pl.name plan_name FROM payments p JOIN users u ON u.id=p.user_id JOIN plans pl ON pl.id=p.plan_id ${f !== 'todos' ? 'WHERE p.status=?' : ''} ORDER BY p.id DESC LIMIT 200`, f !== 'todos' ? [f] : []);

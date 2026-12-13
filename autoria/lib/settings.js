@@ -18,6 +18,7 @@ const DEFAULTS = {
   smtp_host: '', smtp_port: '587', smtp_user: '', smtp_pass: '', mail_from: '',
   google_enabled: '0', google_client_id: '', google_client_secret: '',
   sign_key: '', sign_pub: '',
+  fin_servidor_usd: '25', fin_trm: '4000', fin_mp_pct: '3.29', fin_mp_fijo: '800', fin_pp_pct: '5.4', fin_pp_fijo_usd: '0.30', fin_pp_conv: '4', fin_reinvertir: '40',
   paypal_enabled: '0', paypal_mode: 'sandbox', paypal_client_id: '', paypal_secret: '',
 };
 
@@ -55,7 +56,7 @@ async function set(k, v) {
   cache = null;
 }
 // Lo que pueden ver las páginas públicas: nunca claves de pago
-const pub = (s) => Object.fromEntries(Object.entries(s).filter(([k]) => !/^(mp_|paypal_|sign_|smtp_)/.test(k) || k.endsWith('_enabled')));
+const pub = (s) => Object.fromEntries(Object.entries(s).filter(([k]) => !/^(mp_|paypal_|sign_|smtp_|fin_)/.test(k) || k.endsWith('_enabled')));
 const mediaUrl = (v) => (!v ? '' : v.startsWith('media:') ? '/media/' + v.slice(6) : v);
 
 module.exports = { forPay, all, set, pub, mediaUrl, DEFAULTS, SECRET };
