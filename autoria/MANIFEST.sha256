@@ -1,4 +1,4 @@
-# Generado: 2026-12-13T07:39:15Z
+# Generado: 2026-12-13T08:03:13Z
 # sha256  tamaño  ruta
 3f92b115fe188a80993e5c961c66ec492d21551755cb7259bc4a88492048bc5f  396  .env.example
 1d1e0e64dd7d274f2bff103d50536f8d98d5705fc1bc51ebd7447dd06827864e  18  .gitignore
@@ -60,6 +60,7 @@ dc0dcc751526158dbb85378f64d1d5acda593a9b0d5faaa0ede7acf66c2716a4  286  migration
 4fec04d47b03ab684bacbcca6bece276b2992255bd4d61a099aadb3280d979fe  388  migrations/026_creador_mejorado.sql
 ab01328dcf238bd2b752945256b39a37bd48e94dfd8348ab77c7508726427e2f  783  migrations/027_pro_estudio.sql
 758bdfdd706ff13e5f91ae02cb425bbc498c0ab663f5ae2d5632fce72d734bbf  1184  migrations/028_estudio_marca_terceros.sql
+526907389227521fad83bf95248bfe8de62043b14a8e30d8e7956365e9a833f2  1289  migrations/029_tarifas.sql
 27290ec9d4a8d3627118f341fb19dc59c843deac3bb8c7edc0f0788e9df62c0f  106822  package-lock.json
 ac518ea7bd7d8dd74e412e32e7580c002f71e57cff4e401b2fc3535fd31e950b  1508  package.json
 6e471e1295cbb173837de83b79f01b74586fce3ed4ac9cb0b027f4501f907315  1257  public/acoustic.js
