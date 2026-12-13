@@ -9,6 +9,7 @@ async function mpPreference(s, { title, price, paymentId, baseUrl }) {
     method: 'POST', headers: { Authorization: 'Bearer ' + s.mp_access_token, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       items: [{ title, quantity: 1, unit_price: Number(price), currency_id: 'COP' }],
+      statement_descriptor: 'OAVPAY*AUTORIA',   // nombre en el resumen de la tarjeta (máx. 16 letras en Checkout Pro)
       external_reference: 'AUT-' + paymentId,   // prefijo propio: la cuenta de Mercado Pago puede compartirse con otros sitios
       back_urls: { success: baseUrl + '/pago/resultado?p=1', failure: baseUrl + '/pago/resultado?p=1', pending: baseUrl + '/pago/resultado?p=1' },
       ...(baseUrl.startsWith('https') ? { auto_return: 'approved', notification_url: baseUrl + '/webhooks/mercadopago' } : {}),
