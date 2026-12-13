@@ -73,7 +73,7 @@ function client(base) {
 
   // API
   assert.strictEqual((await u.req('POST', '/cuenta/api-keys', { _csrf: t, name: 'prueba' })).status, 302);
-  const key = (await (await u.req('GET', '/cuenta')).text()).match(/ak_[0-9a-f]{40}/)[0];
+  const key = (await (await u.req('GET', '/cuenta?s=api')).text()).match(/ak_[0-9a-f]{40}/)[0];
   const call = (path, o = {}) => fetch(base + path, { ...o, headers: { 'content-type': 'application/json', ...(o.headers || {}) } });
   assert.strictEqual((await call('/api/v1/obras')).status, 401);
   const ok = await call('/api/v1/registrar', { method: 'POST', headers: { authorization: 'Bearer ' + key }, body: JSON.stringify({ title: 'Por API', type: 'software', file_hash: sha('api' + st), filename: 'x.zip', ai_use: 'ninguno', declara: true }) });

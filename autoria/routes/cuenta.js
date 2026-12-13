@@ -285,10 +285,10 @@ router.post('/cuenta/api-keys', wrap(async (req, res) => {
   if (n.n >= 5) return res.status(400).render('msg', { title: 'Límite', text: 'Máximo 5 claves activas. Revoca una primero.' });
   const key = 'ak_' + require('crypto').randomBytes(20).toString('hex');
   await db.query('INSERT INTO api_keys (user_id,name,prefix,key_hash) VALUES (?,?,?,?)', [uid, clean(req.body.name, 80) || 'Mi clave', key.slice(0, 8), require('crypto').createHash('sha256').update(key).digest('hex')]);
-  req.session.newKey = key; await audit(req, 'apikey_new'); res.redirect('/cuenta#api');
+  req.session.newKey = key; await audit(req, 'apikey_new'); res.redirect('/cuenta?s=api');
 }));
 router.post('/cuenta/api-keys/:id/revocar', wrap(async (req, res) => {
-  await db.query('UPDATE api_keys SET revoked=1 WHERE id=? AND user_id=?', [req.params.id, req.session.user.id]); res.redirect('/cuenta#api');
+  await db.query('UPDATE api_keys SET revoked=1 WHERE id=? AND user_id=?', [req.params.id, req.session.user.id]); res.redirect('/cuenta?s=api');
 }));
 
 router.post('/cuenta/nombre', wrap(async (req, res) => {
@@ -299,7 +299,7 @@ router.post('/cuenta/nombre', wrap(async (req, res) => {
   const pr = rightsLib.parse(req.body).v;
   await db.query('UPDATE users SET name=?, author_role=?, rights_label=?, rights_distributor=?, rights_society=?, rights_society_id=? WHERE id=?', [name, role || null, pr.rights_label, pr.rights_distributor, pr.rights_society, pr.rights_society_id, req.session.user.id]);
   req.session.user.name = name; if (old !== name) await audit(req, 'name_change', (old + ' -> ' + name).slice(0, 190));   // queda constancia del cambio
-  req.session.flash = 'Datos guardados: ' + name + (role ? ' · ' + role : ''); res.redirect('/cuenta');
+  req.session.flash = 'Datos guardados: ' + name + (role ? ' · ' + role : ''); res.redirect('/cuenta?s=datos');
 }));
 // ---------- Registro automático desde RSS ----------
 const feedsPage = async (req, res, extra = {}) => {
@@ -325,13 +325,16 @@ router.post('/feeds/:id/borrar', wrap(async (req, res) => {
   res.redirect('/feeds');
 }));
 router.get('/cuenta', wrap(async (req, res) => {
-  const uid = req.session.user.id;
+  const uid = req.session.user.id; const sec = ['resumen', 'datos', 'plan', 'pagos', 'api'].includes(req.query.s) ? req.query.s : 'resumen';
   const [pays] = await db.query('SELECT p.*, pl.name AS plan_name FROM payments p JOIN plans pl ON pl.id=p.plan_id WHERE p.user_id=? ORDER BY p.id DESC LIMIT 20', [uid]);
-  const [[u]] = await db.query('SELECT plan_until, author_role, rights_label, rights_distributor, rights_society, rights_society_id FROM users WHERE id=?', [uid]);
+  const [[u]] = await db.query('SELECT plan_until, author_role, rights_label, rights_distributor, rights_society, rights_society_id, created_at, email_verified_at FROM users WHERE id=?', [uid]);
   const newKey = req.session.newKey; delete req.session.newKey;
   const [keys] = await db.query('SELECT id, name, prefix, created_at, last_used FROM api_keys WHERE user_id=? AND revoked=0 ORDER BY id DESC', [uid]);
   const flash = req.session.flash; delete req.session.flash;
-  res.render('cuenta', { flash, myRole: u.author_role || '', myRights: u, newKey, keys, plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
+  const [[tot]] = await db.query("SELECT (SELECT COUNT(*) FROM works WHERE user_id=?) obras, (SELECT COUNT(*) FROM registrations WHERE user_id=?) registros, (SELECT COUNT(*) FROM registrations WHERE user_id=? AND anchor_status='anclado') confirmados", [uid, uid, uid]);
+  const [ultimas] = sec === 'resumen' ? await db.query('SELECT w.id, w.title, w.type, r.registered_at, r.anchor_status FROM works w LEFT JOIN registrations r ON r.id=(SELECT MAX(id) FROM registrations WHERE work_id=w.id) WHERE w.user_id=? ORDER BY w.id DESC LIMIT 5', [uid]) : [[]];
+  res.render('cuenta', { flash, sec, tot, ultimas, miembro: u.created_at, verificado: !!u.email_verified_at, myRole: u.author_role || '', myRights: u, newKey, keys, plan: await planFor(uid), use: await usage(uid), pays, until: u.plan_until, title: 'Mi cuenta' });
 }));
+
 
 module.exports = router;

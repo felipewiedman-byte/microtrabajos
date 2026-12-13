@@ -1,20 +1,65 @@
-<%- include('_head') %><div class="wrap"><h1>Mi cuenta</h1><div class="grid g2" style="margin-top:18px;align-items:start">
-<div class="card"><h2>Plan actual</h2><div style="font-size:28px;font-weight:600;color:var(--lk);margin:8px 0"><%= plan.name %></div>
-<% if (plan.id !== 'gratis' && until) { %><p class="mut">Activo hasta <b><%= fmtDate(until) %></b></p><% } else { %><p class="mut">Plan gratuito.</p><% } %>
-<p class="mut sm" style="margin:10px 0">Registros este mes: <b><%= use.registrosMes %></b> de <%= plan.registros_mes === null ? 'ilimitados' : plan.registros_mes %><br>Copias: <b><%= fmtBytes(use.bytes) %></b> de <%= plan.storage_mb ? fmtBytes(plan.storage_mb * 1048576) : 'no incluidas' %></p><a class="btn" href="/planes">Cambiar o renovar plan</a></div>
-<div class="card"><h2>Datos</h2><% if (locals.flash) { %><div class="tip" style="margin-top:10px" role="status"><%= flash %></div><% } %><p style="margin-top:12px"><b style="font-size:18px"><%= user.name %></b><% if (myRole) { %><br><span style="color:var(--lk)"><%= myRole %></span><% } %><% const rl = [myRights.rights_society && (myRights.rights_society + (myRights.rights_society_id ? ' ' + myRights.rights_society_id : '')), myRights.rights_label, myRights.rights_distributor].filter(Boolean); if (rl.length) { %><br><span class="mut sm"><%= rl.join(' · ') %></span><% } %><br><span class="mut"><%= user.email %></span></p>
-<details class="ed" style="margin-top:12px"><summary class="tlink" style="cursor:pointer;list-style:none;display:inline-block">Editar nombre y rol</summary>
-<form method="post" action="/cuenta/nombre" style="margin-top:12px"><input type="hidden" name="_csrf" value="<%= csrf %>"><label for="nm">Nombre del autor o de tu marca</label><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="nm" name="name" value="<%= user.name %>" maxlength="100" required></div>
-<label for="rl" style="margin-top:12px;display:block">Tu rol (qué eres)</label><input id="rl" name="author_role" list="roles" maxlength="80" value="<%= myRole %>" placeholder="Ej.: Cantautor, Compositor, Letrista" style="margin-top:6px"><%- include('_roles') %>
-<div class="grid g2" style="margin-top:12px"><div><label>Disquera o sello</label><input name="rights_label" maxlength="120" value="<%= myRights.rights_label || '' %>"></div>
+<%- include('_head') %>
+<% const ic = { resumen: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>', datos: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>', plan: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>', pagos: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', api: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>', obras: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>', rss: '<path d="M5 5a14 14 0 0114 14M5 11a8 8 0 018 8"/><circle cx="6" cy="18" r="1.5"/>', coinc: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>' };
+const svg = (k) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ic[k] + '</svg>';
+const nav = [['resumen', 'Resumen'], ['datos', 'Datos personales'], ['plan', 'Mi plan'], ['pagos', 'Pagos'], ['api', 'Acceso por API']];
+const pct = (a, b) => b ? Math.min(100, Math.round(a / b * 100)) : 0;
+const limMes = plan.registros_mes, limBytes = plan.storage_mb ? plan.storage_mb * 1048576 : 0; %>
+<div class="adm acc">
+<nav class="admnav" aria-label="Mi cuenta">
+<div class="ng"><p>Mi cuenta</p><% nav.forEach(n => { %><a href="/cuenta?s=<%= n[0] %>" class="<%= sec === n[0] ? 'on' : '' %>"><%- svg(n[0]) %><%= n[1] %></a><% }) %></div>
+<div class="ng"><p>Accesos</p><a href="/panel"><%- svg('obras') %>Mis obras</a><a href="/feeds"><%- svg('rss') %>Registro desde RSS</a><a href="/coincidencias"><%- svg('coinc') %>Coincidencias</a></div>
+</nav>
+<main style="min-width:0">
+<% if (locals.flash) { %><div class="tip" style="margin-bottom:14px" role="status"><%= flash %></div><% } %>
+
+<% if (sec === 'resumen') { %>
+<div class="card acc-hd"><span class="acc-av"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span>
+<div class="acc-id"><h1><%= user.name %></h1><div class="mut"><%= myRole || 'Sin rol definido' %> · <%= user.email %></div>
+<div class="row" style="gap:8px;margin-top:8px"><span class="chip ok">Plan <%= plan.name %></span><% if (verificado) { %><span class="chip ok">Correo verificado</span><% } else { %><span class="chip am">Correo sin verificar</span><% } %><span class="chip">Miembro desde <%= fmtDate(miembro) %></span></div></div>
+<a class="btn g s" href="/cuenta?s=datos">Editar datos</a></div>
+<div class="grid g4 sg" style="margin-bottom:14px">
+<div class="card stat"><div class="mut">Obras</div><div class="big"><%= tot.obras %></div></div>
+<div class="card stat"><div class="mut">Registros este mes</div><div class="big"><%= use.registrosMes %> <span class="mut" style="font-size:14px;font-weight:500">/ <%= limMes === null ? '∞' : limMes %></span></div><% if (limMes) { %><div class="bar"><i style="width:<%= pct(use.registrosMes, limMes) %>%"></i></div><% } %></div>
+<div class="card stat"><div class="mut">Confirmados en Bitcoin</div><div class="big"><%= tot.confirmados %></div></div>
+<div class="card stat"><div class="mut">Copias guardadas</div><div class="big"><%= fmtBytes(use.bytes) %></div></div></div>
+<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start">
+<div class="card"><div class="row between" style="margin-bottom:6px"><h2>Últimas obras</h2><a class="tlink sm" href="/panel">Ver todas</a></div>
+<% if (!ultimas.length) { %><p class="mut sm">Todavía no has registrado obras.</p><a class="btn s" href="/registrar" style="margin-top:10px">Registrar mi primera obra</a><% } else { ultimas.forEach(w => { %>
+<a class="ob-row" href="/obras/<%= w.id %>"><span class="ob-mini"><%- (TYPES[w.type] || TYPES.otro)[1] %></span><span class="ob-t"><b><%= w.title %></b><span class="mut sm"><%= (TYPES[w.type] || TYPES.otro)[0] %> · <%= fmtDate(w.registered_at) %></span></span><span class="chip <%= w.anchor_status === 'anclado' ? 'ok' : 'am' %>"><%= w.anchor_status === 'anclado' ? 'Registrado' : 'En proceso' %></span></a>
+<% }) } %></div>
+<div class="card"><h2>Acciones rápidas</h2><div class="acc-q"><a class="btn s" href="/registrar">Registrar obra</a><a class="btn g s" href="/capturar">Capturar una web</a><a class="btn g s" href="/feeds">Registro desde RSS</a><a class="btn g s" href="/cuenta?s=plan">Ver mi plan</a></div></div></div>
+
+<% } else if (sec === 'datos') { %>
+<div class="pg-h"><div style="flex:1"><h1>Datos personales</h1><div class="mut">Así apareces como autor en tus certificados.</div></div></div>
+<div class="card"><p style="margin-bottom:6px"><span class="mut sm">Correo de la cuenta</span><br><b><%= user.email %></b> <% if (verificado) { %><span class="chip ok">verificado</span><% } else { %><span class="chip am">sin verificar</span><% } %></p></div>
+<div class="card"><form method="post" action="/cuenta/nombre"><input type="hidden" name="_csrf" value="<%= csrf %>"><label for="nm" style="margin-top:0">Nombre del autor o de tu marca</label><input id="nm" name="name" value="<%= user.name %>" maxlength="100" required>
+<label for="rl">Tu rol (qué eres)</label><input id="rl" name="author_role" list="roles" maxlength="80" value="<%= myRole %>" placeholder="Ej.: Cantautor, Compositor, Letrista"><%- include('_roles') %>
+<div class="grid g2" style="margin-top:4px"><div><label>Disquera o sello</label><input name="rights_label" maxlength="120" value="<%= myRights.rights_label || '' %>"></div>
 <div><label>Distribuidor digital</label><input name="rights_distributor" list="dist" maxlength="120" placeholder="TuneCore, DistroKid..." value="<%= myRights.rights_distributor || '' %>"></div>
 <div><label>Sociedad de gestión</label><input name="rights_society" list="soc" maxlength="80" placeholder="BMI, ASCAP, SAYCO..." value="<%= myRights.rights_society || '' %>"></div>
 <div><label>N.º de socio o IPI/CAE</label><input name="rights_society_id" maxlength="60" value="<%= myRights.rights_society_id || '' %>"></div></div>
-<p class="mut sm" style="margin-top:8px">El nombre aparece como autor en tus certificados, incluidos los ya emitidos. El rol y los datos de derechos se copian a las obras nuevas que registres y puedes cambiarlos en cada obra. Son datos que declaras tú: no los verificamos con la disquera ni la sociedad.</p><button class="btn s" style="margin-top:10px">Guardar</button></form></details></div></div>
-<div class="card"><h2>Pagos</h2><% if (!pays.length) { %><p class="mut sm" style="margin-top:8px">Aún no tienes pagos.</p><% } else { %><div class="tw"><table class="ptb"><tr><th>Fecha</th><th>Plan</th><th>Medio</th><th>Monto</th><th>Estado</th></tr>
-<% pays.forEach(p => { %><tr><td><%= fmtDate(p.created_at) %></td><td><%= p.plan_name %></td><td><%= p.provider === 'paypal' ? 'PayPal' : 'Mercado Pago' %></td><td><%= p.currency === 'USD' ? 'US$' + Number(p.amount).toFixed(2) : money(p.amount) %></td><td><span class="chip <%= p.status === 'aprobado' ? 'ok' : p.status === 'rechazado' ? 'bad' : 'am' %>"><%= p.status %></span></td></tr><% }) %></table></div><% } %></div></div><div class="wrap" style="padding-top:0"><div class="card" id="api"><div class="row between"><h2>Acceso por API</h2><a class="tlink sm" href="/api-docs">Ver documentación</a></div>
-<% if (!plan.api) { %><p class="mut sm" style="margin-top:8px">Disponible en el plan Estudio. <a class="tlink" href="/planes">Ver planes</a></p><% } else { %>
-<% if (newKey) { %><div class="okmsg" style="margin-top:12px"><b>Copia tu clave ahora, no volverá a mostrarse:</b><div class="mono" style="color:#fff;margin-top:6px"><%= newKey %></div></div><% } %>
+<p class="mut sm" style="margin-top:10px">El nombre aparece como autor en tus certificados, incluidos los ya emitidos. El rol y los datos de derechos se copian a las obras nuevas que registres y puedes cambiarlos en cada obra. Son datos que declaras tú: no los verificamos con la disquera ni la sociedad.</p><button class="btn" style="margin-top:12px">Guardar cambios</button></form></div>
+
+<% } else if (sec === 'plan') { %>
+<div class="pg-h"><div style="flex:1"><h1>Mi plan</h1><div class="mut"><%= plan.id !== 'gratis' && until ? 'Activo hasta ' + fmtDate(until) : 'Plan gratuito' %></div></div><a class="btn" href="/planes"><%= plan.id === 'gratis' ? 'Ver planes' : 'Cambiar o renovar plan' %></a></div>
+<div class="card"><div class="row between"><h2>Plan <%= plan.name %></h2><span class="chip ok"><%= plan.id !== 'gratis' && until ? 'Activo' : 'Gratis' %></span></div>
+<div class="acc-use"><div><span class="mut sm">Registros este mes</span><b><%= use.registrosMes %> de <%= limMes === null ? 'ilimitados' : limMes %></b><% if (limMes) { %><div class="bar"><i style="width:<%= pct(use.registrosMes, limMes) %>%"></i></div><% } %></div>
+<div><span class="mut sm">Copias de respaldo</span><b><%= fmtBytes(use.bytes) %> de <%= limBytes ? fmtBytes(limBytes) : 'no incluidas' %></b><% if (limBytes) { %><div class="bar"><i style="width:<%= pct(use.bytes, limBytes) %>%"></i></div><% } %></div></div></div>
+<div class="card"><h2 style="margin-bottom:8px">Qué incluye tu plan</h2><div class="acc-feat">
+<% [['Evidencia completa (sellos y paquete)', plan.evidencia], ['Registro de varios archivos a la vez', plan.lote], ['Registro automático desde RSS', plan.rss], ['Coautores y porcentajes', plan.coautores], ['Licencias por obra', plan.licencias], ['Acceso por API', plan.api], ['Capturas de páginas web', plan.captura_mes]].forEach(f => { %><div class="<%= f[1] ? '' : 'off' %>"><%- f[1] ? ui.check : '<span class="x">—</span>' %><span><%= f[0] %><%= f[0] === 'Capturas de páginas web' && f[1] ? ' (' + f[1] + ' al mes)' : '' %></span></div><% }) %></div></div>
+
+<% } else if (sec === 'pagos') { %>
+<div class="pg-h"><div style="flex:1"><h1>Pagos</h1><div class="mut">Historial de tus compras de plan.</div></div></div>
+<div class="card"><% if (!pays.length) { %><p class="mut sm">Aún no tienes pagos.</p><% } else { %><div class="tw"><table class="ptb"><tr><th>Fecha</th><th>Plan</th><th>Medio</th><th>Monto</th><th>Estado</th></tr>
+<% pays.forEach(p => { %><tr><td><%= fmtDate(p.created_at) %></td><td><%= p.plan_name %></td><td><%= p.provider === 'paypal' ? 'PayPal' : 'Mercado Pago' %></td><td><%= p.currency === 'USD' ? 'US$' + Number(p.amount).toFixed(2) : money(p.amount) %></td><td><span class="chip <%= p.status === 'aprobado' ? 'ok' : p.status === 'rechazado' ? 'bad' : 'am' %>"><%= p.status %></span></td></tr><% }) %></table></div><% } %></div>
+
+<% } else { %>
+<div class="pg-h"><div style="flex:1"><h1>Acceso por API</h1><div class="mut">Registra obras desde tus propios sistemas.</div></div><a class="btn g s" href="/api-docs">Ver documentación</a></div>
+<div class="card" id="api"><% if (!plan.api) { %><p class="mut sm">Disponible en el plan Estudio. <a class="tlink" href="/planes">Ver planes</a></p><% } else { %>
+<% if (newKey) { %><div class="okmsg" style="margin-bottom:12px"><b>Copia tu clave ahora, no volverá a mostrarse:</b><div class="mono" style="color:#fff;margin-top:6px"><%= newKey %></div></div><% } %>
 <% if (keys.length) { %><div class="tw"><table><tr><th>Nombre</th><th>Clave</th><th>Último uso</th><th></th></tr><% keys.forEach(k => { %><tr><td><%= k.name %></td><td class="mono"><%= k.prefix %>…</td><td class="sm"><%= k.last_used ? fmtDateTime(k.last_used) : 'Nunca' %></td>
-<td style="text-align:right"><form method="post" action="/cuenta/api-keys/<%= k.id %>/revocar"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn g s">Revocar</button></form></td></tr><% }) %></table></div><% } %>
-<form method="post" action="/cuenta/api-keys" class="row" style="flex-wrap:nowrap;margin-top:12px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="name" placeholder="Nombre de la clave (ej. Mi tienda)" maxlength="80" style="flex:1"><button class="btn">Crear clave</button></form><% } %></div></div><%- include('_foot') %>
+<td style="text-align:right"><form method="post" action="/cuenta/api-keys/<%= k.id %>/revocar"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn g s">Revocar</button></form></td></tr><% }) %></table></div><% } else { %><p class="mut sm">Todavía no tienes claves.</p><% } %>
+<form method="post" action="/cuenta/api-keys" class="row" style="flex-wrap:nowrap;margin-top:12px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="name" placeholder="Nombre de la clave (ej. Mi tienda)" maxlength="80" style="flex:1"><button class="btn">Crear clave</button></form><% } %></div>
+<% } %>
+</main></div>
+<%- include('_foot') %>
