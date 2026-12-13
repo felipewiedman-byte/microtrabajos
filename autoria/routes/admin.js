@@ -177,16 +177,19 @@ router.get('/pagos', wrap(async (req, res) => {
   res.render('admin/pagos', { pays, f, counts: c, adm: 'pagos', title: 'Pagos' });
 }));
 
-async function regsData(q) {
+const REG_PAG = 25;
+async function regsData(q, pg = 1) {
+  const W = q ? 'WHERE r.code LIKE ? OR w.title LIKE ? OR u.email LIKE ? OR r.file_hash LIKE ?' : ''; const A = q ? [`${q}%`, `%${q}%`, `%${q}%`, `${q}%`] : [];
+  const [[{ n: filtrados }]] = await db.query(`SELECT COUNT(*) n FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id ${W}`, A);
+  const paginas = Math.max(1, Math.ceil(filtrados / REG_PAG)); pg = Math.min(Math.max(1, pg | 0), paginas);
   const [regs] = await db.query(`SELECT r.id, r.code, r.registered_at, r.file_hash, r.anchor_status, (r.ots IS NOT NULL) has_ots, (r.tsr IS NOT NULL) has_tsr, (r.sig IS NOT NULL) has_sig, w.title, w.type, u.email
-    FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id ${q ? 'WHERE r.code LIKE ? OR w.title LIKE ? OR u.email LIKE ? OR r.file_hash LIKE ?' : ''} ORDER BY r.id DESC LIMIT 200`,
-    q ? [`${q}%`, `%${q}%`, `%${q}%`, `${q}%`] : []);
+    FROM registrations r JOIN works w ON w.id=r.work_id JOIN users u ON u.id=r.user_id ${W} ORDER BY r.id DESC LIMIT ${REG_PAG} OFFSET ${(pg - 1) * REG_PAG}`, A);
   const [[s]] = await db.query("SELECT COUNT(*) total, SUM(registered_at >= UTC_DATE()) hoy, SUM(anchor_status='anclado') btc, SUM(tsr IS NOT NULL) tsa, SUM(sig IS NOT NULL) firmados FROM registrations");
-  return { regs, stats: s };
+  return { regs, stats: s, pg, paginas, filtrados };
 }
 router.get('/registros', wrap(async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 80);
-  res.render('admin/registros', { ...(await regsData(q)), q, audit: null, adm: 'registros', title: 'Registros' });
+  res.render('admin/registros', { ...(await regsData(q, parseInt(req.query.p, 10) || 1)), q, audit: null, adm: 'registros', title: 'Registros' });
 }));
 router.post('/registros/auditar', wrap(async (req, res) => {
   // Por tandas de 5.000: la auditoría no carga todo el libro en memoria

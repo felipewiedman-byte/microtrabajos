@@ -112,6 +112,7 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
   // auditoría del libro completo y detección de manipulación
   assert.ok((await (await a.req('POST', '/admin/registros/auditar', { _csrf: at })).text()).includes('Libro íntegro'));
+  for (const pq of ['?p=1', '?p=999', '?p=-3', '?p=x&q=a']) assert.strictEqual((await a.req('GET', '/admin/registros' + pq)).status, 200, 'paginación de registros ' + pq);
   await db.query("UPDATE registrations SET file_hash=? WHERE code=?", ['f'.repeat(64), reg.code]);
   assert.ok((await (await a.req('GET', '/v/' + reg.code)).text()).includes('Registro alterado'));
   assert.ok((await (await a.req('POST', '/admin/registros/auditar', { _csrf: at })).text()).includes('Cadena rota'));
