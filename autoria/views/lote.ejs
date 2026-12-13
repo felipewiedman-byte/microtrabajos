@@ -19,7 +19,7 @@
 </div>
 <style>.lr{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.3fr) 150px 36px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.lr:first-child{border-top:0}.lr .fn{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lr input,.lr select{margin:0}.lr .st{font-size:12px;color:var(--mut)}.lr .rm{background:#2c2c2c;border:0;color:#fff;width:32px;height:32px;border-radius:6px;cursor:pointer;font-size:18px}.lr.bad .st{color:#ff6b6b}.lr.okr .st{color:var(--ac)}@media(max-width:700px){.lr{grid-template-columns:minmax(0,1fr) 36px}.lr .c3,.lr .c2{grid-column:1/-1}}</style>
 <script src="/vendor/hash-wasm.js"></script><script src="/acoustic.js"></script><script src="/hash.js"></script>
-<script>
+<script nonce="<%= nonce %>">
 var MAX=<%= max %>,LEFT=<%= plan.registros_mes === null ? 'null' : Math.max(0, plan.registros_mes - use.registrosMes) %>,TYPES=<%- JSON.stringify(Object.fromEntries(Object.entries(TYPES).filter(function(e){return e[0]!=='web'}).map(function(e){return [e[0],e[1][0]]}))) %>;
 var EXT={musica:'mp3 wav flac aac ogg m4a aiff wma mid midi',imagen:'png svg psd ai tif tiff bmp gif webp',foto:'jpg jpeg heic raw cr2 nef arw dng',video:'mp4 mov avi mkv webm wmv m4v',texto:'txt rtf doc docx odt md',libro:'pdf epub mobi',software:'js ts py java c cpp cs go rs php zip rar 7z',diseno:'fig sketch xd indd'};
 function guess(n){var e=(n.split('.').pop()||'').toLowerCase();for(var k in EXT)if((' '+EXT[k]+' ').indexOf(' '+e+' ')>-1)return k;return 'otro'}

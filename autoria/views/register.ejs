@@ -30,8 +30,8 @@
 <div style="display:grid;gap:12px"><div class="card" style="margin:0"><div class="ico" style="margin-bottom:10px"><%- ui.fp %></div><b>¿Qué es la huella?</b><p class="mut sm" style="margin-top:4px">Un código único calculado a partir de tu archivo. Si cambia un solo byte, la huella cambia.</p></div>
 <div class="card" style="margin:0"><div class="ico" style="margin-bottom:10px"><%- ui.lock %></div><b>Tu archivo es privado</b><p class="mut sm" style="margin-top:4px">No se sube a ningún lado, salvo que elijas la copia de respaldo.</p></div>
 <div class="tip"><b>Consejo</b><div class="sm" style="margin-top:4px">Registra la versión final. Si haces cambios importantes, registra la nueva versión también.</div></div></div></div></div>
-<script>(function(){var t=document.querySelector('select[name=type]'),b=document.getElementById('evtip');if(t&&b){var u=function(){b.style.display=t.value==='evidencia'?'block':'none'};t.addEventListener('change',u);u()}})()</script><script src="/vendor/hash-wasm.js"></script><script src="/acoustic.js"></script><script src="/hash.js"></script>
-<script>
+<script nonce="<%= nonce %>">(function(){var t=document.querySelector('select[name=type]'),b=document.getElementById('evtip');if(t&&b){var u=function(){b.style.display=t.value==='evidencia'?'block':'none'};t.addEventListener('change',u);u()}})()</script><script src="/vendor/hash-wasm.js"></script><script src="/acoustic.js"></script><script src="/hash.js"></script>
+<script nonce="<%= nonce %>">
 var cur=1,$=function(i){return document.getElementById(i)},ready=false;
 function show(n){cur=n;document.querySelectorAll('.stepbox').forEach(function(b){b.classList.toggle('on',+b.dataset.b===n)});
 document.querySelectorAll('.prog .s').forEach(function(s){var k=+s.dataset.s;s.classList.toggle('on',k===n);s.classList.toggle('ok',k<n)});

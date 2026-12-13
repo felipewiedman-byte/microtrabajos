@@ -65,5 +65,15 @@ function client(base) {
   assert.strictEqual(ult, 429, 'webhook limitado'); rate.reset();
   // 6. cabeceras de seguridad
   const h = (await realFetch(base + '/')).headers; assert.strictEqual(h.get('x-content-type-options'), 'nosniff'); assert.ok(h.get('permissions-policy'));
+  // 7. CSP: cabecera con nonce que coincide con el de los scripts en línea; ningún manejador en línea; bots sin sesión
+  const r7 = await realFetch(base + '/'); const csp = r7.headers.get('content-security-policy'); const html7 = await r7.text();
+  const nonce = /'nonce-([^']+)'/.exec(csp)[1]; assert.ok(/script-src 'self' 'nonce-/.test(csp) && /object-src 'none'/.test(csp));
+  const inl = html7.match(/<script(?![^>]*src=)[^>]*>/g) || []; assert.ok(inl.length > 0 && inl.every((x) => x.includes('nonce="' + nonce + '"') || x.includes('ld+json')), 'todo script en línea lleva el nonce de la respuesta');
+  assert.ok(!/\son(click|submit|change|load|error)=/i.test(html7), 'sin manejadores en línea');
+  const nonce2 = /'nonce-([^']+)'/.exec((await realFetch(base + '/')).headers.get('content-security-policy'))[1]; assert.notStrictEqual(nonce, nonce2, 'el nonce cambia en cada respuesta');
+  const antesS = (await db.query('SELECT COUNT(*) n FROM sessions'))[0][0].n;
+  const rb = await realFetch(base + '/', { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' } }); await rb.text();
+  assert.ok(!rb.headers.get('set-cookie'), 'un robot no recibe cookie'); assert.strictEqual((await db.query('SELECT COUNT(*) n FROM sessions'))[0][0].n, antesS, 'un robot no crea sesión');
+  const rh = await realFetch(base + '/', { headers: { 'user-agent': 'Mozilla/5.0 Chrome/120' } }); await rh.text(); assert.ok(rh.headers.get('set-cookie'), 'un visitante normal sí recibe sesión');
   console.log('TODO OK (seguridad)'); server.close(); await db.end();
 })().catch((e) => { console.error('✖', e); process.exit(1); });

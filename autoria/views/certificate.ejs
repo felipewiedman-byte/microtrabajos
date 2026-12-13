@@ -35,8 +35,8 @@
 <div class="csg"><i></i><b>Fecha de emisión</b><%= fmtDate(r.registered_at) %></div>
 <div class="cseal"><%- ART.emblem %></div></div>
 <p class="cft"><%= S.legal_notice %></p></div></div>
-<div class="row noprint" style="margin-top:18px"><% if (!locals.sample) { %><a class="btn" href="/v/<%= r.code %>/pdf">Descargar PDF</a><% } else { %><a class="btn" href="/crear-cuenta">Crear mi primer registro</a><% } %><button class="btn g" onclick="print()">Imprimir</button><% if (!locals.sample) { %><a class="btn g s" href="/v/<%= r.code %>/pdf?tam=oficio" title="PDF en tamaño oficio">PDF oficio</a><a class="btn g s" href="/v/<%= r.code %>/pdf?tam=a4" title="PDF en tamaño A4">PDF A4</a><% } %></div></div>
-<script>(function(){var c=document.querySelector(".cert");if(!c)return;
+<div class="row noprint" style="margin-top:18px"><% if (!locals.sample) { %><a class="btn" href="/v/<%= r.code %>/pdf">Descargar PDF</a><% } else { %><a class="btn" href="/crear-cuenta">Crear mi primer registro</a><% } %><button class="btn g" data-print>Imprimir</button><% if (!locals.sample) { %><a class="btn g s" href="/v/<%= r.code %>/pdf?tam=oficio" title="PDF en tamaño oficio">PDF oficio</a><a class="btn g s" href="/v/<%= r.code %>/pdf?tam=a4" title="PDF en tamaño A4">PDF A4</a><% } %></div></div>
+<script nonce="<%= nonce %>">(function(){var c=document.querySelector(".cert");if(!c)return;
 // Al imprimir, el certificado se ajusta solo para que quepa en UNA hoja carta (también sirve en oficio y A4)
 window.addEventListener("beforeprint",function(){c.style.width="758px";c.style.zoom="1";var k=Math.min(1,930/c.offsetHeight);c.style.zoom=k})
 window.addEventListener("afterprint",function(){c.style.width="";c.style.zoom=""})})()</script>

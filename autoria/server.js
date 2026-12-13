@@ -14,6 +14,7 @@ process.on('uncaughtException', (e) => { console.error('uncaughtException:', e);
 if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) console.warn('AVISO: falta SESSION_SECRET en .env; se usa un valor de desarrollo');
 const onAccent = (hex) => { const n = parseInt(String(hex).slice(1), 16); const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l > 0.55 ? '#000000' : '#ffffff'; };
 
+const BOT = /bot\b|bot[\/ ;)]|crawl|spider|slurp|facebookexternalhit|whatsapp|telegrambot|bingpreview|lighthouse/i;
 const app = express();
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:3100').replace(/\/$/, '');
 app.disable('x-powered-by');
@@ -33,6 +34,15 @@ app.use(session({
   secret: process.env.SESSION_SECRET || 'dev-only', resave: false, saveUninitialized: false,
   cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 30 * 864e5 },
 }));
+// Política de seguridad de contenido: solo se ejecutan scripts propios o los que llevan el código de un solo uso (nonce) de esta respuesta.
+// Los estilos en línea se permiten (el diseño los usa); imágenes y conexiones HTTPS siguen abiertas para R2 y las vistas previas.
+app.use((req, res, next) => {
+  res.locals.nonce = crypto.randomBytes(16).toString('base64');
+  if (process.env.CSP !== 'off') res.setHeader('Content-Security-Policy', ["default-src 'self'", `script-src 'self' 'nonce-${res.locals.nonce}' 'wasm-unsafe-eval'`, "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:", "font-src 'self' data:", 'connect-src \'self\' https:', "media-src 'self' blob: https:", "worker-src 'self' blob:", "frame-src 'self' https:",
+    "frame-ancestors 'self'", "base-uri 'self'", "object-src 'none'"].join('; '));
+  next();
+});
 app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN'); res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
@@ -51,9 +61,11 @@ app.use(async (req, res, next) => {
       else if (!!st.is_admin !== !!req.session.user.is_admin) req.session.user = { ...req.session.user, is_admin: !!st.is_admin };
     }
     const S = settings.pub(await settings.all());
-    if (!req.session.csrf) { req.session.csrf = crypto.randomBytes(16).toString('hex'); req.session.cookie.maxAge = 864e5; }   // visitantes sin cuenta (y bots): sesión de 1 día; con login, 30 días
+    // Robots y rastreadores no necesitan sesión: no se guarda una fila por cada visita suya (los formularios no los usan)
+    const bot = !req.session.user && !req.session.csrf && BOT.test(req.get('user-agent') || '');
+    if (!bot && !req.session.csrf) { req.session.csrf = crypto.randomBytes(16).toString('hex'); req.session.cookie.maxAge = 864e5; }   // visitantes sin cuenta (y bots): sesión de 1 día; con login, 30 días
     Object.assign(res.locals, { PATH: req.path,
-      S, BASE_URL, R: require('./lib/rights'), TYPES, LICENSES, ui, AI, ART, SOL: require('./lib/soluciones'), onAccent, fmtBytes, fmtDate, fmtDateTime, money, mediaUrl: settings.mediaUrl, csrf: req.session.csrf,
+      S, BASE_URL, R: require('./lib/rights'), TYPES, LICENSES, ui, AI, ART, SOL: require('./lib/soluciones'), onAccent, fmtBytes, fmtDate, fmtDateTime, money, mediaUrl: settings.mediaUrl, csrf: req.session.csrf || '',
       user: req.session.user || null, title: undefined, canonical: BASE_URL + req.path,
     });
     next();

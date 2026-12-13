@@ -20,7 +20,7 @@
 <li>Mercado Pago → Tus integraciones → Credenciales de producción: <b>Public Key</b> y <b>Access Token</b>.</li><li>Webhook de Mercado Pago (Notificaciones): <code><%= base %>/webhooks/mercadopago</code> con el evento "Pagos". Su <b>Clave secreta</b> (Webhooks → Configurar notificaciones) va en el último campo de Mercado Pago; es opcional: si la pones, cada aviso se comprueba con su firma.</li>
 <li>PayPal → Developer → Apps &amp; Credentials: <b>Client ID</b> y <b>Secret</b>. Pon el precio en dólares de cada plan en "Planes y precios".</li><li>Las claves se guardan cifradas y nunca se muestran de nuevo. Se necesita HTTPS para pagos reales.</li></ul></div><% } %>
 <div class="pft"><button class="btn">Guardar cambios</button></div></form>
-<script>
+<script nonce="<%= nonce %>">
 document.querySelectorAll('.imgf').forEach(inp=>inp.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const ext=(f.name.split('.').pop()||'').toLowerCase();const out=inp.closest('.row').querySelector('.imgv');
 try{const r=await fetch('/admin/api/subida',{method:'POST',headers:{'Content-Type':'application/json','x-csrf':document.querySelector('meta[name=csrf]').content},body:JSON.stringify({ext})});const j=await r.json();if(!r.ok)throw new Error(j.error);
 const p=await fetch(j.url,{method:'PUT',headers:{'Content-Type':f.type},body:f});if(!p.ok)throw new Error('R2 respondió '+p.status);out.value=j.name;alert('Imagen subida. Pulsa "Guardar cambios".');}catch(err){alert('No se pudo subir: '+err.message+'. Revisa R2 y su CORS, o pega una URL.');}}));

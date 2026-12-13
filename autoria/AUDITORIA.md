@@ -16,6 +16,8 @@ Alcance: solo `microtrabajos/autoria`. No se tocaron `wiedmanrecords` ni `stream
 | Rendimiento | La auditoría del libro cargaba todos los registros en memoria | Verificación por tandas de 5.000 (`verifyChain(rows, from)`) | test/e2e.js, test/chain.js |
 | Sesiones | Cambiar la contraseña no cerraba otras sesiones abiertas | `killSessions` al restablecer la contraseña y al cambiarla el admin | test/seguridad.js (4c, 4d: firma del webhook y cierre de sesiones; 4c prueba la función; la ruta de restablecer solo por revisión de código) |
 | Webhook MP | Faltaba verificar la firma `x-signature` | Campo opcional "Clave secreta de Webhooks" en Ajustes (cifrado); firma inválida solo se anota en el log, igual se consulta a Mercado Pago | test/seguridad.js (4d, firmas simuladas; no probado con un aviso real firmado) |
+| CSP | Sin política de seguridad de contenido | `Content-Security-Policy` con nonce por respuesta (`script-src 'self' 'nonce-…' 'wasm-unsafe-eval'`, `object-src 'none'`, `frame-ancestors 'self'`); 6 manejadores en línea movidos a `public/ui.js`; `CSP=off` en `.env` la desactiva | test/seguridad.js (7) + recorrido en navegador (90 cargas, 0 violaciones) |
+| Bots | Cada visita de un robot creaba una fila de sesión | Robots reconocidos por User-Agent no reciben sesión ni cookie | test/seguridad.js (7) |
 | Aviso | Con `NODE_ENV=production` sin `SESSION_SECRET` se avisa en el log | Aviso | revisión de código |
 
 ## Verificado sin cambios necesarios
@@ -33,8 +35,8 @@ Alcance: solo `microtrabajos/autoria`. No se tocaron `wiedmanrecords` ni `stream
 - Producción: no accesible desde este entorno.
 
 ## Recomendaciones pendientes (no aplicadas a propósito)
-- Cabecera `Content-Security-Policy`: hay scripts inline en varias vistas; exige trabajo y pruebas visuales aparte.
-- Cada visitante nuevo crea una fila de sesión (también bots); se limpian cada hora.
+- CSP: `style-src` conserva `'unsafe-inline'` (el diseño usa estilos en línea); `img-src`/`connect-src` admiten cualquier HTTPS (R2 y vistas previas). Lo valioso (scripts) sí está restringido.
+- Un robot con User-Agent no reconocido sigue creando sesión (se limpian cada hora).
 - 4 vulnerabilidades de `npm audit` (2 bajas, 2 moderadas), todas dentro de `opentimestamps` (`elliptic`/`bitcore-lib` y `request`). Revisadas: el código propio no usa `request`; `opentimestamps` solo lo usa para hablar con calendarios de URL fija (el SSRF requiere controlar la URL), y `elliptic` ya está fijado a ^6.6.1. La única corrección que ofrece npm degrada `opentimestamps` a 0.0.0 y rompe el sellado: no aplicada. No usar `npm audit fix --force`.
 - Mejoras de consumo solo por análisis de código (no medidas): no se midieron CPU/RAM/costos reales; no se inventan cifras.
 
