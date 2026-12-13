@@ -71,7 +71,7 @@ router.post('/usuarios/:id', wrap(async (req, res) => {
   const days = Math.max(0, Math.min(3650, Number(b.days) || 0));
   if (days) { await db.query("UPDATE users SET plan_id=?, plan_until=NULL WHERE id=?", [plan.id, id]); if (plan.id !== 'gratis') await activatePlan(id, plan.id, days); }
   await db.query('UPDATE users SET is_admin=?, disabled=? WHERE id=?', [self ? 1 : b.is_admin ? 1 : 0, self ? 0 : b.disabled ? 1 : 0, id]);
-  if (b.new_password && String(b.new_password).length >= 8) await db.query('UPDATE users SET password_hash=? WHERE id=?', [await bcrypt.hash(b.new_password, 11), id]); await killSessions(id);
+  if (b.new_password && String(b.new_password).length >= 8) { await db.query('UPDATE users SET password_hash=? WHERE id=?', [await bcrypt.hash(b.new_password, 11), id]); await killSessions(id); }   // solo si cambió la contraseña
   dropUserState(id); await audit(req, 'admin_user', id); res.redirect('/admin/usuarios');
 }));
 

@@ -20,6 +20,7 @@ Alcance: solo `microtrabajos/autoria`. No se tocaron `wiedmanrecords` ni `stream
 | Bots | Cada visita de un robot creaba una fila de sesión | Robots reconocidos por User-Agent no reciben sesión ni cookie | test/seguridad.js (7) |
 | Cobros | Probar Mercado Pago obligaba a cambiar claves en el panel de Mercado Pago y volver a pegarlas | Selector Real/Prueba en Admin → Ajustes → Cobros con claves de prueba aparte (cifradas); las reales no se tocan; en modo prueba sin claves de prueba nunca se usa la clave real | test/modo_mp.js (con Mercado Pago simulado; no probado con las credenciales de prueba reales) |
 | Admin · Registros | Filas altísimas: fecha, huella y sellos partidos en varias líneas | Tabla compacta (una línea por fila), títulos a 2 líneas, columnas secundarias ocultas en móvil | capturas PC/móvil revisadas; sin prueba automática (solo estilo) |
+| Regresión | Mi cambio de cierre de sesiones al cambiar contraseña desde Admin quedó fuera del `if`: cualquier edición de un usuario le cerraba sus sesiones | Ahora solo si se cambia la contraseña | test/seguridad.js (4c2; comprobado que la prueba falla con el error reintroducido) |
 | Aviso | Con `NODE_ENV=production` sin `SESSION_SECRET` se avisa en el log | Aviso | revisión de código |
 
 ## Verificado sin cambios necesarios
@@ -48,3 +49,9 @@ Alcance: solo `microtrabajos/autoria`. No se tocaron `wiedmanrecords` ni `stream
 
 ## Integridad
 `MANIFEST.sha256` lista ruta, tamaño y SHA-256 de cada archivo versionado de `autoria/` (excepto sí mismo y este informe) y la fecha de generación. El hash prueba integridad, no funcionamiento.
+
+## Auditoría de regresión (13-dic-2026)
+- Revisión línea a línea del diff `auditoria-inicio..HEAD` (29 archivos); sintaxis de todos los .js verificada; 11 grupos de pruebas "TODO OK".
+- Recorrido en navegador real: 30 URLs x 3 resoluciones, con la CSP encendida y con `CSP=off`: sin errores de consola ni violaciones de CSP (solo el 403 por plan de /registrar-lote y el 404 esperado de /no-existe).
+- Medición local (MariaDB local, 10 conexiones simultáneas, sin red real; NO equivale al servidor de producción): `/` p50 38 ms, p95 50 ms; `/planes` p50 34 ms; `/recursos` p50 19 ms; `/v/<inexistente>` p50 21 ms; ~250 peticiones/s. Consultas a la base por petición: 2 (visitante nuevo), 1 (robot reconocido: se ahorra la escritura de sesión), 1 en `/recursos`.
+- Limitación conocida: si el Modo de Mercado Pago queda en "Prueba" más de 3 días, los pagos reales pendientes de ese periodo pueden marcarse "vencido" por la limpieza automática; un aviso posterior del proveedor igualmente los aprobaría (`approve` acepta "vencido").

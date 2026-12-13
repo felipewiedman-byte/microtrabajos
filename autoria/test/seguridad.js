@@ -53,6 +53,16 @@ function client(base) {
   assert.strictEqual((await a.req('GET', '/panel')).status, 200, 'sesión abierta antes');
   await killSessions(me.id); assert.strictEqual((await a.req('GET', '/panel')).status, 302, 'sesión cerrada tras cambio de contraseña');
   const [[otra]] = await db.query('SELECT id FROM users WHERE email=?', [em2]); assert.strictEqual((await o.req('GET', '/panel')).status, 200, 'otra cuenta no se ve afectada'); void otra;
+  // 4c2. el admin edita a otro usuario: sin cambiar contraseña NO se le cierra la sesión; con contraseña nueva, sí
+  const adm = client(base); let amt = await adm.csrf(); const emA = `a${Date.now()}@ex.co`;
+  await adm.req('POST', '/crear-cuenta', { _csrf: amt, name: 'Adm', email: emA, password: '12345678', acepto: '1' });
+  const [[ad]] = await db.query('SELECT id FROM users WHERE email=?', [emA]); await db.query('UPDATE users SET is_admin=1 WHERE id=?', [ad.id]); dropUserState(ad.id);
+  const vic = client(base); let vt = await vic.csrf(); const emV = `v${Date.now()}@ex.co`;
+  await vic.req('POST', '/crear-cuenta', { _csrf: vt, name: 'Vic', email: emV, password: '12345678', acepto: '1' }); const [[vu]] = await db.query('SELECT id FROM users WHERE email=?', [emV]);
+  amt = await adm.csrf(); await adm.req('POST', '/admin/usuarios/' + vu.id, { _csrf: amt, plan_id: 'gratis', days: '0' });
+  assert.strictEqual((await vic.req('GET', '/panel')).status, 200, 'editar sin contraseña no desloguea al usuario');
+  amt = await adm.csrf(); await adm.req('POST', '/admin/usuarios/' + vu.id, { _csrf: amt, plan_id: 'gratis', days: '0', new_password: 'otraclave99' });
+  assert.strictEqual((await vic.req('GET', '/panel')).status, 302, 'con contraseña nueva se cierran sus sesiones');
   // 4d. firma del webhook de Mercado Pago: válida, alterada y sin clave configurada
   const { mpSignature } = require('../lib/pagos'); const cr = require('crypto');
   const mk = (secret, id, rid, ts, v1) => ({ get: (n) => ({ 'x-signature': `ts=${ts},v1=${v1 ?? cr.createHmac('sha256', secret).update(`id:${id};request-id:${rid};ts:${ts};`).digest('hex')}`, 'x-request-id': rid })[n.toLowerCase()], query: { 'data.id': id } });
