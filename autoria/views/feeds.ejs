@@ -1,4 +1,4 @@
-<%- include('_head') %><div class="wrap"><div class="pg-h"><div style="flex:1;min-width:260px"><h1>Registro desde RSS</h1><div class="mut">Registra automáticamente lo que publicas en SoundCloud, tu podcast o cualquier feed con archivos de audio.</div></div><a class="btn g s" href="/panel">Mis obras</a></div>
+<%- include('_head') %><%- include('_cuenta_open', { act: 'rss' }) %><div class="pg-h"><div style="flex:1;min-width:260px"><h1>Registro desde RSS</h1><div class="mut">Registra automáticamente lo que publicas en SoundCloud, tu podcast o cualquier feed con archivos de audio.</div></div><a class="btn g s" href="/panel">Mis obras</a></div>
 <% if (locals.flash) { %><div class="tip" style="margin-top:14px" role="status"><%= flash %></div><% } %>
 <% if (error) { %><div class="err" style="margin-top:14px"><%= error %></div><% } %>
 <% if (!plan.rss) { %><div class="card" style="margin-top:16px"><h2>Disponible desde el plan Pro</h2><p class="mut" style="margin:8px 0 14px">Pegas la dirección RSS una sola vez y cada canción o episodio nuevo se registra solo, con su fecha y su certificado. <a class="tlink" href="/planes">Ver planes</a></p></div>
@@ -16,4 +16,4 @@
 <td class="sm"><%= f.last_status || '—' %><br><span class="mut"><%= f.last_check ? fmtDateTime(f.last_check) : 'Aún no revisado' %></span></td>
 <td style="text-align:right"><form method="post" action="/feeds/<%= f.id %>/borrar"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn g s">Quitar</button></form></td></tr><% }) %></table></div>
 <p class="mut sm" style="margin-top:10px">Quitar un feed no borra los registros ya hechos.</p></div><% } %>
-<% } %></div><%- include('_foot') %>
+<% } %></main></div><%- include('_foot') %>

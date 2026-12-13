@@ -1,15 +1,7 @@
 <%- include('_head') %>
-<% const ic = { resumen: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>', datos: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>', plan: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>', pagos: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', api: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>', obras: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>', rss: '<path d="M5 5a14 14 0 0114 14M5 11a8 8 0 018 8"/><circle cx="6" cy="18" r="1.5"/>', coinc: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>' };
-const svg = (k) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ic[k] + '</svg>';
-const nav = [['resumen', 'Resumen'], ['datos', 'Datos personales'], ['plan', 'Mi plan'], ['pagos', 'Pagos'], ['api', 'Acceso por API']];
-const pct = (a, b) => b ? Math.min(100, Math.round(a / b * 100)) : 0;
-const limMes = plan.registros_mes, limBytes = plan.storage_mb ? plan.storage_mb * 1048576 : 0; %>
-<div class="adm acc">
-<nav class="admnav" aria-label="Mi cuenta">
-<div class="ng"><p>Mi cuenta</p><% nav.forEach(n => { %><a href="/cuenta?s=<%= n[0] %>" class="<%= sec === n[0] ? 'on' : '' %>"><%- svg(n[0]) %><%= n[1] %></a><% }) %></div>
-<div class="ng"><p>Accesos</p><a href="/panel"><%- svg('obras') %>Mis obras</a><a href="/feeds"><%- svg('rss') %>Registro desde RSS</a><a href="/coincidencias"><%- svg('coinc') %>Coincidencias</a></div>
-</nav>
-<main style="min-width:0">
+<% const pct = (a, b) => b ? Math.min(100, Math.round(a / b * 100)) : 0; const limMes = plan.registros_mes, limBytes = plan.storage_mb ? plan.storage_mb * 1048576 : 0; %>
+<%- include('_cuenta_open', { act: sec }) %>
+
 <% if (locals.flash) { %><div class="tip" style="margin-bottom:14px" role="status"><%= flash %></div><% } %>
 
 <% if (sec === 'resumen') { %>

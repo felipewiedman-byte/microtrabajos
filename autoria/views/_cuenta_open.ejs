@@ -1,0 +1,10 @@
+<% const _ic = { resumen: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>', obras: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>', coinc: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>', rss: '<path d="M5 5a14 14 0 0114 14M5 11a8 8 0 018 8"/><circle cx="6" cy="18" r="1.5"/>', capturar: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/>', datos: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>', plan: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>', pagos: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', api: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>' };
+const _svg = (k) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + _ic[k] + '</svg>';
+const _g1 = [['resumen', 'Resumen', '/cuenta'], ['obras', 'Mis obras', '/panel'], ['coinc', 'Coincidencias', '/coincidencias'], ['rss', 'Registro desde RSS', '/feeds'], ['capturar', 'Capturar web', '/capturar']];
+const _g2 = [['datos', 'Datos personales', '/cuenta?s=datos'], ['plan', 'Mi plan', '/cuenta?s=plan'], ['pagos', 'Pagos', '/cuenta?s=pagos'], ['api', 'Acceso por API', '/cuenta?s=api']]; %>
+<div class="adm acc">
+<nav class="admnav" aria-label="Mi cuenta">
+<div class="ng"><p>Mi trabajo</p><% _g1.forEach(n => { %><a href="<%= n[2] %>" class="<%= act === n[0] ? 'on' : '' %>"><%- _svg(n[0]) %><%= n[1] %></a><% }) %></div>
+<div class="ng"><p>Mi cuenta</p><% _g2.forEach(n => { %><a href="<%= n[2] %>" class="<%= act === n[0] ? 'on' : '' %>"><%- _svg(n[0]) %><%= n[1] %></a><% }) %></div>
+</nav>
+<main style="min-width:0">
