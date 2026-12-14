@@ -359,9 +359,11 @@ router.get('/auth/google/callback', wrap(async (req, res) => {
   let [[u]] = await db.query('SELECT * FROM users WHERE email=?', [email]);
   if (u && u.disabled) return fail('Cuenta desactivada.');
   if (u && !u.email_verified_at) await db.query('UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=?', [u.id]);
+  if (u) await require('../lib/beneficios').aplicarPendientes(u.id).catch(() => {});
   if (!u) {
     const [r] = await db.query('INSERT INTO users (email,name,password_hash,terms_ver,terms_at,terms_ip) VALUES (?,?,?,?,UTC_TIMESTAMP(),?)', [email, String(info.name || email.split('@')[0]).slice(0, 120), await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 11), DECL_VER + '-google', req.ip]);
     await db.query('UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=?', [r.insertId]);
+    await require('../lib/beneficios').aplicarPendientes(r.insertId).catch(() => {});
     u = { id: r.insertId, name: info.name || email.split('@')[0], email, is_admin: 0 }; await audit(req, 'signup');
   }
   await setUser(req, { id: u.id, name: u.name, email: u.email, is_admin: !!u.is_admin });
@@ -373,6 +375,7 @@ router.get('/verificar', wrap(async (req, res) => {
   const uid = await mail.useToken(req.query.t, 'verify');
   if (!uid) return res.status(400).render('msg', { title: 'Enlace no válido', text: 'Este enlace ya se usó o venció. Inicia sesión y pide uno nuevo desde tu panel.', link: ['/panel', 'Ir a mi panel'] });
   await db.query('UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=? AND email_verified_at IS NULL', [uid]);
+  await require('../lib/beneficios').aplicarPendientes(uid).catch(() => {});
   res.render('msg', { title: 'Correo confirmado', text: 'Listo, tu correo quedó verificado.', link: ['/panel', 'Ir a mi panel'] });
 }));
 router.post('/reenviar-verificacion', wrap(async (req, res) => {

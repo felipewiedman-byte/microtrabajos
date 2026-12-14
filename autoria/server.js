@@ -79,6 +79,7 @@ app.use((req, res, next) => {
   res.status(403).render('msg', { title: 'Sesión caducada', text: 'Recarga la página e inténtalo de nuevo.' });
 });
 
+app.use(require('./routes/puente'));
 app.use(require('./routes/api'));
 app.use(require('./routes/public'));
 app.use(require('./routes/pagos'));
