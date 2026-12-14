@@ -225,6 +225,13 @@ router.get('/api/verificar/:hash', rate('apiver', 60), wrap(async (req, res) => 
 }));
 
 // Logo e imagen SEO que sube el administrador (solo claves site/*, solo imágenes)
+// SEO de las páginas de wiedmanrecords.com (se edita en Administración → SEO de Wiedman Records). Solo textos e imágenes públicas.
+router.get('/api/seo-sitio', wrap(async (req, res) => {
+  const S = await require('../lib/settings').all(); const base = res.locals.BASE_URL;
+  const abs = (v) => { const u = require('../lib/settings').mediaUrl(String(v || '')); return u.startsWith('/') ? base + u : u; };
+  const grupo = (p) => ({ title: S[p + '_title'] || '', description: S[p + '_description'] || '', keywords: S[p + '_keywords'] || '', image: abs(S[p + '_image']) });
+  res.set('Cache-Control', 'public, max-age=300'); res.json({ wiedman: grupo('sw'), distribucion: grupo('sd'), radio: grupo('sr') });
+}));
 router.get(['/media/:name', '/i/:name'], wrap(async (req, res) => {
   if (!/^[0-9a-f]{32}\.(png|jpe?g|webp|gif|ico)$/.test(req.params.name)) return res.sendStatus(404);
   try {

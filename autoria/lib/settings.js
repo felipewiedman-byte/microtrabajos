@@ -13,6 +13,9 @@ const DEFAULTS = {
   privacy_text: 'Política de privacidad pendiente de redactar. Edítala en Administración → Ajustes → Textos.',
   seo_title: 'Autoría · Registra tu obra y demuestra tu autoría', seo_description: 'Registra música, letras, libros, logos y diseños con sello de fecha verificable y certificado en PDF.',
   google_verification: '',
+  sw_title: '', sw_description: '', sw_keywords: '', sw_image: '',   // SEO de wiedmanrecords.com (la web principal)
+  sd_title: '', sd_description: '', sd_keywords: '', sd_image: '',   // SEO de la sección Distribución musical
+  sr_title: '', sr_description: '', sr_keywords: '', sr_image: '',   // SEO de la Radio (wiedmanrecords.com/wradio/)
   seo_keywords: 'registro de obras, derechos de autor, prueba de autoría, sello de fecha', seo_image: '',
   mp_enabled: '0', mp_mode: 'real', mp_test_public_key: '', mp_test_access_token: '', mp_public_key: '', mp_access_token: '', mp_webhook_secret: '',
   smtp_host: '', smtp_port: '587', smtp_user: '', smtp_pass: '', mail_from: '',
