@@ -9,7 +9,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><%= _t %></title>
 <meta name="description" content="<%= _ss.seo_description || 'NEXORA reúne tus tareas, calendario, finanzas, hábitos, salud, alimentación, aprendizaje y proyectos en un solo lugar.' %>">
+<% if (_ss.seo_keywords) { %><meta name="keywords" content="<%= _ss.seo_keywords %>"><% } %>
 <meta property="og:title" content="<%= _t %>">
+<meta property="og:description" content="<%= _ss.seo_description || 'NEXORA reúne tus tareas, calendario, finanzas, hábitos, salud, alimentación, aprendizaje y proyectos en un solo lugar.' %>">
+<% if (_ss.seo_image) { %><meta property="og:image" content="<%= _ss.seo_image %>"><% } %>
 <meta name="theme-color" content="#0b1f4d">
 <% if (_ss.favicon_url) { %><link rel="icon" href="<%= _ss.favicon_url %>"><% } %>
 <link rel="stylesheet" href="/css/landing.css?v=<%= typeof assetV !== 'undefined' ? assetV : 2 %>">
